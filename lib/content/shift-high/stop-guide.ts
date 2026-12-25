@@ -7,6 +7,8 @@
  * The optional sheet for the board is drawn in components/shift/high/stops/StopCanvas.tsx.
  */
 
+import { ONE_STUDENT } from "./safety";
+
 export type CheckGuide = {
   /** What a mentor can see when the check is met. */
   seen: string;
@@ -17,7 +19,7 @@ export type CheckGuide = {
 };
 
 export type StopGuide = {
-  lesson: { id: string; label: string; why: string } | null;
+  lesson: { id: string; label: string; name?: string; why: string } | null;
   activity: { title: string; minutes: number; steps: [string, string, string] };
   /** "ช่วยสอน<teach>ให้ฉันเข้าใจ" in the coach prompt. */
   teach: string;
@@ -27,7 +29,7 @@ export type StopGuide = {
 
 export const STOP_GUIDES: Record<number, StopGuide> = {
   1: {
-    lesson: { id: "mom-test", label: "ทำไมคำตอบถึงหลอกเรา (Mom Test)", why: "ดูก่อนไปคุย จะได้ถามแล้วได้เรื่องจริง" },
+    lesson: { id: "mom-test", label: "ถามยังไงไม่ให้คนตอบเอาใจเรา", name: "Mom Test", why: "ดูก่อนไปคุย จะได้ถามแล้วได้เรื่องจริง" },
     activity: {
       title: "คุยกับ 5 คน แล้วเหลือประโยคเดียว",
       minutes: 40,
@@ -152,7 +154,7 @@ export const STOP_GUIDES: Record<number, StopGuide> = {
     ],
   },
   6: {
-    lesson: { id: "mom-test", label: "ทำไมคำตอบถึงหลอกเรา (Mom Test)", why: "ดูซ้ำก่อนกลับไปถาม เขาจะได้กล้าบอกว่าไม่ได้ใช้" },
+    lesson: { id: "mom-test", label: "ถามยังไงไม่ให้คนตอบเอาใจเรา", name: "Mom Test", why: "ดูซ้ำก่อนกลับไปถาม เขาจะได้กล้าบอกว่าไม่ได้ใช้" },
     activity: {
       title: "กลับไปถาม 5 คนเดิม",
       minutes: 30,
@@ -205,15 +207,17 @@ export const STOP_GUIDES: Record<number, StopGuide> = {
 
 /** How a mentor runs any talk, whatever the stop. DRAFT. */
 export const TALK_GUIDE = [
+  ...ONE_STUDENT.mentor,
   "ให้ทีมเล่าก่อน พี่ฟัง",
   "ถามแทนบอก ไม่ทำให้ และไม่ตัดสินใจแทน",
   "จบด้วยสิ่งเดียวที่ทีมเลือกเอง",
 ] as const;
 
-/** The four lines of a mentor's note. The team reads all of them; there is no private note. DRAFT. */
+/** A mentor's note, the same lines as the class sheets: saw, not seen yet, one question, then what the team chose and the day. No private note. DRAFT. */
 export const NOTE_LINES = {
   saw: { label: "พี่เห็นอะไร", hint: "เขียนเฉพาะสิ่งที่เห็นหรือได้ยินจริง เช่น มีโน้ต 3 จาก 5 คน" },
-  better: { label: "อะไรดีขึ้น", hint: "เทียบกับครั้งก่อน บอกให้ชัดว่าตรงไหน" },
+  unseen: { label: "อะไรที่พี่ยังไม่เห็น", hint: "หลักฐานที่ยังขาด ไม่ใช่คำติ" },
   question: { label: "คำถาม 1 ข้อให้ทีมคิดต่อ", hint: "ถามสิ่งที่ทีมยังไม่ได้มอง ไม่ใช่คำสั่ง" },
-  oneThing: { label: "สิ่งเดียวที่จะทำก่อนคุยรอบหน้า", hint: "ให้ทีมเลือก แล้วพี่จดตามที่ตกลงกัน" },
+  oneThing: { label: "สิ่งเดียวที่ทีมเลือกทำ", hint: "ให้ทีมเลือกเอง แล้วพี่จดตามนั้น" },
+  when: { label: "วันไหน", hint: "ให้ทีมบอกวัน เช่น วันเสาร์ 23 ม.ค." },
 } as const;

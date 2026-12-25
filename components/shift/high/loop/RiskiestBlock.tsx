@@ -34,13 +34,15 @@ function TracePath({ path, at }: { path: Block[]; at: Block }) {
 export function RiskiestBlock({ team }: { team: LoopTeam }) {
   const { block, path } = weakPoint(team);
   const state = team.foundation[block.id];
+  const agreed = team.focus?.block === block.id;
   return (
     <section className={f.risk} aria-label={FOUNDATION_COPY.title}>
-      <p className={f.label}>{team.focus?.block === block.id ? FOUNDATION_COPY.why : FOUNDATION_COPY.riskiest}</p>
+      <p className={f.label}>{agreed ? FOUNDATION_COPY.why : FOUNDATION_COPY.riskiest}</p>
       <h2>{block.name}</h2>
       {/* DRAFT */}
-      <p>{state.evidence?.text ?? "ยังไม่มีหลักฐาน"}</p>
-      {state.verdict?.kind === "questioned" && (
+      <p>{state.evidence ? `ตอนนี้ทีมมี: ${state.evidence.text}` : "ยังไม่มีหลักฐาน"}</p>
+      {/* The card already gives the reason when the team is sent back to this block. */}
+      {state.verdict?.kind === "questioned" && !agreed && (
         <p>
           <b>{state.verdict.mentor}</b> {state.verdict.why}
         </p>

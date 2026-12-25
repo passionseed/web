@@ -13,7 +13,7 @@ const TAP = 8;
 
 /**
  * A made-up board to circle work on, with the real board's own lasso rule (lassoPick). Draw round a
- * few pieces, or tap one to add it or take it out. The keyboard uses the list of boxes under it.
+ * few pieces, or tap one to add it or take it out. The keyboard uses the list of boxes behind the link under it.
  */
 export function LassoBoard({ picked, onPick }: { picked: ReadonlySet<string>; onPick: (ids: Set<string>) => void }) {
   const { board: items } = useLoop();
@@ -59,15 +59,22 @@ export function LassoBoard({ picked, onPick }: { picked: ReadonlySet<string>; on
         <BoardPieces items={items} picked={picked} />
         {loop.length > 1 && <polyline className={s.lasso} points={loop.map((p) => `${p.x},${p.y}`).join(" ")} />}
       </svg>
-      <fieldset className={s.pieces}>
-        <legend>{picked.size ? `เลือกแล้ว ${picked.size} ชิ้น` : "ยังไม่ได้เลือก"}</legend>
-        {items.map((item) => (
-          <label key={item.id}>
-            <input type="checkbox" checked={picked.has(item.id)} onChange={() => toggle(item.id)} />
-            {item.text}
-          </label>
-        ))}
-      </fieldset>
+      <p className={s.soft} role="status">
+        {picked.size ? `เลือกแล้ว ${picked.size} ชิ้น` : "ยังไม่ได้เลือก"}
+      </p>
+      {/* The way in for a keyboard, a screen reader, or anyone who cannot draw a loop. */}
+      <details className={s.more}>
+        <summary>เลือกจากรายการแทน</summary>
+        <fieldset className={s.pieces}>
+          <legend className="sr-only">ชิ้นงานบนบอร์ด</legend>
+          {items.map((item) => (
+            <label key={item.id}>
+              <input type="checkbox" checked={picked.has(item.id)} onChange={() => toggle(item.id)} />
+              {item.text}
+            </label>
+          ))}
+        </fieldset>
+      </details>
     </>
   );
 }

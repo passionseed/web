@@ -3,17 +3,21 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import type { BoardItem, LoopTeam } from "@/lib/shift-high/loop";
-import { MY_TEAM, newNote, SAMPLE_BOARD, SAMPLE_NOW, SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
+import { BOARD_BOTTOM, MY_TEAM, newNote, SAMPLE_BOARD, SAMPLE_NOW, SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
 
 /** Kept for the browser tab only, so the student and mentor sides show the same made-up story. Sent nowhere. */
-export const LOOP_KEY = "shift-high:loop-preview:5";
+export const LOOP_KEY = "shift-high:loop-preview:6";
 
 type Loop = {
   teams: LoopTeam[];
   /** The student side's own team. */
   mine: LoopTeam;
+  /** Looks through another team's eyes on the student side. */
+  switchTeam: (id: string) => void;
   /** What is on that team's board, with the notes added in this preview. */
   board: BoardItem[];
+  /** Only the notes added in this preview. */
+  added: BoardItem[];
   addNote: (text: string) => void;
   /** Changes one team. The change gets the preview's clock, which moves on a minute each time. */
   update: (id: string, change: (team: LoopTeam, at: string) => LoopTeam) => void;
@@ -37,8 +41,8 @@ export function useDraft<T extends object>(key: string, empty: T): [T, (patch: P
   return [{ ...empty, ...drafts[key] }, (patch) => setDraft(key, patch)];
 }
 
-type State = { teams: LoopTeam[]; minutes: number; added: BoardItem[]; drafts: Record<string, object> };
-const START: State = { teams: SAMPLE_TEAMS, minutes: 0, added: [], drafts: {} };
+type State = { teams: LoopTeam[]; mineId: string; minutes: number; added: Record<string, BoardItem[]>; drafts: Record<string, object> };
+const START: State = { teams: SAMPLE_TEAMS, mineId: MY_TEAM, minutes: 0, added: {}, drafts: {} };
 
 function change(state: State, id: string, fn: (team: LoopTeam, at: string) => LoopTeam): State {
   const minutes = state.minutes + 1;
@@ -68,12 +72,16 @@ export function LoopProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loop = useMemo<Loop>(() => {
-    const board = [...SAMPLE_BOARD, ...state.added];
+    const { mineId } = state;
+    const added = state.added[mineId] ?? [];
     return {
       teams: state.teams,
-      mine: state.teams.find((team) => team.id === MY_TEAM) ?? SAMPLE_TEAMS[0],
-      board,
-      addNote: (text) => save((old) => ({ ...old, added: [...old.added, newNote(text, old.added.length)] })),
+      mine: state.teams.find((team) => team.id === mineId) ?? SAMPLE_TEAMS[0],
+      switchTeam: (id) => save((old) => ({ ...old, mineId: id })),
+      // Only the first team's board is drawn out; the others start empty.
+      board: mineId === MY_TEAM ? [...SAMPLE_BOARD, ...added] : added,
+      added,
+      addNote: (text) => save((old) => ({ ...old, added: { ...old.added, [mineId]: [...added, newNote(text, added.length, mineId === MY_TEAM ? BOARD_BOTTOM : 14)] } })),
       update: (id, fn) => save((old) => change(old, id, fn)),
       drafts: state.drafts,
       setDraft: (key, patch) => save((old) => ({ ...old, drafts: { ...old.drafts, [key]: { ...old.drafts[key], ...patch } } })),

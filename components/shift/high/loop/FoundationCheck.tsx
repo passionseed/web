@@ -47,7 +47,7 @@ function Target({ team, block }: { team: LoopTeam; block: Block }) {
   const { update } = useLoop();
   // The mentor may have worded the test for this team already; then it is theirs, not the general one.
   const chosen = team.focus?.block === block.id;
-  const choose = () => update(team.id, (old) => ({ ...old, focus: { text: block.test, by: "team", block: block.id } }));
+  const choose = () => update(team.id, (old) => ({ ...old, focus: { text: block.test, when: null, by: "team", block: block.id } }));
   return (
     <section className={s.step} aria-label={FOUNDATION_COPY.riskiest}>
       <p className={f.label}>{FOUNDATION_COPY.riskiest}</p>

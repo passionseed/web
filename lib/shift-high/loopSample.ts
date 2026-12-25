@@ -8,7 +8,7 @@ import { LOOP_ROUTES } from "./loopRoutes";
  */
 export const SAMPLE_NOW = "2027-01-21T16:00:00+07:00"; // a Thursday
 
-/** The team the student side of the preview belongs to. */
+/** The team the student side opens with. A mentor's note switches it to the team it was written for. */
 export const MY_TEAM = "a";
 
 /** Who writes notes in the preview: made up, unlike the booking list (MENTORS). */
@@ -25,10 +25,11 @@ const send = (part: Pick<Send, "stop" | "at" | "work" | "changed" | "forWho"> & 
   status: "sent",
   ...part,
 });
-const note = (part: Pick<Note, "stop" | "at" | "saw" | "better" | "question" | "oneThing"> & Partial<Note>): Note => ({
+const note = (part: Pick<Note, "stop" | "at" | "saw" | "unseen" | "question" | "oneThing"> & Partial<Note>): Note => ({
   mentor: "พี่สมมติ 1",
   block: null,
   seen: null,
+  when: "ก่อนคุยรอบหน้า",
   ...part,
 });
 
@@ -50,7 +51,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     finished: false,
     stuck: false,
     green: false,
-    focus: { text: "แยก 5 คนที่เคยคุยเป็น 2 กลุ่มตามสิ่งที่เขาเจอ แล้วไปคุยกับกลุ่มที่เจอหนักกว่าเพิ่ม 2 คน", by: "note", block: "who" },
+    focus: { text: "แยก 5 คนที่เคยคุยเป็น 2 กลุ่มตามสิ่งที่เขาเจอ แล้วไปคุยกับกลุ่มที่เจอหนักกว่าเพิ่ม 2 คน", when: "วันเสาร์ 23 ม.ค.", by: "note", block: "who" },
     foundation: foundation({
       who: {
         level: "heard",
@@ -109,7 +110,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
         stop: 1,
         at: "2027-01-06T20:30:00+07:00",
         saw: "มีโน้ตครบ 5 คน และ 4 คนเล่าครั้งล่าสุดได้",
-        better: "ประโยคปัญหาไม่มีวิธีแก้ปนแล้ว",
+        unseen: "ตอนนี้เขาแก้กันยังไง",
         question: "คืนก่อนสอบ เขาเปิดอะไรเป็นอย่างแรก",
         oneThing: "ดูว่าตอนนี้แต่ละคนวางแผนอ่านยังไง",
         block: "today",
@@ -118,7 +119,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
         stop: 2,
         at: "2027-01-11T20:15:00+07:00",
         saw: "มีสมุดจดจริง 2 เล่ม และทีมเลือกทำให้เล็กลงพร้อมเหตุผล",
-        better: "ตัดสินใจจากสิ่งที่เห็น ไม่ใช่จากที่ทีมอยากทำ",
+        unseen: "คนนอกทีมเข้าใจไอเดียนี้ไหม",
         question: "ถ้าเขามีเวลาแค่ 1 นาที หน้าจอแรกควรบอกอะไร",
         oneThing: "วาดหน้าจอแรกลงกระดาษ แล้วเอาไปให้คนที่เคยคุยด้วยดู 1 คน",
         block: "promise",
@@ -128,7 +129,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
         at: "2027-01-16T15:00:00+07:00",
         mentor: "พี่สมมติ 2",
         saw: "คนนอกทีม 3 คนทำแผนจนจบโดยทีมไม่ได้ช่วย",
-        better: "ตัดเหลือ 3 วิชา แล้วคนทำจบเร็วขึ้น",
+        unseen: "ได้แผนแล้ว เขาอ่านตามไหม",
         question: "หลังได้แผนแล้ว เขาเอาไปทำอะไรต่อ",
         oneThing: "นั่งดู 5 คนใช้ แล้วจดว่าหลังใช้เสร็จเขาทำอะไรต่อ",
         block: "used",
@@ -137,9 +138,10 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
         stop: 5,
         at: "2027-01-20T20:20:00+07:00",
         saw: "ทุกคนใช้จบ แต่ 4 ใน 5 คนปิดไปเฉยๆ คนที่อยากใช้ต่อเป็น ม.6 ที่มีสอบ 3 วิชาติดกัน",
-        better: "ดูคนใช้โดยไม่บอกใบ้เลย และจดแยกทีละคน",
+        unseen: "5 คนนี้เป็นคนกลุ่มเดียวกัน",
         question: "ถ้าทำให้คนแบบคนที่ 5 คนเดียว จะเปลี่ยนอะไร",
         oneThing: "แยก 5 คนที่เคยคุยเป็น 2 กลุ่มตามสิ่งที่เขาเจอ แล้วไปคุยกับกลุ่มที่เจอหนักกว่าเพิ่ม 2 คน",
+        when: "วันเสาร์ 23 ม.ค.",
         block: "who",
       }),
     ],
@@ -163,7 +165,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
       today: { level: "heard", evidence: { text: "ร้านกะจากเมื่อวาน", item: null }, verdict: null },
       promise: { level: "heard", evidence: { text: "คนขายอ่านประโยคแล้วเข้าใจ", item: null }, verdict: null },
       works: { level: "seen", evidence: { text: "คนนอกทีมกรอกจำนวนจานได้จนจบ", item: null }, verdict: null },
-      used: { level: "seen", evidence: { text: "ให้ 5 ร้านลอง 3 ร้านเป็นร้านกาแฟที่ไม่มีของเหลือ", item: null }, verdict: null },
+      used: { level: "seen", evidence: { text: "ให้ 5 ร้านที่ที่บ้านรู้จักลอง 3 ร้านเป็นร้านกาแฟที่ไม่มีของเหลือ", item: null }, verdict: null },
     }),
     sends: [
       send({
@@ -186,7 +188,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
         at: "2027-01-09T15:00:00+07:00",
         mentor: "พี่สมมติ 2",
         saw: "มีภาพร่าง 2 แบบ และมีคนขายดูแล้ว 1 คน",
-        better: "ประโยคสั้นลงจนอ่านครั้งเดียวเข้าใจ",
+        unseen: "ร้านแบบไหนเจอบ่อยสุด",
         question: "ร้านแบบไหนที่ของเหลือเยอะสุด",
         oneThing: "ให้ 5 ร้านลองใช้ แล้วจดว่าหยุดกรอกวันไหน",
         block: "used",
@@ -222,7 +224,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     green: true,
     focus: null,
     foundation: foundation({
-      who: { level: "seen", evidence: { text: "มือใหม่ที่ซ้อมคนเดียว ไปดูที่บ้านพร้อมผู้ปกครอง 2 คน", item: null }, verdict: null },
+      who: { level: "seen", evidence: { text: "ไปดูคนในชมรมดนตรีของโรงเรียนซ้อมคนเดียว 2 คน", item: null }, verdict: null },
       problem: { level: "seen", evidence: { text: "เห็นเขาซ้อมท่อนที่เล่นได้แล้วซ้ำๆ", item: null }, verdict: null },
       today: { level: "heard", evidence: { text: "ครูจดให้ในสมุด สัปดาห์ละครั้ง", item: null }, verdict: null },
       promise: { level: "seen", evidence: { text: "คนลองบอกได้เองว่าจะซ้อมท่อนไหนต่อ", item: null }, verdict: null },
@@ -249,7 +251,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
         stop: 6,
         at: "2027-01-19T20:00:00+07:00",
         saw: "กลับไปถามครบ 5 คน มี 2 คนเปิดใช้เองโดยไม่ได้ทักไป",
-        better: "แยกได้ว่าคนที่กลับมากับไม่กลับมาต่างกันตรงไหน",
+        unseen: "ทีมเล่าเรื่องนี้ให้คนนอกฟังได้ไหม",
         question: "อยากให้คนฟังจำอะไรได้ 1 อย่าง",
         oneThing: "ซ้อมเล่าให้คนที่ไม่รู้จักโปรเจกต์ฟัง 1 คน",
       }),
@@ -269,7 +271,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     green: false,
     focus: null,
     foundation: foundation({
-      who: { level: "seen", evidence: { text: "ไปนั่งดูหน้าห้องสมุดสัปดาห์สอบ 2 เย็น เห็น 12 คนเดินวนหาที่นั่ง", item: null }, verdict: { kind: "confirmed", why: null, mentor: "พี่สมมติ 1", at: "2027-01-12T20:00:00+07:00" } },
+      who: { level: "seen", evidence: { text: "ไปนั่งดูหน้าห้องสมุดโรงเรียนสัปดาห์สอบ 2 เย็น เห็น 12 คนเดินวนหาที่นั่ง", item: null }, verdict: { kind: "confirmed", why: null, mentor: "พี่สมมติ 1", at: "2027-01-12T20:00:00+07:00" } },
       problem: { level: "seen", evidence: { text: "9 ใน 12 คนเดินวนเกิน 10 นาที แล้วกลับบ้านหรือไปร้านกาแฟ", item: null }, verdict: { kind: "confirmed", why: null, mentor: "พี่สมมติ 1", at: "2027-01-12T20:00:00+07:00" } },
       today: { level: "guess", evidence: { text: "น่าจะเดินหาเอง ยังไม่ได้ถามเป็นเรื่องเป็นราว", item: null }, verdict: null },
       promise: { level: "heard", evidence: { text: "4 คนอ่านประโยคแล้วบอกว่าอยากรู้ก่อนเดินขึ้นไป", item: null }, verdict: null },
@@ -296,7 +298,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
         stop: 4,
         at: "2027-01-16T15:30:00+07:00",
         saw: "คนนอกทีมเปิดลิงก์แล้วเข้าใจตัวเลขโดยไม่ต้องอธิบาย",
-        better: "ตัดเหลือหน้าเดียวจากเดิม 4 หน้า",
+        unseen: "ตัวเลขตรงกับที่นั่งจริงไหม",
         question: "ตัวเลขที่นั่งมาจากไหน แล้วใครเป็นคนอัปเดต",
         oneThing: "ให้ 5 คนลองใช้ตอนเย็นวันสอบ แล้วเดินตามไปดู",
         block: "used",
@@ -355,7 +357,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
         at: "2027-01-13T20:00:00+07:00",
         mentor: "พี่สมมติ 2",
         saw: "มีโน้ตครบ 6 คน และทุกคนเล่าครั้งล่าสุดที่ต้นไม้ตายได้",
-        better: "ประโยคปัญหาไม่มีวิธีแก้ปนแล้ว",
+        unseen: "ใครเสียต้นไม้เยอะสุด",
         question: "ใน 6 คนนี้ ใครเสียเยอะสุด",
         oneThing: "เทียบ 6 คนว่าใครเสียต้นไม้บ่อยและเยอะกว่า",
         block: "who",
@@ -367,11 +369,14 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
 
 /** What lies on the made-up team's board now. A block's evidence may point at one by id. */
 export const SAMPLE_BOARD: BoardItem[] = [
-  { id: "people", x: 12, y: 14, width: 164, height: 128, tone: "note", text: "แยก 5 คนเป็น 2 กลุ่ม: ติดการบ้าน กับ สอบหลายวิชาติดกัน" },
-  { id: "new-people", x: 186, y: 14, width: 162, height: 104, tone: "note", text: "คุยเพิ่ม 2 คน กลุ่มที่สอบหลายวิชาติดกัน" },
-  { id: "watch", x: 12, y: 156, width: 164, height: 72, tone: "plain", text: "โน้ตจากการนั่งดู 5 คน" },
-  { id: "link", x: 186, y: 132, width: 126, height: 160, tone: "sketch", text: "ลิงก์ที่ใช้ได้แล้ว" },
+  { id: "watch", x: 12, y: 14, width: 164, height: 80, tone: "note", text: "โน้ตจากการนั่งดู 5 คน" },
+  { id: "fifth", x: 186, y: 14, width: 162, height: 104, tone: "note", text: "คนที่ 5: ม.6 สอบ 3 วิชาติดกัน อยากใช้อีก" },
+  { id: "start", x: 12, y: 108, width: 164, height: 80, tone: "note", text: "แก้ปุ่มเริ่มแล้ว เห็นง่ายขึ้น" },
+  { id: "link", x: 186, y: 132, width: 126, height: 160, tone: "sketch", text: "ภาพหน้าจอที่ใช้ได้แล้ว" },
 ];
 
-/** A note added in the preview: two to a row, under what is already there. */
-export const newNote = (text: string, i: number): BoardItem => ({ id: `new-${i}`, x: 12 + (i % 2) * 174, y: 306 + Math.floor(i / 2) * 140, width: 162, height: 128, tone: "note", text });
+/** Where notes added in the preview start on the drawn-out board. */
+export const BOARD_BOTTOM = 306;
+
+/** A note added in the preview: two to a row, from `top` down. */
+export const newNote = (text: string, i: number, top: number): BoardItem => ({ id: `new-${i}`, x: 12 + (i % 2) * 174, y: top + Math.floor(i / 2) * 140, width: 162, height: 128, tone: "note", text });

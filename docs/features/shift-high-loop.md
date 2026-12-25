@@ -20,7 +20,7 @@ and what it needs. A student opens the team page and knows what to do next withi
 | Book | `/shift-high/loop/book` | Next free 19:00 first; on Mon, Wed and Sat the talk happens during the session |
 | Queue | `/shift-high/loop/mentor` | Black hole first, then talks by time, then unanswered work |
 | Brief | `/shift-high/loop/mentor/<team>` | What the team needs, where it is, its latest work, how to judge both checks, the last note |
-| Note | on the brief | Four lines the whole team reads. There is no private note |
+| Note | on the brief | The class sheets' lines: saw, not seen yet, one question, then the one thing the team chose and the day. There is no private note |
 
 Rules live in `lib/shift-high/loop.ts`:
 
@@ -29,6 +29,13 @@ Rules live in `lib/shift-high/loop.ts`:
 - **One order at a time.** The card gives the only "do this now". An agreed repair (a one thing tied to an
   earlier block) stays there through sending and booking, until a mentor's note or a swap by the team.
   The block under the card says why; it never gives a second order.
+- **The board before sending.** The card's button opens the board until there is a note on it that no mentor
+  has been sent (`hasNewWork`); then it sends.
+- **A repair counts only what was agreed** (`repairOf`). The stop page says what the team has and what this
+  round adds, and folds the stop's own numbers away.
+- **One safety rule.** `lib/content/shift-high/safety.ts` holds who students may meet and what to do when one
+  student turns up. Stops, the coach prompt, booking and the mentor's page all read it. It changes only when
+  Big names the adult who checks places.
 - **Nothing typed is lost.** Half-written forms are kept with the story (`useDraft`). An empty send shows every
   gap at once, each beside its field.
 - **The ship never goes back.** Work that fixes an earlier block is filed under that block's stop
@@ -68,9 +75,11 @@ page told them what to think and hid the team's work. So the page now goes from 
    the team sent, readable in place.
 3. Who the team said it is for, in every answer, side by side with dates (`Send.forWho`, asked afresh with
    each send). Answers can each read fine and still be for different people. The page never says so.
-4. What the team says about each block, with the level it chose. Under it, one quiet line with the block
+4. What the team says about each block: where it knows it from (`level`), and apart from that how it went
+   (`outcomeOf`). Strong evidence of a bad result must not read like success. Under it, one quiet line with the block
    `weakPoint` picks. It reads only the levels, so it can be wrong, and says so.
-5. After the talk, the note. The mentor picks the riskiest block; nothing is chosen for them. The pick then
+5. After the talk, the note. The mentor picks the riskiest block; nothing is chosen for them, and the one thing starts empty with the
+   block's small test beside it, because the team chooses. The pick then
    goes before the page's own suggestion, for the team too, until the team sends again.
 
 "It works" (stop 4 and its block) means people finish the main task **and** what they get is right.

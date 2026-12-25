@@ -11,12 +11,26 @@
 .blocks .blockName { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
 .blockName span { color: var(--soft); font-size: 14px; }
 
+/* How sure and how it went are two different things, so they never share a word. */
+.facts { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0 0 2px; font-size: 15px; }
+.facts > div { display: flex; gap: 6px; }
+.facts dt { color: var(--soft); }
+.facts dd { margin: 0; font-weight: 600; }
+.summary .rule { margin-top: 4px; color: #33428f; font-size: 15px; }
+
 .verdict { margin: 16px 0 0; padding: 0; border: 0; min-inline-size: 0; }
 .verdict legend { padding: 0; font-weight: 600; }
 .why { display: block; margin-top: 8px; }
 .other { border-top: 1px solid var(--line); }
 .other > summary { min-height: 44px; padding: 10px 0; cursor: pointer; }
-.other .verdict { margin: 0 0 14px; }
+.other /* How sure and how it went are two different things, so they never share a word. */
+.facts { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0 0 2px; font-size: 15px; }
+.facts > div { display: flex; gap: 6px; }
+.facts dt { color: var(--soft); }
+.facts dd { margin: 0; font-weight: 600; }
+.summary .rule { margin-top: 4px; color: #33428f; font-size: 15px; }
+
+.verdict { margin: 0 0 14px; }
 .hint { display: block; }
 
 .noteBlock { margin: 8px 0 0; font-size: 15px; }

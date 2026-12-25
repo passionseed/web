@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
-import { type Block, blockById, REACTION_COPY } from "@/lib/content/shift-high/blocks";
+import { type Block, blockById, LEVEL_COPY, REACTION_COPY } from "@/lib/content/shift-high/blocks";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { setBlock } from "@/lib/shift-high/foundation";
 import { type Done, LINE_MAX, lastNote, type LoopTeam, nextStep, type Reaction, sendWork, workStop } from "@/lib/shift-high/loop";
@@ -13,6 +13,7 @@ import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 import { cleanLine } from "@/lib/shift-high/teams";
 
 import { type BlockDraft, BlockFields, changesBlock, draftOf, evidenceOf, lacksEvidence, NEEDS_EVIDENCE } from "./BlockFields";
+import { SentBoard } from "./BoardPieces";
 import { LassoBoard } from "./LassoBoard";
 import s from "./loop.module.css";
 import { useDraft, useLoop } from "./LoopProvider";
@@ -23,6 +24,8 @@ const DONE: { value: Done; label: string }[] = [
   { value: "partly", label: "ทำได้บางส่วน" },
   { value: "no", label: "ยังไม่ได้ทำ" },
 ];
+
+const doneLabel = (done: Done | null) => DONE.find((item) => item.value === done)?.label ?? "";
 
 /** In the order a team reads them. */
 const REACTIONS: readonly Reaction[] = ["good", "lukewarm", "bad", "none"];
@@ -109,18 +112,23 @@ export function SendWork() {
     window.scrollTo({ top: 0 });
   };
 
-  if (checking) return <LastLook draft={draft} onBack={() => show(false)} onSend={send} />;
+  if (checking) return <LastLook team={team} block={block} draft={draft} onBack={() => show(false)} onSend={send} />;
   return <SendForm team={team} block={block} draft={draft} setDraft={setDraft} onReady={() => show(true)} />;
 }
 
 /** What the mentor will read, before the last tap: a request typed in the wrong box shows here. DRAFT. */
-function LastLook({ draft, onBack, onSend }: { draft: Draft; onBack: () => void; onSend: () => void }) {
+function LastLook({ team, block, draft, onBack, onSend }: { team: LoopTeam; block: Block | null; draft: Draft; onBack: () => void; onSend: () => void }) {
+  const { board } = useLoop();
+  const evidence = block && (draft.block ? evidenceOf(draft.block, board) : team.foundation[block.id].evidence);
+  const question = lastNote(team)?.question;
   const lines: [string, string][] = [
+    ["อยากให้พี่ช่วย", draft.help.trim() || "ไม่ได้ขออะไร"],
+    ...(team.focus ? [[`สิ่งที่ตกลงกันไว้: ${doneLabel(draft.done)}`, team.focus.text] as [string, string]] : []),
     ["งานนี้ทำให้ใคร", draft.forWho],
     ["คนลองแล้วเป็นยังไง", [REACTION_COPY[draft.reaction!], wasTried(draft) && draft.happened].filter(Boolean).join(": ")],
-    ["อะไรเปลี่ยนไป", draft.changed],
-    ["อยากให้พี่ช่วย", draft.help.trim() || "ไม่ได้ขออะไร"],
-    ["งานที่ส่ง", `${draft.picked.length} ชิ้นบนบอร์ด`],
+    [STOPS_COPY.note.ask, draft.changed],
+    ...(block ? [[`${block.name}: ${LEVEL_COPY[(draft.block ?? draftOf(team.foundation[block.id])).level].label}`, evidence?.text ?? "ยังไม่มีหลักฐาน"] as [string, string]] : []),
+    ...(question ? [[`พี่ถามไว้: ${question}`, draft.answer.trim() || "ยังไม่ได้ตอบ"] as [string, string]] : []),
   ];
   return (
     <div className={s.form}>
@@ -133,6 +141,12 @@ function LastLook({ draft, onBack, onSend }: { draft: Draft; onBack: () => void;
             <dd>{text}</dd>
           </div>
         ))}
+        <div>
+          <dt>งานที่ส่ง</dt>
+          <dd>
+            <SentBoard items={board.filter((item) => draft.picked.includes(item.id))} />
+          </dd>
+        </div>
       </dl>
       <button type="button" className={s.main} onClick={onSend}>
         ส่งเลย
@@ -235,33 +249,17 @@ function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
         )}
       </fieldset>
 
-      {block && (
-        <div className={s.step} data-missing={missing.block && ""}>
-          {/* DRAFT */}
-          <BlockFields legend={`${block.name}: ตอนนี้รู้จากไหน`} draft={draft.block ?? draftOf(team.foundation[block.id])} onChange={(next) => setDraft({ block: next })} />
-          <Gap>{missing.block}</Gap>
-        </div>
-      )}
-
       <label className={s.step} data-missing={missing.changed && ""}>
         <span className={s.stepTitle}>{STOPS_COPY.note.ask}</span>
         <textarea value={draft.changed} rows={3} maxLength={LINE_MAX} onChange={(e) => setDraft({ changed: e.target.value })} />
         <Gap>{missing.changed}</Gap>
       </label>
 
-      {question && (
-        <label className={s.step}>
-          {/* DRAFT */}
-          <span className={s.stepTitle}>พี่ถามไว้ว่า</span>
-          <span>{question}</span>
-          <textarea value={draft.answer} rows={2} maxLength={LINE_MAX} placeholder="ยังไม่รู้ก็เว้นไว้ได้" onChange={(e) => setDraft({ answer: e.target.value })} />
-        </label>
-      )}
-
-      <div className={s.step}>
+      {/* Optional, so folded. Each opens by name, and a gap inside opens it. */}
+      <Extra label="อยากให้พี่ช่วยเรื่องอะไร" filled={draft.help.trim() !== ""}>
         <label>
-          <span className={s.stepTitle}>อยากให้พี่ช่วยเรื่องอะไร</span>
-          <textarea value={draft.help} rows={2} maxLength={LINE_MAX} placeholder="ไม่มีก็เว้นไว้ได้" onChange={(e) => setDraft({ help: e.target.value })} />
+          <span className="sr-only">อยากให้พี่ช่วยเรื่องอะไร</span>
+          <textarea value={draft.help} rows={2} maxLength={LINE_MAX} onChange={(e) => setDraft({ help: e.target.value })} />
         </label>
         <div className={s.chips}>
           {HELP.map((text) => (
@@ -270,7 +268,23 @@ function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
             </button>
           ))}
         </div>
-      </div>
+      </Extra>
+      {question && (
+        <Extra label="ตอบคำถามที่พี่ถามไว้" filled={draft.answer.trim() !== ""}>
+          <label>
+            {/* DRAFT */}
+            <span>{question}</span>
+            <textarea value={draft.answer} rows={2} maxLength={LINE_MAX} onChange={(e) => setDraft({ answer: e.target.value })} />
+          </label>
+        </Extra>
+      )}
+      {block && (
+        <Extra label={`อัปเดตหลักฐานเรื่อง ${block.name}`} filled={draft.block !== null} missing={missing.block !== undefined}>
+          {/* DRAFT */}
+          <BlockFields legend={`${block.name}: ตอนนี้รู้จากไหน`} draft={draft.block ?? draftOf(team.foundation[block.id])} onChange={(next) => setDraft({ block: next })} />
+          <Gap>{missing.block}</Gap>
+        </Extra>
+      )}
 
       {count > 0 && (
         <p className={m.error} role="alert">
@@ -282,6 +296,21 @@ function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
       </button>
       <p className={s.soft}>ทั้งทีมเห็นสิ่งที่ส่ง ไม่ใส่ชื่อจริงหรือช่องทางติดต่อของใคร</p>
     </form>
+  );
+}
+
+/** A question that may be skipped. The label says so until something is written. */
+function Extra({ label, filled, missing, children }: { label: string; filled: boolean; missing?: boolean; children: ReactNode }) {
+  return (
+    <details className={s.fold} open={missing || undefined} data-missing={missing ? "" : undefined}>
+      <summary>
+        <span>
+          {label}
+          <small>{filled ? "เขียนไว้แล้ว" : "ข้ามได้"}</small>
+        </span>
+      </summary>
+      {children}
+    </details>
   );
 }
 

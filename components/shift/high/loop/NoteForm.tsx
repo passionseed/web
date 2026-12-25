@@ -4,7 +4,7 @@ import { type FormEvent, useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
 import { type Block, blockById, type BlockId } from "@/lib/content/shift-high/blocks";
-import { NOTE_LINES, TALK_GUIDE } from "@/lib/content/shift-high/stop-guide";
+import { NOTE_LINES } from "@/lib/content/shift-high/stop-guide";
 import { GREEN_STOP, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { reached } from "@/lib/shift-high/foundation";
 import { lastSend, LINE_MAX, type LoopTeam, type NoteInput, writeNote } from "@/lib/shift-high/loop";
@@ -18,7 +18,7 @@ import { type Draft, NO_DRAFT, VerdictField } from "./mentor/VerdictField";
 
 type Line = keyof typeof NOTE_LINES;
 const LINES = Object.keys(NOTE_LINES) as Line[];
-const EMPTY: Record<Line, string> = { saw: "", better: "", question: "", oneThing: "" };
+const EMPTY: Record<Line, string> = { saw: "", unseen: "", question: "", oneThing: "", when: "" };
 type Drafts = Partial<Record<BlockId, Draft>>;
 type NoteDraft = {
   lines: Record<Line, string>;
@@ -29,8 +29,6 @@ type NoteDraft = {
   green: boolean;
 };
 const EMPTY_NOTE: NoteDraft = { lines: EMPTY, tied: undefined, drafts: {}, seen: [false, false], green: false };
-
-const testOf = (id: BlockId | null | undefined) => (id ? blockById(id).test : "");
 
 /** The verdicts the mentor chose, or the first one that questions a block without saying why. */
 function readVerdicts(blocks: readonly Block[], drafts: Drafts): { verdicts: NoteInput["verdicts"] } | { missing: Block } {
@@ -45,7 +43,7 @@ function readVerdicts(blocks: readonly Block[], drafts: Drafts): { verdicts: Not
   return { verdicts };
 }
 
-/** After the talk: which block the mentor thinks is riskiest, then four lines the whole team reads. */
+/** After the talk: which block the mentor thinks is riskiest, then the lines the whole team reads. */
 export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number; onSaved: () => void }) {
   const { update } = useLoop();
   const [{ lines, tied, drafts, seen, green }, setDraft] = useDraft<NoteDraft>(`note:${team.id}:${team.notes.length}`, EMPTY_NOTE);
@@ -54,16 +52,10 @@ export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number
   const blocks = reached(team.stop);
   const others = blocks.filter((block) => block.id !== tied);
   const judge = (id: BlockId) => (draft: Draft) => setDraft({ drafts: { ...drafts, [id]: draft } });
-  // The offered text follows the chosen block until the mentor writes their own.
-  const tie = (id: BlockId | null) => {
-    const untouched = !lines.oneThing || lines.oneThing === testOf(tied);
-    setDraft({ tied: id, ...(untouched && { lines: { ...lines, oneThing: testOf(id) } }) });
-  };
-
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (tied === undefined) return setError("เลือกก่อนว่าพี่คิดว่าข้อไหนเสี่ยงสุด");
-    const clean = { saw: "", better: "", question: "", oneThing: "" };
+    const clean = { saw: "", unseen: "", question: "", oneThing: "", when: "" };
     for (const key of LINES) {
       const line = cleanLine(lines[key], LINE_MAX);
       if (!line) return setError(`ยังขาดบรรทัด "${NOTE_LINES[key].label}"`);
@@ -80,27 +72,18 @@ export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number
 
   return (
     <form className={s.step} onSubmit={submit}>
-      <h2>คุยแล้ว เขียนโน้ต 4 บรรทัด</h2>
+      <h2>คุยแล้ว เขียนโน้ตถึงทีม</h2>
       <p>ทั้งทีมอ่านได้ทุกบรรทัด ไม่มีโน้ตลับ</p>
-      {/* DRAFT */}
-      <details className={s.more}>
-        <summary>วิธีคุยกับทีม</summary>
-        <ul className={s.list}>
-          {TALK_GUIDE.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-      </details>
       <fieldset className={c.pick}>
         <legend>อ่านและคุยแล้ว พี่คิดว่าข้อไหนเสี่ยงสุด</legend>
         {blocks.map((block) => (
           <label key={block.id}>
-            <input type="radio" name="riskiest" checked={tied === block.id} onChange={() => tie(block.id)} />
+            <input type="radio" name="riskiest" checked={tied === block.id} onChange={() => setDraft({ tied: block.id })} />
             {block.name}
           </label>
         ))}
         <label>
-          <input type="radio" name="riskiest" checked={tied === null} onChange={() => tie(null)} />
+          <input type="radio" name="riskiest" checked={tied === null} onChange={() => setDraft({ tied: null })} />
           ไม่มีข้อไหนเสี่ยงเป็นพิเศษ
         </label>
       </fieldset>
@@ -140,8 +123,9 @@ export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number
         <label key={key} className={s.line}>
           <span className={s.stepTitle}>{NOTE_LINES[key].label}</span>
           <span className={s.soft}>{NOTE_LINES[key].hint}</span>
-          {key === "oneThing" && tied && <span className={`${s.soft} ${c.hint}`}>ใส่สิ่งที่ลองทำได้ของเรื่องนี้ไว้ให้ แก้ได้</span>}
-          <textarea rows={key === "oneThing" ? 3 : 2} maxLength={LINE_MAX} value={lines[key]} onChange={(e) => setDraft({ lines: { ...lines, [key]: e.target.value } })} />
+          <textarea rows={key === "when" ? 1 : 2} maxLength={LINE_MAX} value={lines[key]} onChange={(e) => setDraft({ lines: { ...lines, [key]: e.target.value } })} />
+          {/* Beside the field, never in it: the team chooses. */}
+          {key === "oneThing" && tied && <span className={`${s.soft} ${c.hint}`}>{`ถ้าทีมนึกไม่ออก เสนอได้: ${blockById(tied).test}`}</span>}
         </label>
       ))}
       {error && (

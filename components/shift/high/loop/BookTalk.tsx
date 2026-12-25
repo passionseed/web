@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 
 import m from "@/components/shift/high/map/map.module.css";
+import { ONE_STUDENT } from "@/lib/content/shift-high/safety";
 import { openSlots, type Slot, slotLabel, TALK_MINUTES, unanswered } from "@/lib/shift-high/loop";
 import { SAMPLE_NOW } from "@/lib/shift-high/loopSample";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
@@ -45,7 +46,7 @@ export function BookTalk() {
       )}
       <SlotList title="คุยในคาบ" note="พี่เข้ามาหาทีมในห้องของทีมระหว่างคาบ" slots={sessions} onPick={book} />
       <SlotList title="19:00 วันอื่น" slots={evenings} onPick={book} />
-      <p className={s.soft}>เริ่มคุยเมื่อมีน้องในทีมมาอย่างน้อย 2 คน ถ้ามาคนเดียว ย้ายไปคุยในคาบ</p>
+      <p>{ONE_STUDENT.student}</p>
       {team.talk && (
         <button type="button" className={s.quiet} onClick={() => book(null)}>
           ยกเลิกนัดนี้

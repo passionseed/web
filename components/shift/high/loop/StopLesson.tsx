@@ -5,7 +5,7 @@ import Link from "next/link";
 import m from "@/components/shift/high/map/map.module.css";
 import { STOP_GUIDES } from "@/lib/content/shift-high/stop-guide";
 import { lessonHref, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
-import { focusOf, workStop } from "@/lib/shift-high/loop";
+import { focusOf, repairOf, workStop } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import s from "./loop.module.css";
@@ -17,7 +17,8 @@ import { StopHelp } from "./StopHelp";
 export function StopLesson({ n }: { n: number }) {
   const { mine: team } = useLoop();
   const stop = STOPS[n - 1];
-  const { lesson, activity } = STOP_GUIDES[n];
+  const { lesson } = STOP_GUIDES[n];
+  const repair = n === workStop(team) ? repairOf(team) : null;
   const lessons = stop.lessons ?? (lesson ? [lesson] : []);
   return (
     <div className={s.form}>
@@ -30,36 +31,42 @@ export function StopLesson({ n }: { n: number }) {
       </Link>
       <p className={s.under}>{STOPS_COPY.board.forms}</p>
 
-      <section className={s.step}>
-        <h2>ผ่านสถานีนี้เมื่อ</h2>
-        <ul className={s.list}>
-          {stop.checks.map((check) => (
-            <li key={check}>{check}</li>
-          ))}
-        </ul>
-        {stop.honest && <p>{stop.honest}</p>}
-      </section>
-
       {stop.care && (
-        <section className={s.step}>
-          <h2>ดูแลคนที่เราไปหา</h2>
+        <details className={s.fold} open={n === 1}>
+          <summary>ก่อนไปเจอใคร</summary>
           <ul className={s.list}>
             {stop.care.map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
-        </section>
+        </details>
       )}
 
-      <section className={s.step}>
-        <h2>{`ทำด้วยกัน ${activity.minutes} นาที`}</h2>
-        <p className={s.strong}>{activity.title}</p>
-        <ol className={s.list}>
-          {activity.steps.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
-      </section>
+      {repair ? (
+        <>
+          {/* The stop's own numbers no longer count: only what was agreed does. DRAFT */}
+          <section className={s.step}>
+            <h2>รอบนี้นับอะไร</h2>
+            <dl className={s.look}>
+              <div>
+                <dt>มีแล้ว</dt>
+                <dd>{team.foundation[repair.id].evidence?.text ?? "ยังไม่มีหลักฐาน"}</dd>
+              </div>
+              <div>
+                <dt>เพิ่มรอบนี้</dt>
+                <dd>{focusOf(team)}</dd>
+              </div>
+            </dl>
+            <p>ไม่ต้องเริ่มสถานีนี้ใหม่ ของที่ส่งไปแล้วยังนับอยู่</p>
+          </section>
+          <details className={s.fold}>
+            <summary>ดูโจทย์เดิมของสถานีนี้</summary>
+            <OwnTask n={n} />
+          </details>
+        </>
+      ) : (
+        <OwnTask n={n} />
+      )}
 
       {stop.how && (
         <section className={s.step}>
@@ -77,11 +84,12 @@ export function StopLesson({ n }: { n: number }) {
           <h2>บทเรียนสั้น</h2>
           {lesson && <p>{lesson.why}</p>}
           <ul className={s.links}>
-            {lessons.map(({ id, label }) => (
+            {lessons.map(({ id, label, name }) => (
               <li key={id}>
                 <a className={s.link} href={lessonHref(id)} target="_blank" rel="noreferrer">
                   {label}
                 </a>
+                {name && <small>{name}</small>}
               </li>
             ))}
           </ul>
@@ -90,5 +98,33 @@ export function StopLesson({ n }: { n: number }) {
 
       <StopHelp n={n} goal={team.goal} />
     </div>
+  );
+}
+
+/** What the stop asks of a team doing it for the first time. */
+function OwnTask({ n }: { n: number }) {
+  const { checks, honest } = STOPS[n - 1];
+  const { activity } = STOP_GUIDES[n];
+  return (
+    <>
+      <section className={s.step}>
+        <h2>ผ่านสถานีนี้เมื่อ</h2>
+        <ul className={s.list}>
+          {checks.map((check) => (
+            <li key={check}>{check}</li>
+          ))}
+        </ul>
+        {honest && <p>{honest}</p>}
+      </section>
+      <section className={s.step}>
+        <h2>{`ทำด้วยกัน ${activity.minutes} นาที`}</h2>
+        <p className={s.strong}>{activity.title}</p>
+        <ol className={s.list}>
+          {activity.steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+      </section>
+    </>
   );
 }

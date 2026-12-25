@@ -7,7 +7,7 @@ import s from "./loop.module.css";
 import c from "./mentor/mentor.module.css";
 import { verdictsAt } from "./mentor/verdictsAt";
 
-const LINES = ["saw", "better", "question", "oneThing"] as const;
+const LINES = ["saw", "unseen", "question", "oneThing", "when"] as const;
 export type NoteLine = (typeof LINES)[number];
 
 /**

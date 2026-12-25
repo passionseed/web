@@ -28,6 +28,7 @@ ol.list { list-style: decimal; }
 .now p { margin: 6px 0 0; }
 .nowWhere { margin: 0 0 12px !important; color: #33428f; font-size: 15px; font-weight: 600; }
 .nowWhere span, .nowTalk span { display: block; }
+.nowWhy { margin: 0 0 12px !important; font-size: 16px; line-height: 1.6; }
 .nowLabel { margin: 0 0 2px !important; color: #33428f; font-size: 14px; font-weight: 600; }
 .nowBtn { display: flex; align-items: center; justify-content: center; min-height: 52px; margin-top: 14px; padding: 0 18px; border-radius: 999px; background: var(--navy); color: #fff;
   font-size: 17px; font-weight: 600; text-decoration: none; transition: transform 0.1s, background 0.15s; }
@@ -65,6 +66,7 @@ ol.list { list-style: decimal; }
 .doNow { margin: 10px 0 14px; font-size: 19px; font-weight: 500; line-height: 1.6; }
 .under { margin: 0 0 20px; color: var(--soft); font-size: 15px; text-align: center; }
 .links { margin: 4px 0 0; padding: 0; list-style: none; }
+.links small { margin-left: 8px; color: var(--soft); font-size: 14px; }
 .gap { display: block; margin-top: 8px; color: #ffc3b5; font-size: 15px; font-weight: 500; }
 .gap::before { content: "↑ "; }
 .look { margin: 0 0 12px; }
@@ -101,13 +103,15 @@ ol.list { list-style: decimal; }
 .fold > summary::after { content: ""; flex: none; width: 9px; height: 9px; margin-right: 4px; border: solid var(--soft); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.2s; }
 .fold[open] > summary::after { transform: rotate(-135deg); }
 .fold[open] { padding-bottom: 14px; }
+.fold > summary small { display: block; color: var(--soft); font-size: 14px; font-weight: 400; }
 .sheet { display: block; width: 100%; margin-top: 12px; border-radius: 10px; font-family: var(--font-high-anuphan), sans-serif; }
 .sheetLink { display: block; color: #fff; font-weight: 600; text-decoration: none; }
 .sheetLink span { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 5px; }
 .more { margin-top: 12px; }
 .more summary { min-height: 44px; padding: 8px 0; color: var(--soft); cursor: pointer; }
 
-/* ---- the made-up board */
+/* ---- the made-up board. Kept near a phone's size on a wide screen, or its notes turn into posters. */
+.board, .sent, .sheet { max-width: 480px; }
 .board { display: block; width: 100%; margin-top: 12px; border-radius: 14px; background: #f5f5f3; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
 .sent { display: block; width: 100%; margin-top: 10px; border-radius: 14px; background: #f5f5f3; }
 .piece rect { fill: #fff; stroke: #c9c8c2; stroke-width: 1; }

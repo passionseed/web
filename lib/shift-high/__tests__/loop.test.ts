@@ -1,10 +1,10 @@
-import { BLOCKS } from "@/lib/content/shift-high/blocks";
+import { blockById, BLOCKS } from "@/lib/content/shift-high/blocks";
 import { STOP_GUIDES } from "@/lib/content/shift-high/stop-guide";
 import { STOPS } from "@/lib/content/shift-high/stops";
 import { LESSONS } from "@/lib/elemental/web/lessons";
 
 import { foundation } from "../foundation";
-import { APPROVAL_STOPS, focusOf, type LoopTeam, mentorQueue, nextStep, openSlots, sendWork, type Slot, workStop, weakPoint, writeNote } from "../loop";
+import { APPROVAL_STOPS, focusOf, hasNewWork, type LoopTeam, mentorQueue, nextStep, openSlots, outcomeOf, sendWork, type Slot, workStop, weakPoint, writeNote } from "../loop";
 import { SAMPLE_BOARD, SAMPLE_NOW, SAMPLE_TEAMS } from "../loopSample";
 import { stopCoachPrompt } from "../stopCoach";
 
@@ -12,12 +12,12 @@ const at = "2027-01-21T17:00:00+07:00";
 const later = "2027-01-22T20:00:00+07:00";
 const [sample] = SAMPLE_TEAMS;
 const work = { work: ["ภาพร่าง"], board: [], changed: "x", help: null, answer: null, reaction: "none" as const, happened: null, forWho: "x", done: "yes" as const };
-const lines = { mentor: "พี่", saw: "a", better: "b", question: "c", oneThing: "d", block: null, seen: null, green: false, verdicts: {} };
+const lines = { mentor: "พี่", saw: "a", unseen: "b", question: "c", oneThing: "d", when: "วันเสาร์", block: null, seen: null, green: false, verdicts: {} };
 const team = (part: Partial<LoopTeam>): LoopTeam => ({ ...sample, stop: 3, sends: [], notes: [], focus: null, foundation: foundation(), ...part });
 
 describe("sending work", () => {
   it("moves the ship on at once, records the last one thing, and asks for a talk", () => {
-    const before = team({ focus: { text: "ทำสิ่งนี้", by: "note", block: "promise" } });
+    const before = team({ focus: { text: "ทำสิ่งนี้", when: null, by: "note", block: "promise" } });
     const sent = sendWork(before, work, at);
     expect(sent.stop).toBe(4);
     expect(sent.sends.at(-1)).toMatchObject({ stop: 3, block: null, status: "sent", lastThing: { text: "ทำสิ่งนี้", done: "yes" } });
@@ -57,7 +57,7 @@ describe("a mentor's note", () => {
     const talked = { ...sendWork(team({}), work, at), talk: { at: later, kind: "evening" as const, mentorId: "big" } };
     expect(nextStep(talked)).toBe("talk");
     const noted = writeNote(talked, { ...lines, block: "who", verdicts: { who: { kind: "questioned", why: "กว้างไป" } } }, later);
-    expect(noted).toMatchObject({ stop: 4, talk: null, focus: { text: "d", by: "note", block: "who" } });
+    expect(noted).toMatchObject({ stop: 4, talk: null, focus: { text: "d", when: "วันเสาร์", by: "note", block: "who" } });
     expect(noted.foundation.who.verdict).toEqual({ kind: "questioned", why: "กว้างไป", mentor: "พี่", at: later });
     expect(nextStep(noted)).toBe("send");
   });
@@ -70,6 +70,21 @@ describe("a mentor's note", () => {
     expect(back.sends.at(-1)?.status).toBe("returned");
     expect(nextStep(back)).toBe("send");
   });
+});
+
+it("has something to send only once the board has a note no mentor was sent", () => {
+  const [item] = SAMPLE_BOARD;
+  const added = { ...item, id: "new-0" };
+  expect(hasNewWork(sample, [])).toBe(false);
+  expect(hasNewWork(sample, [added])).toBe(true);
+  expect(hasNewWork(sendWork(sample, { ...work, board: [added] }, at), [added])).toBe(false);
+});
+
+it("keeps how it went apart from how sure the team is", () => {
+  const full = SAMPLE_TEAMS.find((one) => one.id === "e")!;
+  expect(full.foundation.used.level).toBe("seen");
+  expect(outcomeOf(full, blockById("used"))).toBe("lukewarm");
+  expect(outcomeOf(full, blockById("who"))).toBeNull();
 });
 
 describe("booking", () => {
@@ -115,6 +130,7 @@ describe("the curriculum", () => {
 
   it("uses no em or en dashes in the guides, the sample teams or the coach prompt", () => {
     const text = JSON.stringify([STOP_GUIDES, BLOCKS, SAMPLE_TEAMS]) + STOPS.map((s) => stopCoachPrompt(s.n, "x")).join();
+    expect(text).toContain("คนที่ครอบครัวรู้จัก");
     expect(text).not.toMatch(/[\u2013\u2014]/);
   });
 });

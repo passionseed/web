@@ -7,9 +7,9 @@ import { Rocket } from "@/components/request-for-winners/theme-test/Rocket";
 import m from "@/components/shift/high/map/map.module.css";
 import { Flight } from "@/components/shift/high/team/Flight";
 import t from "@/components/shift/high/team/team.module.css";
-import { blockById } from "@/lib/content/shift-high/blocks";
+import type { Block } from "@/lib/content/shift-high/blocks";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
-import { focusOf, lastNote, lastSend, LAST_STOP, LINE_MAX, type LoopTeam, nextStep, slotLabel, workStop } from "@/lib/shift-high/loop";
+import { focusOf, hasNewWork, lastNote, lastSend, LAST_STOP, LINE_MAX, type LoopTeam, nextStep, repairOf, slotLabel, workStop } from "@/lib/shift-high/loop";
 import { rocketColors } from "@/lib/shift-high/rocket";
 import { cleanLine } from "@/lib/shift-high/teams";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
@@ -45,7 +45,7 @@ export function TeamHome() {
             <section className={t.section}>
               <h2 className={t.h}>โน้ตล่าสุดจากพี่</h2>
               {/* The card already says the one thing, unless the team swapped it. */}
-              <NoteView note={note} foundation={team.foundation} hide={note.oneThing === team.focus?.text ? ["oneThing"] : []} />
+              <NoteView note={note} foundation={team.foundation} hide={note.oneThing === team.focus?.text ? ["oneThing", "when"] : []} />
             </section>
           )}
         </div>
@@ -80,6 +80,7 @@ export function TeamHome() {
 
 /** One thing to do now, one main button. What the button does comes from nextStep (lib/shift-high/loop.ts). */
 function NowCard({ team }: { team: LoopTeam }) {
+  const { added } = useLoop();
   const step = nextStep(team);
   const stop = STOPS[team.stop - 1];
   if (step === "finished") {
@@ -90,9 +91,9 @@ function NowCard({ team }: { team: LoopTeam }) {
       </section>
     );
   }
-  // Fixing an earlier block: say so, or the task looks like it belongs to the stop the ship is at.
+  // Fixing an earlier block: say so and why, or the task looks like it belongs to the stop the ship is at.
   const sentRepair = team.focus !== null && lastSend(team)?.lastThing?.text === team.focus.text;
-  const wentBack = team.focus?.block && workStop(team) < team.stop ? blockById(team.focus.block) : null;
+  const wentBack = repairOf(team);
   return (
     <section className={s.now} aria-label="สิ่งที่ต้องทำตอนนี้">
       <p className={s.nowWhere}>
@@ -109,6 +110,7 @@ function NowCard({ team }: { team: LoopTeam }) {
         </>
       ) : (
         <>
+          {wentBack && <p className={s.nowWhy}>{whyBack(team, wentBack)}</p>}
           <Focus team={team} />
           {step === "talk" && team.talk && (
             <p className={s.nowTalk}>
@@ -118,8 +120,9 @@ function NowCard({ team }: { team: LoopTeam }) {
             </p>
           )}
           {step === "send" ? (
-            <Link className={s.nowBtn} href={LOOP_ROUTES.send}>
-              ทำแล้ว ส่งให้พี่ดู
+            // Nothing new on the board yet means there is nothing to send: the board comes first.
+            <Link className={s.nowBtn} href={hasNewWork(team, added) ? LOOP_ROUTES.send : LOOP_ROUTES.board(workStop(team))}>
+              {hasNewWork(team, added) ? "ทำแล้ว ส่งให้พี่ดู" : "เปิดบอร์ดของทีม"}
             </Link>
           ) : (
             <Link className={s.nowBtn} href={LOOP_ROUTES.stop(workStop(team))}>
@@ -135,6 +138,14 @@ function NowCard({ team }: { team: LoopTeam }) {
       )}
     </section>
   );
+}
+
+/** Why the team is sent back, in one line and in the mentor's own words where there are any. DRAFT */
+function whyBack(team: LoopTeam, block: Block): string {
+  const { verdict } = team.foundation[block.id];
+  if (verdict?.kind === "questioned" && verdict.why) return `เพราะ ${verdict.why}`;
+  const note = team.focus?.by === "note" ? lastNote(team) : undefined;
+  return note ? `พี่ยังไม่เห็น: ${note.unseen}` : "เพราะเรื่องนี้ทีมยังเดาอยู่";
 }
 
 function afterSend(team: LoopTeam): string {
@@ -158,7 +169,7 @@ function Focus({ team }: { team: LoopTeam }) {
   const save = () => {
     const line = cleanLine(text, LINE_MAX);
     if (!line) return;
-    update(team.id, (old) => ({ ...old, focus: { text: line, by: "team", block: null } }));
+    update(team.id, (old) => ({ ...old, focus: { text: line, when: null, by: "team", block: null } }));
     setEditing(false);
   };
   if (editing) {
@@ -176,7 +187,7 @@ function Focus({ team }: { team: LoopTeam }) {
   }
   return (
     <>
-      <p className={s.nowLabel}>ทำสิ่งนี้ก่อน</p>
+      <p className={s.nowLabel}>{team.focus?.when ? `ทำสิ่งนี้ก่อน · ${team.focus.when}` : "ทำสิ่งนี้ก่อน"}</p>
       <h2>{focusOf(team)}</h2>
       <button type="button" className={s.nowSwap} onClick={edit}>
         ทีมอยากทำอย่างอื่นก่อน
@@ -199,7 +210,7 @@ function Route({ team }: { team: LoopTeam }) {
   );
 }
 
-/** What got better, stop by stop, in the mentors' words; then what changed the team's mind. No points, no prizes. */
+/** What mentors saw, stop by stop, in their words; then what changed the team's mind. No points, no prizes. */
 function Progress({ team }: { team: LoopTeam }) {
   if (team.sends.length === 0) return <p className={s.soft}>ส่งงานครั้งแรกแล้วจะเห็นตรงนี้</p>;
   return (
@@ -211,7 +222,7 @@ function Progress({ team }: { team: LoopTeam }) {
             <Link href={LOOP_ROUTES.stop(send.stop)}>{`สถานี ${send.stop} · ${STOPS[send.stop - 1].question}`}</Link>
             {note && (
               <p>
-                <b>ดีขึ้น</b> {note.better}
+                <b>พี่เห็น</b> {note.saw}
               </p>
             )}
             <p>

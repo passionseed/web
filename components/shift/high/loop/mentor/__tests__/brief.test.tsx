@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { LOOP_KEY, LoopProvider } from "@/components/shift/high/loop/LoopProvider";
 import { TeamBrief } from "@/components/shift/high/loop/TeamBrief";
 import { blockById } from "@/lib/content/shift-high/blocks";
+import { ONE_STUDENT } from "@/lib/content/shift-high/safety";
 import { weakPoint } from "@/lib/shift-high/loop";
 import { SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
 
@@ -75,10 +76,23 @@ describe("the mentor's brief", () => {
     expect(weakPoint(saved.teams.find((team: { id: string }) => team.id === "e")).block.id).toBe("works");
   });
 
-  it("offers the picked block's small test", () => {
+  it("offers the picked block's small test beside the field, and leaves the choice empty", () => {
     open("b");
     fireEvent.click(screen.getByRole("radio", { name: /กลับมาใช้เอง/ }));
-    expect(screen.getByDisplayValue(blockById("back").test)).toBeInTheDocument();
+    expect(screen.getByText(`ถ้าทีมนึกไม่ออก เสนอได้: ${blockById("back").test}`)).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: /สิ่งเดียวที่ทีมเลือกทำ/ })).toHaveValue("");
+  });
+
+  it("says what to do when one student turns up, before and beside the talk", () => {
+    open("b");
+    for (const line of ONE_STUDENT.mentor) expect(screen.getAllByText(line).length).toBeGreaterThan(0);
+  });
+
+  it("shows how sure the team is and how it went as two things", () => {
+    open("e");
+    const block = screen.getAllByText("คนใช้แล้วได้ผล").map((el) => el.closest("li")).find(Boolean)!;
+    expect(block.textContent).toContain("รู้จากเห็นคนทำจริง");
+    expect(block.textContent).toContain("ผลที่ออกมาเฉยๆ");
   });
 
   it("shows the seen ticks only for work that waits for a yes", () => {

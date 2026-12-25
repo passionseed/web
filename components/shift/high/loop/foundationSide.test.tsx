@@ -31,7 +31,7 @@ describe("loop team side", () => {
     expect(weakPoint(teamA).path?.map((b) => b.id)).toEqual(["used", "works", "promise", "today", "problem", "who"]);
     expect(weakPoint({ ...teamA, sends: [], foundation: foundation() }).path).toBeNull();
     render(<RiskiestBlock team={teamA} />);
-    expect(screen.getByText("ทำไมต้องกลับมาเรื่องนี้")).toBeTruthy();
+    expect(screen.getByText("เรื่องที่กำลังเช็ก")).toBeTruthy();
     expect(screen.getByRole("link").getAttribute("href")).toBe("/shift-high/loop/foundation?block=who");
   });
 
@@ -87,6 +87,10 @@ describe("loop team side", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByText("ช่วยหาคนมาลองหน่อย")).toBeTruthy();
     expect(screen.getByText("ไม่ได้ขออะไร")).toBeTruthy();
+    // What the mentor sees, not a count of it: the note itself, the evidence and whether the last thing was done.
+    expect(screen.getAllByText("โน้ตจากการนั่งดู 5 คน").length).toBeGreaterThan(0);
+    expect(screen.getByText("สิ่งที่ตกลงกันไว้: ทำแล้ว")).toBeTruthy();
+    expect(screen.getByText("คุยกับนักเรียน ม.ปลาย 5 คน ทุกคนบอกว่าอ่านไม่ทัน")).toBeTruthy();
     expect(screen.getByRole("button", { name: "ส่งเลย" })).toBeTruthy();
   });
 });

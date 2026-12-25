@@ -35,6 +35,8 @@ export type Reaction = "good" | "lukewarm" | "bad" | "none";
 
 export type Focus = {
   text: string;
+  /** The day the team said it would do it, in its own words. Null: not said. */
+  when: string | null;
   by: "note" | "team";
   /** The block this strengthens, or null when it is simply the stop's next step. */
   block: BlockId | null;
@@ -71,9 +73,12 @@ export type Note = {
   at: string;
   mentor: string;
   saw: string;
-  better: string;
+  /** The evidence the mentor has not seen yet. Not a fault. */
+  unseen: string;
   question: string;
   oneThing: string;
+  /** The day the team said it would do it. */
+  when: string;
   /** The block the one thing strengthens. */
   block: BlockId | null;
   /** Whether the mentor saw each of the stop's two checks. Only where a mentor's yes is needed. */
@@ -136,6 +141,22 @@ export function workStop(team: LoopTeam): number {
   return block ? Math.min(blockById(block).stop, team.stop) : team.stop;
 }
 
+/** Whether the team has put something on its board that no mentor has been sent yet. */
+export function hasNewWork(team: LoopTeam, added: readonly BoardItem[]): boolean {
+  const sent = new Set(team.sends.flatMap((send) => send.board.map((item) => item.id)));
+  return added.some((item) => !sent.has(item.id));
+}
+
+/** Set when the team went back from a later stop to a block it had already sent. */
+export function repairOf(team: LoopTeam): Block | null {
+  return team.focus?.block && workStop(team) < team.stop ? blockById(team.focus.block) : null;
+}
+
+/** How people took the work a block belongs to: the last time anyone tried it. Null: nobody has. */
+export function outcomeOf(team: LoopTeam, block: Block): Reaction | null {
+  return team.sends.filter((send) => send.stop === block.stop && send.reaction !== "none").at(-1)?.reaction ?? null;
+}
+
 /** Whether people's reaction says to look at the foundation rather than build more. */
 export const poorReaction = (reaction: Reaction | undefined): boolean => reaction === "lukewarm" || reaction === "bad";
 
@@ -188,7 +209,7 @@ export function writeNote(team: LoopTeam, input: NoteInput, at: string): LoopTea
   const next: LoopTeam = {
     ...team,
     notes: [...team.notes, note],
-    focus: { text: lines.oneThing, by: "note", block: lines.block },
+    focus: { text: lines.oneThing, when: lines.when, by: "note", block: lines.block },
     foundation: judged,
     talk: null,
     stuck: false,

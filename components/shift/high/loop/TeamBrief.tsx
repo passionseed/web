@@ -5,6 +5,8 @@ import { useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
 import { REACTION_COPY } from "@/lib/content/shift-high/blocks";
+import { ONE_STUDENT } from "@/lib/content/shift-high/safety";
+import { TALK_GUIDE } from "@/lib/content/shift-high/stop-guide";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { dayLabel, type Done, lastNote, lastSend, LAST_STOP, type LoopTeam, type Note, type Send, slotLabel } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
@@ -26,7 +28,7 @@ const DONE: Record<Done, string> = { yes: "ทำแล้ว", partly: "ทำ�
 
 /** One page for a mentor who has never met the team: what it asks for, what happened and the evidence, and only then where the page would look. */
 export function TeamBrief({ id }: { id: string }) {
-  const { teams } = useLoop();
+  const { teams, switchTeam } = useLoop();
   const team = teams.find((item) => item.id === id);
   const [saved, setSaved] = useState(false);
   if (!team) return <Back href={LOOP_ROUTES.queue}>ทีมที่รอพี่</Back>;
@@ -35,6 +37,12 @@ export function TeamBrief({ id }: { id: string }) {
   const stop = send?.stop ?? team.stop;
   const older = team.notes.slice(0, -1).reverse();
   const note = lastNote(team);
+
+  // From here the student side shows this team, so the mentor can read the note as it does.
+  const finish = () => {
+    switchTeam(team.id);
+    setSaved(true);
+  };
 
   if (saved) {
     return (
@@ -45,11 +53,9 @@ export function TeamBrief({ id }: { id: string }) {
         <Link className={s.main} href={LOOP_ROUTES.queue}>
           ไปทีมต่อไป
         </Link>
-        {team.id === "a" && (
-          <Link className={s.link} href={LOOP_ROUTES.team}>
-            ดูหน้าที่น้องเห็น
-          </Link>
-        )}
+        <Link className={s.link} href={LOOP_ROUTES.team}>
+          {`ดูหน้าที่${team.name}เห็น`}
+        </Link>
       </div>
     );
   }
@@ -78,9 +84,19 @@ export function TeamBrief({ id }: { id: string }) {
         )}
       </section>
 
+      {/* Before the form: it is read before the talk, the form after it. DRAFT */}
+      <section className={s.step}>
+        <h2>วิธีคุยกับทีม</h2>
+        <ul className={s.list}>
+          {TALK_GUIDE.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </section>
+
       <details className={c.write}>
         <summary>คุยเสร็จแล้ว เขียนโน้ตถึงทีม</summary>
-        <NoteForm team={team} stop={stop} onSaved={() => setSaved(true)} />
+        <NoteForm team={team} stop={stop} onSaved={finish} />
       </details>
     </div>
   );
@@ -122,12 +138,13 @@ function Summary({ team, send }: { team: LoopTeam; send?: Send }) {
       {team.focus && team.focus.text !== send?.lastThing?.text && (
         <div>
           <dt>ตอนนี้กำลังทำ</dt>
-          <dd>{team.focus.text}</dd>
+          <dd>{[team.focus.text, team.focus.when].filter(Boolean).join(" · ")}</dd>
         </div>
       )}
       <div>
         <dt>คุยกัน</dt>
         <dd>{team.talk ? `${slotLabel(team.talk)} ห้องของทีมบน Discord` : "ยังไม่ได้จอง"} · {team.people.join(" ")}</dd>
+        <dd className={c.rule}>{ONE_STUDENT.mentor[0]}</dd>
       </div>
     </dl>
   );
@@ -136,7 +153,7 @@ function Summary({ team, send }: { team: LoopTeam; send?: Send }) {
 /** Lines of the last note the page already shows with the team's answer to them. */
 function shownAbove(note: Note, send: Send | undefined): NoteLine[] {
   if (!send || send.at < note.at) return [];
-  return send.lastThing ? ["question", "oneThing"] : ["question"];
+  return send.lastThing ? ["question", "oneThing", "when"] : ["question"];
 }
 
 /** The question the team had been given when it sent this work. */
