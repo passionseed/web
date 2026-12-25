@@ -6,9 +6,10 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "rea
 
 import m from "@/components/shift/high/map/map.module.css";
 import { type Block, blockById, LEVEL_COPY, REACTION_COPY } from "@/lib/content/shift-high/blocks";
-import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
+import { PLAN_ASK } from "@/lib/content/shift-high/stop-guide";
+import { partnerStepAt, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { setBlock } from "@/lib/shift-high/foundation";
-import { type Done, LINE_MAX, lastNote, type LoopTeam, nextStep, type Reaction, sendWork, workStop } from "@/lib/shift-high/loop";
+import { type Done, FIRST_TRY, LINE_MAX, lastNote, type LoopTeam, NEEDS_PROOF, nextStep, type Reaction, sendWork, workStop } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 import { cleanLine } from "@/lib/shift-high/teams";
 
@@ -42,26 +43,38 @@ type Draft = {
   block: BlockDraft | null;
   picked: string[];
   changed: string;
+  plan: string;
+  /** When the stop's partner step happened. Empty: not yet. */
+  proof: string;
   answer: string;
   help: string;
 };
-const EMPTY: Draft = { done: null, forWho: "", reaction: null, happened: "", block: null, picked: [], changed: "", answer: "", help: "" };
+const EMPTY: Draft = { done: null, forWho: "", reaction: null, happened: "", block: null, picked: [], changed: "", plan: "", proof: "", answer: "", help: "" };
 
-type Field = "done" | "forWho" | "reaction" | "happened" | "block" | "picked" | "changed";
+type Field = "done" | "forWho" | "reaction" | "happened" | "block" | "picked" | "changed" | "plan";
 type Missing = Partial<Record<Field, string>>;
 
+/** Whether there is anything to try yet: at the first stops a team only talks and watches. */
+const hasTry = (team: LoopTeam) => workStop(team) >= FIRST_TRY;
 const wasTried = (draft: Draft) => draft.reaction !== null && draft.reaction !== "none";
+/** Something to try, and nobody has: the team says what it will test instead of what changed its mind. */
+const isUntried = (team: LoopTeam, draft: Draft) => hasTry(team) && draft.reaction === "none";
+
+/** The partner step this work could finish. None when nobody has tried it, or it already happened. */
+const openStep = (team: LoopTeam, draft: Draft) => (isUntried(team, draft) || team.proofs[workStop(team)] ? undefined : partnerStepAt(workStop(team)));
 
 /** Everything still missing, each with what to do about it. DRAFT. */
 function missingIn(team: LoopTeam, draft: Draft): Missing {
   const missing: Missing = {};
   if (team.focus && !draft.done) missing.done = "เลือก 1 ข้อ ยังไม่ได้ทำก็ส่งได้";
   if (!cleanLine(draft.forWho, LINE_MAX)) missing.forWho = "เขียนว่างานนี้ทำให้ใคร";
-  if (!draft.reaction) missing.reaction = "เลือก 1 ข้อ ถ้ายังไม่มีใครลอง เลือกข้อนั้นได้";
+  if (hasTry(team) && !draft.reaction) missing.reaction = "เลือก 1 ข้อ ถ้ายังไม่มีใครลอง เลือกข้อนั้นได้";
   if (wasTried(draft) && !cleanLine(draft.happened, LINE_MAX)) missing.happened = "เล่าสั้นๆ ว่าคนที่ลองทำหรือพูดอะไร";
   if (draft.block && lacksEvidence(draft.block)) missing.block = NEEDS_EVIDENCE;
   if (draft.picked.length === 0) missing.picked = "เลือกงานบนบอร์ดอย่างน้อย 1 ชิ้น";
-  if (!cleanLine(draft.changed, LINE_MAX)) missing.changed = "ถ้าตรงกับที่เดา เขียนว่าเห็นอะไรถึงรู้";
+  if (isUntried(team, draft)) {
+    if (!cleanLine(draft.plan, LINE_MAX)) missing.plan = "เขียนสั้นๆ ว่าลองอะไร กับใคร วันไหน";
+  } else if (!cleanLine(draft.changed, LINE_MAX)) missing.changed = "ถ้าตรงกับที่เดา เขียนว่าเห็นอะไรถึงรู้";
   return missing;
 }
 
@@ -89,16 +102,19 @@ export function SendWork() {
 
   const send = () => {
     const pieces = board.filter((item) => draft.picked.includes(item.id));
+    const untried = isUntried(team, draft);
     const input = {
       work: pieces.map((item) => item.text),
       board: pieces,
-      changed: cleanLine(draft.changed, LINE_MAX)!,
+      changed: untried ? null : cleanLine(draft.changed, LINE_MAX),
+      plan: untried ? cleanLine(draft.plan, LINE_MAX) : null,
       help: cleanLine(draft.help, LINE_MAX),
       answer: cleanLine(draft.answer, LINE_MAX),
-      reaction: draft.reaction!,
+      reaction: draft.reaction ?? "none",
       happened: wasTried(draft) ? cleanLine(draft.happened, LINE_MAX) : null,
       forWho: cleanLine(draft.forWho, LINE_MAX)!,
       done: draft.done ?? "yes",
+      proof: openStep(team, draft) ? cleanLine(draft.proof, LINE_MAX) : null,
     };
     update(team.id, (old, at) => {
       const next = sendWork(old, input, at);
@@ -121,12 +137,14 @@ function LastLook({ team, block, draft, onBack, onSend }: { team: LoopTeam; bloc
   const { board } = useLoop();
   const evidence = block && (draft.block ? evidenceOf(draft.block, board) : team.foundation[block.id].evidence);
   const question = lastNote(team)?.question;
+  const step = openStep(team, draft);
   const lines: [string, string][] = [
     ["อยากให้พี่ช่วย", draft.help.trim() || "ไม่ได้ขออะไร"],
     ...(team.focus ? [[`สิ่งที่ตกลงกันไว้: ${doneLabel(draft.done)}`, team.focus.text] as [string, string]] : []),
     ["งานนี้ทำให้ใคร", draft.forWho],
-    ["คนลองแล้วเป็นยังไง", [REACTION_COPY[draft.reaction!], wasTried(draft) && draft.happened].filter(Boolean).join(": ")],
-    [STOPS_COPY.note.ask, draft.changed],
+    ...(draft.reaction ? [["คนลองแล้วเป็นยังไง", [REACTION_COPY[draft.reaction], wasTried(draft) && draft.happened].filter(Boolean).join(": ")] as [string, string]] : []),
+    isUntried(team, draft) ? [PLAN_ASK, draft.plan] : [STOPS_COPY.note.ask, draft.changed],
+    ...(step ? [[step.ask, draft.proof.trim() || "ยังไม่ได้เกิดขึ้น"] as [string, string]] : []),
     ...(block ? [[`${block.name}: ${LEVEL_COPY[(draft.block ?? draftOf(team.foundation[block.id])).level].label}`, evidence?.text ?? "ยังไม่มีหลักฐาน"] as [string, string]] : []),
     ...(question ? [[`พี่ถามไว้: ${question}`, draft.answer.trim() || "ยังไม่ได้ตอบ"] as [string, string]] : []),
   ];
@@ -167,6 +185,7 @@ function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
   const stop = STOPS[workStop(team) - 1];
   const question = lastNote(team)?.question;
   const gaps = missingIn(team, draft);
+  const step = openStep(team, draft);
   const missing: Missing = tries > 0 ? gaps : {};
   const count = Object.keys(missing).length;
 
@@ -229,31 +248,50 @@ function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
       </label>
 
       {/* DRAFT */}
-      <fieldset className={s.step} data-missing={(missing.reaction ?? missing.happened) && ""}>
-        <legend>คนลองแล้วเป็นยังไง</legend>
-        <div className={s.choices}>
-          {REACTIONS.map((value) => (
-            <label key={value}>
-              <input type="radio" name="reaction" aria-required="true" checked={draft.reaction === value} onChange={() => setDraft({ reaction: value })} />
-              {REACTION_COPY[value]}
+      {hasTry(team) && (
+        <fieldset className={s.step} data-missing={(missing.reaction ?? missing.happened) && ""}>
+          <legend>คนลองแล้วเป็นยังไง</legend>
+          <div className={s.choices}>
+            {REACTIONS.map((value) => (
+              <label key={value}>
+                <input type="radio" name="reaction" aria-required="true" checked={draft.reaction === value} onChange={() => setDraft({ reaction: value })} />
+                {REACTION_COPY[value]}
+              </label>
+            ))}
+          </div>
+          <Gap>{missing.reaction}</Gap>
+          {wasTried(draft) && (
+            <label className={s.line}>
+              <span>เขาทำหรือพูดอะไร</span>
+              <textarea value={draft.happened} rows={2} maxLength={LINE_MAX} onChange={(e) => setDraft({ happened: e.target.value })} />
+              <Gap>{missing.happened}</Gap>
             </label>
-          ))}
-        </div>
-        <Gap>{missing.reaction}</Gap>
-        {wasTried(draft) && (
-          <label className={s.line}>
-            <span>เขาทำหรือพูดอะไร</span>
-            <textarea value={draft.happened} rows={2} maxLength={LINE_MAX} onChange={(e) => setDraft({ happened: e.target.value })} />
-            <Gap>{missing.happened}</Gap>
-          </label>
-        )}
-      </fieldset>
+          )}
+        </fieldset>
+      )}
 
-      <label className={s.step} data-missing={missing.changed && ""}>
-        <span className={s.stepTitle}>{STOPS_COPY.note.ask}</span>
-        <textarea value={draft.changed} rows={3} maxLength={LINE_MAX} onChange={(e) => setDraft({ changed: e.target.value })} />
-        <Gap>{missing.changed}</Gap>
-      </label>
+      {isUntried(team, draft) ? (
+        <label className={s.step} data-missing={missing.plan && ""}>
+          <span className={s.stepTitle}>{PLAN_ASK}</span>
+          <textarea value={draft.plan} rows={2} maxLength={LINE_MAX} onChange={(e) => setDraft({ plan: e.target.value })} />
+          <Gap>{missing.plan}</Gap>
+        </label>
+      ) : (
+        <label className={s.step} data-missing={missing.changed && ""}>
+          <span className={s.stepTitle}>{STOPS_COPY.note.ask}</span>
+          <textarea value={draft.changed} rows={3} maxLength={LINE_MAX} onChange={(e) => setDraft({ changed: e.target.value })} />
+          <Gap>{missing.changed}</Gap>
+        </label>
+      )}
+
+      {/* Never ticked by sending: the step counts only when the team says when it happened. DRAFT */}
+      {step && (
+        <label className={s.step}>
+          <span className={s.stepTitle}>{step.ask}</span>
+          <span className={s.soft}>{NEEDS_PROOF.includes(step.stop) ? "ถ้ายังไม่ได้ลอง เว้นไว้แล้วส่งได้ ยานจะรออยู่ที่นี่" : "ถ้ายังไม่เกิดขึ้น เว้นไว้แล้วส่งได้เลย"}</span>
+          <textarea value={draft.proof} rows={1} maxLength={LINE_MAX} onChange={(e) => setDraft({ proof: e.target.value })} />
+        </label>
+      )}
 
       {/* Optional, so folded. Each opens by name, and a gap inside opens it. */}
       <Extra label="อยากให้พี่ช่วยเรื่องอะไร" filled={draft.help.trim() !== ""}>

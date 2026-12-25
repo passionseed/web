@@ -97,7 +97,7 @@ const CANVASES: Record<number, ReactNode> = {
   1: <Rows name="คน" count={3} heads={["เจอที่ไหน", "ครั้งล่าสุด", "ไปดูได้ไหม"]} tones={["yellow", "yellow", "green"]} />,
   2: <Columns heads={["เราเดาว่า", "เห็นจริง", "นับได้"]} tones={["yellow", "blue", "pink"]} />,
   3: <TwoSketches />,
-  4: <Rows name="ชิ้น" count={3} heads={["เขาทำเอง", "ของเรา", "ตรงไหม"]} tones={["yellow", "blue", "green"]} />,
+  4: <Rows name="ชิ้น" count={3} heads={["ตัวอย่าง", "ผลที่ได้", "เหมือนไหม"]} tones={["yellow", "blue", "green"]} />,
   5: <Columns heads={["ไปต่อ ถ้า", "แก้ก่อน ถ้า", "หยุด ถ้า"]} tones={["green", "yellow", "pink"]} />,
   6: <Columns heads={["ก่อนใช้", "หลังใช้", "เขาบอกว่า"]} tones={["yellow", "blue", "green"]} />,
   7: <FourParts />,

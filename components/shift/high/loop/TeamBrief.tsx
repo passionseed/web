@@ -6,8 +6,8 @@ import { useState } from "react";
 import m from "@/components/shift/high/map/map.module.css";
 import { REACTION_COPY } from "@/lib/content/shift-high/blocks";
 import { ONE_STUDENT } from "@/lib/content/shift-high/safety";
-import { TALK_GUIDE } from "@/lib/content/shift-high/stop-guide";
-import { PARTNER_STEPS, partnerSteps, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
+import { PLAN_ASK, TALK_GUIDE } from "@/lib/content/shift-high/stop-guide";
+import { PARTNER_STEPS, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { dayLabel, type Done, lastNote, lastSend, LAST_STOP, type LoopTeam, type Note, type Send, slotLabel } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
@@ -109,11 +109,11 @@ function need(team: LoopTeam, send: Send | undefined): string {
 }
 
 /** Who works with the team, and how far they have come together. */
-function partnerLine({ place, stop }: LoopTeam): string {
+function partnerLine({ place, proofs }: LoopTeam): string {
   if (!place) return "ยังไม่มี ไปต่อได้ตามปกติ";
   if (!place.checked) return `${place.name} · ${STOPS_COPY.partner.locked.title}`;
-  const made = PARTNER_STEPS[partnerSteps(stop, true) - 1];
-  return made ? `${place.name} · ถึงขั้น${made.label}แล้ว` : place.name;
+  const made = PARTNER_STEPS.filter((step) => proofs[step.stop]).map((step) => `${step.label}: ${proofs[step.stop]}`);
+  return [place.name, ...made].join(" · ");
 }
 
 /** What the team asked for, where it is and whether the last one thing was done. */
@@ -195,8 +195,8 @@ function Work({ team, send }: { team: LoopTeam; send?: Send }) {
           {send.happened && <p className={s.soft}>{`ทีมเลือกว่าคนที่ลอง: ${REACTION_COPY[send.reaction]}`}</p>}
           <p className={s.soft}>{`งานของสถานี ${send.stop} · ส่ง${dayLabel(send.at)}: ${send.work.join(" และ ")}`}</p>
           {send.board.length > 0 && <SentBoard items={send.board} />}
-          <p className={s.soft}>{STOPS_COPY.note.ask}</p>
-          <p className={s.strong}>{send.changed}</p>
+          <p className={s.soft}>{send.plan ? PLAN_ASK : STOPS_COPY.note.ask}</p>
+          <p className={s.strong}>{send.plan ?? send.changed}</p>
         </>
       )}
       {send && asked && (

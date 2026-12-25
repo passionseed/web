@@ -5,11 +5,13 @@ import { type ReactNode, useState } from "react";
 
 import sky from "@/components/shift/high/map/sky.module.css";
 import { Block, Checks } from "@/components/shift/high/map/SkySheet";
-import { BONUS_STATIONS, GREEN_STOP, lessonHref, SAFETY_FIRST, type Stop, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
+import { BONUS_STATIONS, GREEN_STOP, lessonHref, SAFETY_FIRST, type Stop, STOPS, STOPS_COPY, VISIT_STOPS } from "@/lib/content/shift-high/stops";
 import type { Station } from "@/lib/content/shift-high/types";
 import { boardHref, type StopView, type Work, workAt } from "@/lib/shift-high/stopView";
 import { mindsAt, piecesAt, sampleWork } from "@/lib/shift-high/stopWorkSample";
 
+import { Asking, Ways } from "./Meeting";
+import { SafetyRules } from "./SafetyRules";
 import { StopArea } from "./StopArea";
 import { CANVAS, StopCanvas } from "./StopCanvas";
 import s from "./stops.module.css";
@@ -20,7 +22,7 @@ const LOCKED = STOPS_COPY.partner.locked;
 
 export function StopHead({ stop, view }: { stop: Stop; view: StopView }) {
   const state = stopState(stop.n, view.station);
-  const label = state === "here" && view.work === "sent" ? BOARD.sent : stopLabel(stop, view.station, view.place !== null);
+  const label = state === "here" && view.work === "sent" ? BOARD.sent : stopLabel(stop, view.station, view.proven);
   return (
     <div className={sky.headMain}>
       <span className={sky.stationNo}>{stop.n}</span>
@@ -180,25 +182,25 @@ export function StopBody({ stop, view }: { stop: Stop; view: StopView }) {
       {/* Must be read before meeting anyone, so it starts open where the team first goes out. */}
       {stop.care && (
         <Fold label="ก่อนไปเจอใคร" open={SAFETY_FIRST.includes(stop.n)}>
-          <ul className={s.care}>
-            {stop.care.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
+          <SafetyRules extra={stop.care} />
         </Fold>
       )}
       {work !== "sent" && view.canvas !== stop.n && <CanvasOffer stop={stop.n} view={view} />}
       <Minds stop={stop.n} work={work} solo={view.place === null} />
       <TwoChecks stop={stop} ticked={work === "sent"} />
       <Trail before={stop.n} view={view} />
+      {VISIT_STOPS.includes(stop.n) && (
+        <Fold label={STOPS_COPY.ways} open={stop.n === view.station}>
+          <Ways />
+        </Fold>
+      )}
       {locked ? (
         <Fold label={LOCKED.title} open>
           <p>{LOCKED.text}</p>
         </Fold>
       ) : (
         <Fold label={STOPS_COPY.say.label}>
-          <p>“{stop.say}”</p>
-          <p>“{STOPS_COPY.say.free}”</p>
+          <Asking stop={stop} />
         </Fold>
       )}
       <Fold label={STOPS_COPY.next.label}>

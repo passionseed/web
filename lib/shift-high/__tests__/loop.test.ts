@@ -4,14 +4,14 @@ import { STOPS } from "@/lib/content/shift-high/stops";
 import { LESSONS } from "@/lib/elemental/web/lessons";
 
 import { foundation } from "../foundation";
-import { APPROVAL_STOPS, focusOf, hasNewWork, type LoopTeam, mentorQueue, nextStep, openSlots, outcomeOf, sendWork, type Slot, workStop, weakPoint, writeNote } from "../loop";
+import { APPROVAL_STOPS, focusOf, hasNewWork, type LoopTeam, mentorQueue, nextStep, openSlots, outcomeOf, provenStops, sendWork, type Slot, workStop, weakPoint, writeNote } from "../loop";
 import { MY_TEAMS, SAMPLE_BOARDS, SAMPLE_NOW, SAMPLE_TEAMS } from "../loopSample";
 import { stopCoachPrompt } from "../stopCoach";
 
 const at = "2027-01-21T17:00:00+07:00";
 const later = "2027-01-22T20:00:00+07:00";
 const [sample] = SAMPLE_TEAMS;
-const work = { work: ["ภาพร่าง"], board: [], changed: "x", help: null, answer: null, reaction: "none" as const, happened: null, forWho: "x", done: "yes" as const };
+const work = { work: ["ภาพร่าง"], board: [], changed: "x", plan: null, help: null, answer: null, reaction: "none" as const, happened: null, forWho: "x", done: "yes" as const, proof: null };
 const lines = { mentor: "พี่", saw: "a", unseen: "b", question: "c", oneThing: "d", when: "วันเสาร์", block: null, seen: null, green: false, verdicts: {} };
 /** Went back from stop 6 to a block a mentor questioned. */
 const repairing: LoopTeam = {
@@ -56,6 +56,26 @@ describe("sending work", () => {
     const sent = sendWork(team({ stop: 7 }), work, at);
     expect(sent.stop).toBe(7);
     expect(sent.sends.at(-1)?.status).toBe("waiting");
+  });
+});
+
+describe("a partner step", () => {
+  const at5 = team({ stop: 5, proofs: {} });
+  it("is never made by sending: nobody tried it, so the ship waits and nothing is ticked", () => {
+    const sent = sendWork(at5, { ...work, changed: null, plan: "ครู วันจันทร์" }, at);
+    expect(sent.stop).toBe(5);
+    expect(provenStops(sent)).toEqual([]);
+    expect(nextStep(sent)).toBe("book");
+  });
+  it("is made when the team says when it happened, and then the ship moves", () => {
+    const sent = sendWork(at5, { ...work, reaction: "good", happened: "ใช้จนจบ", proof: "วันจันทร์ 25 ม.ค." }, at);
+    expect(sent.stop).toBe(6);
+    expect(sent.proofs).toEqual({ 5: "วันจันทร์ 25 ม.ค." });
+  });
+  it("stays open at the other stops, but holds nobody back", () => {
+    const sent = sendWork(team({ stop: 3, proofs: { 1: "x" } }), work, at);
+    expect(sent.stop).toBe(4);
+    expect(provenStops(sent)).toEqual([1]);
   });
 });
 

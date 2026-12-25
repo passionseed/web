@@ -15,11 +15,11 @@ export const WORKS: readonly Work[] = ["empty", "working", "sent"];
 export type Team = "base" | "green" | "solo" | "wait";
 const TEAMS: readonly Team[] = ["base", "green", "solo", "wait"];
 const PLACE = "ห้องสมุดโรงเรียนสมมติ";
-const SAMPLES: Record<Team, { station: number; place: Place | null }> = {
-  base: { station: 3, place: { name: PLACE, checked: true } },
-  green: { station: 7, place: { name: PLACE, checked: true } },
-  solo: { station: 4, place: null },
-  wait: { station: 2, place: { name: PLACE, checked: false } },
+const SAMPLES: Record<Team, { station: number; place: Place | null; proven: readonly number[] }> = {
+  base: { station: 3, place: { name: PLACE, checked: true }, proven: [1, 2] },
+  green: { station: 7, place: { name: PLACE, checked: true }, proven: [1, 2, 3, 5, 6] },
+  solo: { station: 4, place: null, proven: [1, 2] },
+  wait: { station: 2, place: { name: PLACE, checked: false }, proven: [1] },
 };
 
 export type StopView = {
@@ -29,6 +29,8 @@ export type StopView = {
   green: boolean;
   /** The place the made-up team works with. Null: none yet. */
   place: Place | null;
+  /** The stops whose partner step has happened. */
+  proven: readonly number[];
   /** Which made-up team, as the address names it. */
   team: Team;
   work: Work;
@@ -49,12 +51,13 @@ function readStop(value: Params[string]): number | null {
 
 export function readView(params: Params): StopView {
   const team = TEAMS.find((one) => one === params.team) ?? "base";
-  const { station, place } = SAMPLES[team];
+  const { station, place, proven } = SAMPLES[team];
   const green = team === "green";
   return {
     team,
     station,
     place,
+    proven,
     green,
     work: WORKS.find((work) => work === params.work) ?? (team === "base" ? "working" : "empty"),
     canvas: readStop(params.canvas),

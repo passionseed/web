@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { fireEvent, render, screen } from "@testing-library/react";
 
+import { PLAN_ASK } from "@/lib/content/shift-high/stop-guide";
 import { EMPTY_BLOCK, foundation } from "@/lib/shift-high/foundation";
 import { type LoopTeam, sendWork, weakPoint } from "@/lib/shift-high/loop";
 import { MY_TEAMS, SAMPLE_BOARDS, SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
@@ -17,7 +18,7 @@ const SAMPLE_BOARD = SAMPLE_BOARDS[MY_TEAMS[0].id];
 const [first] = SAMPLE_TEAMS;
 /** People shrugged at stop 5, and a mentor sent the team back to who it is for. */
 const teamA: LoopTeam = {
-  ...sendWork({ ...first, focus: null }, { work: [], board: [], changed: "x", help: null, answer: null, reaction: "lukewarm", happened: "เฉยๆ", forWho: "x", done: "yes" }, "2027-01-21T10:00:00+07:00"),
+  ...sendWork({ ...first, focus: null }, { work: [], board: [], changed: "x", help: null, answer: null, reaction: "lukewarm", happened: "เฉยๆ", forWho: "x", done: "yes", plan: null, proof: "วันจันทร์" }, "2027-01-21T10:00:00+07:00"),
   notes: [{ stop: 5, at: "2027-01-21T11:00:00+07:00", mentor: "พี่", saw: "a", unseen: "b", question: "c", oneThing: "d", when: "e", block: "who", seen: null }],
   focus: { text: "คุยเพิ่ม 2 คน", when: null, by: "note", block: "who" },
   foundation: { ...first.foundation, who: { ...first.foundation.who, verdict: { kind: "questioned", why: "กว้างไป", mentor: "พี่", at: "2027-01-21T11:00:00+07:00" } } },
@@ -72,22 +73,40 @@ describe("loop team side", () => {
     );
   const next = () => fireEvent.click(screen.getByRole("button", { name: "ดูก่อนส่ง" }));
 
-  it("shows everything that is missing at once, each beside its field", () => {
+  /** The team's own stop, 6, where there is something to try. */
+  const atStop6 = () => {
+    const teams = SAMPLE_TEAMS.map((team) => (team.id === teamA.id ? { ...teamA, focus: null } : team));
+    window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ teams }));
     form();
+  };
+
+  it("shows everything that is missing at once, each beside its field", () => {
+    atStop6();
     next();
-    expect(screen.getByRole("alert").textContent).toBe("ยังขาด 5 ข้อ");
-    expect(document.querySelectorAll("[data-missing]")).toHaveLength(5);
-    fireEvent.click(screen.getByLabelText("ทำแล้ว"));
+    expect(screen.getByRole("alert").textContent).toBe("ยังขาด 4 ข้อ");
     expect(document.querySelectorAll("[data-missing]")).toHaveLength(4);
     fireEvent.click(screen.getByLabelText("เฉยๆ"));
     expect(screen.getByText("เล่าสั้นๆ ว่าคนที่ลองทำหรือพูดอะไร")).toBeTruthy();
   });
 
+  it("asks for a plan, not for what people did, when nobody has tried it", () => {
+    atStop6();
+    fireEvent.click(screen.getByLabelText("ยังไม่มีใครลอง"));
+    expect(screen.getByLabelText(PLAN_ASK)).toBeTruthy();
+    expect(screen.queryByLabelText(/^ก่อนไปเดาว่าอะไร/)).toBeNull();
+    next();
+    expect(screen.getByText("เขียนสั้นๆ ว่าลองอะไร กับใคร วันไหน")).toBeTruthy();
+  });
+
+  it("does not ask who tried it at a stop with nothing to try", () => {
+    form();
+    expect(screen.queryByLabelText("ยังไม่มีใครลอง")).toBeNull();
+  });
+
   it("keeps what was typed after a reload, and shows it once more before sending", () => {
     const { unmount } = form();
     fireEvent.click(screen.getByLabelText("ทำแล้ว"));
-    fireEvent.click(screen.getByLabelText("ยังไม่มีใครลอง"));
-    fireEvent.click(screen.getByLabelText("ใบทวง 3 ใบ ตรงกับที่ครูเขียนเอง"));
+    fireEvent.click(screen.getByLabelText("ครูบอกว่าใบตัวอย่าง 3 ใบ เหมือนของจริง"));
     fireEvent.change(screen.getByLabelText(/^งานนี้ทำให้ใคร/), { target: { value: "ช่วยหาคนมาลองหน่อย" } });
     fireEvent.change(screen.getByLabelText(/^ก่อนไปเดาว่าอะไร/), { target: { value: "ตรงกับที่เดา" } });
     unmount();
@@ -97,7 +116,7 @@ describe("loop team side", () => {
     expect(screen.getByText("ช่วยหาคนมาลองหน่อย")).toBeTruthy();
     expect(screen.getByText("ไม่ได้ขออะไร")).toBeTruthy();
     // What the mentor sees, not a count of it: the note itself, the evidence and whether the last thing was done.
-    expect(screen.getAllByText("ใบทวง 3 ใบ ตรงกับที่ครูเขียนเอง").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("ครูบอกว่าใบตัวอย่าง 3 ใบ เหมือนของจริง").length).toBeGreaterThan(0);
     expect(screen.getByText("สิ่งที่ตกลงกันไว้: ทำแล้ว")).toBeTruthy();
     expect(screen.getByText("ครูห้องสมุดเจอทุกวัน อีก 2 คนที่คุยเจอเดือนละครั้ง")).toBeTruthy();
     expect(screen.getByRole("button", { name: "ส่งเลย" })).toBeTruthy();

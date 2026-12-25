@@ -3,8 +3,10 @@
 import Link from "next/link";
 
 import m from "@/components/shift/high/map/map.module.css";
+import { Asking, Ways } from "@/components/shift/high/stops/Meeting";
+import { SafetyRules } from "@/components/shift/high/stops/SafetyRules";
 import { STOP_GUIDES } from "@/lib/content/shift-high/stop-guide";
-import { lessonHref, SAFETY_FIRST, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
+import { lessonHref, SAFETY_FIRST, STOPS, STOPS_COPY, VISIT_STOPS } from "@/lib/content/shift-high/stops";
 import { focusOf, repairOf, workStop } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
@@ -41,12 +43,15 @@ export function StopLesson({ n }: { n: number }) {
       {stop.care && (
         <details className={s.fold} open={SAFETY_FIRST.includes(n)}>
           <summary>ก่อนไปเจอใคร</summary>
-          <ul className={s.list}>
-            {stop.care.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
+          <SafetyRules extra={stop.care} />
         </details>
+      )}
+
+      {VISIT_STOPS.includes(n) && (
+        <section className={s.step}>
+          <h2>{STOPS_COPY.ways}</h2>
+          <Ways />
+        </section>
       )}
 
       {repair ? (
@@ -80,10 +85,9 @@ export function StopLesson({ n }: { n: number }) {
         {locked ? (
           <p>{STOPS_COPY.partner.locked.text}</p>
         ) : (
-          <>
-            <p className={s.quote}>“{stop.say}”</p>
-            <p className={s.quote}>“{STOPS_COPY.say.free}”</p>
-          </>
+          <div className={s.quote}>
+            <Asking stop={stop} />
+          </div>
         )}
       </section>
 

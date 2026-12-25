@@ -8,7 +8,7 @@ import { MY_TEAMS, newNote, SAMPLE_BOARDS, SAMPLE_NOW, SAMPLE_TEAMS } from "@/li
 import { boardHeight } from "./BoardPieces";
 
 /** Kept for the browser tab only, so the student and mentor sides show the same made-up story. Sent nowhere. */
-export const LOOP_KEY = "shift-high:partner-preview:2";
+export const LOOP_KEY = "shift-high:partner-preview:3";
 
 type Loop = {
   teams: LoopTeam[];

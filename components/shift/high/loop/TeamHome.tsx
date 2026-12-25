@@ -10,7 +10,7 @@ import t from "@/components/shift/high/team/team.module.css";
 import type { Block } from "@/lib/content/shift-high/blocks";
 import { PartnerTrail } from "@/components/shift/high/stops/PartnerTrail";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
-import { focusOf, hasNewWork, lastNote, lastSend, LAST_STOP, LINE_MAX, type LoopTeam, nextStep, repairOf, slotLabel, workStop } from "@/lib/shift-high/loop";
+import { focusOf, hasNewWork, lastNote, lastSend, LAST_STOP, LINE_MAX, type LoopTeam, nextStep, provenStops, repairOf, slotLabel, workStop } from "@/lib/shift-high/loop";
 import { rocketColors } from "@/lib/shift-high/rocket";
 import { cleanLine } from "@/lib/shift-high/teams";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
@@ -31,7 +31,7 @@ export function TeamHome() {
       <div className={s.lead}>
         <NowCard key={`${team.stop}-${team.sends.length}-${team.notes.length}`} team={team} />
         <div className={s.why}>
-          <PartnerTrail stop={team.stop} place={team.place} />
+          <PartnerTrail stop={team.stop} place={team.place} proven={provenStops(team)} />
           <RiskiestBlock team={team} />
         </div>
       </div>
@@ -155,6 +155,7 @@ function whyBack(team: LoopTeam, block: Block): string {
 function afterSend(team: LoopTeam): string {
   const send = lastSend(team);
   if (send?.status === "waiting") return "สถานีสุดท้ายต้องให้พี่ดูก่อนถึงจะผ่าน";
+  if (send && !send.block && send.stop === team.stop) return `ยานรออยู่สถานี ${team.stop} จนกว่าจะมีคนได้ลองใช้จริง`;
   // Work on an earlier block leaves the ship where it is.
   const ship = send?.block ? `ยานยังอยู่สถานี ${team.stop}` : `ยานไปสถานี ${team.stop} แล้ว`;
   return `${ship} ทำต่อได้เลยระหว่างรอคุย`;
@@ -229,9 +230,16 @@ function Progress({ team }: { team: LoopTeam }) {
                 <b>พี่เห็น</b> {note.saw}
               </p>
             )}
-            <p>
-              <b>เปลี่ยนใจ</b> {send.changed}
-            </p>
+            {send.changed && (
+              <p>
+                <b>เปลี่ยนใจ</b> {send.changed}
+              </p>
+            )}
+            {send.plan && (
+              <p>
+                <b>จะลอง</b> {send.plan}
+              </p>
+            )}
           </li>
         );
       })}

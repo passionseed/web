@@ -1,7 +1,7 @@
 import { getLesson } from "@/lib/elemental/web/lessons";
 import { SKILLS, STATIONS } from "../index";
-import { AT_A_PLACE, CHECKER, WHO_TO_MEET } from "../safety";
-import { BONUS_STATIONS, HABIT_STATION, PARTNER_STEPS, partnerSteps, STOPS, STOPS_COPY } from "../stops";
+import { ASK_AT, CHECKER, SAFETY_GROUPS, SAFETY_TOP } from "../safety";
+import { BONUS_STATIONS, HABIT_STATION, PARTNER_STEPS, STOPS, STOPS_COPY, VISIT_WAYS } from "../stops";
 
 const strings = (value: unknown): string[] => {
   if (typeof value === "string") return [value];
@@ -24,26 +24,42 @@ describe("the 7-stop map", () => {
     for (const text of strings([STOPS, STOPS_COPY])) expect(text).not.toMatch(/[\u2013\u2014]/);
   });
 
-  it("shows the one safety rule wherever a team meets someone, and never sends anyone to a stranger", () => {
-    for (const stop of STOPS.slice(0, 6)) expect(stop.care).toEqual([...WHO_TO_MEET, ...AT_A_PLACE]);
-    expect(strings([STOPS, STOPS_COPY, PARTNER_STEPS]).join(" ")).not.toMatch(/คนที่ไม่รู้จัก|คนแปลกหน้า/);
+  it("shows the safety rules wherever a team meets someone, and never sends anyone to a stranger", () => {
+    for (const stop of STOPS.slice(0, 6)) expect(stop.care).toBeDefined();
+    expect(strings([STOPS, STOPS_COPY, PARTNER_STEPS, VISIT_WAYS]).join(" ")).not.toMatch(/คนที่ไม่รู้จัก|คนแปลกหน้า/);
   });
 
-  it("keeps visits locked until a named adult has checked the place", () => {
-    expect(AT_A_PLACE[0]).toContain(CHECKER);
+  it("keeps the safety rules short: three that matter most, then groups of at most four", () => {
+    expect(SAFETY_TOP).toHaveLength(3);
+    for (const { lines } of SAFETY_GROUPS) expect(lines.length).toBeLessThanOrEqual(4);
+    const all = strings([SAFETY_TOP, SAFETY_GROUPS]).join(" ");
+    for (const rule of ["ตรวจก่อน", "ไม่ไปคนเดียว", "ออกมาได้เลย", "บอกที่บ้าน", "จดคำพูด", "ไม่เซ็น", "ชื่อจริง"]) expect(all).toContain(rule);
+  });
+
+  it("keeps every visit locked until staff have checked the place, and says where to ask", () => {
+    expect(SAFETY_TOP[0]).toMatch(/ตรวจก่อน ถึงจะไปที่ไหนได้/);
+    for (const text of [SAFETY_TOP[0], STOPS_COPY.partner.locked.text]) expect(text).toContain(ASK_AT);
     expect(STOPS_COPY.partner.locked.title).toContain(CHECKER);
-    expect(STOPS[1].checks[0]).toContain("พี่ตรวจที่นั้นแล้ว");
+    expect(STOPS[1].checks[0]).toContain("ทีมงานตรวจที่นั้นแล้ว");
+  });
+
+  it("has a way to watch for a team spread over the country, always with an adult", () => {
+    expect(VISIT_WAYS).toHaveLength(3);
+    expect(VISIT_WAYS[1]).toMatch(/ผู้ปกครองหรือครู/);
+    expect(VISIT_WAYS[2]).toContain(CHECKER);
+  });
+
+  it("asks for one day first and never for real records", () => {
+    expect(STOPS[4].say).toContain("1 วัน");
+    expect(STOPS[4].say).toContain("วิธีเดิมคู่ไปด้วย");
+    expect(STOPS[4].say).not.toContain("5 วัน");
+    expect(STOPS[3].say).toContain("สมมติ");
   });
 
   it("never says pilot, and calls a place a partner only from stop 3 on", () => {
     expect(strings([STOPS, STOPS_COPY, PARTNER_STEPS]).join(" ")).not.toMatch(/pilot|ไพล็อต/i);
     for (const stop of STOPS) expect(stop.say).not.toContain("พาร์ตเนอร์");
     expect(PARTNER_STEPS.find((step) => step.label === "พาร์ตเนอร์")?.stop).toBe(3);
-  });
-
-  it("counts the steps to a partner, and holds nothing against a team without one", () => {
-    expect([1, 2, 3, 4, 5, 6, 7].map((stop) => partnerSteps(stop, true))).toEqual([0, 1, 2, 3, 3, 4, 5]);
-    expect(partnerSteps(7, false)).toBe(2);
   });
 
   it("links only to lessons we really have", () => {

@@ -15,6 +15,12 @@ import type { LassoElement } from "./teams";
  */
 export const APPROVAL_STOPS: readonly number[] = [7];
 
+/**
+ * Stops the ship leaves only once their partner step has happened. Work can still be sent, to get help.
+ * At the others a team moves on without the step, and the step simply stays open.
+ */
+export const NEEDS_PROOF: readonly number[] = [5];
+
 export const LAST_STOP = STOPS.length;
 export const LINE_MAX = 280;
 /** How long a talk is. An assumption: Big hasn't said. */
@@ -57,8 +63,10 @@ export type Send = {
   work: string[];
   /** The circled pieces themselves, so a mentor can read them without opening the board. */
   board: BoardItem[];
-  /** The sticky note: what the team thought first, and what changed its mind. */
-  changed: string;
+  /** The sticky note: what the team thought first, and what changed its mind. Null: nobody has tried it yet, so there is a `plan` instead. */
+  changed: string | null;
+  /** What the team will test, with whom and when. Only when there was something to try and nobody has. */
+  plan: string | null;
   /** The team's answer to the question in the last note. Null: no question, or no answer yet. */
   answer: string | null;
   /** What it wants help with, in its own words. Null: nothing for now. */
@@ -93,6 +101,8 @@ export type LoopTeam = {
   goal: string;
   /** The real place that works with the team. Null: not found yet, which never stops a team. */
   place: Place | null;
+  /** When each partner step happened, in the team's words, by stop. A step without one never shows as made. */
+  proofs: Partial<Record<number, string>>;
   /** Null until there is something to open. */
   product: Product | null;
   /** First names only: students are minors. */
@@ -159,6 +169,12 @@ export function outcomeOf(team: LoopTeam, block: Block): Reaction | null {
   return team.sends.filter((send) => send.stop === block.stop && send.reaction !== "none").at(-1)?.reaction ?? null;
 }
 
+/** From this stop on there is something to try. Before it a team only talks and watches. */
+export const FIRST_TRY = 3;
+
+/** The stops whose partner step the team has said happened. */
+export const provenStops = (team: LoopTeam): number[] => Object.keys(team.proofs).map(Number);
+
 /** Whether people's reaction says to look at the foundation rather than build more. */
 export const poorReaction = (reaction: Reaction | undefined): boolean => reaction === "lukewarm" || reaction === "bad";
 
@@ -174,8 +190,8 @@ export function weakPoint(team: LoopTeam): { block: Block; path: Block[] | null 
   return { block: picked ?? fix, path };
 }
 
-export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "board" | "changed" | "help" | "reaction" | "happened" | "forWho" | "answer"> & { done: Done }, at: string): LoopTeam {
-  const { done, ...rest } = input;
+export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "board" | "changed" | "plan" | "help" | "reaction" | "happened" | "forWho" | "answer"> & { done: Done; proof: string | null }, at: string): LoopTeam {
+  const { done, proof, ...rest } = input;
   const stop = workStop(team);
   const wentBack = stop < team.stop;
   const waits = !wentBack && APPROVAL_STOPS.includes(stop);
@@ -187,10 +203,12 @@ export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "board" | "c
     lastThing: team.focus && { text: team.focus.text, done },
     status: waits ? "waiting" : "sent",
   };
-  const moves = !wentBack && !waits;
+  // The next stop compares before and after, so there has to be an after.
+  const unproven = NEEDS_PROOF.includes(stop) && !proof && !team.proofs[stop];
+  const moves = !wentBack && !waits && !unproven;
   // An agreed repair stays the team's one thing until a mentor has seen it or the team swaps it.
   const focus = wentBack ? team.focus : null;
-  return { ...team, sends: [...team.sends, send], stop: moves ? Math.min(team.stop + 1, LAST_STOP) : team.stop, focus };
+  return { ...team, sends: [...team.sends, send], stop: moves ? Math.min(team.stop + 1, LAST_STOP) : team.stop, focus, proofs: proof ? { ...team.proofs, [stop]: proof } : team.proofs };
 }
 
 export type NoteInput = Omit<Note, "stop" | "at"> & {

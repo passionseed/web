@@ -1,0 +1,8 @@
+/* The safety rules, on the map's panel and on a stop's page. Colours come from around them. */
+.rules { padding-bottom: 16px; line-height: 1.6; }
+.top { margin: 0; padding: 0 0 0 22px; list-style: decimal; font-weight: 600; }
+.top li + li, .rules ul li + li { margin-top: 6px; }
+.rules h4 { margin: 16px 0 4px; color: var(--soft); font-size: 15px; font-weight: 600; }
+.rules ul { margin: 0; padding: 0 0 0 18px; list-style: disc; }
+.ways { margin: 0; padding: 0 0 16px 22px; list-style: decimal; line-height: 1.6; }
+.ways li + li { margin-top: 8px; }

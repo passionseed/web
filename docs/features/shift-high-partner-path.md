@@ -12,24 +12,30 @@ agrees to a bit more each time:
 | Stop | What the team earns | What the place gives |
 |---|---|---|
 | 1 | Three talks, and one place sent to staff to check | 10 minutes |
-| 2 | One visit, one number counted by the team | 20 minutes |
-| 3 | A partner: marks on the sketch, and who, what and when | One real task and a date |
-| 4 | It works on three real samples | Three samples with names removed |
-| 5 | Real use, with the go, fix or stop line written first | A 5-day or 1-day try |
+| 2 | Seeing the real work once, one number counted by the team | 20 minutes, on a day they pick |
+| 3 | A partner: marks on the sketch, and the day they named themselves | One real task and a date. They keep something useful, such as a blank form |
+| 4 | It works on three made-up samples that they say look real | A look at the samples. A school may give a blank form, never real records |
+| 5 | One day of real use, with the go, fix or stop line written first | One day they pick, with the old way running alongside. Five days only after a good first day |
 | 6 | The same number again, and the partner's own decision | A clear answer |
 | 7 | The story, and an ask that leads to the next place | A yes or no on its name |
 
 - The seven blocks (`blocks.ts`) still map to the same stops.
 - Students and partners read "ลอง 1 วัน" or "ลองใช้ 5 วัน", never "pilot".
+- **A step is never made by sending work.** The team says when it happened (`LoopTeam.proofs`), or the step stays
+  open. The ship moves on without it, except at stop 5 (`NEEDS_PROOF`): stop 6 compares before and after.
+- **They named the day, or it is not agreed.** No answer means no, and nobody chases.
+- **Three ways to watch real work, all counted the same** (`VISIT_WAYS`): with a teammate, with a parent or teacher
+  while teammates listen by phone, or on a group video call with our adult in it.
+- At a school, a teacher who knows the team makes the introduction.
 - `PARTNER_STEPS` and `PartnerTrail` show how close a team is, on the map and on the team page.
 - A team without a partner goes on. It sees what it does instead, never a row of empty steps.
 
 ## Safety
 
-`lib/content/shift-high/safety.ts` holds the one rule (`WHO_TO_MEET`) and what a visit adds (`AT_A_PLACE`).
+`lib/content/shift-high/safety.ts` holds the rules in three short groups, with the three that matter most first.
 **Every visit waits until `CHECKER` has checked the place.** Big has not named that adult, so it reads
-"พี่ (fill in)". Until there is a name, no team should start visits. The lock is only shown here: the real
-version must also refuse it on the server.
+"ทีมงาน PassionSeed (รอใส่ชื่อ)" and points to #คุยกัน-รอบ1. Until there is a name, no team should start visits. The
+lock is only shown here: the real version must also refuse it on the server.
 
 This differs from the written proposal in one place. Its stop 1 ended with a booked visit. With visits locked,
 stop 1 ends when the team sends one place to be checked, and the date comes after that.
