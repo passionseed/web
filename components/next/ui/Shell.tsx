@@ -68,6 +68,9 @@ function TurnBar({ world, me, path }: { world: World; me: Person; path: string }
   const turn = turnOf(world);
   // Someone else's turn wins only when they're really held up and you aren't.
   const showMine = mine && (!turn || turn.personId === me.id || !isIdle(mine) || isIdle(turn.waiting));
+  // A record or a story is for reading: only something that holds others up may interrupt it.
+  const reading = /^\/next\/(people|proof)(\/|$)/.test(path);
+  if (showMine && reading && isIdle(mine)) return null;
   if (showMine) {
     if (within(path, mine.href.split("#")[0])) return null;
     return (
@@ -91,8 +94,7 @@ function TurnBar({ world, me, path }: { world: World; me: Person; path: string }
       </div>
     );
   }
-  // A record is for reading: nobody else's turn belongs on it.
-  if (!turn || turn.personId === me.id || /^\/next\/(people|proof)(\/|$)/.test(path)) return null;
+  if (!turn || turn.personId === me.id || reading) return null;
   const next = personOf(world, turn.personId)!;
   return (
     <div className="nx-turn" key={turn.waiting.id}>
