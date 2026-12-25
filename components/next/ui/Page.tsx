@@ -20,14 +20,14 @@ export function Page({ title, placeId, back = { href: "/next", label: "กลั
   return (
     <>
       {placeId && <PlaceView placeId={placeId} />}
-      <main className="nx-page">
+      <div className="nx-page">
         <Link href={back.href} className="nx-btn--plain nx-small" style={{ display: "inline-flex", alignItems: "center", minHeight: 48 }}>
           {back.label}
         </Link>
         <h1 className="nx-rise" style={{ margin: "4px 0 20px" }}>{title}</h1>
         {/* The saved town is read after the first paint; showing the starting one would flash the wrong state. */}
         {ready ? children : <div style={{ minHeight: 320 }} role="status" aria-label="กำลังเปิด" />}
-      </main>
+      </div>
     </>
   );
 }

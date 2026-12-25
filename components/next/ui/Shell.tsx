@@ -78,7 +78,8 @@ function TurnBar({ world, me, path }: { world: World; me: Person; path: string }
       </div>
     );
   }
-  if (!turn || turn.personId === me.id) return null;
+  // A record is for reading: nobody else's turn belongs on it.
+  if (!turn || turn.personId === me.id || /^\/next\/(people|proof)(\/|$)/.test(path)) return null;
   const next = personOf(world, turn.personId)!;
   return (
     <div className="nx-turn" key={turn.waiting.id}>

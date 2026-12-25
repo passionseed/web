@@ -46,7 +46,7 @@ export function TownPage() {
   };
 
   return (
-    <main>
+    <div>
       <h1 className="sr-only">ย่านริมคลอง</h1>
       <header className={css.top}>
         <div className={css.topRow}>
@@ -91,7 +91,7 @@ export function TownPage() {
       {ready && !me && <Arrive world={world} />}
       <PlaceSheet world={world} me={me} place={placeOf(world, openPlace ?? undefined)} onClose={() => setOpenPlace(null)} />
       <GateSheet open={openPlace === "gate"} onClose={() => setOpenPlace(null)} />
-    </main>
+    </div>
   );
 }
 
@@ -110,11 +110,11 @@ function Arrive({ world }: { world: World }) {
             <Avatar look={first.look} size={32} />
             เริ่มจาก{first.nick}
           </button>
-          <button type="button" className="nx-btn nx-btn--quiet nx-btn--wide" onClick={() => setChoosing(true)}>เข้าไปเป็นคนอื่น</button>
+          <button type="button" className="nx-btn nx-btn--quiet nx-btn--wide" onClick={() => setChoosing(true)}>เลือกเป็นคนอื่น</button>
         </div>
         <p className="nx-small nx-soft" style={{ margin: "14px 0 0" }}>ทุกคนในนี้แต่งขึ้น สิ่งที่ทำจะอยู่แค่ในเครื่องนี้</p>
       </div>
-      <Sheet open={choosing} onOpenChange={setChoosing} title="เข้าไปเป็นใคร"><PeopleList onPicked={() => setChoosing(false)} /></Sheet>
+      <Sheet open={choosing} onOpenChange={setChoosing} title="เลือกเป็นใคร"><PeopleList onPicked={() => setChoosing(false)} /></Sheet>
     </section>
   );
 }
