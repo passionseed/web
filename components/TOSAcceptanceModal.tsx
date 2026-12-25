@@ -20,7 +20,8 @@ export function TOSAcceptanceModal() {
   // English modal; whether they need their own consent step is a founder and
   // legal decision. Same rule as the auth callback and the proxy (isShiftPath).
   const pathname = usePathname();
-  const onShift = isShiftPath(pathname ?? "");
+  // The platform preview (app/next) is made-up people only and reads no account.
+  const onShift = isShiftPath(pathname ?? "") || pathname === "/next" || Boolean(pathname?.startsWith("/next/"));
   const [open, setOpen] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);

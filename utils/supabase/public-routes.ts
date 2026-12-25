@@ -68,6 +68,8 @@ const PUBLIC_ROUTE_PREFIXES = [
   "/api/shift/island",
   // Admin link-preview cards: metadata and a poster only, no admin data.
   "/link-preview",
+  // The platform preview (app/next): made-up people only, and its layout answers 404 outside dev and previews.
+  "/next",
   // Share links must render for chat link previews; signing in happens on the way in.
   "/whiteboard/join",
 ] as const;

@@ -55,6 +55,9 @@ export function Layout({ children }: LayoutProps) {
     pathname === "/business-model-canvas" ||
     // SHIFT landing is a standalone shareable page with its own sticky CTA
     pathname?.startsWith("/shift") ||
+    // The platform preview has its own bar (components/next/ui/Shell.tsx).
+    pathname === "/next" ||
+    pathname?.startsWith("/next/") ||
     // Request for Winners pages carry their own top bar.
     pathname?.startsWith("/request-for-winners") ||
     // Certificate verification is a standalone public credential page
