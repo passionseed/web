@@ -74,7 +74,7 @@ function MobileMenu({
   let i = 0;
   const step = () => ({ "--i": i++ }) as CSSProperties;
   return (
-    <div className="site-menu md:hidden" id="site-menu" data-open={open} inert={!open}>
+    <div className="site-menu lg:hidden" id="site-menu" data-open={open} inert={!open}>
       <ul className="flex flex-col">
         {SITE_NAV_LINKS.map((link) => (
           <li key={link.href} className="site-menu-item" style={step()}>
@@ -142,8 +142,8 @@ export function SiteNav({ cta }: { cta: LeadCta }) {
     );
     behind.forEach((el) => (el.inert = true));
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    // The menu is phone-only: widening the window past it closes it.
-    const wide = window.matchMedia("(min-width: 768px)");
+    // The links need 1024px to fit on one line. Widening the window past it closes the menu.
+    const wide = window.matchMedia("(min-width: 1024px)");
     const onWide = () => wide.matches && setOpen(false);
     document.documentElement.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
@@ -167,7 +167,7 @@ export function SiteNav({ cta }: { cta: LeadCta }) {
       <nav aria-label="เมนูหลัก" className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 sm:px-6">
         <HomeLink onClick={close} />
 
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <ul className="site-glass site-glass-pill gap-6 px-6">
             {DESKTOP_LINKS.map((link) => (
               <li key={link.href}>
@@ -191,7 +191,7 @@ export function SiteNav({ cta }: { cta: LeadCta }) {
           type="button"
           ref={buttonRef}
           onClick={() => setOpen((v) => !v)}
-          className="site-glass site-glass-circle md:hidden"
+          className="site-glass site-glass-circle lg:hidden"
           aria-label="เมนู"
           aria-expanded={open}
           aria-controls="site-menu"

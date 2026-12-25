@@ -93,7 +93,7 @@ body:has([data-site-chrome]) .site-header {
   border-radius: 999px;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .site-glass-circle {
     display: none;
   }
