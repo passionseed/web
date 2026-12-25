@@ -55,7 +55,7 @@ export function VisitStep({ project, problem, finish, onWatching }: StepProps & 
     return (
       <div className={styles.step} key="ready">
         <p className={styles.lead}>
-          ดูร้าน{nickOf(world, problem.ownerId)}ตอนยุ่ง ๆ เห็น “{label}” เมื่อไหร่ กดเลย
+          ดูตอน{nickOf(world, problem.ownerId)}ยุ่งๆ เห็น “{label}” เมื่อไหร่ กดเลย
         </p>
         <WhoWent teamId={project.teamId} title="ใครไปด้วย" who={visit.who} onChange={(who) => change({ who })} />
         <SampleButton onClick={sample} />
@@ -77,7 +77,7 @@ export function VisitStep({ project, problem, finish, onWatching }: StepProps & 
           <p className={styles.lead}>
             นับได้ {visit.count} ครั้ง ใน {minutes} นาที
           </p>
-          {visit.truth > visit.count && <p>จริง ๆ มันเกิดบ่อยกว่าที่เห็นนะ เพราะงี้เลยต้องไปกันสองคน</p>}
+          {visit.truth > visit.count && <p>จริงๆ มันเกิดบ่อยกว่าที่เห็นนะ เพราะงี้เลยต้องไปกันสองคน</p>}
           <div className={styles.foot}>
             <button type="button" className="nx-btn nx-btn--wide" onClick={send}>
               จดไว้
@@ -102,7 +102,7 @@ export function VisitStep({ project, problem, finish, onWatching }: StepProps & 
           <SampleButton onClick={sample} />
           <div className={`${styles.foot} ${styles.pair}`}>
             <button type="button" className="nx-btn nx-btn--quiet" disabled={!visit.count} onClick={() => setVisit((last) => ({ ...last, count: tally(last.count, -1) }))}>
-              เอาออกหนึ่ง
+              ลบออก 1
             </button>
             <button type="button" className={`nx-btn ${timeUp ? "" : "nx-btn--quiet"}`} onClick={() => change({ done: true })}>
               พอแล้ว

@@ -65,7 +65,7 @@ function OrderForm({ tool, onTap }: { tool: Board; onTap: (tap: ToolTap) => void
       {chosen.length >= MAX_PICKED && <p className={styles.hint}>ครั้งละ {MAX_PICKED} อย่างพอ</p>}
       <div className={styles.sticky}>
         <button type="button" className={styles.go} disabled={needsWho || !chosen.length} onClick={add}>
-          {needsWho ? "แตะด้านบนว่าของใคร" : chosen.length ? `ใส่คิว ${chosenWho}` : "แตะว่าเอาอะไร"}
+          {needsWho ? "เลือกของใครก่อน" : chosen.length ? `ใส่คิว ${chosenWho}` : "เลือกรายการก่อน"}
         </button>
       </div>
     </div>
@@ -96,7 +96,7 @@ function Queue({ state, now, onTap }: { state: ToolState; now: Moment; onTap: (t
         {tickets.map((ticket) =>
           pending.includes(ticket.id) ? (
             <li key={`${ticket.id}-undo`} className={`${styles.ticket} ${styles.leaving}`}>
-              <button type="button" className={styles.undo} onClick={() => undo(ticket.id)}>เอากลับ</button>
+              <button type="button" className={styles.undo} onClick={() => undo(ticket.id)}>ย้อนกลับ</button>
               <span className={styles.what}>{ticket.who} เสร็จแล้ว</span>
             </li>
           ) : (

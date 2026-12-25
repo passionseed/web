@@ -29,8 +29,8 @@ function Lists({ tool, onChange }: { tool: Tool; onChange: (tool: Tool) => void 
     case "board":
       return (
         <>
-          <WordList heading="ปุ่มว่าของใคร" items={tool.who} max={LIMITS.who} onChange={(who) => onChange({ ...tool, who })} />
-          <WordList heading="ปุ่มว่าเอาอะไร" items={tool.what} max={LIMITS.what} onChange={(what) => onChange({ ...tool, what })} />
+          <WordList heading="ปุ่มของใคร" items={tool.who} max={LIMITS.who} onChange={(who) => onChange({ ...tool, who })} />
+          <WordList heading="ปุ่มรายการ" items={tool.what} max={LIMITS.what} onChange={(what) => onChange({ ...tool, what })} />
         </>
       );
     case "answers":
@@ -47,7 +47,7 @@ function KindPicker({ tool, onChange }: { tool: Tool; onChange: (tool: Tool) => 
   const [wanted, setWanted] = useState<ToolKind | null>(null);
   return (
     <section className={styles.group}>
-      <h3>แบบของชิ้นนี้</h3>
+      <h3>แบบเครื่องมือ</h3>
       {KINDS.map(({ kind, label, says }) => (
         <button key={kind} type="button" className="nx-choice" aria-pressed={tool.kind === kind} onClick={() => setWanted(kind === tool.kind ? null : kind)}>
           <span>

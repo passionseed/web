@@ -21,7 +21,7 @@ export function RoundsTool({ tool, state, now, onTap }: Props) {
   return (
     <>
       <p className={styles.total} aria-live="polite">
-        แล้ว {items.filter((item) => own(done, item)).length} จาก {items.length}
+        เสร็จ {items.filter((item) => own(done, item)).length} จาก {items.length}
       </p>
       <ul className={styles.list}>
         {items.map((item) => {
@@ -30,7 +30,7 @@ export function RoundsTool({ tool, state, now, onTap }: Props) {
             <li key={item}>
               <button type="button" className={styles.round} aria-pressed={Boolean(at)} onClick={() => onTap({ do: "tick", item })}>
                 <span className={styles.what}>{item}</span>
-                <span className={styles.mark}>{at ? `แล้ว ${timeOf(at)}` : "ยัง"}</span>
+                <span className={styles.mark}>{at ? `เสร็จ ${timeOf(at)}` : "รอทำ"}</span>
               </button>
             </li>
           );

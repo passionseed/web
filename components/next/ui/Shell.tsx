@@ -84,7 +84,7 @@ function TurnBar({ world, me, path }: { world: World; me: Person; path: string }
     <div className="nx-turn" key={turn.waiting.id}>
       <div className="nx-turn__row">
         <Avatar look={next.look} size={40} />
-        <p className="nx-turn__line">ตอนนี้ตา{next.nick}: {turn.waiting.line}</p>
+        <p className="nx-turn__line">ถึงคิว{next.nick}: {turn.waiting.line}</p>
         <button type="button" className="nx-btn" onClick={() => { become(next.id); router.push(turn.waiting.href); }}>
           สลับไป
         </button>
@@ -96,7 +96,7 @@ function TurnBar({ world, me, path }: { world: World; me: Person; path: string }
 const WHO: Record<string, string> = {
   nuan: "เจ้าของร้านก๋วยเตี๋ยว",
   mind: "คนทำ ทีมเรือส้ม",
-  nan: "พี่เลี้ยง ตรวจทุกอย่างก่อนถึงใคร",
+  nan: "พี่เลี้ยง ตรวจทุกอย่างก่อนส่งต่อ",
   mae: "ผู้ปกครอง",
   prang: "มาจากมหาวิทยาลัยสมมติ",
 };

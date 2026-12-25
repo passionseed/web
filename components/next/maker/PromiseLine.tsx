@@ -14,7 +14,7 @@ export function PromiseLine({ project, owner, mine }: { project: Project; owner:
   if (text === null) {
     return (
       <button type="button" className={`${styles.promise} ${project.promise ? "nx-hand" : "nx-soft"}`} onClick={() => setText(project.promise ?? "")}>
-        {project.promise ?? `อะไรจะดีขึ้นสำหรับ${owner}? แตะเพื่อเขียน`}
+        {project.promise ?? `แตะเขียนว่าเรื่องนี้ของ${owner}จะดีขึ้นยังไง`}
       </button>
     );
   }
@@ -26,7 +26,7 @@ export function PromiseLine({ project, owner, mine }: { project: Project; owner:
         if (act("setPromise", { projectId: project.id, promise: text }).ok) setText(null);
       }}
     >
-      <label htmlFor="promise">อะไรจะดีขึ้นสำหรับ{owner}</label>
+      <label htmlFor="promise">ทำเสร็จแล้ว อะไรจะดีขึ้นสำหรับ{owner}</label>
       <input id="promise" className="nx-input" value={text} maxLength={120} autoFocus onChange={(event) => setText(event.target.value)} />
       <button type="submit" className="nx-btn nx-btn--quiet">
         บันทึก

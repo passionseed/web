@@ -75,7 +75,7 @@ it("sends what the maker counted, not what really happened", async () => {
   tap("happens");
   tap(/^เห็นแล้ว/);
   tap(/^เห็นแล้ว/);
-  tap("เอาออกหนึ่ง");
+  tap("ลบออก 1");
   act(() => { jest.advanceTimersByTime(7000); });
   tap("พอแล้ว");
   expect(screen.getByText("นับได้ 1 ครั้ง ใน 7 นาที")).toBeTruthy();

@@ -20,7 +20,7 @@ export function waitingForMaker(world: World, me: Person): Waiting[] {
   // The answer they've been waiting for: they see it land on their record before anything else starts.
   const verdict = newVerdictFor(world, me.id, me.id);
   if (verdict) {
-    const line = `${nickOf(world, verdict.byId)}ตอบแล้วว่าจะใช้ต่อไหม`;
+    const line = `${nickOf(world, verdict.byId)}ให้คำตอบแล้ว`;
     list.push({ id: `verdict-${verdict.id}`, line, button: "ไปดู", href: `/next/people/${me.id}`, fromId: verdict.byId, since: verdict.at });
   }
 
@@ -31,7 +31,7 @@ export function waitingForMaker(world: World, me: Person): Waiting[] {
     const step = { href: `${room}/do`, placeId: problem.placeId, fromId: problem.ownerId, since: project.startedAt };
     switch (stageOf(world, project)) {
       case "talk": list.push({ id: `talk-${project.id}`, line: `${owner}รอคุยอยู่`, button: "ไปคุย", ...step }); break;
-      case "visit": list.push({ id: `visit-${project.id}`, line: `ไปยืนดูที่ร้านจริงสักพัก`, button: "ไปดู", ...step }); break;
+      case "visit": list.push({ id: `visit-${project.id}`, line: `ไปยืนดูของจริงสักพัก`, button: "ไปดู", ...step }); break;
       case "sketch": list.push({ id: `sketch-${project.id}`, line: `วาดสองแบบให้${owner}เลือก`, button: "เริ่มวาด", ...step }); break;
       case "build": list.push({ id: `build-${project.id}`, line: `${owner}เลือกแล้ว ถึงตาลงมือทำ`, button: "ลงมือทำ", ...step, since: project.sketchAnswer?.at ?? project.startedAt }); break;
       case "fixing": list.push({ id: `fix-${project.id}-${project.handovers.length}`, line: `${owner}ขอให้แก้: ${project.decisions.at(-1)?.why ?? ""}`, button: "ไปแก้", ...step, since: project.decisions.at(-1)!.at }); break;

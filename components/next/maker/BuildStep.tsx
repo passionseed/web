@@ -75,7 +75,7 @@ export function BuildStep({ project, problem, finish, fixing }: StepProps & { fi
             {owner}บอกว่า “{reason.why}”
           </p>
         ) : fromId ? (
-          <p className={styles.lead}>{usedAt ?? "อีกร้าน"}ใช้ของชิ้นนี้อยู่แล้ว ปรับให้เข้ากับร้าน{owner}</p>
+          <p className={styles.lead}>{usedAt ?? "อีกที่"}ใช้ของชิ้นนี้อยู่แล้ว ปรับให้เข้ากับของ{owner}</p>
         ) : (
           <OwnerPick project={project} />
         )}

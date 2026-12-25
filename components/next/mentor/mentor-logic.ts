@@ -12,7 +12,7 @@ export interface TeamNow {
 
 const DOING: Record<Stage, (owner: string) => string> = {
   talk: (owner) => `กำลังจะไปคุยกับ${owner}`,
-  visit: () => "คุยแล้ว รอไปยืนดูที่จริง",
+  visit: () => "คุยแล้ว รอไปดูของจริง",
   sketch: () => "กำลังวาดสองแบบ",
   choosing: (owner) => `รอ${owner}เลือกแบบ`,
   build: () => "กำลังลงมือทำ",

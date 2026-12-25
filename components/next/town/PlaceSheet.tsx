@@ -16,9 +16,9 @@ export const STAGE_LINE: Record<Stage, string> = {
   choosing: "รอเจ้าของเลือกแบบ",
   build: "กำลังลงมือทำ",
   agree: "ของมาถึงแล้ว รอเริ่มลอง",
-  trying: "กำลังลองใช้จริง",
+  trying: "เจ้าของกำลังลองใช้จริง",
   fixing: "กำลังแก้ตามที่บอก",
-  kept: "ใช้ต่อจริง",
+  kept: "เจ้าของใช้ต่อจริง",
   stopped: "ลองแล้วหยุด",
 };
 
@@ -43,7 +43,7 @@ function Inside({ world, me, place }: { world: World; me: Person | undefined; pl
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: "block", fontWeight: 600 }}>{team.name}</span>
                 <span className="nx-small" style={{ display: "block", opacity: 0.8 }}>
-                  {project && problem ? `${STAGE_LINE[stageOf(world, project)]} ให้${personOf(world, problem.ownerId)?.nick}` : whereIs(world, team) === "sala" ? "รอพี่แนนดูให้" : "กำลังหาเรื่องใหม่"}
+                  {project && problem ? `${STAGE_LINE[stageOf(world, project)]} · ${personOf(world, problem.ownerId)?.nick}` : whereIs(world, team) === "sala" ? "รอพี่แนนดูให้" : "กำลังหาเรื่องใหม่"}
                 </span>
               </span>
             </Link>
@@ -92,7 +92,7 @@ function Inside({ world, me, place }: { world: World; me: Person | undefined; pl
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: "block", fontWeight: 600 }}>{problem.title}</span>
                 <span className="nx-small" style={{ display: "block", opacity: 0.8 }}>
-                  {project ? `${teamOf(world, project.teamId)?.name} ${STAGE_LINE[stageOf(world, project)]}` : "ยังไม่มีทีมไหนรับ"}
+                  {project ? `${teamOf(world, project.teamId)?.name} · ${STAGE_LINE[stageOf(world, project)]}` : "ยังไม่มีทีมไหนรับ"}
                 </span>
               </span>
             </Link>

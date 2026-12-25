@@ -76,14 +76,14 @@ function Questions({ world, questions }: { world: World; questions: MentorQuesti
                 </p>
               </>
             ) : (
-              <p className="nx-small nx-soft">ถาม{thaiAgo(question.at, world.now)} ยังไม่ได้ตอบ</p>
+              <p className="nx-small nx-soft">ถามไว้ {thaiAgo(question.at, world.now)} ยังไม่ได้ตอบ</p>
             )}
           </li>
         ))}
       </ul>
       {questions.length > 2 && (
         <button type="button" className={`nx-btn nx-btn--plain ${styles.more}`} aria-expanded={all} onClick={() => setAll(!all)}>
-          {all ? "ดูแค่ข้อล่าสุด" : `ดูคำถามเก่าอีก ${questions.length - 2} ข้อ`}
+          {all ? "ซ่อนคำถามเก่า" : `ดูคำถามเก่าอีก ${questions.length - 2} ข้อ`}
         </button>
       )}
     </>

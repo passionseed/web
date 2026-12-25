@@ -64,7 +64,7 @@ describe("done, with a way back", () => {
     jest.useFakeTimers();
     const { onTap, unmount } = show(board, queued);
     click("เสร็จ โต๊ะ 2");
-    click("เอากลับ");
+    click("ย้อนกลับ");
     act(() => jest.advanceTimersByTime(UNDO_MS * 2));
     unmount();
     expect(onTap).not.toHaveBeenCalled();

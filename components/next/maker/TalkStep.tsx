@@ -66,7 +66,7 @@ export function TalkStep({ project, problem, finish }: StepProps) {
       <TalkThread owner={owner} ask={guide.ask} heard={guide.heard} asked={talk.asked} answered={talk.answered} />
       {talk.ended ? (
         <label className={`${styles.group} nx-rise`}>
-          <span>มีอะไรที่ไม่ได้คิดไว้ก่อน (ไม่ใส่ก็ได้)</span>
+          <span>มีอะไรผิดคาดไหม (ไม่ใส่ก็ได้)</span>
           <input className="nx-input" value={talk.learned} maxLength={160} onChange={(event) => change({ learned: event.target.value })} />
         </label>
       ) : (

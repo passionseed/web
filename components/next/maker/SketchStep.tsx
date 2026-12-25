@@ -54,10 +54,10 @@ export function SketchStep({ project, problem, finish }: StepProps) {
       </div>
       <div className={styles.pair}>
         <button type="button" className="nx-btn nx-btn--quiet" disabled={!sketch.strokes.length} onClick={() => change((last) => ({ strokes: last.strokes.slice(0, -1) }))}>
-          ย้อนหนึ่งเส้น
+          ลบเส้นล่าสุด
         </button>
         <button type="button" className="nx-btn nx-btn--quiet" disabled={!sketch.strokes.length} onClick={() => change(() => ({ strokes: [] }))}>
-          ล้าง
+          ลบทั้งหมด
         </button>
       </div>
       <input className="nx-input" value={sketch.label} maxLength={40} aria-label={`ชื่อแบบที่ ${at + 1}`} placeholder="เรียกแบบนี้ว่าอะไร" onChange={(event) => change(() => ({ label: event.target.value }))} />

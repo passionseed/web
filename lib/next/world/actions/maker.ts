@@ -74,7 +74,7 @@ export const makerHandlers: Handlers<MakerActions> = {
     const who = whoDid(world, project.teamId, input.who, by);
     const id = addEvidence(world, {
       projectId: project.id, kind: "talk", by: who, sample: input.sample,
-      what: `คุยกับ${personOf(world, problem.ownerId)?.nick ?? "เจ้าของเรื่อง"} แล้วได้ยินว่า ${heard.join(" · ")}`,
+      what: `คุยกับ${personOf(world, problem.ownerId)?.nick ?? "เจ้าของเรื่อง"} เขาเล่าว่า ${heard.join(" · ")}`,
       learned: typed(world, by, input.learned, 160),
     });
     emit(world, { kind: "talked", placeId: problem.placeId, teamId: project.teamId, projectId: project.id, line: `${nicksOf(world, who)}ไปนั่งคุยมาแล้ว` });
