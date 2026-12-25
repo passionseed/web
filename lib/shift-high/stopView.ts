@@ -9,7 +9,17 @@ export type Work = "empty" | "working" | "sent";
 
 export const WORKS: readonly Work[] = ["empty", "working", "sent"];
 
+/** How far a stop's work has come. Sending it is not the same as someone trying it, or a mentor having looked. */
+export type StopRecord = "sent" | "tried" | "seen";
+export const RECORD_LABEL: Record<StopRecord, string> = { sent: "ส่งแล้ว", tried: "มีคนลองแล้ว", seen: "พี่ดูแล้ว" };
+
+/** The made-up teams' records, by stop. */
+const BASE_RECORD: Partial<Record<number, StopRecord>> = { 1: "seen", 2: "sent" };
+const GREEN_RECORD: Partial<Record<number, StopRecord>> = { 1: "seen", 2: "seen", 3: "tried", 4: "seen", 5: "seen", 6: "tried" };
+
 export type StopView = {
+  /** What happened at each stop behind the ship. */
+  record: Partial<Record<number, StopRecord>>;
   /** The stop the made-up team is at. */
   station: number;
   /** Someone came back to the made-up team's product by themselves. */
@@ -33,6 +43,7 @@ function readStop(value: Params[string]): number | null {
 export function readView(params: Params): StopView {
   const green = params.team === "green";
   return {
+    record: green ? GREEN_RECORD : BASE_RECORD,
     station: green ? 7 : 3,
     green,
     work: WORKS.find((work) => work === params.work) ?? (green ? "empty" : "working"),

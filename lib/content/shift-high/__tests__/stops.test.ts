@@ -29,11 +29,11 @@ describe("the 7-stop map", () => {
     expect(strings([STOPS, STOPS_COPY]).join(" ")).not.toMatch(/คนที่ไม่รู้จัก|คนแปลกหน้า/);
   });
 
-  it("keeps the safety rules short: three that matter most, then groups of at most four", () => {
-    expect(SAFETY_TOP).toHaveLength(3);
+  it("keeps the safety rules short: four in view, then groups of at most four", () => {
+    expect(SAFETY_TOP).toHaveLength(4);
     for (const { lines } of SAFETY_GROUPS) expect(lines.length).toBeLessThanOrEqual(4);
     const all = strings([SAFETY_TOP, SAFETY_GROUPS]).join(" ");
-    for (const rule of ["ตรวจก่อน", "ไม่ไปคนเดียว", "ออกมาได้เลย", "บอกที่บ้าน", "จดคำพูด", "ไม่เซ็น", "ชื่อจริง"]) expect(all).toContain(rule);
+    for (const rule of ["ตรวจก่อน", "ไม่ไปคนเดียว", "ออกมาได้เลย", "ถึงแล้วบอก", "บอกที่บ้าน", "จดคำพูด", "ไม่เซ็น", "ชื่อจริง"]) expect(all).toContain(rule);
   });
 
   it("links only to lessons we really have", () => {

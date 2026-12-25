@@ -7,7 +7,7 @@ const read = (href: string) => readView(Object.fromEntries(new URL(href, "https:
 
 describe("the 7-stop preview's address", () => {
   it("starts with a team at stop 3, part way, and nothing open", () => {
-    expect(readView({})).toEqual({ station: 3, green: false, work: "working", canvas: null, stop: null });
+    expect(readView({})).toEqual({ record: { 1: "seen", 2: "sent" }, station: 3, green: false, work: "working", canvas: null, stop: null });
   });
 
   it("ignores values it does not know", () => {

@@ -14,13 +14,13 @@ import { SafetyRules } from "./SafetyRules";
 import { StopArea } from "./StopArea";
 import { CANVAS, StopCanvas } from "./StopCanvas";
 import s from "./stops.module.css";
-import { STATE_LABEL, stopState } from "./StopsScene";
+import { stopLabel, stopState } from "./StopsScene";
 
 const { board: BOARD, note: NOTE } = STOPS_COPY;
 
 export function StopHead({ stop, view }: { stop: Stop; view: StopView }) {
   const state = stopState(stop.n, view.station);
-  const label = state === "here" && view.work === "sent" ? BOARD.sent : STATE_LABEL[state];
+  const label = state === "here" && view.work === "sent" ? BOARD.sent : stopLabel(stop.n, view);
   return (
     <div className={sky.headMain}>
       <span className={sky.stationNo}>{stop.n}</span>
@@ -91,9 +91,9 @@ function Minds({ stop, work }: { stop: number; work: Work }) {
   );
 }
 
-/** The two checks as boxes to tick. Kept while the sheet is open only: this page saves nothing. */
-function TwoChecks({ stop, ticked }: { stop: Stop; ticked: boolean }) {
-  const [done, setDone] = useState(() => stop.checks.map(() => ticked));
+/** The two checks as boxes the team ticks for itself. Sending work never ticks them. Kept while the sheet is open only: this page saves nothing. */
+function TwoChecks({ stop }: { stop: Stop }) {
+  const [done, setDone] = useState(() => stop.checks.map(() => false));
   const toggle = (i: number) => setDone(done.map((on, k) => (k === i ? !on : on)));
   return (
     <section className={s.part}>
@@ -169,12 +169,23 @@ export function StopBody({ stop, view }: { stop: Stop; view: StopView }) {
               <li key={step}>{step}</li>
             ))}
           </ol>
-          <Lessons stop={stop} />
+          {stop.how.more ? (
+            <Fold label={stop.how.more.label}>
+              <ol className={s.how}>
+                {stop.how.more.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+              <Lessons stop={stop} />
+            </Fold>
+          ) : (
+            <Lessons stop={stop} />
+          )}
         </Fold>
       )}
       {work !== "sent" && view.canvas !== stop.n && <CanvasOffer stop={stop.n} view={view} />}
       <Minds stop={stop.n} work={work} />
-      <TwoChecks stop={stop} ticked={work === "sent"} />
+      <TwoChecks stop={stop} />
       <Trail before={stop.n} view={view} />
       {/* Asking permission and going in pairs must be read before meeting anyone, so it starts open. */}
       {stop.care && (

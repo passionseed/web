@@ -11,14 +11,15 @@
 export const CHECKER = "ทีมงาน PassionSeed (รอใส่ชื่อ)";
 export const ASK_AT = "ถามได้ใน #คุยกัน-รอบ1";
 
-/** The three that matter most, always first. */
+/** Always in view: the three that matter most, then the one testers kept missing. */
 export const SAFETY_TOP: readonly string[] = [
   `ที่ที่ไม่รู้จัก ยังไม่ไป รอ${CHECKER} ตรวจก่อน ${ASK_AT}`,
   "ไม่ไปคนเดียว มีเพื่อนในทีมหรือผู้ใหญ่ที่บ้านไปด้วย",
   "รู้สึกไม่ดี ออกมาได้เลย ไม่มีผลกับงานทีม",
+  "ถึงแล้วบอก กลับแล้วบอก ในห้องของทีม",
 ];
 
-/** The rest, in the order a student needs them. At most four short lines each. */
+/** The rest, folded right under them, in the order a student needs them. At most four short lines each. */
 export const SAFETY_GROUPS: readonly { label: string; lines: readonly string[] }[] = [
   {
     label: "ก่อนไป",
@@ -30,7 +31,7 @@ export const SAFETY_GROUPS: readonly { label: string; lines: readonly string[] }
   },
   {
     label: "ตอนอยู่ที่นั่น",
-    lines: ["ถึงแล้วบอก กลับแล้วบอก ในห้องของทีม", "ขอเขาก่อนจดคำพูดไปใช้ ถ่ายรูป อัดเสียง หรือเอ่ยชื่อ"],
+    lines: ["ขอเขาก่อนจดคำพูดไปใช้ ถ่ายรูป อัดเสียง หรือเอ่ยชื่อ"],
   },
   {
     label: "ไม่ทำเด็ดขาด",
