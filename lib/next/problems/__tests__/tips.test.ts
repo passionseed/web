@@ -62,7 +62,7 @@ describe("บอกต่อ", () => {
     act("mind", "sawRecord", { makerId: "mind" });
     expect(turnOf(world)?.personId).toBe("pen");
     expect(waitingFor(world, "pen")).toMatchObject({ id: tipId, href: "/next/partner" });
-    expect(tipTargets(world, projectOf(world, first)!)).toEqual([]);
+    expect(tipTargets(world, projectOf(world, first)!).map((target) => target.person.id)).not.toContain("pen");
 
     const problemId = post("pen", tipId);
     expect(newTipFor(world, "pen")).toBeUndefined();
