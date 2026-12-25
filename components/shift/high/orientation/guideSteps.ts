@@ -14,8 +14,12 @@ import { BUTTONS, TASK } from "./content";
 /** Full address on purpose: on a PR preview the buttons still open the real pages. */
 const LIVE = "https://www.passionseed.org";
 
+/** The round 1 text room. The round 1 role can see it; it can't see #shift-chat (checked 26 Dec 2026). */
+export const ASK_ROOM = "#คุยกัน-รอบ1";
+
 /** Where every team starts. */
 const first = stationByN(1)!;
+const second = stationByN(2)!;
 const START = { label: `สถานี ${first.n}`, question: first.question, cleared: first.cleared };
 
 export type Shot = { file: string; alt: string; width: number; height: number };
@@ -29,8 +33,8 @@ export type Step = {
   todo: string[];
   shots: Shot[];
   caption?: string;
-  /** How solid an idea is, one row per level of evidence. */
-  levels?: { name: string; means: string }[];
+  /** Words explained, one row each: what is on the screen, or the levels of evidence. */
+  terms?: { name: string; means: string }[];
   note?: string;
   button: { label: string; href: string };
   stuck: { when: string; fix: string }[];
@@ -51,7 +55,7 @@ export const STEPS: Step[] = [
     shots: [shot("create", 800, "หน้าสร้างทีม มีช่องชื่อทีม ช่องเล่าว่าทีมทำอะไร และปุ่มสร้างทีม")],
     button: { label: "เปิดหน้าทีม", href: TEAM },
     stuck: [
-      { when: "ยังไม่มีเพื่อนร่วมทีม", fix: "สร้างทีมไว้ก่อนได้ แล้วบอกใน #shift-chat ว่ากำลังทำอะไรและขาดคนแบบไหน" },
+      { when: "ยังไม่มีเพื่อนร่วมทีม", fix: `สร้างทีมไว้ก่อนได้ แล้วบอกใน ${ASK_ROOM} ว่ากำลังทำอะไรและขาดคนแบบไหน` },
       { when: "ขึ้นว่าอยู่ในทีมอื่นแล้ว", fix: "อยู่ได้ทีละทีม ถ้าจะย้าย เลื่อนลงล่างสุดของหน้าทีม เปิด ตั้งค่าทีม แล้วกด ออกจากทีม" },
     ],
   },
@@ -75,6 +79,12 @@ export const STEPS: Step[] = [
     lead: `ทุกทีมเริ่มที่${START.label}: ${START.question}`,
     todo: [`ในหน้าทีม กด **${BUTTONS.board}**`, "กด **ดูเพิ่ม** ที่แถบบนสุด จะเห็นว่าคำตอบต้องมีอะไรบ้าง", "แปะโน้ตเขียนคำตอบ เพื่อนในทีมเขียนบอร์ดเดียวกันได้"],
     shots: [shot("station", 1110, `${START.label} ${START.question} ผ่านเมื่อ: ${START.cleared.join(" / ")}`)],
+    terms: [
+      { name: first.name, means: `ปัญหาที่ทีมอยากแก้ เป็นชื่อของ${START.label}` },
+      { name: first.question, means: "ตอบว่าใครเจอเรื่องอะไร ตอนไหน แล้วลำบากยังไง ยังไม่ต้องเล่าวิธีแก้" },
+      { name: "ไล่หาต้นตอ", means: "ถามต่อว่าเพราะอะไร ไปทีละชั้น จากเรื่องที่เกิดขึ้นจริง" },
+      { name: second.name, means: `กลุ่มคนที่เจอปัญหานี้หนักสุด เป็นสถานี ${second.n} ยังไม่ต้องทำตอนนี้` },
+    ],
     note: "ยังไม่ครบก็เขียนไว้ก่อน แล้วค่อยกลับมาเพิ่ม",
     button: { label: "เปิดหน้าทีม", href: TEAM },
     stuck: [
@@ -89,7 +99,7 @@ export const STEPS: Step[] = [
     lead: "ถามทีม 2 ข้อ: ใครเจอเรื่องนี้หนักสุด แล้วรู้ได้ยังไง",
     todo: ["เขียนให้ชัดว่าเขาเป็นใคร อยู่ที่ไหน เจอได้เมื่อไหร่", "ดูทีละเรื่องที่ทีมเชื่อ แล้วแปะว่าอยู่ระดับไหนข้างล่างนี้", "เลือกข้อที่ยังเดาอยู่และสำคัญสุด 1 ข้อ ไปหาคำตอบก่อน"],
     shots: [shot("who", 610, "ตัวอย่าง เขียนแค่ นักเรียน กว้างไป เขียนว่า นักเรียน ม.6 ที่อ่านหนังสือสอบคนเดียวตอนดึก ชัดกว่า")],
-    levels: [
+    terms: [
       { name: "เดา", means: "ทีมคิดเอง ยังไม่ได้ถามใคร" },
       { name: "ได้ยินมา", means: "คนที่เจอเรื่องนี้เล่าให้ฟังเอง" },
       { name: "เห็นกับตา", means: "เห็นเขาทำจริง หรือเขาเปิดให้ดู" },

@@ -8,7 +8,7 @@ import m from "@/components/shift/high/map/map.module.css";
 import { DEMO_DAY_ON, DEMO_DAY_TH, FIRST_CLASS_ON, HELP, longDayTh } from "./content";
 import { deckThai } from "./fonts";
 import g from "./guide.module.css";
-import { STEPS, type Step } from "./guideSteps";
+import { ASK_ROOM, STEPS, type Step } from "./guideSteps";
 
 /**
  * The orientation deck as a page to scroll and follow alone, phone first. It shares the deck's look,
@@ -90,8 +90,9 @@ export function OrientationGuide() {
         </section>
 
         <section id="ask" className={g.block}>
-          <h2 className={g.h2}>สงสัยอะไร ถามใน #shift-chat</h2>
+          <h2 className={g.h2}>สงสัยอะไร ถามใน {ASK_ROOM}</h2>
           <p className={g.p}>ถามในห้องรวมบน Discord ได้เลย คนที่ติดเรื่องเดียวกันจะได้เห็นคำตอบด้วย</p>
+          <p className={g.p}>ไม่เห็นห้องนี้ แปลว่ายังไม่ได้สิทธิ์ของรอบ 1 บอกในกลุ่มแชตที่ส่งคู่มือนี้มาให้</p>
           <p className={g.strong}>ไม่ต้องทักพี่หรือผู้ใหญ่คนไหนเป็นการส่วนตัว</p>
           <p className={g.soft}>ยังไม่ได้อยู่ใน Discord? ลิงก์เข้าอยู่ในหน้าที่ขึ้นหลังสมัคร SHIFT High</p>
         </section>
@@ -127,12 +128,12 @@ function StepSection({ step, n }: { step: Step; n: number }) {
             <li key={line}>{withButtons(line)}</li>
           ))}
         </ol>
-        {step.levels && (
-          <dl className={g.levels}>
-            {step.levels.map((level) => (
-              <div key={level.name}>
-                <dt>{level.name}</dt>
-                <dd>{level.means}</dd>
+        {step.terms && (
+          <dl className={g.terms}>
+            {step.terms.map((term) => (
+              <div key={term.name}>
+                <dt>{term.name}</dt>
+                <dd>{term.means}</dd>
               </div>
             ))}
           </dl>
@@ -140,6 +141,8 @@ function StepSection({ step, n }: { step: Step; n: number }) {
         {step.note && <p className={g.soft}>{step.note}</p>}
       </div>
       <figure className={g.shots}>
+        {/* Test students tapped the pictures: they show real buttons. */}
+        <p className={g.sample}>ภาพตัวอย่าง กดในภาพไม่ได้</p>
         {step.shots.map((shot) => (
           <Image key={shot.file} src={shot.file} alt={shot.alt} width={shot.width} height={shot.height} sizes="(min-width: 900px) 390px, 100vw" />
         ))}
@@ -160,7 +163,7 @@ function StepSection({ step, n }: { step: Step; n: number }) {
             ))}
             <div>
               <dt>ยังไม่ได้อยู่ดี</dt>
-              <dd>ถามใน #shift-chat พร้อมแคปหน้าจอ</dd>
+              <dd>ถามใน {ASK_ROOM} พร้อมแคปหน้าจอ</dd>
             </div>
           </dl>
         </details>

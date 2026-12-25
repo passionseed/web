@@ -29,10 +29,10 @@
 .todo li::marker { color: #c3caee; }
 .key { font-weight: 600; color: #ffd34d; }
 
-.levels, .dates, .help { margin: 18px 0 0; padding: 0; list-style: none; }
-.levels div { display: grid; grid-template-columns: 6em 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.14); }
-.levels dt, .dates dt { font-weight: 600; }
-.levels dd, .dates dd { margin: 0; color: rgba(255, 255, 255, 0.86); }
+.terms, .dates, .help { margin: 18px 0 0; padding: 0; list-style: none; }
+.terms div { display: grid; grid-template-columns: 6.5em 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+.terms dt, .dates dt { font-weight: 600; }
+.terms dd, .dates dd { margin: 0; color: rgba(255, 255, 255, 0.86); }
 .dates div { padding: 8px 0; }
 .dates dt { font-size: 20px; }
 .help { display: grid; gap: 14px; }
@@ -40,6 +40,7 @@
 .help span { color: rgba(255, 255, 255, 0.86); }
 
 .shots { margin: 22px 0 0; display: grid; gap: 12px; }
+.sample { margin: 0; color: #c3caee; font-size: 15px; }
 .shots img { width: 100%; height: auto; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.22); }
 
 .after { margin-top: 20px; }
