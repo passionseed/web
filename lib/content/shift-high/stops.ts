@@ -7,8 +7,6 @@
  * Every Thai line in this file is a DRAFT until Big rewrites it.
  */
 
-import { WHO_TO_MEET } from "./safety";
-
 export type Stop = {
   /** 1 to 7. */
   n: number;
@@ -18,7 +16,7 @@ export type Stop = {
   checks: [string, string];
   /** P'Seed's two lines: what the team can do now, and what a mentor does with them next session. */
   seed: { now: string; next: string };
-  /** What to look after in the people we meet at this stop: permission, names, money. Shown after WHO_TO_MEET (./safety.ts). */
+  /** Set where the team meets someone, so the safety rules show (./safety.ts). Holds only what this stop adds to them. */
   care?: readonly string[];
   /** Existing PassionSeed lessons that teach this stop's first step (lib/elemental/web/lessons.ts). */
   lessons?: { id: string; label: string; /** The lesson's own name, said small. */ name?: string }[];
@@ -43,11 +41,7 @@ export const STOPS: Stop[] = [
       next: "รอบคุยทีมครั้งหน้า เอาคำพูดที่ได้มาด้วย เดี๋ยวพี่ช่วยเกลาปัญหาให้เหลือประโยคเดียว", // DRAFT: Big rewrites
     },
     lessons: [{ id: "mom-test", label: "ถามยังไงไม่ให้คนตอบเอาใจเรา", name: "Mom Test" }], // DRAFT: Big rewrites
-    care: [
-      ...WHO_TO_MEET,
-      "ก่อนจด ขอเขาก่อนว่าเอาคำพูดไปใช้ในงานทีมได้ไหม ถ้าเขาไม่โอเคก็ไม่ต้องจด", // DRAFT: Big rewrites
-      "บนบอร์ดไม่ใส่ชื่อจริง รูป หรือช่องทางติดต่อของใคร", // DRAFT: Big rewrites
-    ],
+    care: [],
     from: [1, 2],
   },
   {
@@ -61,7 +55,7 @@ export const STOPS: Stop[] = [
       now: "เปิดที่จดไว้จาก 5 คน แล้วเขียนว่าแต่ละคนแก้เรื่องนี้ยังไงอยู่ คนไหนยังไม่รู้ กลับไปถามเพิ่ม", // DRAFT: Big rewrites
       next: "รอบคุยทีมครั้งหน้า มาเลือกด้วยกันว่าจะไปต่อ ทำให้เล็กลง หรือเปลี่ยนเรื่อง", // DRAFT: Big rewrites
     },
-    care: WHO_TO_MEET,
+    care: [],
     from: [3, 4],
   },
   {
@@ -75,7 +69,7 @@ export const STOPS: Stop[] = [
       now: "วาดหน้าจอแรกลงกระดาษ แล้วเอาไปให้คนที่เคยคุยด้วยดู 1 คน", // DRAFT: Big rewrites
       next: "รอบคุยทีมครั้งหน้า เอาภาพร่างกับประโยคนี้มา เดี๋ยวพี่ช่วยตัดให้คม", // DRAFT: Big rewrites
     },
-    care: WHO_TO_MEET,
+    care: [],
     from: [5],
   },
   {
@@ -89,7 +83,7 @@ export const STOPS: Stop[] = [
       now: "สั่ง AI ทำแค่งานหลัก 1 อย่างให้ใช้ได้จนจบ แล้วส่งลิงก์ให้คนนอกทีมลอง 1 คน", // DRAFT: Big rewrites
       next: "รอบคุยทีมครั้งหน้า พี่จะเปิดลิงก์จากมือถือให้ดูสดๆ แล้วช่วยดูว่าติดตรงไหน", // DRAFT: Big rewrites
     },
-    care: WHO_TO_MEET,
+    care: [],
     // The tools are ones our lessons and SeedStack already use. DRAFT: Big rewrites
     how: {
       label: "จากของที่ยังพัง ไปเป็นลิงก์ที่คนอื่นเปิดได้",
@@ -119,11 +113,7 @@ export const STOPS: Stop[] = [
       now: "ชวนคนที่เจอปัญหานี้มาลองใช้ทีละคน นั่งดูเงียบๆ แล้วจดตรงที่เขาหยุดหรือกดผิด", // DRAFT: Big rewrites
       next: "รอบคุยทีมครั้งหน้า เอาที่จดไว้มา เดี๋ยวพี่ช่วยเลือกว่าแก้อะไรก่อน", // DRAFT: Big rewrites
     },
-    care: [
-      ...WHO_TO_MEET,
-      "ให้ลองใช้ฟรี ไม่เก็บเงินใคร", // DRAFT: Big rewrites
-      "ถ้าจะถ่ายหรืออัดหน้าจอ ขอเขาก่อน และไม่ใส่ชื่อจริงของใครบนบอร์ด", // DRAFT: Big rewrites
-    ],
+    care: ["ให้ลองใช้ฟรี ไม่เก็บเงินใคร"], // DRAFT: Big rewrites
     from: [8, 9],
   },
   {
@@ -138,7 +128,7 @@ export const STOPS: Stop[] = [
       next: "รอบคุยทีมครั้งหน้า มาไล่ดูด้วยกันทีละคน ว่าใครกลับมาเอง ใครหายไป แล้วเพราะอะไร", // DRAFT: Big rewrites
     },
     honest: "ไม่มีใครกลับมาก็ผ่านได้ ถ้าเล่าตามจริงว่าเพราะอะไร", // DRAFT: Big rewrites
-    care: WHO_TO_MEET,
+    care: [],
     from: [],
   },
   {

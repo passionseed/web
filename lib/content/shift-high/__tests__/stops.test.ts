@@ -1,6 +1,6 @@
 import { getLesson } from "@/lib/elemental/web/lessons";
 import { SKILLS, STATIONS } from "../index";
-import { WHO_TO_MEET } from "../safety";
+import { SAFETY_GROUPS, SAFETY_TOP } from "../safety";
 import { BONUS_STATIONS, HABIT_STATION, STOPS, STOPS_COPY } from "../stops";
 
 const strings = (value: unknown): string[] => {
@@ -24,15 +24,16 @@ describe("the 7-stop map", () => {
     for (const text of strings([STOPS, STOPS_COPY])) expect(text).not.toMatch(/[\u2013\u2014]/);
   });
 
-  it("shows the one safety rule wherever a team meets someone, and never sends anyone to a stranger", () => {
-    for (const stop of STOPS.slice(0, 6)) expect(stop.care).toEqual(expect.arrayContaining([...WHO_TO_MEET]));
+  it("shows the safety rules wherever a team meets someone, and never sends anyone to a stranger", () => {
+    for (const stop of STOPS.slice(0, 6)) expect(stop.care).toBeDefined();
     expect(strings([STOPS, STOPS_COPY]).join(" ")).not.toMatch(/คนที่ไม่รู้จัก|คนแปลกหน้า/);
   });
 
-  it("asks permission and keeps names off the board at stop 1", () => {
-    const care = (STOPS[0].care ?? []).join(" ");
-    expect(care).toContain("ขอเขาก่อน");
-    expect(care).toContain("ไม่ใส่ชื่อจริง");
+  it("keeps the safety rules short: three that matter most, then groups of at most four", () => {
+    expect(SAFETY_TOP).toHaveLength(3);
+    for (const { lines } of SAFETY_GROUPS) expect(lines.length).toBeLessThanOrEqual(4);
+    const all = strings([SAFETY_TOP, SAFETY_GROUPS]).join(" ");
+    for (const rule of ["ตรวจก่อน", "ไม่ไปคนเดียว", "ออกมาได้เลย", "บอกที่บ้าน", "จดคำพูด", "ไม่เซ็น", "ชื่อจริง"]) expect(all).toContain(rule);
   });
 
   it("links only to lessons we really have", () => {

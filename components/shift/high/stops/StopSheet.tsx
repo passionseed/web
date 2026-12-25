@@ -10,6 +10,7 @@ import type { Station } from "@/lib/content/shift-high/types";
 import { boardHref, type StopView, type Work, workAt } from "@/lib/shift-high/stopView";
 import { mindsAt, piecesAt, SAMPLE_WORK } from "@/lib/shift-high/stopWorkSample";
 
+import { SafetyRules } from "./SafetyRules";
 import { StopArea } from "./StopArea";
 import { CANVAS, StopCanvas } from "./StopCanvas";
 import s from "./stops.module.css";
@@ -178,11 +179,7 @@ export function StopBody({ stop, view }: { stop: Stop; view: StopView }) {
       {/* Asking permission and going in pairs must be read before meeting anyone, so it starts open. */}
       {stop.care && (
         <Fold label="ก่อนไปเจอใคร" open={stop.n === 1 || stop.n === view.station}>
-          <ul className={s.care}>
-            {stop.care.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
+          <SafetyRules extra={stop.care} />
         </Fold>
       )}
       <Fold label="รอบคุยทีมครั้งหน้า">
