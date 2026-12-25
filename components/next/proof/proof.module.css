@@ -620,6 +620,20 @@
   font-size: 14px;
   text-align: center;
 }
+/* A printed sheet isn't on a phone: it lies on the page. */
+.phone[data-paper] {
+  padding: 0;
+  background: none;
+}
+.phone[data-paper] .phoneScreen {
+  padding: 0;
+  background: none;
+}
+.phone[data-paper] .phoneNote {
+  color: var(--pencil);
+  text-align: left;
+  padding-left: 0;
+}
 
 /* Two counts to compare, in pen because the partner wrote them down. */
 .measured {

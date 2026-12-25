@@ -23,7 +23,7 @@ export function OpenThing({ handover, now }: { handover: Handover; now: Moment }
       <div className={css.fold} data-open={open}>
         <div>
           {open && (
-            <div className={css.phone}>
+            <div className={css.phone} data-paper={handover.tool.paper || undefined}>
               <div className={cn("nx", css.phoneScreen)}>
                 <ToolView
                   tool={handover.tool}

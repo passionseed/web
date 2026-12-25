@@ -321,7 +321,7 @@ export const THING = {
   open: (version: number) => (version > 1 ? `เปิดดูของที่แก้แล้ว รอบที่ ${version}` : "เปิดดูของที่ทำ"),
   close: "ปิด",
   note: "ลองกดได้ ไม่นับเป็นการใช้จริง",
-  onPaper: "ของจริงพิมพ์ใส่กระดาษไปให้ใช้",
+  onPaper: "ของจริงพิมพ์ใส่กระดาษไปให้ใช้ กดในนี้ไม่นับเป็นการใช้จริง",
 };
 
 /** The partner's own count, before and during. */
