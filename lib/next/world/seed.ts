@@ -25,6 +25,7 @@ const PEOPLE: Person[] = [
   { id: "oy", nick: "เจ๊อ้อย", role: "partner", placeId: "laundry", look: { hair: "curly", hairColor: "#5a2f28", skin: "#efc6a2", top: "#c05a7a" } },
   { id: "fon", nick: "หมอฝน", role: "partner", placeId: "clinic", look: { hair: "long", hairColor: "#231a19", skin: "#e2b08a", top: "#e9e4da" } },
   { id: "roeng", nick: "น้าเริง", role: "partner", placeId: "pier", look: { hair: "short", hairColor: "#6a6460", skin: "#b57a54", top: "#35566b" } },
+  { id: "pen", nick: "น้าเพ็ญ", role: "partner", placeId: "curry", look: { hair: "bob", hairColor: "#4a3a34", skin: "#c98f68", top: "#3f7a6a" } },
   { id: "jaew", nick: "ป้าแจ๋ว", role: "partner", placeId: "market", look: { hair: "bun", hairColor: "#6a6460", skin: "#d9a47c", top: "#c98a2e" } },
   { id: "nan", nick: "พี่แนน", role: "mentor", placeId: "sala", canCheck: true, look: { hair: "long", hairColor: "#33211c", skin: "#d9a47c", top: "#8a3350" } },
   { id: "mae", nick: "แม่ของมายด์", role: "parent", placeId: "home", look: { hair: "bun", hairColor: "#2b1d1a", skin: "#e2b08a", top: "#7a6a9a" } },
@@ -40,6 +41,8 @@ const PLACES: Place[] = [
   { id: "school", name: "ห้องธุรการโรงเรียนริมคลอง", kind: "school", side: "right", row: 2 },
   { id: "clinic", name: "คลินิกสัตว์หมอฝน", kind: "clinic", side: "right", row: 3 },
   { id: "farm", name: "สวนผักลุงชัย", kind: "farm", side: "left", row: 3 },
+  // The second food shop: who ป้านวล can tell.
+  { id: "curry", name: "เรือข้าวแกงน้าเพ็ญ", kind: "foodboat", side: "right", row: -1 },
   { id: "pier", name: "ท่าเรือน้าเริง", kind: "pier", side: "left", row: 4, behindGate: true },
   { id: "market", name: "ตลาดน้ำป้าแจ๋ว", kind: "market", side: "right", row: 4, behindGate: true },
 ];
@@ -62,7 +65,7 @@ export function createWorld(): World {
       { id: "t-blue", name: "ทีมเรือฟ้า", boat: "blue", memberIds: ["boom", "nam"], mentorId: "nan", notes: [] },
       { id: "t-green", name: "ทีมเรือเขียว", boat: "green", memberIds: ["gap", "jane"], mentorId: "nan", notes: [] },
     ],
-    projects: [], evidence: [], questions: [], inquiries: [], events: [],
+    projects: [], evidence: [], questions: [], inquiries: [], tips: [], events: [],
   };
 
   const at = (moment: Moment) => { world.now = moment; };
@@ -73,6 +76,10 @@ export function createWorld(): World {
         act(by, "confirmEvidence", { evidenceId: evidence.id, agrees: true });
       }
     }
+  };
+  /** Days the owner really counted. The rest of the calendar stays the owner's guess. */
+  const count = (owner: string, problemId: string, marks: Record<string, number>) => {
+    for (const [day, times] of Object.entries(marks)) act(owner, "markDay", { problemId, date: `2027-01-${day}`, times });
   };
   /** Ask, check and accept: how every project in the town began. */
   const begin = (maker: string, owner: string, problemId: string, guess: string, ask: "talk10" | "watch20" = "watch20") => {
@@ -187,7 +194,7 @@ export function createWorld(): World {
 
   // Open now, and two harder ones behind the water gate.
   at("2027-01-17T08:30");
-  post("chai", { kindId: "leftover-veg", title: "ผักเหลือทุกวันศุกร์ ไม่รู้ต้องตัดเท่าไหร่", days: [5], timesPerDay: 1, minutesEach: 60, today: "ตัดเผื่อไว้ก่อน ที่เหลือทิ้ง", freeTimes: ["morning", "evening"] });
+  const leftover = post("chai", { kindId: "leftover-veg", title: "ผักเหลือทุกวันศุกร์ ไม่รู้ต้องตัดเท่าไหร่", days: [5], timesPerDay: 1, minutesEach: 60, today: "ตัดเผื่อไว้ก่อน ที่เหลือทิ้ง", freeTimes: ["morning", "evening"] });
   at("2027-01-17T09:00");
   post("roeng", { kindId: "other", title: "คนรอเรือไม่รู้ว่าลำต่อไปมากี่โมง", days: [0, 1, 2, 3, 4, 5, 6], timesPerDay: 20, minutesEach: 4, today: "ตะโกนบอกเอา", needs: [{ kind: "partner-decided", count: 2 }] });
   post("jaew", { kindId: "other", title: "แผงว่างกับแผงเต็มไม่มีใครรู้ก่อน เถียงกันทุกเสาร์", days: [6], timesPerDay: 6, minutesEach: 15, today: "ใครมาก่อนได้ก่อน", needs: [{ kind: "kept", count: 1 }, { kind: "fixed-after-feedback", count: 1 }] });
@@ -205,6 +212,11 @@ export function createWorld(): World {
   for (const maker of world.people.filter((person) => person.role === "maker")) {
     for (const reader of [maker.id, maker.parentId]) if (reader) act(reader, "sawRecord", { makerId: maker.id });
   }
+  count("chai", water, { "04": 2, "05": 3, "06": 2, "07": 2, "08": 3, "09": 2, "11": 2 });
+  count("jiw", papers, { "05": 9, "06": 11, "07": 8, "08": 7, "11": 4, "12": 3, "13": 2, "14": 2, "15": 3 });
+  count("oy", calls, { "11": 12, "12": 14, "13": 11, "14": 12, "15": 13, "16": 8, "18": 6 });
+  count("fon", visits, { "13": 2, "15": 3, "18": 2 });
+  count("chai", leftover, { "08": 1, "15": 1 });
   return world;
 }
 

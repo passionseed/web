@@ -16,14 +16,14 @@ export function PostedProblem({ problemId }: { problemId: string }) {
   const month = nextMonth(world.now);
   const guess = guessForMonth(problem, month);
   const lost = [guess.minutes ? thaiMinutes(guess.minutes) : "", guess.baht ? `${guess.baht.toLocaleString("en-US")} บาท` : ""].filter(Boolean);
-  const total = `ถ้าไม่ทำอะไร |${monthName(month)}จะเจอ|ราว ${guess.times.toLocaleString("en-US")} ครั้ง`;
+  const total = `ถ้าไม่ทำอะไร |เดือน${monthName(month)}จะเจอ|ราว ${guess.times.toLocaleString("en-US")} ครั้ง`;
   return (
     <div className={styles.flow}>
       <Title>{total}</Title>
       {lost.length > 0 && <Lead>รวมแล้วราว {lost.join(" กับ ")} จากที่คุณกะไว้</Lead>}
       <CalendarPage month={month} marks={[]} guessDays={problem.days} guessTimes={problem.timesPerDay} draw label={total.replaceAll("|", "")} />
       <Part title="เรื่องนี้อยู่ในย่านแล้ว">
-        <Lead>ป้ายขึ้นที่หน้าร้านแล้ว ถ้ามีทีมขอมาช่วย ทีมงานจะดูให้ก่อน แล้วค่อยมาถามคุณ</Lead>
+        <Lead>ป้ายขึ้นที่หน้าร้านแล้ว ถ้ามีทีมนักเรียนขอมาช่วย ทีมงานจะดูให้ก่อน แล้วค่อยมาถามคุณ</Lead>
         <Link href="/next/partner" className={PRIMARY}>ไปที่หน้าของฉัน</Link>
         <Link href="/next" className={QUIET}>ดูป้ายในย่าน</Link>
       </Part>

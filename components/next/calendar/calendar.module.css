@@ -1,5 +1,5 @@
 .page {
-  --pen: #8c1f3f;
+  --pen: #1f2f86;
   margin: 0;
   width: 100%;
   padding: 16px 14px 14px;
@@ -85,7 +85,7 @@
   stroke-linecap: round;
 }
 
-/* A pencil: the owner's guess. The red pen is only for days somebody counted. */
+/* A pencil: the owner's guess. The pen is only for days somebody counted. */
 .guess path {
   stroke: #8f8577;
   stroke-width: 1.25;

@@ -36,7 +36,7 @@ export function AskForm({ problem, again }: { problem: Problem; again?: Request 
         hint="ผิดก็ไม่เป็นไร เดี๋ยวได้รู้ว่าตรงไหนที่เราเข้าใจผิด" value={guess} onChange={(text) => { setGuess(text); setTrouble(""); }} />
       <Choices legend="ทำไมถึงเป็นเรื่องนี้" value={whyId} options={WHY_THIS} onChange={setWhy} />
       {!atHome && (
-        <Choices legend={`อยากขออะไร${owner}`} value={ask} onChange={(id) => setAsk(id as "talk10")}
+        <Choices legend={"รอบแรกขออะไรก่อน"} value={ask} onChange={(id) => setAsk(id as "talk10")}
           options={[{ id: "talk10", text: "คุย 10 นาที" }, { id: "watch20", text: "ไปดูตอนทำงานจริง 20 นาที" }]} />
       )}
       <Choices legend={`${owner}ว่างช่วงนี้`} as="chips" value={meetIndex} onChange={setMeet}

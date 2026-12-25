@@ -12,7 +12,7 @@ export interface Reason {
 
 export const SKETCH_WHY: Reason[] = [
   { id: "too-slow", text: "ช่วงยุ่งไม่มีเวลากด" },
-  { id: "too-small", text: "ตัวเล็ก มองไม่เห็น" },
+  { id: "too-small", text: "ตัวหนังสือเล็ก มองไม่เห็น" },
   { id: "hands", text: "มือเปื้อน มือไม่ว่าง" },
   { id: "not-how", text: "ที่นี่ไม่ได้ทำงานแบบนี้" },
   { id: "others", text: "คนอื่นที่นี่ใช้ไม่เป็น" },
@@ -23,7 +23,7 @@ export const DECIDE_WHY: Record<"keep" | "fix" | "stop", Reason[]> = {
     { id: "fewer", text: "เจอน้อยลงจริง" },
     { id: "faster", text: "งานเร็วขึ้น" },
     { id: "others-can", text: "คนอื่นที่นี่ก็ใช้ได้" },
-    { id: "calmer", text: "ใจเย็นขึ้น ไม่ต้องคอยจำ" },
+    { id: "calmer", text: "สบายใจขึ้น ไม่ต้องคอยจำ" },
   ],
   fix: [
     { id: "slow", text: "ตอนยุ่งใช้ไม่ทัน" },
@@ -69,7 +69,7 @@ export const CHECK_ITEMS: Reason[] = [
 
 export const HOLD_WHY: Reason[] = [
   { id: "time", text: "เวลานี้ไม่เหมาะ ขอเปลี่ยนเวลา" },
-  { id: "people", text: "ยังไปไม่ถึง 2 คน" },
+  { id: "people", text: "คนที่จะไปยังไม่ครบ 2 คน" },
   { id: "home", text: "รอที่บ้านตอบก่อน" },
   { id: "words", text: "ข้อความมีข้อมูลส่วนตัว ขอเขียนใหม่" },
 ];
@@ -81,7 +81,7 @@ export const WHY_THIS: Reason[] = [
   { id: "seen", text: "เคยเจอเรื่องแบบนี้กับตัว" },
   { id: "real", text: "อยากทำของที่มีคนใช้จริงทุกวัน" },
   { id: "small", text: "คิดว่าเริ่มจากของเล็กๆ ได้เลย" },
-  { id: "curious", text: "สงสัยว่าทำไมถึงยังแก้ไม่ได้" },
+  { id: "curious", text: "อยากรู้ว่าจริงๆ แล้วติดตรงไหน" },
 ];
 
 /** What a team must have done first, said as something they did, never as a level. */
@@ -89,6 +89,6 @@ export const NEED_WORDS: Record<NeedKind, string> = {
   "talked-first": "ไปคุยกับเจ้าของเรื่องก่อนลงมือทำ",
   "handed-over": "ส่งของให้คนใช้จริง",
   "fixed-after-feedback": "แก้ของตามที่คนใช้บอก",
-  "partner-decided": "ให้คนใช้จริงตัดสินใจ จะใช้ต่อหรือหยุดก็ได้",
+  "partner-decided": "ให้เจ้าของเรื่องลองใช้แล้วตัดสินใจ",
   kept: "ทำของที่เจ้าของเรื่องใช้ต่อ",
 };

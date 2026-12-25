@@ -48,7 +48,7 @@ function RequestCheck({ request }: { request: Request }) {
         {problem.ownWords && <p><b>{owner}เขียนว่า</b>{problem.ownWords.text}</p>}
       </div>
       <fieldset className={parts.choices}>
-        <legend className={parts.legend}>ตรวจให้ครบก่อนใครได้เจอกัน</legend>
+        <legend className={parts.legend}>ตรวจให้ครบก่อนให้เจอกัน</legend>
         <div className={styles.ticks}>
           {CHECK_ITEMS.map((item) => (
             <label key={item.id}>
@@ -106,7 +106,7 @@ export function StaffCheck() {
   const waiting = world.requests.filter((request) => request.state === "checking");
   return (
     <Frame>
-      <Title>{waiting.length ? "ดูให้ก่อนได้เจอกัน" : "ไม่มีใครรอตรวจ"}</Title>
+      <Title>{waiting.length ? "ตรวจก่อนให้เจอกัน" : "ยังไม่มีคำขอรอตรวจ"}</Title>
       {!waiting.length && <Lead>พอมีทีมขอไปหาใคร จะมาขึ้นตรงนี้ก่อนเสมอ</Lead>}
       {waiting.map((request) => <RequestCheck key={request.id} request={request} />)}
       <WordsToRead />

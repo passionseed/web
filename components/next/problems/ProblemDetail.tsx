@@ -12,6 +12,7 @@ import { askState, type AskState } from "@/lib/next/problems/askState";
 import { countedThisWeek, guessPerWeek, monthOf } from "@/lib/next/problems/count";
 import { costWords, oftenWords } from "@/lib/next/problems/draft";
 import { NEED_WORDS } from "@/lib/next/problems/reasons";
+import { broughtBy } from "@/lib/next/problems/tips";
 import { CalendarPage } from "../calendar/CalendarPage";
 import { PRIMARY, Frame, Lead, Part, Primary, Quiet, Title } from "../partner/parts";
 import { AskForm } from "./AskForm";
@@ -32,7 +33,21 @@ function FirstStep({ problem }: { problem: Problem }) {
 
 function Withdraw({ requestId }: { requestId: string }) {
   const { act } = useWorld();
-  return <Quiet onClick={() => act("withdrawRequest", { requestId })}>ขอถอนก่อน</Quiet>;
+  return <Quiet onClick={() => act("withdrawRequest", { requestId })}>ยกเลิกคำขอ</Quiet>;
+}
+
+/** The owner heard about something this team already made for someone else. */
+function Bringing({ problem }: { problem: Problem }) {
+  const { world, me } = useWorld();
+  const first = broughtBy(world, teamOf(world, me?.teamId), problem);
+  if (!first) return null;
+  const owner = nickOf(world, problem.ownerId);
+  const firstOwner = nickOf(world, problemOf(world, first.problemId)?.ownerId);
+  return (
+    <Part title={`${owner}อยากลองของที่ทำให้${firstOwner}`}>
+      <Lead>เริ่มจาก “{first.handovers.at(-1)?.tool.title}” ได้เลย ไม่ต้องวาดใหม่ แต่ไปคุยกับไปดูที่นี่ก่อน เพราะที่นี่อาจไม่เหมือนที่เดิม</Lead>
+    </Part>
+  );
 }
 
 function AskPart({ problem, state }: { problem: Problem; state: AskState }) {
@@ -42,9 +57,9 @@ function AskPart({ problem, state }: { problem: Problem; state: AskState }) {
   switch (state.kind) {
     case "ask":
       return asking ? (
-        <Part title={`ขอทำเรื่องของ${owner}`}><AskForm problem={problem} /></Part>
+        <Part title={`ขอช่วยเรื่องของ${owner}`}><AskForm problem={problem} /></Part>
       ) : (
-        <Primary onClick={() => setAsking(true)}>{state.team.name}ขอทำเรื่องนี้</Primary>
+        <Primary onClick={() => setAsking(true)}>{state.team.name}ขอช่วยเรื่องนี้</Primary>
       );
     case "held":
       return (
@@ -118,7 +133,7 @@ function AskPart({ problem, state }: { problem: Problem; state: AskState }) {
       );
     }
     default:
-      return <Lead>ทีมนักเรียนขอทำเรื่องนี้ได้ โดยพี่ทีมงานดูให้ก่อนทุกครั้ง</Lead>;
+      return <Lead>ทีมนักเรียนขอช่วยเรื่องนี้ได้ โดยพี่ทีมงานดูให้ก่อนทุกครั้ง</Lead>;
   }
 }
 
@@ -150,10 +165,11 @@ export function ProblemDetail({ problemId }: { problemId: string }) {
       <CalendarPage month={monthOf(world.now)} marks={problem.marks} guessDays={problem.state === "closed" ? [] : problem.days} guessTimes={problem.timesPerDay} today={world.now.slice(0, 10)} label={counted} />
       <dl className={styles.facts}>
         <div><dt>เจอบ่อยแค่ไหน</dt><dd>{oftenWords(problem)}</dd></div>
-        <div><dt>ครั้งหนึ่งเสียไปราว</dt><dd>{costWords(problem)}</dd></div>
+        <div><dt>ครั้งหนึ่งเสียไป</dt><dd>{costWords(problem)}</dd></div>
         <div><dt>ตอนนี้ทำยังไง</dt><dd>{problem.today}</dd></div>
         <div><dt>ตัวเลขมาจากไหน</dt><dd>{counted}</dd></div>
       </dl>
+      <Bringing problem={problem} />
       <AskPart problem={problem} state={state} />
       {showFirst && <FirstStep problem={problem} />}
     </Frame>

@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useWorld } from "@/lib/next/world/store";
 import { placeOf } from "@/lib/next/world/select";
 import type { DayPart } from "@/lib/next/types";
-import { OWN_ANNOYANCE_ID, SETTINGS, annoyance, annoyancesFor, type Setting } from "@/lib/next/problems/content";
+import { OWN_ANNOYANCE_ID, SETTINGS, annoyance, annoyancesFor, settingOf, type Setting } from "@/lib/next/problems/content";
 import {
   EMPTY_DRAFT, FREE_TIMES, STEPS, allowedStep, costWords, loadDraft, oftenWords, saveDraft, stepDone, titleOf, todayOf,
   type ProblemDraft, type Step,
@@ -27,8 +27,6 @@ interface StepProps {
 
 const asOptions = (values: number[], unit: string, none: string) =>
   values.map((value) => ({ id: String(value), text: value === 0 ? none : `${value.toLocaleString("en-US")} ${unit}` }));
-
-const SETTING_OF: Record<string, Setting> = { school: "school", farm: "farm", home: "home" };
 
 function PickStep({ draft, change, go, home }: StepProps & { home: Setting }) {
   const [setting, setSetting] = useState<Setting>(draft.kindId && draft.kindId !== OWN_ANNOYANCE_ID ? annoyance(draft.kindId).setting : home);
@@ -67,9 +65,9 @@ function ToolStep({ draft, go }: StepProps) {
   const item = annoyance(draft.kindId ?? OWN_ANNOYANCE_ID);
   return (
     <>
-      <Title>{`${item.tool.name}|เอาไปใช้วันนี้ได้เลย`}</Title>
+      <Title>{`${item.tool.name} |เอาไปใช้วันนี้ได้เลย`}</Title>
       <UseToday key={item.id} annoyance={item} />
-      <Part title="อยากให้หายจริงๆ ไหม">
+      <Part title="อยากแก้เรื่องนี้ให้จบไหม">
         <Lead>ตอบอีก 3 ข้อ แล้วเรื่องนี้จะไปอยู่ในย่าน ให้ทีมนักเรียนที่อยากช่วยมาเห็น</Lead>
         <Primary onClick={() => go("often")}>ให้ทีมมาช่วยเรื่องนี้</Primary>
         <Link href="/next/partner" className={QUIET}>เอาแค่นี้ก่อน</Link>
@@ -143,13 +141,13 @@ function CheckStep({ draft, change, go, onPost, trouble }: StepProps & { onPost:
       <div className={styles.readBack}>
         {row("pick", draft.kindId === OWN_ANNOYANCE_ID ? titleOf(draft) : annoyance(draft.kindId ?? "").happens, "")}
         {row("often", oftenWords({ days: draft.days, timesPerDay: draft.timesPerDay ?? 0 }), "เจอ")}
-        {row("cost", costWords({ minutesEach: draft.minutesEach ?? 0, bahtEach: draft.bahtEach ?? 0 }), "ครั้งหนึ่งเสียไปราว")}
+        {row("cost", costWords({ minutesEach: draft.minutesEach ?? 0, bahtEach: draft.bahtEach ?? 0 }), "ครั้งหนึ่งเสียไป")}
         {row("today", todayOf(draft), "ตอนนี้")}
         {draft.ownWords.trim() && <blockquote>{draft.ownWords.trim()}</blockquote>}
       </div>
       <Lead>ตรงไหนไม่ใช่ แตะที่คำนั้นได้เลย</Lead>
       <fieldset className={parts.choices}>
-        <legend className={parts.legend}>ถ้ามีทีมอยากมาคุย 10 นาที สะดวกช่วงไหน</legend>
+        <legend className={parts.legend}>ถ้ามีทีมนักเรียนอยากมาคุย 10 นาที สะดวกช่วงไหน</legend>
         <div className={parts.chips}>
           {FREE_TIMES.map((time) => (
             <label key={time.id} className={parts.chip}>
@@ -161,7 +159,7 @@ function CheckStep({ draft, change, go, onPost, trouble }: StepProps & { onPost:
       </fieldset>
       <Trouble>{trouble}</Trouble>
       <Primary disabled={!stepDone(draft, "check")} onClick={onPost}>ใช่ แบบนี้เลย</Primary>
-      <Lead>ทีมงานคุยกับทีมก่อนทุกครั้ง ไม่มีใครมาหาโดยที่คุณยังไม่ตกลง</Lead>
+      <Lead>ทีมงานคุยกับทีมนักเรียนก่อนทุกครั้ง ไม่มีใครมาหาโดยที่คุณยังไม่ตกลง</Lead>
     </>
   );
 }
@@ -171,7 +169,7 @@ const NUMBERED: Step[] = ["often", "cost", "today"];
 
 /** Telling the town about a problem: something useful first, then three questions. */
 export function PutUpProblem() {
-  const { world, me, act } = useWorld();
+  const { world, me, act, ready } = useWorld();
   const router = useRouter();
   const search = useSearchParams();
   const [draft, setDraft] = useState<ProblemDraft>(EMPTY_DRAFT);
@@ -179,20 +177,22 @@ export function PutUpProblem() {
   const [trouble, setTrouble] = useState("");
   const [postedId, setPostedId] = useState<string | null>(null);
 
+  const meId = me?.id ?? "";
   useEffect(() => {
-    setDraft(loadDraft());
+    if (!ready) return;
+    setDraft(loadDraft(meId));
     setLoaded(true);
-  }, []);
+  }, [ready, meId]);
 
   const wanted = STEPS.find((step) => step === search.get("step")) ?? "pick";
   const step = allowedStep(draft, wanted);
-  const home = useMemo(() => SETTING_OF[placeOf(world, me?.placeId)?.kind ?? ""] ?? "shop", [world, me?.placeId]);
+  const home = useMemo(() => settingOf(placeOf(world, me?.placeId)?.kind), [world, me?.placeId]);
 
   const change: Change = (patch) => {
     setTrouble("");
     setDraft((now) => {
       const next = { ...now, ...patch };
-      saveDraft(next);
+      saveDraft(meId, next);
       return next;
     });
   };
@@ -205,13 +205,13 @@ export function PutUpProblem() {
     const result = act("postProblem", {
       kindId: draft.kindId ?? OWN_ANNOYANCE_ID, title: titleOf(draft), days: draft.days, timesPerDay: draft.timesPerDay ?? 1,
       minutesEach: draft.minutesEach ?? 0, bahtEach: draft.bahtEach ?? 0, today: todayOf(draft), freeTimes: draft.freeTimes,
-      ownWords: draft.ownWords.trim() || undefined,
+      ownWords: draft.ownWords.trim() || undefined, tipId: draft.tipId,
     });
     if (!result.ok) {
       setTrouble(result.why);
       return;
     }
-    saveDraft(null);
+    saveDraft(meId, null);
     setPostedId(result.id ?? null);
     window.scrollTo({ top: 0 });
   }

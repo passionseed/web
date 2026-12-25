@@ -121,7 +121,23 @@ export interface Problem {
   state: "open" | "taken" | "closed";
   /** Closed without a team because the owner took it down. */
   takenDown?: boolean;
+  /** Put up because another owner passed a tip on. */
+  tipId?: string;
   postedAt: Moment;
+}
+
+/**
+ * One owner telling another about a thing that works. It carries the thing and the
+ * team's name, never a maker's contact. Later: an invitation link the owner sends.
+ */
+export interface Tip {
+  id: string;
+  fromId: string;
+  toId: string;
+  /** The project whose thing the first owner kept. */
+  projectId: string;
+  at: Moment;
+  state: "new" | "posted" | "passed";
 }
 
 /** A team asking to work on a problem. Later: a new table, checked like shift_quest_reviews. */
@@ -221,6 +237,8 @@ export interface Project {
   problemId: string;
   teamId: string;
   startedAt: Moment;
+  /** The team brought the thing it finished there. No new sketches: the owner can try the real one. */
+  fromProjectId?: string;
   meet?: Meet;
   /** One sentence: what will be different for this person. */
   promise?: string;
@@ -336,6 +354,7 @@ export type TownEventKind =
   | "teamAnswered"
   | "gateOpened"
   | "shared"
+  | "told"
   | "newDay";
 
 /** One thing that happened. The town moves only because of these. */
@@ -367,6 +386,7 @@ export interface World {
   evidence: Evidence[];
   questions: MentorQuestion[];
   inquiries: Inquiry[];
+  tips: Tip[];
   events: TownEvent[];
 }
 

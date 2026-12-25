@@ -13,7 +13,10 @@ import { DECIDE_WHY, DECLINE_WHY, SKETCH_WHY, TRIAL_LINES, TRIAL_WHEN, textOf } 
 import type { Turn } from "@/lib/next/problems/turn";
 import { cn } from "@/lib/utils";
 import { ringPath } from "../calendar/ring";
+import { ConfirmLines } from "../proof/ConfirmLines";
+import { NewLine } from "../proof/NewLine";
 import { CountDay } from "./CountDay";
+import { TellOwner } from "./Tips";
 import { PRIMARY, QUIET, Choices, Lead, Primary, Quiet, Title, Trouble, WordsField } from "./parts";
 import styles from "./owner.module.css";
 
@@ -31,7 +34,7 @@ function useAct() {
   return { run, trouble };
 }
 
-const meetWords = (meet: Meet) => `${thaiDay(meet.date)} ${meet.time}\u00a0น.`;
+const meetWords = (meet: Meet) => `วัน${thaiDay(meet.date)} ${meet.time}\u00a0น.`;
 export const thingHref = (project: Project) => `/next/tool/${project.id}`;
 
 /** What a team has finished before, in the words their partners confirmed. */
@@ -71,10 +74,10 @@ export function AskedTurn({ turn, problem }: { turn: Of<"asked">; problem: Probl
       <div className={styles.facts}>
         <h2>ที่ทีมนี้เคยทำ</h2>
         <PastWork teamId={request.teamId} />
-        <p>{staff ? `${staff.nick}จากทีมงานตรวจแล้ว และจะไปด้วย ` : ""}เขาจะไม่ขอเงิน ไม่ให้เซ็นอะไร และไม่ขอข้อมูลลูกค้า</p>
+        <p>{staff ? `${staff.nick}จากทีมงานตรวจให้แล้ว และจะไปด้วย ` : ""}ทีมนักเรียนจะไม่ขอเงิน ไม่ให้เซ็นอะไร และไม่ขอข้อมูลลูกค้า</p>
       </div>
       <Trouble>{trouble}</Trouble>
-      <Primary onClick={() => run("answerRequest", { requestId: request.id, answer: "yes" })}>ได้เลย มา{thaiDay(request.meet.date)}</Primary>
+      <Primary onClick={() => run("answerRequest", { requestId: request.id, answer: "yes" })}>ได้เลย มาวัน{thaiDay(request.meet.date)}</Primary>
       <div className={styles.pair}>
         <Quiet aria-expanded={open === "time"} onClick={() => setOpen(open === "time" ? null : "time")}>ขอเป็นวันอื่น</Quiet>
         <Quiet aria-expanded={open === "no"} onClick={() => setOpen(open === "no" ? null : "no")}>ยังไม่สะดวก</Quiet>
@@ -177,7 +180,7 @@ export function AgreeTurn({ turn }: { turn: Of<"agree"> }) {
 
 const RESULTS = [
   { id: "used", text: "ใช้แล้ว ใช้ได้" },
-  { id: "stuck", text: "ใช้แล้ว แต่ติดตรงหนึ่ง" },
+  { id: "stuck", text: "ใช้แล้ว แต่ติดอยู่จุดหนึ่ง" },
   { id: "notUsed", text: "วันนี้ไม่ได้ใช้" },
 ];
 
@@ -195,7 +198,7 @@ export function TryTurn({ turn, problem }: { turn: Of<"tryToday">; problem: Prob
   }
   return (
     <>
-      <Title>{`วันนี้ลองวันที่ ${day}| จาก ${project.trial?.days}`}</Title>
+      <Title>{`ลองใช้วันที่ ${day} |จาก ${project.trial?.days} วัน`}</Title>
       <Link href={thingHref(project)} className={PRIMARY}>เปิดใช้ {handover.tool.title}</Link>
       <Choices legend="วันนี้เป็นยังไง" value={result} options={RESULTS} onChange={setResult} />
       {result === "stuck" && <WordsField label="ติดตรงไหน" value={note} onChange={setNote} hint="ทีมงานอ่านก่อนส่งต่อ" />}
@@ -203,7 +206,7 @@ export function TryTurn({ turn, problem }: { turn: Of<"tryToday">; problem: Prob
         <div className={styles.reveal}>
           <CountDay legend="แล้ววันนี้ยังเจอเรื่องเดิมกี่ครั้ง" value={times} onCount={setTimes} />
           <Trouble>{trouble}</Trouble>
-          <Primary onClick={send}>จดของวันนี้</Primary>
+          <Primary onClick={send}>บันทึกของวันนี้</Primary>
         </div>
       )}
     </>
@@ -228,7 +231,7 @@ function Side({ title, side }: { title: string; side: BeforeAfter["before"] }) {
 export function BeforeAfterView({ problem, project }: { problem: Problem; project: Project }) {
   const result = beforeAfter(problem, project);
   const line = !result.ready
-    ? "นับไม่ถึงข้างละ 3 วัน ยังเทียบกันไม่ได้ ใช้ความรู้สึกของคุณตัดสินได้เลย"
+    ? "ยังนับไม่ครบช่วงละ 3 วัน เลยเทียบตัวเลขไม่ได้ ใช้ความรู้สึกของคุณตัดสินได้เลย"
     : { less: "เจอน้อยลงในวันที่นับไว้", same: "เจอเท่าเดิมในวันที่นับไว้", more: "เจอบ่อยขึ้นในวันที่นับไว้" }[result.change];
   return (
     <div className={styles.beforeAfter}>
@@ -301,18 +304,19 @@ export function WaitTurn({ turn, problem }: { turn: Turn; problem: Problem }) {
   const team = teamOf(world, project?.teamId)?.name ?? "ทีม";
   const words: Partial<Record<Turn["kind"], [string, string]>> = {
     open: ["ป้ายขึ้นแล้ว |รอทีมมาเห็น", "ระหว่างนี้ ลองนับดูว่าเจอจริงวันละกี่ครั้ง ทีมที่มาจะได้เริ่มจากของจริง"],
-    interest: ["มีทีมสนใจ|เรื่องนี้แล้ว", "ทีมงานกำลังดูให้ก่อน เรียบร้อยเมื่อไหร่จะมาถามคุณ"],
+    interest: ["มีทีมนักเรียนสนใจ|เรื่องนี้แล้ว", "ทีมงานกำลังดูให้ก่อน เรียบร้อยแล้วจะมาถามคุณ"],
     meet: [`${team}จะมา|${project?.meet ? meetWords(project.meet) : "ตามนัด"}`, "เขาอยากฟังครั้งล่าสุดที่เจอเรื่องนี้ แล้วขอดูตอนทำงานจริง ไม่ต้องเตรียมอะไร"],
     drawing: [`${team}|กำลังวาดแบบให้เลือก`, "จะมีสองแบบ คุณแค่บอกว่าแบบไหนใช้ที่นี่ไม่ได้"],
     making: [`${team}|กำลังทำของชิ้นแรก`, "ชิ้นแรกจะเล็กมาก ทำได้อย่างเดียว แต่ใช้กับงานจริงได้"],
     fixing: [`${team}|กำลังแก้ตามที่คุณบอก`, "แก้เสร็จจะเอามาให้ลองอีกรอบ"],
-    down: ["เอาเรื่องนี้ลงแล้ว", "ที่นับไว้ยังอยู่ จะบอกเรื่องใหม่เมื่อไหร่ก็ได้"],
+    down: ["เอาป้ายเรื่องนี้ลงแล้ว", "ที่นับไว้ยังอยู่ จะบอกเรื่องใหม่เมื่อไหร่ก็ได้"],
   };
   const [title, lead] = words[turn.kind] ?? ["", ""];
   return (
     <>
       <Title>{title}</Title>
       <Lead>{lead}</Lead>
+      {project && ["drawing", "making"].includes(turn.kind) && <ConfirmLines projectId={project.id} />}
       {turn.kind === "open" && problem.marks.length > 0 && <p className={styles.small}>นับไปแล้ว {problem.marks.length} วัน</p>}
     </>
   );
@@ -324,7 +328,7 @@ export function LaterTurn({ turn }: { turn: Of<"tryLater"> }) {
   const trial = project.trial!;
   return (
     <>
-      <Title>{day < 1 ? `เริ่มลอง${thaiAgo(trial.startDate, world.now)}` : "ของวันนี้จดแล้ว"}</Title>
+      <Title>{day < 1 ? `เริ่มลอง${thaiAgo(trial.startDate, world.now)}` : "บันทึกของวันนี้แล้ว"}</Title>
       <Lead>{day < 1 ? `ลอง ${trial.days} วัน เปิดดูก่อนได้` : `เหลืออีก ${trial.days - day} วัน พรุ่งนี้มาบอกอีกทีว่าเป็นยังไง`}</Lead>
       <Link href={thingHref(project)} className={QUIET}>เปิด {handover.tool.title}</Link>
     </>
@@ -335,17 +339,17 @@ export function DoneTurn({ turn, problem }: { turn: Of<"kept"> | Of<"stopped">; 
   const { world } = useWorld();
   const { project } = turn;
   const decision = project.decisions.at(-1);
-  const team = teamOf(world, project.teamId)?.name;
+  const line = world.evidence.find((item) => item.artifact?.type === "decision" && item.artifact.decisionId === decision?.id);
+  const kept = turn.kind === "kept";
   return (
     <>
-      <Title>{turn.kind === "kept" ? `ใช้ต่อ |เพราะ${decision?.why}` : `พอแค่นี้ |เพราะ${decision?.why}`}</Title>
-      <Lead>
-        {turn.kind === "kept"
-          ? `คำตอบของคุณอยู่ในผลงานของ${team}แล้ว ครั้งหน้าเขาจะได้ลองเรื่องที่ยากขึ้น`
-          : `ตอบตรงๆ แบบนี้มีค่ามาก ${team}เก็บไว้ในผลงาน ว่าลองแล้วเจออะไร`}
-      </Lead>
-      {(project.tryDays.length > 0) && <BeforeAfterView problem={problem} project={project} />}
-      {turn.kind === "kept" && <Link href={thingHref(project)} className={QUIET}>เปิดใช้</Link>}
+      <Title>{kept ? "คุณเลือกใช้ต่อ" : "คุณเลือกพอแค่นี้"}</Title>
+      {line && <NewLine evidenceId={line.id} />}
+      {!kept && <Lead>ตอบตรงๆ แบบนี้มีค่ามาก ทีมเก็บไว้ในผลงาน ว่าลองแล้วเจออะไร</Lead>}
+      {kept && <Link href={thingHref(project)} className={QUIET}>เปิดใช้ {project.handovers.at(-1)?.tool.title}</Link>}
+      <ConfirmLines projectId={project.id} />
+      {project.tryDays.length > 0 && <BeforeAfterView problem={problem} project={project} />}
+      {kept && <TellOwner project={project} />}
     </>
   );
 }

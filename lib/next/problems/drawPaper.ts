@@ -9,7 +9,7 @@ export const PAPER_HEIGHT = 1754;
 
 const PAPER = "#f7f1e4";
 const INK = "#1d1916";
-const PEN = "#7a1f3d";
+const PEN = "#1f2f86";
 
 export interface PaperFonts {
   /** Big words on a sign. */

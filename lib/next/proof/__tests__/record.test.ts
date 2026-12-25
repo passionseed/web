@@ -44,7 +44,7 @@ function world(evidence: Evidence[], decisions: Decision[] = [], uses: Record<st
       { id: "t2", name: "ใหม่", boat: "blue", memberIds: ["te", "other"], notes: [] },
     ],
     projects: [project("p1", "a", decisions, uses), project("p2", "b", decisions, {})],
-    evidence, questions: [], inquiries: [], events: [],
+    evidence, questions: [], inquiries: [], tips: [], events: [],
   };
 }
 

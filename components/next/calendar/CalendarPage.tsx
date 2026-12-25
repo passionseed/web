@@ -32,7 +32,7 @@ interface CalendarPageProps {
 
 /**
  * One month on a paper wall calendar: how often a problem really happens, seen
- * before anyone reads a word. A red pen ring was counted; a pencil ring is a guess.
+ * before anyone reads a word. A blue pen ring was counted by the owner; a pencil ring is a guess. The record uses the same two.
  */
 export function CalendarPage({ month, marks, guessDays = [], guessTimes = 1, used = [], today, draw, small, label }: CalendarPageProps) {
   const days = daysOfMonth(month);

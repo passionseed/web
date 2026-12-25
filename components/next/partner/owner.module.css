@@ -106,7 +106,7 @@
 
 .cross {
   fill: none;
-  stroke: #8c1f3f;
+  stroke: #1f2f86;
   stroke-width: 7;
   stroke-linecap: round;
   stroke-dasharray: 1;
@@ -205,7 +205,7 @@
 
 .beforeAfter path {
   fill: none;
-  stroke: #8c1f3f;
+  stroke: #1f2f86;
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-dasharray: 1;
@@ -306,4 +306,29 @@
   to {
     stroke-dashoffset: 0;
   }
+}
+
+.tell {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 16px;
+  border-radius: var(--nx-radius);
+  background: var(--nx-raised-2);
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.5;
+  transition: transform 160ms var(--nx-out);
+}
+
+.tell:active {
+  transform: scale(0.98);
+}
+
+.tell b {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
 }

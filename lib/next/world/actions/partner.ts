@@ -1,4 +1,5 @@
 import type { DayPart, Meet, Need, Problem, Project, Request, World } from "../../types";
+import { broughtBy, tipTargets } from "../../problems/tips";
 import { opensFor } from "../../proof";
 import { addDays, dayOf, daysBetween } from "../dates";
 import { addEvidence, emit, find, mustOwn, newId, plain, refuse, spend, typed, type Handlers } from "../define";
@@ -26,8 +27,14 @@ export interface PartnerActions {
     freeTimes: DayPart[];
     ownWords?: string;
     needs?: Need[];
+    /** The tip that led here, if another owner passed one on. */
+    tipId?: string;
   };
   takeDown: { problemId: string };
+  /** An owner who kept the thing tells one other owner about it. */
+  tellOwner: { projectId: string; toId: string };
+  /** "Not here": the tip is put away. */
+  passTip: { tipId: string };
   /** One exact count per problem per day. 0 is a real answer. */
   markDay: { problemId: string; date: string; times: number };
   answerRequest:
@@ -57,10 +64,13 @@ export function startProject(world: World, request: Request): string {
       other.answer = "มีทีมอื่นเริ่มไปก่อนแล้ว ลองดูเรื่องอื่นในย่านนะ";
     }
   }
+  const brought = broughtBy(world, find(world.teams, request.teamId), problem);
   const id = newId(world, "pj");
   world.projects.push({
     id, problemId: problem.id, teamId: request.teamId, startedAt: world.now, meet: request.meet,
     sketches: [], handovers: [], tryDays: [], decisions: [], tool: emptyToolState(),
+    // A second shop starts from the thing that worked in the first one.
+    fromProjectId: brought?.id, draft: brought && lastHandover(brought)?.tool,
   });
   emit(world, {
     kind: "accepted", placeId: problem.placeId, teamId: request.teamId, problemId: problem.id, projectId: id,
@@ -91,6 +101,8 @@ export const partnerHandlers: Handlers<PartnerActions> = {
   postProblem(world, input, by) {
     const owner = find(world.people, by);
     if (owner.role !== "partner" || !owner.placeId) refuse("ต้องเป็นเจ้าของร้านหรือที่ทำงานในย่าน");
+    const tip = world.tips.find((item) => item.id === input.tipId && item.toId === by && item.state === "new");
+    if (tip) tip.state = "posted";
     const id = newId(world, "pb");
     const problem: Problem = {
       id, ownerId: by, placeId: owner.placeId!, kindId: cleanText(input.kindId, 40) || "other",
@@ -98,7 +110,7 @@ export const partnerHandlers: Handlers<PartnerActions> = {
       days: [...new Set(input.days.filter((day) => day >= 0 && day <= 6))].sort(),
       timesPerDay: number(input.timesPerDay, 999), minutesEach: number(input.minutesEach, 600), bahtEach: number(input.bahtEach, 100_000),
       today: plain(input.today, 120), freeTimes: input.freeTimes.slice(0, 3), ownWords: typed(world, by, input.ownWords, 160),
-      marks: [], needs: (input.needs ?? []).slice(0, 3), state: "open", postedAt: world.now,
+      marks: [], needs: (input.needs ?? []).slice(0, 3), state: "open", tipId: tip?.id, postedAt: world.now,
     };
     world.problems.push(problem);
     emit(world, { kind: "posted", placeId: problem.placeId, personId: by, problemId: id, line: problem.title });
@@ -117,6 +129,27 @@ export const partnerHandlers: Handlers<PartnerActions> = {
       request.state = "closed";
       request.answer = "เจ้าของเรื่องเอาลงแล้ว";
     }
+  },
+
+  tellOwner(world, input, by) {
+    const project = find(world.projects, input.projectId);
+    mustOwn(world, project, by);
+    if (stageOf(world, project) !== "kept") refuse("บอกต่อได้เมื่อใช้ต่อแล้ว");
+    const target = tipTargets(world, project).find((item) => item.person.id === input.toId) ?? refuse("ตอนนี้บอกร้านนี้ไม่ได้");
+    const id = newId(world, "tp");
+    world.tips.push({ id, fromId: by, toId: target.person.id, projectId: project.id, at: world.now, state: "new" });
+    emit(world, {
+      kind: "told", placeId: target.place.id, personId: by, teamId: project.teamId, projectId: project.id,
+      line: `${find(world.people, by).nick}เล่าให้${target.person.nick}ฟังว่าของ${find(world.teams, project.teamId).name}ใช้ได้จริง`,
+    });
+    spend(world, 5);
+    return id;
+  },
+
+  passTip(world, input, by) {
+    const tip = find(world.tips, input.tipId);
+    if (tip.toId !== by || tip.state !== "new") refuse("เรื่องนี้ตอบไปแล้ว");
+    tip.state = "passed";
   },
 
   markDay(world, input, by) {

@@ -16,6 +16,8 @@ export interface ProblemDraft {
   todayText: string;
   ownWords: string;
   freeTimes: DayPart[];
+  /** The tip from another owner that started this. */
+  tipId?: string;
 }
 
 export const EMPTY_DRAFT: ProblemDraft = {
@@ -32,7 +34,8 @@ export const FREE_TIMES: { id: DayPart; text: string }[] = [
   { id: "evening", text: "เย็น ก่อนปิด" },
 ];
 
-const DRAFT_KEY = "next-problem-draft-v1";
+/** One draft per person: switching people in the preview never mixes two owners' answers. */
+const draftKey = (personId: string) => `passionseed:next:problem-draft:${personId}`;
 
 /** Whatever was saved, made safe: a key from an older version or a broken value becomes empty. */
 export function readDraft(raw: string | null): ProblemDraft {
@@ -48,18 +51,18 @@ export function readDraft(raw: string | null): ProblemDraft {
   }
 }
 
-export function loadDraft(): ProblemDraft {
+export function loadDraft(personId: string): ProblemDraft {
   try {
-    return readDraft(window.localStorage.getItem(DRAFT_KEY));
+    return readDraft(window.localStorage.getItem(draftKey(personId)));
   } catch {
     return EMPTY_DRAFT;
   }
 }
 
-export function saveDraft(draft: ProblemDraft | null): void {
+export function saveDraft(personId: string, draft: ProblemDraft | null): void {
   try {
-    if (draft) window.localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-    else window.localStorage.removeItem(DRAFT_KEY);
+    if (draft) window.localStorage.setItem(draftKey(personId), JSON.stringify(draft));
+    else window.localStorage.removeItem(draftKey(personId));
   } catch {
     // Private windows may refuse storage. The page still works, it only forgets on reload.
   }
@@ -96,10 +99,10 @@ export function allowedStep(draft: ProblemDraft, wanted: Step): Step {
 }
 
 type Cost = Pick<Problem, "minutesEach" | "bahtEach">;
-/** "10 นาที กับ 20 บาท", or that they aren't sure. */
+/** "ราว 10 นาที กับ 20 บาท", or that they aren't sure. */
 export function costWords({ minutesEach, bahtEach }: Cost): string {
   const parts = [minutesEach ? thaiMinutes(minutesEach) : "", bahtEach ? `${bahtEach.toLocaleString("en-US")} บาท` : ""].filter(Boolean);
-  return parts.length ? parts.join(" กับ ") : "ยังไม่แน่ใจว่าเท่าไหร่";
+  return parts.length ? `ราว ${parts.join(" กับ ")}` : "ยังไม่แน่ใจ";
 }
 
 export function oftenWords({ days, timesPerDay }: Pick<Problem, "days" | "timesPerDay">): string {

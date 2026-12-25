@@ -8,12 +8,14 @@ import { dayOf, thaiAgo } from "@/lib/next/world/dates";
 import { projectForProblem } from "@/lib/next/world/select";
 import { annoyance } from "@/lib/next/problems/content";
 import { countedThisWeek, guessPerWeek, markOn, monthOf } from "@/lib/next/problems/count";
+import { newTipFor } from "@/lib/next/problems/tips";
 import { ownerMoves, problemsOf, turnFor, type Turn } from "@/lib/next/problems/turn";
 import { CalendarPage, monthName } from "../calendar/CalendarPage";
 import { CountDay } from "./CountDay";
 import { PutUpProblem } from "./PutUpProblem";
 import { PRIMARY, QUIET, Frame, Lead, Part, Quiet, Title } from "./parts";
 import { AgreeTurn, AskedTurn, DecideTurn, DoneTurn, LaterTurn, SketchTurn, StopHere, TryTurn, WaitTurn } from "./turns";
+import { TipView } from "./Tips";
 import { UseToday } from "./UseToday";
 import styles from "./owner.module.css";
 
@@ -44,8 +46,8 @@ function CalendarPart({ problem, turn }: { problem: Problem; turn: Turn }) {
   const used = project?.tryDays.filter((day) => day.result !== "notUsed").map((day) => day.date) ?? [];
   const closed = problem.state === "closed";
   const line = week.days
-    ? `อาทิตย์นี้นับแล้ว ${week.days} วัน เจอ ${week.times} ครั้ง (กะไว้อาทิตย์ละ ${guessPerWeek(problem)})`
-    : `วงดินสอคือที่กะไว้ อาทิตย์ละ ${guessPerWeek(problem)} ครั้ง นับจริงเมื่อไหร่จะเป็นปากกาแดง`;
+    ? `อาทิตย์นี้นับแล้ว ${week.days} วัน เจอ ${week.times} ครั้ง (กะไว้อาทิตย์ละ ${guessPerWeek(problem)} ครั้ง)`
+    : `วงดินสอคือที่กะไว้ อาทิตย์ละ ${guessPerWeek(problem)} ครั้ง นับจริงเมื่อไหร่จะเป็นปากกา`;
   return (
     <Part title={problem.title}>
       <CalendarPage month={month} marks={problem.marks} guessDays={closed ? [] : problem.days} guessTimes={problem.timesPerDay} used={used} today={today}
@@ -91,7 +93,7 @@ function Tools({ problem, turn }: { problem: Problem; turn: Turn }) {
       {"project" in turn && !["kept", "stopped", "decide"].includes(turn.kind) && <StopHere project={turn.project} />}
       {!("project" in turn) && turn.kind !== "down" && (
         <div className={styles.stop}>
-          <button type="button" onClick={() => act("takeDown", { problemId: problem.id })}>เอาเรื่องนี้ลง</button>
+          <button type="button" onClick={() => act("takeDown", { problemId: problem.id })}>เอาป้ายเรื่องนี้ลง</button>
         </div>
       )}
     </Part>
@@ -133,6 +135,14 @@ export function OwnerProblem({ problemId }: { problemId?: string }) {
         <Title>หน้านี้เป็นของ|เจ้าของเรื่อง</Title>
         <Lead>เปลี่ยนเป็นป้านวลก่อน แล้วจะเห็นว่าร้านเห็นอะไรบ้าง</Lead>
         <Link href="/next/problems" className={QUIET}>ดูเรื่องทั้งหมดในย่าน</Link>
+      </Frame>
+    );
+  }
+  const tip = newTipFor(world, me.id);
+  if (tip && !problemId && (!problem || !ownerMoves(turnFor(world, problem)))) {
+    return (
+      <Frame placeId={me.placeId}>
+        <section className={styles.turn}><TipView tip={tip} /></section>
       </Frame>
     );
   }

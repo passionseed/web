@@ -9,7 +9,7 @@ import parts from "./parts.module.css";
 import styles from "./useToday.module.css";
 
 const TONES = [
-  { id: "soft", text: "พูดเบาๆ" },
+  { id: "soft", text: "พูดนุ่มๆ" },
   { id: "firm", text: "พูดชัดๆ" },
 ];
 const ENDINGS = [
@@ -81,7 +81,7 @@ export function UseToday({ annoyance, tone: startTone = "soft" }: UseTodayProps)
       setSaid("ก๊อปแล้ว เอาไปวางในไลน์ได้เลย");
     } catch {
       setOwn(lines.join("\n"));
-      setSaid("ก๊อปให้ไม่ได้ กดค้างที่ข้อความแล้วเลือกก๊อปนะ");
+      setSaid("ก๊อปให้ไม่ได้ กดค้างที่ข้อความแล้วเลือกคัดลอกได้เลย");
     }
   }
 
@@ -120,7 +120,7 @@ export function UseToday({ annoyance, tone: startTone = "soft" }: UseTodayProps)
       </div>
       <p role="status" className={styles.said}>{said}</p>
 
-      {own !== null && <WordsField label="เขียนใหม่ได้เลย บรรทัดละเรื่อง" value={own} onChange={setOwn} max={220} rows={4} />}
+      {own !== null && <WordsField label="แก้ได้เลย" value={own} onChange={setOwn} max={220} rows={4} />}
 
       {own === null && (
         <div className={styles.options}>

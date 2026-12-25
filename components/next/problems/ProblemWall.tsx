@@ -8,6 +8,7 @@ import { askState, type AskState } from "@/lib/next/problems/askState";
 import { monthOf } from "@/lib/next/problems/count";
 import { oftenWords } from "@/lib/next/problems/draft";
 import { NEED_WORDS } from "@/lib/next/problems/reasons";
+import { broughtBy } from "@/lib/next/problems/tips";
 import { CalendarPage } from "../calendar/CalendarPage";
 import { Frame, Lead, Title } from "../partner/parts";
 import styles from "./problems.module.css";
@@ -36,7 +37,8 @@ function statusOf(world: World, problem: Problem, state: AskState): string {
   }
   if (problem.state === "taken") return `${teamOf(world, project?.teamId)?.name ?? "มีทีม"}กำลังทำ`;
   if (state.kind === "needs") return `เปิดเมื่อทีมเคย${state.missing.map((need) => NEED_WORDS[need.kind]).join(" และ")}`;
-  return ["checking", "withOwner", "held"].includes(state.kind) ? "ทีมคุณขอไว้แล้ว" : "";
+  if (["checking", "withOwner", "held"].includes(state.kind)) return "ทีมคุณขอไว้แล้ว";
+  return state.kind === "ask" && broughtBy(world, state.team, problem) ? "อยากลองของที่ทีมคุณทำไว้" : "";
 }
 
 function Row({ problem, state }: { problem: Problem; state: AskState }) {
@@ -67,7 +69,7 @@ export function ProblemWall() {
   return (
     <Frame>
       <Title>เรื่องที่คนในย่าน|เจอซ้ำๆ</Title>
-      <Lead>วงถี่คือเจอบ่อย ดินสอคือเจ้าของกะไว้ ปากกาแดงคือนับจริง</Lead>
+      <Lead>วงถี่คือเจอบ่อย ดินสอคือเจ้าของกะไว้ ปากกาคือนับจริง</Lead>
       {GROUPS.map(({ id, title }) => {
         const mine = rows.filter(({ problem, state }) => groupOf(problem, state) === id)
           .sort((a, b) => b.problem.postedAt.localeCompare(a.problem.postedAt));

@@ -22,7 +22,7 @@ let current: Saved = start;
 let loaded = false;
 const listeners = new Set<() => void>();
 
-const LISTS = ["people", "places", "problems", "requests", "teams", "projects", "evidence", "questions", "inquiries", "events"] as const;
+const LISTS = ["people", "places", "problems", "requests", "teams", "projects", "evidence", "questions", "inquiries", "tips", "events"] as const;
 
 /** A saved world is used only when it's whole and from this version. Anything else starts fresh. */
 export function readWorld(raw: string | null): World | null {

@@ -1,7 +1,8 @@
 import type { Person, Waiting, World } from "../../types";
+import { newTipFor } from "../../problems/tips";
 import { ownerMoves, problemsOf, turnFor, type Turn } from "../../problems/turn";
 import { dayOf } from "../dates";
-import { teamOf } from "../select";
+import { nickOf, projectOf, teamOf } from "../select";
 
 /** The line and the button for a turn that only the owner can answer. */
 function ask(world: World, turn: Turn): Pick<Waiting, "id" | "line" | "button" | "since"> | null {
@@ -30,7 +31,11 @@ export function waitingForPartner(world: World, me: Person): Waiting[] {
     const asked = ownerMoves(turn) ? ask(world, turn) : null;
     return asked ? [{ ...asked, href: index === 0 ? "/next/partner" : `/next/partner/p/${problem.id}`, placeId: problem.placeId }] : [];
   });
-  if (!mine.some((problem) => problem.state !== "closed")) {
+  const tip = newTipFor(world, me.id);
+  if (tip) {
+    const team = teamOf(world, projectOf(world, tip.projectId)?.teamId)?.name ?? "ทีม";
+    list.push({ id: tip.id, line: `${nickOf(world, tip.fromId)}บอกว่าของ${team}ใช้ได้จริง`, button: "ดูว่าคืออะไร", href: "/next/partner", placeId: me.placeId, fromId: tip.fromId, since: tip.at });
+  } else if (!mine.some((problem) => problem.state !== "closed")) {
     list.push({ id: `post-${me.id}`, line: "มีเรื่องอะไรกวนใจอยู่ไหม", button: "เล่าให้ฟัง", href: mine.length ? "/next/partner/new" : "/next/partner", placeId: me.placeId, since: world.now });
   }
   return list;

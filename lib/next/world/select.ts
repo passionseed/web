@@ -54,8 +54,10 @@ export function stageOf(world: World, project: Project): Stage {
   const lines = evidenceOf(world, project.id);
   if (!lines.some((line) => line.kind === "talk")) return "talk";
   if (!lines.some((line) => line.kind === "visit")) return "visit";
-  if (project.sketches.length < 2) return "sketch";
-  if (!project.sketchAnswer) return "choosing";
+  if (!project.fromProjectId) {
+    if (project.sketches.length < 2) return "sketch";
+    if (!project.sketchAnswer) return "choosing";
+  }
   const handover = lastHandover(project);
   if (!handover) return "build";
   if (last?.choice === "fix" && last.at >= handover.at) return "fixing";
