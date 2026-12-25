@@ -5,18 +5,16 @@ import { type FormEvent, useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
 import { STOPS } from "@/lib/content/shift-high/stops";
-import { hasNewWork, workStop } from "@/lib/shift-high/loop";
+import { hasNewWork, LINE_MAX, workStop } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 import { cleanLine } from "@/lib/shift-high/teams";
 
 import { BOARD_W, boardHeight, BoardPieces } from "./BoardPieces";
+import { LineBox } from "./LineBox";
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
 import { Back } from "./LoopShell";
 import { HelperSheet } from "./StopHelp";
-
-/** What fits on one note. */
-const NOTE_MAX = 70;
 
 /**
  * A stand-in for the team's whiteboard, so the preview's path has no gap: read what is there, add a
@@ -29,7 +27,7 @@ export function TeamBoard({ asked, sheet }: { asked: number | null; sheet: boole
   const fresh = hasNewWork(team, added);
   const add = (e: FormEvent) => {
     e.preventDefault();
-    const line = cleanLine(text, NOTE_MAX);
+    const line = cleanLine(text, LINE_MAX);
     if (!line) return;
     addNote(line);
     setText("");
@@ -53,7 +51,7 @@ export function TeamBoard({ asked, sheet }: { asked: number | null; sheet: boole
       <form className={s.addNote} onSubmit={add}>
         <label>
           เพิ่มโน้ต
-          <textarea rows={2} maxLength={NOTE_MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="สั้นๆ 1 เรื่องต่อ 1 ใบ" />
+          <LineBox rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="สั้นๆ 1 เรื่องต่อ 1 ใบ" />
         </label>
         {/* One main button: the note first, sending once there is something new. */}
         <button type="submit" className={fresh ? s.quiet : s.main}>

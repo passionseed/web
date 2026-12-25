@@ -1,8 +1,8 @@
 import s from "@/components/shift/high/loop/loop.module.css";
 import { type Block, FOUNDATION_COPY } from "@/lib/content/shift-high/blocks";
 import type { Verdict } from "@/lib/shift-high/foundation";
-import { LINE_MAX } from "@/lib/shift-high/loop";
 
+import { LineBox } from "../LineBox";
 import c from "./mentor.module.css";
 
 export type Draft = { kind: Verdict["kind"] | null; why: string };
@@ -31,9 +31,8 @@ export function VerdictField({ block, draft, onChange }: { block: Block; draft: 
       {draft.kind && (
         <label className={c.why}>
           <span className={s.soft}>{draft.kind === "questioned" ? "เพราะอะไร (ต้องเขียน)" : "เพราะอะไร (ไม่เขียนก็ได้)"}</span>
-          <textarea
+          <LineBox
             rows={2}
-            maxLength={LINE_MAX}
             aria-required={draft.kind === "questioned"}
             value={draft.why}
             onChange={(e) => onChange({ ...draft, why: e.target.value })}

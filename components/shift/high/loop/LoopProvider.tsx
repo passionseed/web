@@ -3,7 +3,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import type { BoardItem, LoopTeam } from "@/lib/shift-high/loop";
-import { BOARD_BOTTOM, MY_TEAM, newNote, SAMPLE_BOARD, SAMPLE_NOW, SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
+import { MY_TEAM, newNote, SAMPLE_BOARD, SAMPLE_NOW, SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
 
 /** Kept for the browser tab only, so the student and mentor sides show the same made-up story. Sent nowhere. */
 export const LOOP_KEY = "shift-high:loop-preview:6";
@@ -81,7 +81,7 @@ export function LoopProvider({ children }: { children: ReactNode }) {
       // Only the first team's board is drawn out; the others start empty.
       board: mineId === MY_TEAM ? [...SAMPLE_BOARD, ...added] : added,
       added,
-      addNote: (text) => save((old) => ({ ...old, added: { ...old.added, [mineId]: [...added, newNote(text, added.length, mineId === MY_TEAM ? BOARD_BOTTOM : 14)] } })),
+      addNote: (text) => save((old) => ({ ...old, added: { ...old.added, [mineId]: [...added, newNote(text, added.length, mineId === MY_TEAM ? [...SAMPLE_BOARD, ...added] : added)] } })),
       update: (id, fn) => save((old) => change(old, id, fn)),
       drafts: state.drafts,
       setDraft: (key, patch) => save((old) => ({ ...old, drafts: { ...old.drafts, [key]: { ...old.drafts[key], ...patch } } })),

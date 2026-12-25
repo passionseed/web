@@ -90,6 +90,8 @@ ol.list { list-style: decimal; }
 .step > p { margin: 4px 0 0; }
 .form textarea { display: block; width: 100%; margin-top: 8px; padding: 10px 14px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 12px; background: rgba(1, 6, 43, 0.5); color: #fff;
   font: inherit; resize: vertical; }
+.left { display: block; color: var(--soft); font-size: 14px; font-weight: 400; }
+.left:empty { display: none; }
 /* Dimmer than what a student types, and still 4.5:1 on the field. */
 .form textarea::placeholder { color: #a3acd6; }
 .choices, .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -125,7 +127,7 @@ ol.list { list-style: decimal; }
 .piece rect { fill: #fff; stroke: #c9c8c2; stroke-width: 1; }
 .piece[data-tone="note"] rect { fill: #fff3b8; stroke: none; }
 .piece path { fill: none; stroke: #8d8c86; stroke-width: 1.5; }
-.piece p { margin: 0; padding: 8px 10px; color: #1e1e1e; font-size: 15.8px; line-height: 1.5; }
+.piece p { margin: 0; padding: 8px 10px; overflow-wrap: anywhere; color: #1e1e1e; font-size: 15.8px; line-height: 1.5; }
 .piece[data-on="true"] rect { stroke: #0a34f2; stroke-width: 3; }
 .lasso { fill: rgba(10, 52, 242, 0.1); stroke: #0a34f2; stroke-width: 2; stroke-dasharray: 5 4; }
 /* The way in for anyone who cannot draw a loop. Quieter than the board above it. */

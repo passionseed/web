@@ -16,6 +16,7 @@ import { cleanLine } from "@/lib/shift-high/teams";
 import { type BlockDraft, BlockFields, changesBlock, draftOf, evidenceOf, lacksEvidence, NEEDS_EVIDENCE } from "./BlockFields";
 import { SentBoard } from "./BoardPieces";
 import { LassoBoard } from "./LassoBoard";
+import { LineBox } from "./LineBox";
 import s from "./loop.module.css";
 import { useDraft, useLoop } from "./LoopProvider";
 import { Back } from "./LoopShell";
@@ -234,7 +235,7 @@ function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
       <label className={s.step} data-missing={missing.forWho && ""}>
         <span className={s.stepTitle}>งานนี้ทำให้ใคร</span>
         <span className={s.soft}>เช่น แม่ค้าที่ขายคนเดียว ตอบแชตลูกค้าไม่ทันตอนเที่ยง</span>
-        <textarea value={draft.forWho} rows={2} maxLength={LINE_MAX} onChange={(e) => setDraft({ forWho: e.target.value })} />
+        <LineBox value={draft.forWho} rows={2} onChange={(e) => setDraft({ forWho: e.target.value })} />
         <Gap>{missing.forWho}</Gap>
       </label>
 
@@ -254,7 +255,7 @@ function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
           {wasTried(draft) && (
             <label className={s.line}>
               <span>{RESULT_ASK}</span>
-              <textarea value={draft.happened} rows={2} maxLength={LINE_MAX} onChange={(e) => setDraft({ happened: e.target.value })} />
+              <LineBox value={draft.happened} rows={2} onChange={(e) => setDraft({ happened: e.target.value })} />
               <Gap>{missing.happened}</Gap>
             </label>
           )}
@@ -264,14 +265,14 @@ function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
       {isUntried(team, draft) ? (
         <label className={s.step} data-missing={missing.plan && ""}>
           <span className={s.stepTitle}>{PLAN_ASK}</span>
-          <textarea value={draft.plan} rows={2} maxLength={LINE_MAX} onChange={(e) => setDraft({ plan: e.target.value })} />
+          <LineBox value={draft.plan} rows={2} onChange={(e) => setDraft({ plan: e.target.value })} />
           <Gap>{missing.plan}</Gap>
         </label>
       ) : (
         !hasTry(team) && (
           <label className={s.step} data-missing={missing.changed && ""}>
             <span className={s.stepTitle}>{STOPS_COPY.note.ask}</span>
-            <textarea value={draft.changed} rows={3} maxLength={LINE_MAX} onChange={(e) => setDraft({ changed: e.target.value })} />
+            <LineBox value={draft.changed} rows={3} onChange={(e) => setDraft({ changed: e.target.value })} />
             <Gap>{missing.changed}</Gap>
           </label>
         )
@@ -281,7 +282,7 @@ function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
       <Extra label="อยากให้พี่ช่วยเรื่องอะไร" filled={draft.help.trim() !== ""}>
         <label>
           <span className="sr-only">อยากให้พี่ช่วยเรื่องอะไร</span>
-          <textarea value={draft.help} rows={2} maxLength={LINE_MAX} onChange={(e) => setDraft({ help: e.target.value })} />
+          <LineBox value={draft.help} rows={2} onChange={(e) => setDraft({ help: e.target.value })} />
         </label>
         <div className={s.chips}>
           {HELP.map((text) => (
@@ -296,7 +297,7 @@ function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
           <label>
             {/* DRAFT */}
             <span>{question}</span>
-            <textarea value={draft.answer} rows={2} maxLength={LINE_MAX} onChange={(e) => setDraft({ answer: e.target.value })} />
+            <LineBox value={draft.answer} rows={2} onChange={(e) => setDraft({ answer: e.target.value })} />
           </label>
         </Extra>
       )}

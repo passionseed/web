@@ -376,8 +376,19 @@ export const SAMPLE_BOARD: BoardItem[] = [
   { id: "link", x: 186, y: 132, width: 126, height: 160, tone: "sketch", text: "ภาพหน้าจอที่ใช้ได้แล้ว" },
 ];
 
-/** Where notes added in the preview start on the drawn-out board. */
-export const BOARD_BOTTOM = 306;
+/** The two columns of notes on a sample board, in board units. */
+const COLUMNS = [12, 186];
+const NOTE_W = 162;
+/** Fewer letters than a note's line really takes, so the words always fit. Thai marks above and below take no width. */
+const NOTE_LINE = 13;
 
-/** A note added in the preview: two to a row, from `top` down. */
-export const newNote = (text: string, i: number, top: number): BoardItem => ({ id: `new-${i}`, x: 12 + (i % 2) * 174, y: top + Math.floor(i / 2) * 140, width: 162, height: 128, tone: "note", text });
+/** A note added in the preview: as tall as its words need, in the column with the most room, under what is there. */
+export function newNote(text: string, i: number, board: readonly BoardItem[]): BoardItem {
+  const spots = COLUMNS.map((x) => {
+    const above = board.filter((item) => item.x < x + NOTE_W && x < item.x + item.width);
+    return { x, y: Math.max(14, ...above.map((item) => item.y + item.height + 14)) };
+  });
+  const lines = Math.ceil(text.replace(/\p{M}/gu, "").length / NOTE_LINE);
+  const [left, right] = spots;
+  return { id: `new-${i}`, ...(right.y < left.y ? right : left), width: NOTE_W, height: Math.max(104, lines * 24 + 40), tone: "note", text };
+}

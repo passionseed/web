@@ -14,6 +14,7 @@ import { rocketColors } from "@/lib/shift-high/rocket";
 import { cleanLine } from "@/lib/shift-high/teams";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
+import { LineBox } from "./LineBox";
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
 import { NoteView } from "./NoteView";
@@ -176,7 +177,7 @@ function Focus({ team }: { team: LoopTeam }) {
       <div className={s.focusEdit}>
         <label>
           ทีมจะทำอะไรก่อน 1 อย่าง
-          <textarea value={text} maxLength={LINE_MAX} rows={3} onChange={(e) => setText(e.target.value)} />
+          <LineBox value={text} rows={3} onChange={(e) => setText(e.target.value)} />
         </label>
         <button type="button" className={s.nowLink} onClick={save}>
           ใช้อันนี้

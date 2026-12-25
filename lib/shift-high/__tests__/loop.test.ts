@@ -5,7 +5,7 @@ import { LESSONS } from "@/lib/elemental/web/lessons";
 
 import { foundation } from "../foundation";
 import { APPROVAL_STOPS, focusOf, hasNewWork, type LoopTeam, mentorQueue, nextStep, openSlots, outcomeOf, sendWork, type Slot, stopRecord, workStop, weakPoint, writeNote } from "../loop";
-import { SAMPLE_BOARD, SAMPLE_NOW, SAMPLE_TEAMS } from "../loopSample";
+import { newNote, SAMPLE_BOARD, SAMPLE_NOW, SAMPLE_TEAMS } from "../loopSample";
 import { stopCoachPrompt } from "../stopCoach";
 
 const at = "2027-01-21T17:00:00+07:00";
@@ -97,6 +97,18 @@ it("keeps how it went apart from how sure the team is", () => {
   expect(full.foundation.used.level).toBe("seen");
   expect(outcomeOf(full, blockById("used"))).toBe("lukewarm");
   expect(outcomeOf(full, blockById("who"))).toBeNull();
+});
+
+it("keeps every word of a long note, on a card that grows and covers nothing", () => {
+  const long = "ครูเกษตร เพื่อนเวรรดน้ำ รุ่นพี่ชมรมสวน เริ่มถามครูเกษตรก่อนว่าครั้งล่าสุดที่ลืมรดน้ำเกิดอะไรขึ้น".repeat(2);
+  const board = [...SAMPLE_BOARD];
+  for (let i = 0; i < 4; i++) board.push(newNote(i % 2 ? "สั้น" : long, i, board));
+  const made = board.slice(SAMPLE_BOARD.length);
+  expect(made[0].text).toBe(long);
+  expect(made[0].height).toBeGreaterThan(made[1].height);
+  for (const one of made)
+    for (const other of board.filter((item) => item !== one))
+      expect(one.x < other.x + other.width && other.x < one.x + one.width && one.y < other.y + other.height && other.y < one.y + one.height).toBe(false);
 });
 
 describe("booking", () => {

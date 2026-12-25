@@ -79,7 +79,7 @@ export const STOP_GUIDES: Record<number, StopGuide> = {
     ],
   },
   3: {
-    lesson: { id: "test-before-build", label: "ยังไม่ต้องทำโปรดักต์ เอาไปทดสอบก่อน", why: "ดูแล้วจะรู้ว่าแค่กระดาษก็เอาไปลองได้" },
+    lesson: { id: "test-before-build", label: "ยังไม่ต้องสร้างของจริง เอาไปลองก่อน", why: "ดูแล้วจะรู้ว่าแค่กระดาษก็เอาไปลองได้" },
     activity: {
       title: "วาด 1 หน้า ให้ดู 1 คน",
       minutes: 30,
