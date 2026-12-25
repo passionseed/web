@@ -125,7 +125,7 @@ const CANVASES: Record<number, ReactNode> = {
   3: <FirstScreen />,
   4: <ThreeSteps />,
   5: <FivePeople heads={["เขาทำอะไร", "หยุดตรงไหน", "เราแก้อะไร"]} tones={["yellow", "pink", "green"]} />,
-  6: <FivePeople heads={["กลับมาเองไหม", "กี่ครั้ง", "เพราะอะไร"]} tones={["green", "green", "yellow"]} />,
+  6: <FivePeople heads={["กลับมาเอง", "กี่ครั้ง", "เพราะอะไร"]} tones={["green", "green", "yellow"]} />,
   7: <FourParts />,
 };
 

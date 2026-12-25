@@ -5,7 +5,7 @@ import s from "./board.module.css";
 import { CANVAS, StopCanvas } from "./StopCanvas";
 
 const WIDTH = 360;
-const PIECES_HEIGHT = 190;
+export const PIECES_HEIGHT = 236;
 
 const KIND: Record<Piece["kind"], string> = { note: "โน้ต", sketch: "ภาพวาด", photo: "รูป", link: "ลิงก์" };
 
@@ -13,12 +13,12 @@ const KIND: Record<Piece["kind"], string> = { note: "โน้ต", sketch: "ภ
 function PieceArt({ piece: { kind, x, y, width, height } }: { piece: Piece }) {
   switch (kind) {
     case "sketch":
-      return <path className={s.pencil} d={`M${x + 26} ${y + 48}h${width - 52}v${height - 62}h-${width - 52}zM${x + 38} ${y + 66}h${width - 76}M${x + 38} ${y + 80}h${width - 88}M${x + 38} ${y + height - 40}h${width - 76}v14h-${width - 76}z`} />;
+      return <path className={s.pencil} d={`M${x + 26} ${y + 82}h${width - 52}v${height - 96}h-${width - 52}zM${x + 38} ${y + 100}h${width - 76}M${x + 38} ${y + 114}h${width - 88}M${x + 38} ${y + height - 40}h${width - 76}v14h-${width - 76}z`} />;
     case "photo":
       return (
         <>
-          <rect className={s.photo} x={x + 8} y={y + 48} width={width - 16} height={height - 56} rx={3} />
-          <path className={s.photoLines} d={`M${x + 22} ${y + 68}h${width - 48}M${x + 22} ${y + 82}h${width - 60}M${x + 22} ${y + 96}h${width - 44}M${x + 22} ${y + 110}h${width - 66}`} />
+          <rect className={s.photo} x={x + 8} y={y + 58} width={width - 16} height={height - 66} rx={3} />
+          <path className={s.photoLines} d={`M${x + 22} ${y + 80}h${width - 48}M${x + 22} ${y + 98}h${width - 60}M${x + 22} ${y + 116}h${width - 44}M${x + 22} ${y + 134}h${width - 66}`} />
         </>
       );
     case "link":
@@ -45,8 +45,8 @@ export function StopArea({ stop, work, canvas }: { stop: number; work: Work; can
             <foreignObject x={piece.x + (piece.kind === "link" ? 26 : 0)} y={piece.y} width={piece.width - (piece.kind === "link" ? 26 : 0)} height={piece.height}>
               <p>{piece.text}</p>
             </foreignObject>
-            <circle className={s.owner} cx={piece.x + piece.width - 3} cy={piece.y + 3} r={9} />
-            <text className={s.ownerLetter} x={piece.x + piece.width - 3} y={piece.y + 7} textAnchor="middle">
+            <circle className={s.owner} cx={piece.x + piece.width - 3} cy={piece.y + 3} r={11} />
+            <text className={s.ownerLetter} x={piece.x + piece.width - 3} y={piece.y + 8} textAnchor="middle">
               {piece.by}
             </text>
           </g>

@@ -29,7 +29,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const view = readView(await searchParams);
   return (
     <SiteChrome src="shift-high" underNav>
-      <main className={`${s.page} ${highAnuphan.variable}`}>
+      {/* Above the footer, which would otherwise cover the panel at the foot of the page. */}
+      <main className={`${s.page} ${highAnuphan.variable}`} style={{ zIndex: 1 }}>
         <div className={s.stars} aria-hidden="true" />
         <div className={s.light} aria-hidden="true" />
         <div className={s.grain} aria-hidden="true" />

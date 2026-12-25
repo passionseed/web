@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { HomeButton } from "@/components/shift/high/map/HomeButton";
 import sky from "@/components/shift/high/map/sky.module.css";
 import { ShipArt, SkyDefs } from "@/components/shift/high/map/SkyScene";
 import { Sheet, type Snap } from "@/components/shift/high/map/SkySheet";
@@ -22,6 +21,9 @@ const SAMPLE_TEAM = "ทีมสมมติ";
 /** One blend from the page's blue to near black: the sky has no zones to lean on. It ends on the same dark as the foot of the page. */
 const LIGHT = "linear-gradient(to bottom, rgba(10, 52, 242, 0) 0%, rgba(10, 52, 242, 0.24) 12%, rgba(10, 46, 226, 0.16) 45%, rgba(0, 4, 26, 0.55) 80%, rgba(0, 0, 4, 0.94) 100%)";
 
+/** Below this width the panel rises from the bottom (SkySheet). */
+const PHONE = "(max-width: 899px)";
+
 /** What the sheet shows: one of the 7 stops, or an old station kept as a bonus or a weekly habit. */
 type Shown = { kind: "stop" | "extra"; n: number };
 
@@ -30,16 +32,32 @@ export function StopsMap({ view }: { view: StopView }) {
   const { station, green } = view;
   const [shown, setShown] = useState<Shown | null>(view.stop ? { kind: "stop", n: view.stop } : null);
   const [open, setOpen] = useState(view.stop !== null);
-  const [snap, setSnap] = useState<Snap>("full");
+  const [snap, setSnap] = useState<Snap>("half");
   const svgRef = useRef<SVGSVGElement>(null);
   const now = STOPS[station - 1];
 
+  /** Brings a stop's planet to the middle of what the open panel leaves free: above it on a phone, beside it on a wide screen. */
+  const reveal = useCallback((n: number, behavior: ScrollBehavior) => {
+    const box = svgRef.current?.querySelector(`[data-stop="${n}"]`)?.getBoundingClientRect();
+    if (!box) return;
+    const nav = parseFloat(getComputedStyle(svgRef.current!).getPropertyValue("--site-nav-h")) || 0;
+    const bottom = window.matchMedia(PHONE).matches ? window.innerHeight / 2 : window.innerHeight;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: window.scrollY + box.top + box.height / 2 - (nav + bottom) / 2, behavior: still ? "auto" : behavior });
+  }, []);
+
   const show = (next: Shown) => {
     setShown(next);
-    setSnap(window.matchMedia("(max-width: 899px)").matches ? "full" : "half");
+    setSnap("half");
     setOpen(true);
+    if (next.kind === "stop") reveal(next.n, "smooth");
   };
   const close = () => setOpen(false);
+
+  // A link straight to a stop starts at its planet.
+  useEffect(() => {
+    if (view.stop) reveal(view.stop, "auto");
+  }, [view.stop, reveal]);
 
   useEffect(() => {
     if (!open) return;
@@ -70,7 +88,7 @@ export function StopsMap({ view }: { view: StopView }) {
         </nav>
       </div>
 
-      <section className={s.now} aria-label="สิ่งที่ต้องทำตอนนี้">
+      <section className={s.now} data-behind={open ? "true" : undefined} aria-label="สิ่งที่ต้องทำตอนนี้">
         <div className={s.nowTop}>
           <ShipArt className={s.nowShip} />
           <p>{`ยานอยู่สถานี ${station} จาก ${STOPS.length}`}</p>
@@ -95,11 +113,16 @@ export function StopsMap({ view }: { view: StopView }) {
       </button>
 
       <div className={`${sky.stage} ${s.stage}`}>
-        <SkySpace sky={STOPS_SKY} light={LIGHT} />
+        <SkySpace sky={STOPS_SKY} light={LIGHT} className={s.space} />
         <svg ref={svgRef} className={sky.sky} viewBox={`0 0 ${STOPS_SKY.w} ${STOPS_SKY.h}`} role="group" aria-label={`แผนที่ SHIFT High ${STOPS.length} สถานี`}>
           <StopsScene station={station} green={green} team={SAMPLE_TEAM} selected={open && stop ? stop.n : null} onSelect={(n) => show({ kind: "stop", n })} />
         </svg>
       </div>
+      {/* In the page, not floating over it: a floating button covers the stops' names on a phone. */}
+      <button type="button" className={s.toShip} onClick={() => reveal(station, "smooth")}>
+        <ShipArt className={s.toShipArt} />
+        กลับไปที่ยานเรา
+      </button>
 
       <section className={s.extras}>
         <h2>{STOPS_COPY.bonus.label}</h2>
@@ -112,24 +135,25 @@ export function StopsMap({ view }: { view: StopView }) {
         ))}
       </section>
 
-      <Sheet
-        open={open}
-        snap={snap}
-        onSnap={setSnap}
-        onClose={close}
-        label={stop?.question ?? extra?.question ?? "รายละเอียด"}
-        contentKey={shown ? `${shown.kind}${shown.n}` : null}
-        head={
-          <>
-            {stop && <StopHead stop={stop} view={view} />}
-            {extra && <ExtraHead station={extra} />}
-          </>
-        }
-      >
-        {stop && <StopBody key={stop.n} stop={stop} view={view} />}
-        {extra && <ExtraBody key={extra.n} station={extra} />}
-      </Sheet>
-      <HomeButton sky={svgRef} watch={station} hidden={open} />
+      <div className={s.panel}>
+        <Sheet
+          open={open}
+          snap={snap}
+          onSnap={setSnap}
+          onClose={close}
+          label={stop?.question ?? extra?.question ?? "รายละเอียด"}
+          contentKey={shown ? `${shown.kind}${shown.n}` : null}
+          head={
+            <>
+              {stop && <StopHead stop={stop} view={view} />}
+              {extra && <ExtraHead station={extra} />}
+            </>
+          }
+        >
+          {stop && <StopBody key={stop.n} stop={stop} view={view} />}
+          {extra && <ExtraBody key={extra.n} station={extra} />}
+        </Sheet>
+      </div>
     </>
   );
 }

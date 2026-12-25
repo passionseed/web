@@ -8,6 +8,8 @@ Linear PS-343. Big asked to see it first (22 Dec 2026: "go 7, show me the previe
   staging (`demoPagesAllowed`). It shows a made-up team and reads no session and no database.
 - The panel's states: `?work=empty|working|sent&stop=3`. The made-up board it opens:
   `/shift-high/map/seven/board?work=working&stop=3`, with `&canvas=3` for the optional canvas.
+- Lesson links go to www.passionseed.org on purpose: `ELEMENTAL_LESSONS` is off on previews, so the
+  same address there says the page is not found.
 - Content: `lib/content/shift-high/stops.ts`. All Thai there is a draft for Big.
 
 ## Which old station goes where

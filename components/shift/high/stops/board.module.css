@@ -4,16 +4,16 @@
 .area { display: block; width: 100%; height: auto; font-family: var(--font-high-anuphan), sans-serif; }
 .piece rect { fill: #fdf0b4; }
 .piece[data-kind="sketch"] > rect:first-child, .piece[data-kind="link"] > rect:first-child, .piece[data-kind="photo"] > rect:first-child { fill: #fff; stroke: #d3d1ca; }
-.piece p { margin: 0; padding: 5px 12px 0 9px; color: #22242b; font-size: 12.5px; line-height: 1.45; }
-.piece[data-kind="link"] p { padding: 11px 12px 0 6px; text-decoration: underline; text-underline-offset: 3px; }
+.piece p { margin: 0; padding: 6px 12px 0 9px; color: #22242b; font-size: 15.8px; line-height: 1.45; }
+.piece[data-kind="link"] p { padding: 7px 12px 0 6px; text-decoration: underline; text-underline-offset: 3px; }
 .piece .photo { fill: #cfd5d3; }
 .pencil { fill: none; stroke: #5d6069; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .photoLines { fill: none; stroke: #7d8785; stroke-width: 2.4; stroke-linecap: round; }
 .owner { fill: #2c3040; }
-.ownerLetter { fill: #fff; font-size: 11px; font-weight: 600; }
+.ownerLetter { fill: #fff; font-size: 15.8px; font-weight: 600; }
 /* The same loop the team draws on the board to send. On the board page it goes round the member notes too (.frame::after). */
 .ring { fill: none; stroke: #047857; stroke-width: 2; stroke-dasharray: 6 5; }
-.nothing { fill: #6a6b70; font-size: 15px; }
+.nothing { fill: #55565c; font-size: 16px; }
 
 /* ---- the optional canvas */
 .canvas { fill: #fff; }
@@ -22,8 +22,8 @@
 .cell[data-tone="blue"] { fill: #bcd9f2; }
 .cell[data-tone="green"] { fill: #c3e8c8; }
 .cell[data-tone="paper"] { fill: #fff; stroke: #5d6069; stroke-width: 1.6; }
-.canvasHead { fill: #22242b; font-size: 12.5px; font-weight: 600; }
-.canvasText { fill: #22242b; font-size: 12.5px; }
+.canvasHead { fill: #22242b; font-size: 15.8px; font-weight: 600; }
+.canvasText { fill: #22242b; font-size: 15.8px; }
 .canvasLine { fill: none; stroke: #5d6069; stroke-width: 1.4; }
 
 /* ---- the board page */
@@ -53,7 +53,7 @@
 .minds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 8px 14px 0; }
 .minds h3 { grid-column: 1 / -1; margin: 0; font-size: 15px; font-weight: 600; }
 .mind, .blank, .mine { display: block; margin: 0; padding: 9px 12px 12px; border-radius: 4px; background: #dcebdc; font-size: 14px; line-height: 1.5; }
-.mind b, .blank b, .mine b { display: block; font-size: 13px; font-weight: 600; }
+.mind b, .blank b, .mine b { display: block; font-size: 14px; font-weight: 600; }
 .blank { background: none; box-shadow: inset 0 0 0 1.5px #c9c7bf; color: #5f6066; }
 .mine { background: #fff; box-shadow: inset 0 0 0 1.5px #8c8b85; }
 .mine textarea { display: block; width: 100%; padding: 4px 0 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-size: 16px; resize: none; }

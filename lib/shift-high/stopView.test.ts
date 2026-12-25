@@ -42,7 +42,7 @@ describe("the made-up team's work", () => {
     for (const { n } of STOPS) {
       const pieces = piecesAt(n, "sent");
       for (const [i, a] of pieces.entries()) {
-        expect(a.x >= 0 && a.y >= 0 && a.x + a.width <= 360 && a.y + a.height <= 190).toBe(true);
+        expect(a.x >= 0 && a.y >= 0 && a.x + a.width <= 360 && a.y + a.height <= 236).toBe(true);
         for (const b of pieces.slice(i + 1)) {
           const apart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
           expect(apart).toBe(true);

@@ -72,6 +72,7 @@ export function StopsScene({ station, green, team, selected, onSelect }: Props) 
             data-focus={state === "here" ? "true" : undefined}
             data-sel={selected === p.n ? "true" : "false"}
             data-state={state}
+            data-stop={p.n}
             data-green={earned ? "true" : undefined}
             onClick={() => onSelect(p.n)}
             onKeyDown={onKey(p.n)}
@@ -99,7 +100,7 @@ export function StopsScene({ station, green, team, selected, onSelect }: Props) 
           </g>
         );
       })}
-      <SkyDock sky={STOPS_SKY} station={station} name={team} />
+      <SkyDock sky={STOPS_SKY} station={station} name={team} letter={9} />
     </>
   );
 }
