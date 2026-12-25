@@ -16,7 +16,7 @@ export function LoopShell({ children }: { children: ReactNode }) {
   const mentor = usePathname().startsWith(LOOP_ROUTES.queue);
   const { reset } = useLoop();
   return (
-    <main className={`${m.page} ${highAnuphan.variable}`}>
+    <main className={`${m.page} ${s.night} ${highAnuphan.variable}`}>
       <div className={m.stars} aria-hidden="true" />
       <div className={m.light} aria-hidden="true" />
       <div className={m.grain} aria-hidden="true" />

@@ -1,13 +1,10 @@
 /* The foundation check's own parts. Flat, split by hairlines; nothing here is red. */
 
 /* ---- the compact block under the team page's card, also used on the foundation page */
-.risk { max-width: 600px; margin: 20px 0 0; padding: 16px 0 4px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.risk h2 { margin: 0; font-size: 19px; font-weight: 600; line-height: 1.45; }
+.risk { max-width: 600px; }
+.risk h2 { margin: 0; font-size: 19px; font-weight: 600; }
 .risk p { margin: 6px 0 0; }
-.label { margin: 0 0 2px !important; color: var(--gold); font-size: 14px; font-weight: 600; }
-.path { list-style: none; margin: 12px 0; padding: 0; }
-.path li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 6px 0 6px 12px; border-left: 2px solid var(--line); color: var(--soft); font-size: 15px; }
-.path li[data-fix="true"] { border-left-color: var(--gold); color: #fff; font-weight: 600; }
+.label { margin: 0 0 2px !important; color: var(--soft); font-size: 14px; font-weight: 600; }
 .trail { display: flex; flex-wrap: wrap; gap: 2px 8px; list-style: none; margin: 10px 0; padding: 0; color: var(--soft); font-size: 14px; }
 .trail li + li::before { content: "→"; margin-right: 8px; color: var(--soft); font-weight: 400; }
 .trail li[data-fix="true"] { color: var(--gold); font-weight: 600; }
@@ -21,7 +18,6 @@
 .name::after { content: "+"; color: var(--soft); font-weight: 400; }
 details[open] .name::after { content: "−"; }
 .meta { color: var(--soft); font-size: 14px; }
-.meta b { color: var(--gold); font-weight: 600; }
 .body { display: grid; gap: 10px; padding: 0 0 16px; }
 .body p { margin: 0; }
 .body > button { justify-self: start; }

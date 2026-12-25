@@ -2,14 +2,12 @@
 
 import { type PointerEvent, useRef, useState } from "react";
 
-import type { BoardItem } from "@/lib/shift-high/loop";
 import { lassoPick, type Point } from "@/lib/shift-high/teams";
 
-import { BoardPieces } from "./BoardPieces";
+import { BOARD_W, boardHeight, BoardPieces } from "./BoardPieces";
 import s from "./loop.module.css";
+import { useLoop } from "./LoopProvider";
 
-const W = 360;
-const H = 300;
 /** A pointer that moved less than this far was a tap, not a loop. */
 const TAP = 8;
 
@@ -17,13 +15,15 @@ const TAP = 8;
  * A made-up board to circle work on, with the real board's own lasso rule (lassoPick). Draw round a
  * few pieces, or tap one to add it or take it out. The keyboard uses the list of boxes under it.
  */
-export function LassoBoard({ items, picked, onPick }: { items: BoardItem[]; picked: ReadonlySet<string>; onPick: (ids: Set<string>) => void }) {
+export function LassoBoard({ picked, onPick }: { picked: ReadonlySet<string>; onPick: (ids: Set<string>) => void }) {
+  const { board: items } = useLoop();
+  const height = boardHeight(items);
   const svg = useRef<SVGSVGElement>(null);
   const [loop, setLoop] = useState<Point[]>([]);
 
   const pointAt = (e: PointerEvent): Point => {
     const box = svg.current!.getBoundingClientRect();
-    return { x: ((e.clientX - box.left) / box.width) * W, y: ((e.clientY - box.top) / box.height) * H };
+    return { x: ((e.clientX - box.left) / box.width) * BOARD_W, y: ((e.clientY - box.top) / box.height) * height };
   };
   const toggle = (id: string) => {
     const next = new Set(picked);
@@ -55,7 +55,7 @@ export function LassoBoard({ items, picked, onPick }: { items: BoardItem[]; pick
 
   return (
     <>
-      <svg ref={svg} className={s.board} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setLoop([])}>
+      <svg ref={svg} className={s.board} viewBox={`0 0 ${BOARD_W} ${height}`} aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setLoop([])}>
         <BoardPieces items={items} picked={picked} />
         {loop.length > 1 && <polyline className={s.lasso} points={loop.map((p) => `${p.x},${p.y}`).join(" ")} />}
       </svg>

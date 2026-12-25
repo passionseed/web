@@ -27,22 +27,25 @@ export function TeamHome() {
     <>
       <h1 className={m.title}>{team.name}</h1>
       <p className={s.goal}>{team.goal}</p>
-      <NowCard key={`${team.stop}-${team.sends.length}-${team.notes.length}`} team={team} />
-      <RiskiestBlock team={team} />
+      <div className={s.lead}>
+        <NowCard key={`${team.stop}-${team.sends.length}-${team.notes.length}`} team={team} />
+        <RiskiestBlock team={team} />
+      </div>
 
       <div className={s.flight}>
         <Flight station={team.stop}>
           <Rocket className={t.rocket} design={rocketColors(1234567)} idPrefix="loop-rocket" />
         </Flight>
+        <Route team={team} />
       </div>
-      <Route team={team} />
 
       <div className={t.columns}>
         <div>
           {note && (
             <section className={t.section}>
               <h2 className={t.h}>โน้ตล่าสุดจากพี่</h2>
-              <NoteView note={note} foundation={team.foundation} />
+              {/* The card already says the one thing, unless the team swapped it. */}
+              <NoteView note={note} foundation={team.foundation} hide={note.oneThing === team.focus?.text ? ["oneThing"] : []} />
             </section>
           )}
         </div>
@@ -88,10 +91,14 @@ function NowCard({ team }: { team: LoopTeam }) {
     );
   }
   // Fixing an earlier block: say so, or the task looks like it belongs to the stop the ship is at.
+  const sentRepair = team.focus !== null && lastSend(team)?.lastThing?.text === team.focus.text;
   const wentBack = team.focus?.block && workStop(team) < team.stop ? blockById(team.focus.block) : null;
   return (
     <section className={s.now} aria-label="สิ่งที่ต้องทำตอนนี้">
-      <p className={s.nowWhere}>{`สถานี ${team.stop} จาก ${LAST_STOP} · ${wentBack ? `กลับไปเสริมฐาน ${wentBack.name}` : stop.question}`}</p>
+      <p className={s.nowWhere}>
+        {`สถานี ${team.stop} จาก ${LAST_STOP}`}
+        <span>{wentBack ? `กลับไปเช็กเรื่อง ${wentBack.name}` : stop.question}</span>
+      </p>
       {step === "book" ? (
         <>
           <h2>ส่งงานแล้ว จองเวลาคุยกับพี่</h2>
@@ -105,7 +112,8 @@ function NowCard({ team }: { team: LoopTeam }) {
           <Focus team={team} />
           {step === "talk" && team.talk && (
             <p className={s.nowTalk}>
-              <b>คุยกับพี่ {slotLabel(team.talk)}</b> ทั้งทีม บน Discord
+              <b>คุยกับพี่ {slotLabel(team.talk)}</b>
+              <span>{sentRepair ? "ส่งงานนี้ให้พี่แล้ว เจออะไรเพิ่ม เก็บไว้เล่าวันคุย" : "คุยทั้งทีมบน Discord"}</span>
               <Link href={LOOP_ROUTES.book}>เปลี่ยนเวลา</Link>
             </p>
           )}
@@ -115,7 +123,7 @@ function NowCard({ team }: { team: LoopTeam }) {
             </Link>
           ) : (
             <Link className={s.nowBtn} href={LOOP_ROUTES.stop(workStop(team))}>
-              ดูวิธีทำสถานีนี้
+              ทำต่อระหว่างรอคุย
             </Link>
           )}
         </>
@@ -137,7 +145,7 @@ function afterSend(team: LoopTeam): string {
   return `${ship} ทำต่อได้เลยระหว่างรอคุย`;
 }
 
-/** The one thing, which the team may swap for its own. */
+/** The one thing, which the team may swap for its own. A swap ends an agreed repair. */
 function Focus({ team }: { team: LoopTeam }) {
   const { update } = useLoop();
   const [editing, setEditing] = useState(false);
@@ -150,7 +158,7 @@ function Focus({ team }: { team: LoopTeam }) {
   const save = () => {
     const line = cleanLine(text, LINE_MAX);
     if (!line) return;
-    update(team.id, (old) => ({ ...old, focus: { text: line, by: "team", block: old.focus?.block ?? null } }));
+    update(team.id, (old) => ({ ...old, focus: { text: line, by: "team", block: null } }));
     setEditing(false);
   };
   if (editing) {

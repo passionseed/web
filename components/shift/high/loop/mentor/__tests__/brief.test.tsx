@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
-import { LoopProvider } from "@/components/shift/high/loop/LoopProvider";
+import { LOOP_KEY, LoopProvider } from "@/components/shift/high/loop/LoopProvider";
 import { TeamBrief } from "@/components/shift/high/loop/TeamBrief";
 import { blockById } from "@/lib/content/shift-high/blocks";
 import { weakPoint } from "@/lib/shift-high/loop";
@@ -70,8 +70,8 @@ describe("the mentor's brief", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("ใช้ได้จริง");
     fill(/ต้องเขียน/, "ตัวเลขไม่ตรงกับที่นั่งจริง");
     send();
-    expect(screen.getByText("ข้อที่ต้องทำต่อ ช่วยฐาน: ใช้ได้จริง")).toBeInTheDocument();
-    const saved = JSON.parse(window.sessionStorage.getItem("shift-high:loop-preview:4")!);
+    expect(screen.getByText("สิ่งที่จะทำต่อ เป็นเรื่อง: ใช้ได้จริง")).toBeInTheDocument();
+    const saved = JSON.parse(window.sessionStorage.getItem(LOOP_KEY)!);
     expect(weakPoint(saved.teams.find((team: { id: string }) => team.id === "e")).block.id).toBe("works");
   });
 

@@ -28,7 +28,7 @@ export function NoteView({ note, foundation, hide = [] }: { note: Note; foundati
         ))}
       </dl>
       {/* DRAFT */}
-      {note.block && <p className={c.noteBlock}>{`ข้อที่ต้องทำต่อ ช่วยฐาน: ${blockById(note.block).name}`}</p>}
+      {note.block && <p className={c.noteBlock}>{`สิ่งที่จะทำต่อ เป็นเรื่อง: ${blockById(note.block).name}`}</p>}
       {verdicts.map(({ id, name, verdict }) => (
         <p key={id} className={c.noteBlock}>
           {`${FOUNDATION_COPY[verdict.kind]}: ${name}`}

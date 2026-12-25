@@ -1,10 +1,10 @@
 /* A made-up product's first screen, as a small phone. */
-.phone { width: 176px; padding: 12px 12px 14px; border: 5px solid #1b1d2a; border-radius: 22px; background: #fff; color: #1e1e1e; }
+.phone { width: 196px; padding: 12px 12px 14px; border: 5px solid #1b1d2a; border-radius: 22px; background: #fff; color: #1e1e1e; }
 .phone p { margin: 0; }
-.phone .app { color: #6b6b6b; font-size: 11px; }
+.phone .app { color: #6b6b6b; font-size: 14px; }
 .phone .title { margin: 6px 0 6px; font-size: 15px; font-weight: 600; line-height: 1.45; }
-.phone .row { padding: 7px 0; border-top: 1px solid #e4e3de; font-size: 13px; line-height: 1.45; }
-.phone .button { margin-top: 8px; padding: 7px 0; border-radius: 8px; background: #1e1e1e; color: #fff; font-size: 13px; font-weight: 600; text-align: center; }
+.phone .row { padding: 7px 0; border-top: 1px solid #e4e3de; font-size: 14px; line-height: 1.45; }
+.phone .button { margin-top: 8px; padding: 7px 0; border-radius: 8px; background: #1e1e1e; color: #fff; font-size: 14px; font-weight: 600; text-align: center; }
 .phone[data-large="true"] { width: 100%; max-width: 330px; margin: 12px auto; padding: 24px 20px 28px; }
 .phone[data-large="true"] .title { font-size: 24px; }
 .phone[data-large="true"] .row { padding: 14px 0; font-size: 18px; }

@@ -8,6 +8,8 @@ export const LOOP_ROUTES = {
   /** The foundation check; `block` opens one of its blocks. */
   foundation: (block?: BlockId) => `${BASE}/foundation${block ? `?block=${block}` : ""}`,
   stop: (n: number) => `${BASE}/stop/${n}`,
+  /** The team's board, opened from a stop; `sheet` puts that stop's helper sheet on it. */
+  board: (n: number, sheet = false) => `${BASE}/board?stop=${n}${sheet ? "&sheet=1" : ""}`,
   send: `${BASE}/send`,
   book: `${BASE}/book`,
   queue: `${BASE}/mentor`,

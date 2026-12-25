@@ -165,7 +165,9 @@ export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "board" | "c
     status: waits ? "waiting" : "sent",
   };
   const moves = !wentBack && !waits;
-  return { ...team, sends: [...team.sends, send], stop: moves ? Math.min(team.stop + 1, LAST_STOP) : team.stop, focus: null };
+  // An agreed repair stays the team's one thing until a mentor has seen it or the team swaps it.
+  const focus = wentBack ? team.focus : null;
+  return { ...team, sends: [...team.sends, send], stop: moves ? Math.min(team.stop + 1, LAST_STOP) : team.stop, focus };
 }
 
 export type NoteInput = Omit<Note, "stop" | "at"> & {

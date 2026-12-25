@@ -3,11 +3,11 @@ import { fireEvent, render, screen } from "@testing-library/react";
 
 import { EMPTY_BLOCK, foundation } from "@/lib/shift-high/foundation";
 import { weakPoint } from "@/lib/shift-high/loop";
-import { SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
+import { SAMPLE_BOARD, SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
 
 import { changesBlock, draftOf, lacksEvidence } from "./BlockFields";
 import { FoundationCheck } from "./FoundationCheck";
-import { LoopProvider } from "./LoopProvider";
+import { LOOP_KEY, LoopProvider } from "./LoopProvider";
 import { RiskiestBlock } from "./RiskiestBlock";
 import { SendWork } from "./SendWork";
 
@@ -22,8 +22,8 @@ describe("loop team side", () => {
     expect(lacksEvidence({ level: "heard", text: "  ", item: "" })).toBe(true);
     expect(lacksEvidence({ level: "guess", text: "", item: "" })).toBe(false);
     expect(lacksEvidence({ level: "seen", text: "", item: "people" })).toBe(false);
-    expect(changesBlock(teamA.foundation.who, draftOf(teamA.foundation.who))).toBe(false);
-    expect(changesBlock(EMPTY_BLOCK, draftOf(EMPTY_BLOCK))).toBe(false);
+    expect(changesBlock(teamA.foundation.who, draftOf(teamA.foundation.who), SAMPLE_BOARD)).toBe(false);
+    expect(changesBlock(EMPTY_BLOCK, draftOf(EMPTY_BLOCK), SAMPLE_BOARD)).toBe(false);
   });
 
   it("traces back after a poor reaction, otherwise shows the riskiest block", () => {
@@ -31,6 +31,7 @@ describe("loop team side", () => {
     expect(weakPoint(teamA).path?.map((b) => b.id)).toEqual(["used", "works", "promise", "today", "problem", "who"]);
     expect(weakPoint({ ...teamA, sends: [], foundation: foundation() }).path).toBeNull();
     render(<RiskiestBlock team={teamA} />);
+    expect(screen.getByText("ทำไมต้องกลับมาเรื่องนี้")).toBeTruthy();
     expect(screen.getByRole("link").getAttribute("href")).toBe("/shift-high/loop/foundation?block=who");
   });
 
@@ -44,7 +45,7 @@ describe("loop team side", () => {
     unmount();
 
     const teams = SAMPLE_TEAMS.map((team) => (team.id === teamA.id ? { ...team, focus: null } : team));
-    window.sessionStorage.setItem("shift-high:loop-preview:4", JSON.stringify({ teams, minutes: 0 }));
+    window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ teams, minutes: 0 }));
     render(
       <LoopProvider>
         <FoundationCheck open="who" />
@@ -54,22 +55,38 @@ describe("loop team side", () => {
     expect(screen.getByRole("status")).toBeTruthy();
   });
 
-  it("asks who it is for and how people took it before sending", () => {
+  const form = () =>
     render(
       <LoopProvider>
         <SendWork />
       </LoopProvider>,
     );
+  const next = () => fireEvent.click(screen.getByRole("button", { name: "ดูก่อนส่ง" }));
+
+  it("shows everything that is missing at once, each beside its field", () => {
+    form();
+    next();
+    expect(screen.getByRole("alert").textContent).toBe("ยังขาด 5 ข้อ");
+    expect(document.querySelectorAll("[data-missing]")).toHaveLength(5);
     fireEvent.click(screen.getByLabelText("ทำแล้ว"));
-    const submit = () => fireEvent.submit(screen.getByRole("button", { name: "ส่งให้พี่ดู" }).closest("form")!);
-    const alert = () => screen.getByRole("alert").textContent;
-    submit();
-    expect(alert()).toContain("ทำให้ใคร");
-    fireEvent.change(screen.getByLabelText("งานนี้ทำให้ใคร"), { target: { value: "ม.6 ที่สอบหลายวิชาติดกัน" } });
-    submit();
-    expect(alert()).toContain("คนที่ลองรู้สึกยังไง");
+    expect(document.querySelectorAll("[data-missing]")).toHaveLength(4);
     fireEvent.click(screen.getByLabelText("เฉยๆ"));
-    submit();
-    expect(alert()).toContain("ทำหรือพูดอะไร");
+    expect(screen.getByText("เล่าสั้นๆ ว่าคนที่ลองทำหรือพูดอะไร")).toBeTruthy();
+  });
+
+  it("keeps what was typed after a reload, and shows it once more before sending", () => {
+    const { unmount } = form();
+    fireEvent.click(screen.getByLabelText("ทำแล้ว"));
+    fireEvent.click(screen.getByLabelText("ยังไม่มีใครลอง"));
+    fireEvent.click(screen.getByLabelText("โน้ตจากการนั่งดู 5 คน"));
+    fireEvent.change(screen.getByLabelText(/^งานนี้ทำให้ใคร/), { target: { value: "ช่วยหาคนมาลองหน่อย" } });
+    fireEvent.change(screen.getByLabelText(/^ตอนแรกคิดว่าอะไร/), { target: { value: "ยังคิดเหมือนเดิม" } });
+    unmount();
+    form();
+    next();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText("ช่วยหาคนมาลองหน่อย")).toBeTruthy();
+    expect(screen.getByText("ไม่ได้ขออะไร")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "ส่งเลย" })).toBeTruthy();
   });
 });

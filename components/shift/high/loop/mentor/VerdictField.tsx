@@ -19,7 +19,7 @@ const CHOICES: { kind: Draft["kind"]; label: string }[] = [
 export function VerdictField({ block, draft, onChange }: { block: Block; draft: Draft; onChange: (draft: Draft) => void }) {
   return (
     <fieldset className={c.verdict}>
-      <legend>{`พี่มองฐาน "${block.name}" ยังไง`}</legend>
+      <legend>{`พี่มองเรื่อง "${block.name}" ยังไง`}</legend>
       <div className={s.choices}>
         {CHOICES.map(({ kind, label }) => (
           <label key={label}>

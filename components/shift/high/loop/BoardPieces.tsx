@@ -2,6 +2,10 @@ import type { BoardItem } from "@/lib/shift-high/loop";
 
 import s from "./loop.module.css";
 
+/** Board units across, and how tall a board has to be for what is on it. */
+export const BOARD_W = 360;
+export const boardHeight = (items: readonly BoardItem[]): number => Math.max(...items.map((item) => item.y + item.height)) + 12;
+
 /** A board's pieces, drawn inside an SVG whose units are board units. */
 export function BoardPieces({ items, picked }: { items: readonly BoardItem[]; picked?: ReadonlySet<string> }) {
   return (
@@ -23,10 +27,9 @@ export function BoardPieces({ items, picked }: { items: readonly BoardItem[]; pi
 
 /** The part of the board a team sent, to read in place. */
 export function SentBoard({ items }: { items: readonly BoardItem[] }) {
-  const height = Math.max(...items.map((item) => item.y + item.height)) + 12;
   return (
     <>
-      <svg className={s.sent} viewBox={`0 0 360 ${height}`} aria-hidden="true">
+      <svg className={s.sent} viewBox={`0 0 ${BOARD_W} ${boardHeight(items)}`} aria-hidden="true">
         <BoardPieces items={items} />
       </svg>
       <ul className="sr-only">

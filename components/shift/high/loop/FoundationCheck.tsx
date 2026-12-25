@@ -8,16 +8,15 @@ import { type Block, type BlockId, FOUNDATION_COPY } from "@/lib/content/shift-h
 import { type BlockState, reached, setBlock, strength } from "@/lib/shift-high/foundation";
 import { type LoopTeam, weakPoint } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
-import { SAMPLE_BOARD } from "@/lib/shift-high/loopSample";
 
 import { type BlockDraft, BlockFields, changesBlock, draftOf, evidenceOf, lacksEvidence, NEEDS_EVIDENCE } from "./BlockFields";
 import f from "./foundation.module.css";
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
 import { Back } from "./LoopShell";
-import { levelLine, TracePath } from "./RiskiestBlock";
+import { levelLine } from "./RiskiestBlock";
 
-/** The team's blocks, roots first, with the one to work on at the top. A weak block never blocks anything. */
+/** The one block to work on with all there is to say about it, then the rest, roots first. A weak block never blocks anything. */
 export function FoundationCheck({ open }: { open: BlockId | null }) {
   const { mine: team } = useLoop();
   const { block: target, path } = weakPoint(team);
@@ -25,31 +24,25 @@ export function FoundationCheck({ open }: { open: BlockId | null }) {
     <div className={s.form}>
       <Back href={LOOP_ROUTES.team}>หน้าทีม</Back>
       <h1 className={m.title}>{FOUNDATION_COPY.title}</h1>
-      <p className={s.goal}>{FOUNDATION_COPY.lead}</p>
-
-      {path && (
-        <section className={s.step}>
-          <p>{FOUNDATION_COPY.trace}</p>
-          <p className={s.soft}>{FOUNDATION_COPY.back}</p>
-          <TracePath path={path} fix={target} state={team.foundation} />
-        </section>
-      )}
+      <p className={s.goal}>{path ? `${FOUNDATION_COPY.trace} ${FOUNDATION_COPY.back}` : FOUNDATION_COPY.lead}</p>
       <Target team={team} block={target} />
 
       {/* DRAFT */}
       <section className={s.step}>
-        <h2>ทุกข้อ จากฐานขึ้นมา</h2>
+        <h2>เรื่องอื่นที่ทีมต้องรู้</h2>
         <ol className={f.blocks}>
-          {reached(team.stop).map((block) => (
-            <BlockRow key={block.id} team={team} block={block} target={block.id === target.id} open={block.id === open} />
-          ))}
+          {reached(team.stop)
+            .filter((block) => block.id !== target.id)
+            .map((block) => (
+              <BlockRow key={block.id} team={team} block={block} open={block.id === open} />
+            ))}
         </ol>
       </section>
     </div>
   );
 }
 
-/** The block to work on, its small test, and the button that makes the test the team's one thing. */
+/** The block to work on: what the team knows so far, its small test, and the button that makes the test the team's one thing. */
 function Target({ team, block }: { team: LoopTeam; block: Block }) {
   const { update } = useLoop();
   // The mentor may have worded the test for this team already; then it is theirs, not the general one.
@@ -59,8 +52,11 @@ function Target({ team, block }: { team: LoopTeam; block: Block }) {
     <section className={s.step} aria-label={FOUNDATION_COPY.riskiest}>
       <p className={f.label}>{FOUNDATION_COPY.riskiest}</p>
       <h2>{block.name}</h2>
-      <p className={s.soft}>{FOUNDATION_COPY.test}</p>
-      <p>{chosen ? team.focus?.text : block.test}</p>
+      <div className={f.body}>
+        <BlockDetails team={team} block={block} />
+      </div>
+      <p className={f.label}>{FOUNDATION_COPY.test}</p>
+      <p className={s.strong}>{chosen ? team.focus?.text : block.test}</p>
       {/* DRAFT */}
       {chosen && (
         <p role="status">
@@ -79,11 +75,31 @@ function Target({ team, block }: { team: LoopTeam; block: Block }) {
   );
 }
 
-function BlockRow({ team, block, target, open }: { team: LoopTeam; block: Block; target: boolean; open: boolean }) {
-  const row = useRef<HTMLLIElement>(null);
+/** What the team knows about one block, what a mentor thinks of it, and the way to update it. */
+function BlockDetails({ team, block }: { team: LoopTeam; block: Block }) {
   const [editing, setEditing] = useState(false);
   const state = team.foundation[block.id];
+  return (
+    <>
+      <p className={s.soft}>{levelLine(state)}</p>
+      <p>{block.ask}</p>
+      <Evidence state={state} />
+      <Verdict state={state} />
+      {/* DRAFT */}
+      <p className={s.soft}>แบบนี้คือยังเดาอยู่: {block.weak}</p>
+      {editing ? (
+        <Editor team={team} block={block} onDone={() => setEditing(false)} />
+      ) : (
+        <button type="button" className={s.quiet} onClick={() => setEditing(true)}>
+          อัปเดตข้อนี้
+        </button>
+      )}
+    </>
+  );
+}
 
+function BlockRow({ team, block, open }: { team: LoopTeam; block: Block; open: boolean }) {
+  const row = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (open) row.current?.scrollIntoView?.({ block: "start" });
   }, [open]);
@@ -93,24 +109,10 @@ function BlockRow({ team, block, target, open }: { team: LoopTeam; block: Block;
       <details open={open}>
         <summary>
           <span className={f.name}>{block.name}</span>
-          <span className={f.meta}>
-            {levelLine(state)}
-            {target && <b> · {FOUNDATION_COPY.riskiest}</b>}
-          </span>
+          <span className={f.meta}>{levelLine(team.foundation[block.id])}</span>
         </summary>
         <div className={f.body}>
-          <p className={s.soft}>{block.ask}</p>
-          <Evidence state={state} />
-          <Verdict state={state} />
-          {/* DRAFT */}
-          <p className={s.soft}>แบบนี้คือยังไม่แน่น: {block.weak}</p>
-          {editing ? (
-            <Editor team={team} block={block} onDone={() => setEditing(false)} />
-          ) : (
-            <button type="button" className={s.quiet} onClick={() => setEditing(true)}>
-              อัปเดตข้อนี้
-            </button>
-          )}
+          <BlockDetails team={team} block={block} />
         </div>
       </details>
     </li>
@@ -119,8 +121,9 @@ function BlockRow({ team, block, target, open }: { team: LoopTeam; block: Block;
 
 /** DRAFT */
 function Evidence({ state }: { state: BlockState }) {
+  const { board } = useLoop();
   if (!state.evidence) return <p>ยังไม่มีหลักฐาน</p>;
-  const piece = SAMPLE_BOARD.find((item) => item.id === state.evidence?.item);
+  const piece = board.find((item) => item.id === state.evidence?.item);
   return (
     <>
       <p>{state.evidence.text}</p>
@@ -144,15 +147,15 @@ function Verdict({ state }: { state: BlockState }) {
 }
 
 function Editor({ team, block, onDone }: { team: LoopTeam; block: Block; onDone: () => void }) {
-  const { update } = useLoop();
+  const { update, board } = useLoop();
   const [draft, setDraft] = useState<BlockDraft>(() => draftOf(team.foundation[block.id]));
   const [error, setError] = useState<string | null>(null);
 
   const save = (e: FormEvent) => {
     e.preventDefault();
     if (lacksEvidence(draft)) return setError(NEEDS_EVIDENCE);
-    if (changesBlock(team.foundation[block.id], draft)) {
-      update(team.id, (old) => ({ ...old, foundation: setBlock(old.foundation, block.id, draft.level, evidenceOf(draft)) }));
+    if (changesBlock(team.foundation[block.id], draft, board)) {
+      update(team.id, (old) => ({ ...old, foundation: setBlock(old.foundation, block.id, draft.level, evidenceOf(draft, board)) }));
     }
     onDone();
   };
@@ -160,7 +163,7 @@ function Editor({ team, block, onDone }: { team: LoopTeam; block: Block; onDone:
   return (
     <form onSubmit={save} onChange={() => setError(null)}>
       {/* DRAFT */}
-      <BlockFields legend={`${block.name}: แน่นแค่ไหนแล้ว`} draft={draft} onChange={setDraft} />
+      <BlockFields legend={`${block.name}: ตอนนี้รู้จากไหน`} draft={draft} onChange={setDraft} />
       {error && (
         <p className={m.error} role="alert">
           {error}

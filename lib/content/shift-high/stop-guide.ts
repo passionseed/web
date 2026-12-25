@@ -1,10 +1,10 @@
 /**
- * What goes with each of the 7 stops (./stops.ts): one short lesson, one activity, the frame for the
- * board, what the AI coach teaches, and a mentor guide. Used by the loop preview (/shift-high/loop).
+ * What goes with each of the 7 stops (./stops.ts): one short lesson, one activity,
+ * what the AI coach teaches, and a mentor guide. Used by the loop preview (/shift-high/loop).
  *
  * Every Thai line is a DRAFT until Big rewrites it. Only existing PassionSeed lessons are linked
  * (lib/elemental/web/lessons.ts, checked by a test). A stop with no fitting lesson says so with null.
- * The frames for stops 1 to 3 rework the station tools of PR #800.
+ * The optional sheet for the board is drawn in components/shift/high/stops/StopCanvas.tsx.
  */
 
 export type CheckGuide = {
@@ -19,8 +19,6 @@ export type CheckGuide = {
 export type StopGuide = {
   lesson: { id: string; label: string; why: string } | null;
   activity: { title: string; minutes: number; steps: [string, string, string] };
-  /** The frame a team fills on its board: one part per check, each with empty cells. */
-  frame: { name: string; slots: [string[], string[]] };
   /** "ช่วยสอน<teach>ให้ฉันเข้าใจ" in the coach prompt. */
   teach: string;
   /** One guide per check, in the order of the stop's `checks`. */
@@ -39,7 +37,6 @@ export const STOP_GUIDES: Record<number, StopGuide> = {
         "เขียน 1 ประโยค: ใคร เจออะไร ตอนไหน",
       ],
     },
-    frame: { name: "5 คน 1 ประโยค", slots: [["คนที่ 1", "คนที่ 2", "คนที่ 3", "คนที่ 4", "คนที่ 5"], ["ใคร เจออะไร ตอนไหน"]] },
     teach: "วิธีถามให้ได้เรื่องที่เกิดขึ้นจริง และวิธีเขียนประโยคปัญหาที่ไม่มีวิธีแก้ปน",
     guide: [
       {
@@ -65,7 +62,6 @@ export const STOP_GUIDES: Record<number, StopGuide> = {
         "ทุกคนเลือกพร้อมกันว่าไปต่อ เล็กลง หรือเลิก แล้วคุยว่าทำไมเลือกไม่เหมือนกัน",
       ],
     },
-    frame: { name: "ตอนนี้เขาแก้ยังไง", slots: [["วิธีที่ใช้อยู่", "เสียเวลา", "เสียเงิน", "เสียแรง"], ["ไปต่อ เล็กลง หรือเลิก", "เพราะอะไร"]] },
     teach: "วิธีดูว่าตอนนี้คนแก้ปัญหากันเองยังไง และวิธีตัดสินใจว่าจะไปต่อ ทำให้เล็กลง หรือเลิก",
     guide: [
       {
@@ -91,7 +87,6 @@ export const STOP_GUIDES: Record<number, StopGuide> = {
         "เอาไปให้คนที่เจอปัญหานี้ดู ถามว่าเห็นแล้วจะทำอะไรต่อ โดยไม่อธิบายก่อน",
       ],
     },
-    frame: { name: "1 ประโยค 1 ภาพร่าง", slots: [["ช่วยใคร", "ทำอะไร", "เขาได้อะไร"], ["ภาพร่าง", "เขาว่ายังไง"]] },
     teach: "วิธีบอกในประโยคเดียวว่าช่วยใคร ทำอะไร แล้วเขาได้อะไร และวิธีเอาภาพร่างไปลองกับคนจริง",
     guide: [
       {
@@ -117,7 +112,6 @@ export const STOP_GUIDES: Record<number, StopGuide> = {
         "ดูว่าเขาทำจบไหม และสิ่งที่ได้ตรงกับของจริงไหม จดตรงที่ติดหรือไม่ตรง",
       ],
     },
-    frame: { name: "ลิงก์กับงานหลัก", slots: [["ลิงก์", "เปิดจากเครื่องไหนแล้วบ้าง"], ["งานหลักคืออะไร", "ทำจบไหม", "ตรงกับของจริงไหม"]] },
     teach: "วิธีเลือกงานหลักอย่างเดียวที่ต้องใช้ได้ก่อน และวิธีสั่ง AI ให้สร้างทีละส่วน",
     guide: [
       {
@@ -143,7 +137,6 @@ export const STOP_GUIDES: Record<number, StopGuide> = {
         "ดูว่าตรงไหนติดซ้ำกันมากสุด แล้วแก้ตรงนั้นก่อน 1 อย่าง",
       ],
     },
-    frame: { name: "เขาหยุดตรงไหน", slots: [["คนที่ 1", "คนที่ 2", "คนที่ 3", "คนที่ 4", "คนที่ 5"], ["ก่อนแก้", "หลังแก้"]] },
     teach: "วิธีดูคนลองใช้โดยไม่บอกใบ้ และวิธีเลือกว่าจะแก้อะไรก่อน",
     guide: [
       {
@@ -169,7 +162,6 @@ export const STOP_GUIDES: Record<number, StopGuide> = {
         "แยกเป็น 2 กลุ่ม กลับมากับไม่กลับมา แล้วหาว่าต่างกันตรงไหน",
       ],
     },
-    frame: { name: "กลับมา หรือไม่กลับมา", slots: [["คนที่ 1", "คนที่ 2", "คนที่ 3", "คนที่ 4", "คนที่ 5"], ["กลับมาเพราะ", "ไม่กลับมาเพราะ"]] },
     teach: "วิธีถามคนที่เคยลองใช้ว่ากลับมาใช้ไหม โดยไม่ทำให้เขาเกรงใจ",
     guide: [
       {
@@ -195,7 +187,6 @@ export const STOP_GUIDES: Record<number, StopGuide> = {
         "ตัดส่วนที่เขาจำไม่ได้ออก แล้วลองอีกรอบ",
       ],
     },
-    frame: { name: "เรื่อง 3 นาที", slots: [["เปิดอะไรให้ดู", "ขออะไร จากใคร"], ["ตอนแรกคิดว่า", "อะไรทำให้เปลี่ยนใจ"]] },
     teach: "วิธีเล่าโปรเจกต์ใน 3 นาที เปิดของจริงให้ดู เล่าเรื่องที่เคยคิดผิด แล้วปิดด้วยคำขอที่ชัด",
     guide: [
       {

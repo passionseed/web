@@ -2,21 +2,20 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
-import { blockById, REACTION_COPY } from "@/lib/content/shift-high/blocks";
+import { type Block, blockById, REACTION_COPY } from "@/lib/content/shift-high/blocks";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { setBlock } from "@/lib/shift-high/foundation";
-import { type Done, LINE_MAX, lastNote, nextStep, type Reaction, sendWork, workStop } from "@/lib/shift-high/loop";
-import { SAMPLE_BOARD } from "@/lib/shift-high/loopSample";
-import { cleanLine } from "@/lib/shift-high/teams";
+import { type Done, LINE_MAX, lastNote, type LoopTeam, nextStep, type Reaction, sendWork, workStop } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
+import { cleanLine } from "@/lib/shift-high/teams";
 
 import { type BlockDraft, BlockFields, changesBlock, draftOf, evidenceOf, lacksEvidence, NEEDS_EVIDENCE } from "./BlockFields";
 import { LassoBoard } from "./LassoBoard";
 import s from "./loop.module.css";
-import { useLoop } from "./LoopProvider";
+import { useDraft, useLoop } from "./LoopProvider";
 import { Back } from "./LoopShell";
 
 const DONE: { value: Done; label: string }[] = [
@@ -31,48 +30,45 @@ const REACTIONS: readonly Reaction[] = ["good", "lukewarm", "bad", "none"];
 /** Starters for the help line. The team can change the words. DRAFT. */
 const HELP = ["ช่วยดูว่าเราคิดข้ามอะไรไปไหม", "เลือกไม่ได้ว่าจะทำอะไรก่อน", "หาคนมาลองไม่ได้", "ติดเรื่องเครื่องมือ"];
 
-/** Send work: was the last thing done, how people reacted, circle the work, what changed your mind, what help you want. */
+type Draft = {
+  done: Done | null;
+  forWho: string;
+  reaction: Reaction | null;
+  happened: string;
+  /** Null until the team touches it, so the fields show what is saved now. */
+  block: BlockDraft | null;
+  picked: string[];
+  changed: string;
+  answer: string;
+  help: string;
+};
+const EMPTY: Draft = { done: null, forWho: "", reaction: null, happened: "", block: null, picked: [], changed: "", answer: "", help: "" };
+
+type Field = "done" | "forWho" | "reaction" | "happened" | "block" | "picked" | "changed";
+type Missing = Partial<Record<Field, string>>;
+
+const wasTried = (draft: Draft) => draft.reaction !== null && draft.reaction !== "none";
+
+/** Everything still missing, each with what to do about it. DRAFT. */
+function missingIn(team: LoopTeam, draft: Draft): Missing {
+  const missing: Missing = {};
+  if (team.focus && !draft.done) missing.done = "เลือก 1 ข้อ ยังไม่ได้ทำก็ส่งได้";
+  if (!cleanLine(draft.forWho, LINE_MAX)) missing.forWho = "เขียนว่างานนี้ทำให้ใคร";
+  if (!draft.reaction) missing.reaction = "เลือก 1 ข้อ ถ้ายังไม่มีใครลอง เลือกข้อนั้นได้";
+  if (wasTried(draft) && !cleanLine(draft.happened, LINE_MAX)) missing.happened = "เล่าสั้นๆ ว่าคนที่ลองทำหรือพูดอะไร";
+  if (draft.block && lacksEvidence(draft.block)) missing.block = NEEDS_EVIDENCE;
+  if (draft.picked.length === 0) missing.picked = "เลือกงานบนบอร์ดอย่างน้อย 1 ชิ้น";
+  if (!cleanLine(draft.changed, LINE_MAX)) missing.changed = "ถ้าไม่ได้เปลี่ยนใจ เขียนว่าอะไรยืนยันความคิดเดิม";
+  return missing;
+}
+
+/** Send work: fill it in, read it once more, send. What is typed stays until it is sent. */
 export function SendWork() {
-  const { mine: team, update } = useLoop();
+  const { mine: team, board, update } = useLoop();
   const router = useRouter();
-  const [done, setDone] = useState<Done | null>(null);
-  const [forWho, setForWho] = useState("");
-  const [reaction, setReaction] = useState<Reaction | null>(null);
-  const [happened, setHappened] = useState("");
-  // Null until the team touches it, so the fields show what is saved now.
-  const [blockDraft, setBlockDraft] = useState<BlockDraft | null>(null);
-  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
-  const [changed, setChanged] = useState("");
-  const [help, setHelp] = useState("");
-  const [answer, setAnswer] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const stop = STOPS[workStop(team) - 1];
-  const question = lastNote(team)?.question;
+  const [draft, setDraft] = useDraft<Draft>(`send:${team.sends.length}`, EMPTY);
+  const [checking, setChecking] = useState(false);
   const block = team.focus?.block ? blockById(team.focus.block) : null;
-
-  const tried = reaction !== null && reaction !== "none";
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const who = cleanLine(forWho, LINE_MAX);
-    const what = tried ? cleanLine(happened, LINE_MAX) : null;
-    const mind = cleanLine(changed, LINE_MAX);
-    if (team.focus && !done) return setError("บอกก่อนว่าสิ่งที่ตกลงไว้ทำแล้วหรือยัง ยังไม่ได้ทำก็ส่งได้");
-    if (!who) return setError("เขียนก่อนว่างานนี้ทำให้ใคร");
-    if (!reaction) return setError("เลือกว่าคนที่ลองรู้สึกยังไง ถ้ายังไม่มีใครลอง เลือกข้อนั้นได้");
-    if (tried && !what) return setError("เล่าสั้นๆ ว่าคนที่ลองทำหรือพูดอะไร");
-    if (blockDraft && lacksEvidence(blockDraft)) return setError(NEEDS_EVIDENCE);
-    if (picked.size === 0) return setError("วงงานบนบอร์ดก่อนส่ง");
-    if (!mind) return setError("เขียนโน้ตว่าอะไรทำให้เปลี่ยนใจ ถ้าไม่เปลี่ยน บอกว่าอะไรยืนยันความคิดเดิม");
-    const board = SAMPLE_BOARD.filter((item) => picked.has(item.id));
-    const input = { work: board.map((item) => item.text), board, changed: mind, help: cleanLine(help, LINE_MAX), answer: cleanLine(answer, LINE_MAX), reaction, happened: what, forWho: who, done: done ?? "yes" };
-    update(team.id, (old, at) => {
-      const next = sendWork(old, input, at);
-      if (!block || !blockDraft || !changesBlock(old.foundation[block.id], blockDraft)) return next;
-      return { ...next, foundation: setBlock(next.foundation, block.id, blockDraft.level, evidenceOf(blockDraft)) };
-    });
-    router.push(LOOP_ROUTES.book);
-  };
 
   // One piece of work waits for a mentor at a time, so nothing a team sends goes unread.
   if (nextStep(team) !== "send") {
@@ -88,63 +84,118 @@ export function SendWork() {
     );
   }
 
+  const send = () => {
+    const pieces = board.filter((item) => draft.picked.includes(item.id));
+    const input = {
+      work: pieces.map((item) => item.text),
+      board: pieces,
+      changed: cleanLine(draft.changed, LINE_MAX)!,
+      help: cleanLine(draft.help, LINE_MAX),
+      answer: cleanLine(draft.answer, LINE_MAX),
+      reaction: draft.reaction!,
+      happened: wasTried(draft) ? cleanLine(draft.happened, LINE_MAX) : null,
+      forWho: cleanLine(draft.forWho, LINE_MAX)!,
+      done: draft.done ?? "yes",
+    };
+    update(team.id, (old, at) => {
+      const next = sendWork(old, input, at);
+      if (!block || !draft.block || !changesBlock(old.foundation[block.id], draft.block, board)) return next;
+      return { ...next, foundation: setBlock(next.foundation, block.id, draft.block.level, evidenceOf(draft.block, board)) };
+    });
+    router.push(LOOP_ROUTES.book);
+  };
+  const show = (on: boolean) => {
+    setChecking(on);
+    window.scrollTo({ top: 0 });
+  };
+
+  if (checking) return <LastLook draft={draft} onBack={() => show(false)} onSend={send} />;
+  return <SendForm team={team} block={block} draft={draft} setDraft={setDraft} onReady={() => show(true)} />;
+}
+
+/** What the mentor will read, before the last tap: a request typed in the wrong box shows here. DRAFT. */
+function LastLook({ draft, onBack, onSend }: { draft: Draft; onBack: () => void; onSend: () => void }) {
+  const lines: [string, string][] = [
+    ["งานนี้ทำให้ใคร", draft.forWho],
+    ["คนลองแล้วเป็นยังไง", [REACTION_COPY[draft.reaction!], wasTried(draft) && draft.happened].filter(Boolean).join(": ")],
+    ["อะไรเปลี่ยนไป", draft.changed],
+    ["อยากให้พี่ช่วย", draft.help.trim() || "ไม่ได้ขออะไร"],
+    ["งานที่ส่ง", `${draft.picked.length} ชิ้นบนบอร์ด`],
+  ];
   return (
-    <form className={s.form} onSubmit={submit} onChange={() => setError(null)}>
+    <div className={s.form}>
+      <h1 className={m.title}>พี่จะอ่านแบบนี้</h1>
+      <p className={s.goal}>อ่านอีกรอบ แล้วค่อยส่ง</p>
+      <dl className={s.look}>
+        {lines.map(([label, text]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{text}</dd>
+          </div>
+        ))}
+      </dl>
+      <button type="button" className={s.main} onClick={onSend}>
+        ส่งเลย
+      </button>
+      <button type="button" className={s.quiet} onClick={onBack}>
+        กลับไปแก้
+      </button>
+    </div>
+  );
+}
+
+type FormProps = { team: LoopTeam; block: Block | null; draft: Draft; setDraft: (patch: Partial<Draft>) => void; onReady: () => void };
+
+function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
+  const form = useRef<HTMLFormElement>(null);
+  // How many times the team tried to send with something missing. Each one goes to the first gap.
+  const [tries, setTries] = useState(0);
+  const stop = STOPS[workStop(team) - 1];
+  const question = lastNote(team)?.question;
+  const gaps = missingIn(team, draft);
+  const missing: Missing = tries > 0 ? gaps : {};
+  const count = Object.keys(missing).length;
+
+  useEffect(() => {
+    if (tries === 0) return;
+    const first = form.current?.querySelector("[data-missing]");
+    first?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+    first?.querySelector<HTMLElement>("input, textarea")?.focus({ preventScroll: true });
+  }, [tries]);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (Object.keys(gaps).length > 0) setTries(tries + 1);
+    else onReady();
+  };
+
+  return (
+    <form ref={form} className={s.form} onSubmit={submit} noValidate>
       <Back href={LOOP_ROUTES.team}>หน้าทีม</Back>
       <h1 className={m.title}>ส่งงานสถานี {stop.n}</h1>
       <p className={s.goal}>{stop.question}</p>
 
       {team.focus && (
-        <fieldset className={s.step}>
+        <fieldset className={s.step} data-missing={missing.done && ""}>
           <legend>สิ่งที่ตกลงกันไว้ ทำแล้วหรือยัง</legend>
           <p>{team.focus.text}</p>
           <div className={s.choices}>
             {DONE.map((item) => (
               <label key={item.value}>
-                <input type="radio" name="done" checked={done === item.value} onChange={() => setDone(item.value)} />
+                <input type="radio" name="done" checked={draft.done === item.value} onChange={() => setDraft({ done: item.value })} />
                 {item.label}
               </label>
             ))}
           </div>
+          <Gap>{missing.done}</Gap>
         </fieldset>
       )}
 
-      {/* Asked afresh each time and never filled in for them: the mentor reads the answers side by side. DRAFT */}
-      <label className={s.step}>
-        <span className={s.stepTitle}>งานนี้ทำให้ใคร</span>
-        <textarea value={forWho} rows={2} maxLength={LINE_MAX} onChange={(e) => setForWho(e.target.value)} />
-      </label>
-
-      {/* DRAFT */}
-      <fieldset className={s.step}>
-        <legend>คนลองแล้วเป็นยังไง</legend>
-        <div className={s.choices}>
-          {REACTIONS.map((value) => (
-            <label key={value}>
-              <input type="radio" name="reaction" aria-required="true" checked={reaction === value} onChange={() => setReaction(value)} />
-              {REACTION_COPY[value]}
-            </label>
-          ))}
-        </div>
-        {tried && (
-          <label>
-            <span className={s.soft}>เขาทำหรือพูดอะไร</span>
-            <textarea value={happened} rows={2} maxLength={LINE_MAX} onChange={(e) => setHappened(e.target.value)} />
-          </label>
-        )}
-      </fieldset>
-
-      {block && (
-        <div className={s.step}>
-          {/* DRAFT */}
-          <BlockFields legend={`${block.name}: ตอนนี้แน่นแค่ไหน`} draft={blockDraft ?? draftOf(team.foundation[block.id])} onChange={setBlockDraft} />
-        </div>
-      )}
-
-      <section className={s.step}>
-        <h2>วงงานที่อยากให้พี่ดู</h2>
+      <section className={s.step} data-missing={missing.picked && ""}>
+        <h2>เลือกงานที่อยากให้พี่ดู</h2>
         <p>ลากนิ้ววงรอบชิ้นงาน หรือแตะทีละชิ้น</p>
-        <LassoBoard items={SAMPLE_BOARD} picked={picked} onPick={setPicked} />
+        <LassoBoard picked={new Set(draft.picked)} onPick={(ids) => setDraft({ picked: [...ids] })} />
+        <Gap>{missing.picked}</Gap>
         <details className={s.more}>
           <summary>สถานีนี้พี่จะดูอะไร</summary>
           <ul className={s.list}>
@@ -155,9 +206,47 @@ export function SendWork() {
         </details>
       </section>
 
-      <label className={s.step}>
+      {/* Asked afresh each time and never filled in for them: the mentor reads the answers side by side. DRAFT */}
+      <label className={s.step} data-missing={missing.forWho && ""}>
+        <span className={s.stepTitle}>งานนี้ทำให้ใคร</span>
+        <span className={s.soft}>เช่น แม่ค้าที่ขายคนเดียว ตอบแชตลูกค้าไม่ทันตอนเที่ยง</span>
+        <textarea value={draft.forWho} rows={2} maxLength={LINE_MAX} onChange={(e) => setDraft({ forWho: e.target.value })} />
+        <Gap>{missing.forWho}</Gap>
+      </label>
+
+      {/* DRAFT */}
+      <fieldset className={s.step} data-missing={(missing.reaction ?? missing.happened) && ""}>
+        <legend>คนลองแล้วเป็นยังไง</legend>
+        <div className={s.choices}>
+          {REACTIONS.map((value) => (
+            <label key={value}>
+              <input type="radio" name="reaction" aria-required="true" checked={draft.reaction === value} onChange={() => setDraft({ reaction: value })} />
+              {REACTION_COPY[value]}
+            </label>
+          ))}
+        </div>
+        <Gap>{missing.reaction}</Gap>
+        {wasTried(draft) && (
+          <label className={s.line}>
+            <span>เขาทำหรือพูดอะไร</span>
+            <textarea value={draft.happened} rows={2} maxLength={LINE_MAX} onChange={(e) => setDraft({ happened: e.target.value })} />
+            <Gap>{missing.happened}</Gap>
+          </label>
+        )}
+      </fieldset>
+
+      {block && (
+        <div className={s.step} data-missing={missing.block && ""}>
+          {/* DRAFT */}
+          <BlockFields legend={`${block.name}: ตอนนี้รู้จากไหน`} draft={draft.block ?? draftOf(team.foundation[block.id])} onChange={(next) => setDraft({ block: next })} />
+          <Gap>{missing.block}</Gap>
+        </div>
+      )}
+
+      <label className={s.step} data-missing={missing.changed && ""}>
         <span className={s.stepTitle}>{STOPS_COPY.note.ask}</span>
-        <textarea value={changed} rows={3} maxLength={LINE_MAX} onChange={(e) => setChanged(e.target.value)} />
+        <textarea value={draft.changed} rows={3} maxLength={LINE_MAX} onChange={(e) => setDraft({ changed: e.target.value })} />
+        <Gap>{missing.changed}</Gap>
       </label>
 
       {question && (
@@ -165,33 +254,38 @@ export function SendWork() {
           {/* DRAFT */}
           <span className={s.stepTitle}>พี่ถามไว้ว่า</span>
           <span>{question}</span>
-          <textarea value={answer} rows={2} maxLength={LINE_MAX} placeholder="ยังไม่รู้ก็เว้นไว้ได้" onChange={(e) => setAnswer(e.target.value)} />
+          <textarea value={draft.answer} rows={2} maxLength={LINE_MAX} placeholder="ยังไม่รู้ก็เว้นไว้ได้" onChange={(e) => setDraft({ answer: e.target.value })} />
         </label>
       )}
 
       <div className={s.step}>
         <label>
           <span className={s.stepTitle}>อยากให้พี่ช่วยเรื่องอะไร</span>
-          <textarea value={help} rows={2} maxLength={LINE_MAX} placeholder="ไม่มีก็เว้นไว้ได้" onChange={(e) => setHelp(e.target.value)} />
+          <textarea value={draft.help} rows={2} maxLength={LINE_MAX} placeholder="ไม่มีก็เว้นไว้ได้" onChange={(e) => setDraft({ help: e.target.value })} />
         </label>
         <div className={s.chips}>
           {HELP.map((text) => (
-            <button key={text} type="button" onClick={() => setHelp(text)}>
+            <button key={text} type="button" onClick={() => setDraft({ help: text })}>
               {text}
             </button>
           ))}
         </div>
       </div>
 
-      {error && (
+      {count > 0 && (
         <p className={m.error} role="alert">
-          {error}
+          {`ยังขาด ${count} ข้อ`}
         </p>
       )}
       <button type="submit" className={s.main}>
-        ส่งให้พี่ดู
+        ดูก่อนส่ง
       </button>
       <p className={s.soft}>ทั้งทีมเห็นสิ่งที่ส่ง ไม่ใส่ชื่อจริงหรือช่องทางติดต่อของใคร</p>
     </form>
   );
+}
+
+/** What to do about one missing answer, right under it. */
+function Gap({ children }: { children?: ReactNode }) {
+  return children ? <span className={s.gap}>{children}</span> : null;
 }

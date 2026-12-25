@@ -13,8 +13,9 @@ and what it needs. A student opens the team page and knows what to do next withi
 | Step | Page | Rule |
 |---|---|---|
 | Team page | `/shift-high/loop` | One thing to do now, one main button (`nextStep`). The mentor's note sets the one thing; the team may replace it |
-| Learn | `/shift-high/loop/stop/<n>` | One lesson, one activity, the board frame, ถาม AI |
-| Send | `/shift-high/loop/send` | Was the last one thing done, circled work, what changed our mind, what help we want |
+| Learn | `/shift-high/loop/stop/<n>` | What to do now, the way to the board, then how. The helper sheet, self-check and ถาม AI wait behind ติดอยู่? |
+| Board | `/shift-high/loop/board` | A stand-in for the real whiteboard: read it, add a note, go and send |
+| Send | `/shift-high/loop/send` | Was the last one thing done, circled work, who it is for, what changed our mind, what help we want. Then the page the mentor will read, before the last tap |
 | Foundation | `/shift-high/loop/foundation` | How solid each block is, by its evidence, and the riskiest one |
 | Book | `/shift-high/loop/book` | Next free 19:00 first; on Mon, Wed and Sat the talk happens during the session |
 | Queue | `/shift-high/loop/mentor` | Black hole first, then talks by time, then unanswered work |
@@ -25,6 +26,11 @@ Rules live in `lib/shift-high/loop.ts`:
 
 - **Moving on.** A team moves on when it sends. `APPROVAL_STOPS = [7]` lists the stops that wait for a
   mentor. Big has not decided this yet; listing all seven makes every stop wait.
+- **One order at a time.** The card gives the only "do this now". An agreed repair (a one thing tied to an
+  earlier block) stays there through sending and booking, until a mentor's note or a swap by the team.
+  The block under the card says why; it never gives a second order.
+- **Nothing typed is lost.** Half-written forms are kept with the story (`useDraft`). An empty send shows every
+  gap at once, each beside its field.
 - **The ship never goes back.** Work that fixes an earlier block is filed under that block's stop
   (`workStop`) and the ship stays where it is. Nothing sent earlier is changed.
 - **One unread piece of work at a time.** A team sends again after the mentor's note, so it is at most
@@ -79,7 +85,7 @@ fixing with AI, not watching people.
 ## What is reused
 
 - **#802:** the 7 stops and their words. **#801:** the flight, the route line and the page styles.
-- **#800:** the frames for stops 1 to 3 and the ถาม AI prompt, rewritten for stops.
+- **#800:** the ถาม AI prompt, rewritten for stops. The helper sheets are #802's canvases (`StopCanvas`).
 - **The live board's lasso rule** (`lassoPick`).
 
 Elemental, as patterns for the real version (no Elemental code runs in this preview):

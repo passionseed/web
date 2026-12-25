@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { type Block, FOUNDATION_COPY, LEVEL_COPY } from "@/lib/content/shift-high/blocks";
-import type { BlockState, Foundation } from "@/lib/shift-high/foundation";
+import type { BlockState } from "@/lib/shift-high/foundation";
 import { type LoopTeam, weakPoint } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
@@ -14,35 +14,29 @@ export function levelLine({ level, verdict }: BlockState): string {
   return verdict?.kind === "questioned" ? `${label} · ${FOUNDATION_COPY.questioned}` : label;
 }
 
-/** From the product down to the roots, with the block to fix marked. */
-export function TracePath({ path, fix, state, compact }: { path: Block[]; fix: Block; state: Foundation; compact?: boolean }) {
+/** From the product down to the roots, with the block to look at marked. */
+function TracePath({ path, at }: { path: Block[]; at: Block }) {
   return (
-    <ol className={compact ? f.trail : f.path} aria-label="ไล่จากของที่ทำ ลงไปถึงฐาน">
+    <ol className={f.trail} aria-label="ไล่จากของที่ทำ กลับไปถึงคนที่เจอปัญหา">
       {path.map((block) => (
-        <li key={block.id} data-fix={block.id === fix.id} aria-current={block.id === fix.id ? "true" : undefined}>
-          <span>{block.name}</span>
-          {!compact && <span>{levelLine(state[block.id])}</span>}
+        <li key={block.id} data-fix={block.id === at.id} aria-current={block.id === at.id ? "true" : undefined}>
+          {block.name}
         </li>
       ))}
     </ol>
   );
 }
 
-/** Compact: the block to look at and what it stands on. Needs SHIFT High's night colours (map.module.css .page). */
+/**
+ * The block the team knows least about, and why. It explains the card's one thing and never gives a
+ * second order. Needs SHIFT High's night colours (map.module.css .page).
+ */
 export function RiskiestBlock({ team }: { team: LoopTeam }) {
   const { block, path } = weakPoint(team);
   const state = team.foundation[block.id];
   return (
     <section className={f.risk} aria-label={FOUNDATION_COPY.title}>
-      {path && (
-        <>
-          <p>{FOUNDATION_COPY.trace}</p>
-          <p className={s.soft}>{FOUNDATION_COPY.back}</p>
-          <TracePath path={path} fix={block} state={team.foundation} compact />
-        </>
-      )}
-      {/* DRAFT */}
-      <p className={f.label}>{path ? "แก้ข้อนี้ข้อเดียว" : FOUNDATION_COPY.riskiest}</p>
+      <p className={f.label}>{team.focus?.block === block.id ? FOUNDATION_COPY.why : FOUNDATION_COPY.riskiest}</p>
       <h2>{block.name}</h2>
       {/* DRAFT */}
       <p>{state.evidence?.text ?? "ยังไม่มีหลักฐาน"}</p>
@@ -51,9 +45,17 @@ export function RiskiestBlock({ team }: { team: LoopTeam }) {
           <b>{state.verdict.mentor}</b> {state.verdict.why}
         </p>
       )}
+      {path && (
+        <details className={s.fold}>
+          <summary>รู้ได้ยังไงว่าเป็นเรื่องนี้</summary>
+          <p>{FOUNDATION_COPY.trace}</p>
+          <TracePath path={path} at={block} />
+          <p className={s.soft}>{FOUNDATION_COPY.back}</p>
+        </details>
+      )}
       <Link className={s.link} href={LOOP_ROUTES.foundation(block.id)}>
         {/* DRAFT */}
-        ดูฐานของทีม
+        ดูทุกเรื่องที่ทีมต้องรู้
       </Link>
     </section>
   );

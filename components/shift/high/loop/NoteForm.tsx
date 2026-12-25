@@ -12,7 +12,7 @@ import { SAMPLE_MENTOR } from "@/lib/shift-high/loopSample";
 import { cleanLine } from "@/lib/shift-high/teams";
 
 import s from "./loop.module.css";
-import { useLoop } from "./LoopProvider";
+import { useDraft, useLoop } from "./LoopProvider";
 import c from "./mentor/mentor.module.css";
 import { type Draft, NO_DRAFT, VerdictField } from "./mentor/VerdictField";
 
@@ -20,6 +20,15 @@ type Line = keyof typeof NOTE_LINES;
 const LINES = Object.keys(NOTE_LINES) as Line[];
 const EMPTY: Record<Line, string> = { saw: "", better: "", question: "", oneThing: "" };
 type Drafts = Partial<Record<BlockId, Draft>>;
+type NoteDraft = {
+  lines: Record<Line, string>;
+  /** Undefined until the mentor picks: the form never picks for them. Null: not tied to a block. */
+  tied: BlockId | null | undefined;
+  drafts: Drafts;
+  seen: [boolean, boolean];
+  green: boolean;
+};
+const EMPTY_NOTE: NoteDraft = { lines: EMPTY, tied: undefined, drafts: {}, seen: [false, false], green: false };
 
 const testOf = (id: BlockId | null | undefined) => (id ? blockById(id).test : "");
 
@@ -39,21 +48,16 @@ function readVerdicts(blocks: readonly Block[], drafts: Drafts): { verdicts: Not
 /** After the talk: which block the mentor thinks is riskiest, then four lines the whole team reads. */
 export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number; onSaved: () => void }) {
   const { update } = useLoop();
-  const [lines, setLines] = useState(EMPTY);
-  // Undefined until the mentor picks: the form never picks for them. Null: not tied to a block.
-  const [tied, setTied] = useState<BlockId | null | undefined>(undefined);
-  const [drafts, setDrafts] = useState<Drafts>({});
-  const [seen, setSeen] = useState<[boolean, boolean]>([false, false]);
-  const [green, setGreen] = useState(false);
+  const [{ lines, tied, drafts, seen, green }, setDraft] = useDraft<NoteDraft>(`note:${team.id}:${team.notes.length}`, EMPTY_NOTE);
   const [error, setError] = useState<string | null>(null);
   const waiting = lastSend(team)?.status === "waiting";
   const blocks = reached(team.stop);
   const others = blocks.filter((block) => block.id !== tied);
-  const judge = (id: BlockId) => (draft: Draft) => setDrafts({ ...drafts, [id]: draft });
+  const judge = (id: BlockId) => (draft: Draft) => setDraft({ drafts: { ...drafts, [id]: draft } });
   // The offered text follows the chosen block until the mentor writes their own.
   const tie = (id: BlockId | null) => {
-    if (!lines.oneThing || lines.oneThing === testOf(tied)) setLines({ ...lines, oneThing: testOf(id) });
-    setTied(id);
+    const untouched = !lines.oneThing || lines.oneThing === testOf(tied);
+    setDraft({ tied: id, ...(untouched && { lines: { ...lines, oneThing: testOf(id) } }) });
   };
 
   const submit = (e: FormEvent) => {
@@ -72,7 +76,7 @@ export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number
     onSaved();
     window.scrollTo({ top: 0 });
   };
-  const check = (i: 0 | 1) => setSeen(i === 0 ? [!seen[0], seen[1]] : [seen[0], !seen[1]]);
+  const check = (i: 0 | 1) => setDraft({ seen: i === 0 ? [!seen[0], seen[1]] : [seen[0], !seen[1]] });
 
   return (
     <form className={s.step} onSubmit={submit}>
@@ -103,7 +107,7 @@ export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number
       {tied && <VerdictField block={blockById(tied)} draft={drafts[tied] ?? NO_DRAFT} onChange={judge(tied)} />}
       {others.length > 0 && (
         <details className={s.more}>
-          <summary>ให้ความเห็นฐานข้ออื่นด้วย</summary>
+          <summary>ให้ความเห็นเรื่องอื่นด้วย</summary>
           {others.map((block) => (
             <details key={block.id} className={c.other}>
               <summary>{block.name}</summary>
@@ -127,7 +131,7 @@ export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number
       {stop === GREEN_STOP && (
         <div className={s.seen}>
           <label>
-            <input type="checkbox" checked={green} onChange={() => setGreen(!green)} />
+            <input type="checkbox" checked={green} onChange={() => setDraft({ green: !green })} />
             {STOPS_COPY.green.earned} โดยที่ทีมไม่ได้ตาม
           </label>
         </div>
@@ -136,8 +140,8 @@ export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number
         <label key={key} className={s.line}>
           <span className={s.stepTitle}>{NOTE_LINES[key].label}</span>
           <span className={s.soft}>{NOTE_LINES[key].hint}</span>
-          {key === "oneThing" && tied && <span className={`${s.soft} ${c.hint}`}>ใส่ข้อทดลองเล็กๆ ของฐานนี้ไว้ให้ แก้ได้</span>}
-          <textarea rows={key === "oneThing" ? 3 : 2} maxLength={LINE_MAX} value={lines[key]} onChange={(e) => setLines({ ...lines, [key]: e.target.value })} />
+          {key === "oneThing" && tied && <span className={`${s.soft} ${c.hint}`}>ใส่สิ่งที่ลองทำได้ของเรื่องนี้ไว้ให้ แก้ได้</span>}
+          <textarea rows={key === "oneThing" ? 3 : 2} maxLength={LINE_MAX} value={lines[key]} onChange={(e) => setDraft({ lines: { ...lines, [key]: e.target.value } })} />
         </label>
       ))}
       {error && (

@@ -119,7 +119,7 @@ function Summary({ team, send }: { team: LoopTeam; send?: Send }) {
           )}
         </dd>
       </div>
-      {team.focus && (
+      {team.focus && team.focus.text !== send?.lastThing?.text && (
         <div>
           <dt>ตอนนี้กำลังทำ</dt>
           <dd>{team.focus.text}</dd>

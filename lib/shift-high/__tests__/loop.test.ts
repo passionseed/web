@@ -4,7 +4,7 @@ import { STOPS } from "@/lib/content/shift-high/stops";
 import { LESSONS } from "@/lib/elemental/web/lessons";
 
 import { foundation } from "../foundation";
-import { APPROVAL_STOPS, focusOf, type LoopTeam, mentorQueue, nextStep, openSlots, sendWork, type Slot, workStop, writeNote } from "../loop";
+import { APPROVAL_STOPS, focusOf, type LoopTeam, mentorQueue, nextStep, openSlots, sendWork, type Slot, workStop, weakPoint, writeNote } from "../loop";
 import { SAMPLE_BOARD, SAMPLE_NOW, SAMPLE_TEAMS } from "../loopSample";
 import { stopCoachPrompt } from "../stopCoach";
 
@@ -32,6 +32,16 @@ describe("sending work", () => {
     expect(sent.stop).toBe(sample.stop);
     expect(sent.sends).toHaveLength(sample.sends.length + 1);
     expect(sent.sends.at(-1)).toMatchObject({ stop: 1, block: "who", status: "sent" });
+  });
+
+  it("keeps an agreed repair as the one thing through sending and booking, until a mentor's note", () => {
+    const sent = sendWork(sample, work, at);
+    const booked: LoopTeam = { ...sent, talk: { at: later, kind: "evening", mentorId: "big" } };
+    for (const now of [sent, booked]) {
+      expect(focusOf(now)).toBe(focusOf(sample));
+      expect(weakPoint(now).block.id).toBe("who");
+    }
+    expect(focusOf(writeNote(booked, lines, later))).toBe("d");
   });
 
   it("waits for a mentor at stop 7 only", () => {

@@ -33,7 +33,7 @@ const note = (part: Pick<Note, "stop" | "at" | "saw" | "better" | "question" | "
 });
 
 /** Notes two to a row, each with its words, as a board the team sent. */
-const notes = (texts: string[], height = 104): BoardItem[] =>
+const notes = (texts: string[], height = 128): BoardItem[] =>
   texts.map((text, i) => ({ id: `n${i}`, x: 12 + (i % 2) * 172, y: 12 + Math.floor(i / 2) * (height + 12), width: 164, height, tone: "note" as const, text }));
 
 const product = (id: string, name: string, screen: Product["screen"]): Product => ({ name, href: LOOP_ROUTES.product(id), screen });
@@ -340,8 +340,8 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
       send({
         stop: 3,
         at: "2027-01-19T21:15:00+07:00",
-        forWho: "ลูกค้าในแคนวาส: คนเพิ่งเริ่มปลูก",
-        work: ["แคนวาส 1 หน้า", "ภาพร่างหน้าจอแรก"],
+        forWho: "ลูกค้าในแผ่นช่วยคิด: คนเพิ่งเริ่มปลูก",
+        work: ["แผ่นช่วยคิด 1 แผ่น", "ภาพร่างหน้าจอแรก"],
         board: notes(["ลูกค้า: คนเพิ่งเริ่มปลูก", "เขาได้อะไร: รู้ว่าวันนี้ต้องรดต้นไหน", "ภาพร่าง: รายชื่อต้นไม้ กับปุ่มรดแล้ว", "คนที่ดูภาพร่าง: ถามว่าต้องซื้ออะไรเพิ่มไหม"]),
         changed: "ตอนแรกจะทำเครื่องรดน้ำ แต่ลองทำแค่แอปเตือนก่อน",
         help: "ภาพร่างแบบนี้พอเอาไปสร้างได้หรือยัง",
@@ -367,8 +367,11 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
 
 /** What lies on the made-up team's board now. A block's evidence may point at one by id. */
 export const SAMPLE_BOARD: BoardItem[] = [
-  { id: "people", x: 16, y: 18, width: 150, height: 96, tone: "note", text: "แยก 5 คนเป็น 2 กลุ่ม: ติดการบ้าน กับ สอบหลายวิชาติดกัน" },
-  { id: "new-people", x: 186, y: 18, width: 158, height: 96, tone: "note", text: "คุยเพิ่ม 2 คน กลุ่มที่สอบหลายวิชาติดกัน" },
-  { id: "watch", x: 16, y: 134, width: 150, height: 80, tone: "plain", text: "โน้ตจากการนั่งดู 5 คน" },
-  { id: "link", x: 186, y: 134, width: 112, height: 144, tone: "sketch", text: "ลิงก์ที่ใช้ได้แล้ว" },
+  { id: "people", x: 12, y: 14, width: 164, height: 128, tone: "note", text: "แยก 5 คนเป็น 2 กลุ่ม: ติดการบ้าน กับ สอบหลายวิชาติดกัน" },
+  { id: "new-people", x: 186, y: 14, width: 162, height: 104, tone: "note", text: "คุยเพิ่ม 2 คน กลุ่มที่สอบหลายวิชาติดกัน" },
+  { id: "watch", x: 12, y: 156, width: 164, height: 72, tone: "plain", text: "โน้ตจากการนั่งดู 5 คน" },
+  { id: "link", x: 186, y: 132, width: 126, height: 160, tone: "sketch", text: "ลิงก์ที่ใช้ได้แล้ว" },
 ];
+
+/** A note added in the preview: two to a row, under what is already there. */
+export const newNote = (text: string, i: number): BoardItem => ({ id: `new-${i}`, x: 12 + (i % 2) * 174, y: 306 + Math.floor(i / 2) * 140, width: 162, height: 128, tone: "note", text });
