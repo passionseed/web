@@ -1,0 +1,287 @@
+/**
+ * Thai words for the proof side. DRAFT: Big has the final say on every line.
+ * Facts come from the record; this file only turns them into sentences.
+ * House rules: no em dashes, never talk down, never promise anything, and a
+ * stop is never shown without its reason.
+ */
+import type { EvidenceKind, Moment, Need, NeedKind } from "../types";
+import type { DidKind, Line, Outcome, Unknown, WaitingOn } from "./record";
+
+const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+/** "12 ธ.ค." */
+export const shortDay = (when: Moment): string => `${Number(when.slice(8, 10))} ${MONTHS[Number(when.slice(5, 7)) - 1]}`;
+/** "12 ธ.ค. 2569", for paper, where the year matters. */
+export const fullDay = (when: Moment): string => `${shortDay(when)} ${Number(when.slice(0, 4)) + 543}`;
+
+export const KIND_WORD: Record<EvidenceKind, string> = {
+  talk: "คุย",
+  visit: "ไปดูที่จริง",
+  sketch: "ร่าง",
+  build: "ทำ",
+  try: "ให้ลองใช้",
+  fix: "แก้",
+  decision: "ตัดสินใจ",
+};
+
+/** How we know a line, in words, so the difference never rests on colour alone. */
+export function trustWords(line: Pick<Line, "trust" | "partnerSaid">, partner: string): string {
+  if (line.trust === "confirmed" && line.partnerSaid) return `${partner}ยืนยัน ${shortDay(line.partnerSaid.at)}`;
+  if (line.trust === "disputed") return `${partner}บอกว่าไม่ใช่แบบนี้`;
+  return line.trust === "shown" ? "ทีมบอกเอง มีของให้ดู" : "ทีมบอกเอง";
+}
+
+/** "มายด์ กับ เต้", "มายด์ เต้ และพลอย" */
+export function namesWords(names: string[]): string {
+  if (names.length < 3) return names.join(" กับ ");
+  return `${names.slice(0, -1).join(" ")} และ${names.at(-1)}`;
+}
+
+export function whoWords(names: string[], doers: string): string {
+  return `${namesWords(names)}ยืนยันว่า${doers}เป็นคนทำ`;
+}
+
+/** The project's result in one or two plain sentences. */
+export function outcomeWords(o: Outcome, partner: string): { head: string; detail: string | null } {
+  switch (o.state) {
+    case "kept":
+      return {
+        head: o.stale ? `${partner}เก็บไว้ใช้` : `${partner}ยังใช้อยู่`,
+        detail: [
+          o.usedOnDays ? `หยิบมาใช้จริง ${o.usedOnDays} วัน` : null,
+          o.at ? `ถามล่าสุด ${shortDay(o.at)}${o.stale ? " หลังจากนั้นยังไม่ได้ถามอีก" : ""}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      };
+    case "stopped":
+      return { head: `${partner}เลิกใช้`, detail: o.usedOnDays ? `หลังหยิบมาใช้จริง ${o.usedOnDays} วัน` : null };
+    case "fixing":
+      return { head: `${partner}ขอให้แก้`, detail: o.at ? shortDay(o.at) : null };
+    case "tried":
+      return { head: `${partner}ลองแล้ว ยังไม่ตัดสินใจ`, detail: null };
+    case "going":
+      return { head: "กำลังทำ ยังไม่มีใครลอง", detail: null };
+  }
+}
+
+export const DID_WORDS: Record<DidKind, string> = {
+  kept: "ทำของที่คนเก็บไว้ใช้ต่อ",
+  "fixed-after-feedback": "แก้ตามที่คนใช้บอก แล้วให้ลองอีกรอบ",
+  "stopped-with-reason": "ทำแล้วเขาเลิกใช้ และบอกได้ว่าเพราะอะไร",
+  "handed-over": "เอาของไปให้คนลองใช้จริง",
+  "talked-first": "คุยกับเจ้าของปัญหาก่อนลงมือทำ",
+  "partner-decided": "ทำจนเจ้าของปัญหาตัดสินใจได้",
+};
+
+export function unknownWords(u: Unknown, partner: string): string {
+  switch (u) {
+    case "nothing-confirmed":
+      return "ยังไม่มีคนนอกทีมยืนยันเรื่องไหนเลย";
+    case "not-tried-yet":
+      return "ยังไม่มีใครได้ลองใช้ เลยยังไม่รู้ว่าใช้ได้จริงไหม";
+    case "one-partner-only":
+      return "มีคนลองใช้แค่ที่เดียว ที่อื่นจะใช้ได้ด้วยไหมยังไม่รู้";
+    case "not-asked-lately":
+      return `ไม่ได้ถาม${partner}มาเกินสองสัปดาห์ ตอนนี้ยังใช้อยู่ไหมไม่แน่ใจ`;
+    case "who-did-it-not-backed":
+      return "ใครทำส่วนไหน ทีมเป็นคนบอกเอง ยังไม่มีเพื่อนหรือพี่เลี้ยงยืนยัน";
+  }
+}
+
+const NEED_WORDS: Record<NeedKind, (n: number) => string> = {
+  "talked-first": (n) => `คุยกับเจ้าของปัญหาก่อนลงมือทำ อีก ${n} งาน`,
+  "handed-over": (n) => `ให้คนลองใช้จริง อีก ${n} งาน`,
+  "fixed-after-feedback": (n) => `แก้ตามที่คนใช้บอก แล้วให้ลองอีกรอบ อีก ${n} งาน`,
+  "partner-decided": (n) => `ทำจนเจ้าของปัญหาตัดสินใจ จะใช้ต่อหรือเลิกก็ได้ อีก ${n} งาน`,
+  kept: (n) => `ทำของที่คนเก็บไว้ใช้ต่อ อีก ${n} งาน`,
+};
+export const needWords = (need: Need): string => NEED_WORDS[need.kind](need.count);
+
+/** "ครั้งแรกที่มายด์…" on the parent's page. */
+export const FIRST_WORDS: Record<EvidenceKind, string> = {
+  talk: "ไปคุยกับเจ้าของปัญหาเอง",
+  visit: "ไปดูปัญหาถึงที่",
+  sketch: "ร่างของออกมาให้คนอื่นดู",
+  build: "ลงมือทำของที่คนอื่นจะเอาไปใช้",
+  try: "เอาของไปให้คนลองใช้จริง",
+  fix: "แก้งานตามที่คนใช้บอก",
+  decision: "ได้คำตอบจากเจ้าของปัญหา",
+};
+
+export function waitingWords(w: WaitingOn | null, partner: string): string {
+  switch (w?.who) {
+    case "partner-try":
+      return `ทีมส่งของให้แล้ว ตอนนี้รอ${partner}ลอง`;
+    case "partner-decide":
+      return `${partner}กำลังลองใช้ ตอนนี้รอคำตอบว่าจะใช้ต่อไหม`;
+    case "partner-confirm":
+      return `ตอนนี้รอ${partner}ยืนยันว่าเรื่องที่ทีมเล่าเกิดขึ้นจริง`;
+    case "team-fix":
+      return `${partner}ขอให้แก้ ทีมกำลังแก้อยู่`;
+    default:
+      return "ตอนนี้ไม่ได้รอใคร";
+  }
+}
+
+/** One question for dinner, made from the newest thing that really happened. */
+export function dinnerQuestion(latest: { kind: EvidenceKind | "keep" | "stop" | "ask-fix" } | null, partner: string): string {
+  switch (latest?.kind) {
+    case "stop":
+      return `ทำไม${partner}ถึงเลิกใช้ แล้วลูกคิดยังไงกับเรื่องนั้น`;
+    case "ask-fix":
+      return `${partner}ขอให้แก้ตรงไหน แล้วจะเริ่มแก้จากอะไร`;
+    case "keep":
+      return `${partner}หยิบมาใช้ตอนไหนบ้าง`;
+    case "try":
+      return `ตอน${partner}ลองใช้ มีอะไรที่ลูกไม่ได้คิดไว้ก่อนไหม`;
+    case "talk":
+    case "visit":
+      return `พอได้คุยกับ${partner}แล้ว มีอะไรที่ตอนแรกคิดผิดไปบ้าง`;
+    case "fix":
+      return "แก้ตรงไหนไป แล้วรู้ได้ยังไงว่าต้องแก้ตรงนั้น";
+    case "build":
+    case "sketch":
+      return "ทำไมถึงเลือกทำอันนี้ก่อน";
+    default:
+      return "ตอนนี้ติดตรงไหนอยู่ หรือกำลังรอใคร";
+  }
+}
+
+export const PAPER = {
+  sample: "ตัวอย่าง คนและร้านในหน้านี้สมมุติขึ้น",
+  notChecked: "ไม่ได้ให้คะแนนหรือรับรองงานนี้ หน้านี้เรียงจากสิ่งที่เกิดขึ้นและบอกว่าใครยืนยัน เจ้าของหน้าแก้หรือลบบรรทัดเองไม่ได้",
+  legendPencil: "ดินสอ: ทีมบอกเอง",
+  legendInk: "ปากกาน้ำเงิน: คนที่ใช้ยืนยันแล้ว",
+  asOf: (at: Moment) => `ข้อมูลถึง ${fullDay(at)}`,
+};
+
+export const CHOICES = { keep: "ใช้ต่อ", fix: "ขอให้แก้", stop: "เลิกใช้" } as const;
+export const TRY_WORDS = { used: "ใช้ได้", stuck: "ติดขัด", notUsed: "ไม่ได้ใช้" } as const;
+
+export const RECORD = {
+  empty: (nick: string) => `ยังไม่มีบรรทัดแรก เรื่องแรกของ${nick}จะขึ้นตรงนี้หลังได้คุยกับเจ้าของปัญหา`,
+  nothingOwn: (nick: string) => `ในงานนี้ยังไม่มีบรรทัดที่เป็นของ${nick}เอง`,
+  teamDid: (n: number) => `ทีมทำอีก ${n} เรื่อง`,
+  hideTeam: "ซ่อนเรื่องของทีม",
+  after: "หลังจากนั้น",
+  noAfter: "หลังจากนั้นยังไม่มีอะไรเพิ่ม",
+  whole: "อ่านทั้งเรื่อง",
+  did: "เคยทำมาแล้วจริง",
+  unknowns: "สิ่งที่หน้านี้ยังบอกไม่ได้",
+  opened: "เปิดเรื่องที่ยากขึ้นได้แล้ว",
+  openedWhy: (why: string) => `เพราะ${why}`,
+  ifAgain: (nick: string) => `${nick}บอกว่า ถ้าทำใหม่`,
+  addAgain: "ถ้าทำใหม่จะเปลี่ยนอะไร",
+  save: "บันทึก",
+  cancel: "ไม่เขียนแล้ว",
+  print: "ทำเป็นกระดาษหนึ่งหน้า",
+  closed: "หน้านี้ยังไม่เปิดให้ดู",
+  closedWhy: "เจ้าของหน้าต้องขอ และผู้ปกครองต้องอนุญาตก่อน",
+  missing: "ไม่เจอหน้านี้",
+  missingWhy: "ลิงก์อาจเก่าไปแล้ว ลองกลับไปที่ย่าน",
+  back: "กลับไปที่ย่าน",
+};
+
+export const SHARE = {
+  privateTitle: "ตอนนี้เห็นแค่เรา ทีม พี่เลี้ยง และผู้ปกครอง",
+  ask: "ขอเปิดให้มหาลัยที่ทีมงานเชิญดู",
+  asked: "ส่งคำขอให้ผู้ปกครองแล้ว รอคำตอบอยู่",
+  shared: "มหาลัยที่ทีมงานเชิญเห็นหน้านี้ได้ ผู้ปกครองปิดได้ทุกเมื่อ",
+  noParent: "ต้องมีผู้ปกครองในระบบก่อน ถึงจะขอเปิดได้",
+};
+
+export const PROJECT = {
+  nothing: (partner: string) => `ยังไม่มีอะไรเกิดขึ้น บรรทัดแรกจะมาหลังทีมได้คุยกับ${partner}`,
+  waitingConfirm: (n: number, partner: string) => `มี ${n} เรื่องที่${partner}ยังไม่ได้ยืนยัน`,
+  disputed: (partner: string) => `เรื่องที่${partner}เล่าไม่ตรงกับทีม`,
+  disputedWhy: "เห็นแค่ทีมกับพี่เลี้ยง ยังไม่นับเป็นผลงานจนกว่าจะคุยกันให้ตรง",
+  triedDays: (n: number) => `ลองใช้จริง ${n} วัน`,
+  counted: (n: number) => `กดใช้ ${n} ครั้ง`,
+  people: "ผลงานของแต่ละคน",
+  responsible: (nick: string) => `${nick}ดูแล`,
+  promise: "สัญญาไว้ว่า",
+};
+
+export const CONFIRM = {
+  title: "เรื่องพวกนี้เกิดขึ้นจริงไหม",
+  why: (team: string) => `${team}เล่าไว้แบบนี้ คำตอบของคุณจะอยู่ในผลงานของพวกเขา`,
+  yes: "จริง",
+  no: "ไม่ใช่แบบนี้",
+  noAsk: "จริง ๆ แล้วเป็นยังไง",
+  noSend: "ส่งให้ทีมงาน",
+  noSkip: "ไม่เขียนก็ได้",
+  back: "ย้อนกลับ",
+  done: "ยืนยันครบแล้ว ขอบคุณนะคะ",
+  thanks: "บันทึกแล้ว",
+};
+
+export const PARENT = {
+  title: (nick: string) => `สัปดาห์นี้ของ${nick}`,
+  range: (from: Moment, to: Moment) => `${shortDay(from)} ถึง ${shortDay(to)}`,
+  first: (nick: string, what: string) => `ครั้งแรกที่${nick}${what}`,
+  quiet: "สัปดาห์นี้เงียบ ไม่มีอะไรเกิดขึ้นใหม่",
+  none: (nick: string) => `${nick}ยังไม่ได้เริ่มงานแรก`,
+  onlyParents: "หน้านี้สำหรับผู้ปกครองของคนที่อยู่ในทีม",
+  decided: (partner: string) => `${partner}ตัดสินใจแล้ว`,
+  wentWith: (names: string) => (names ? `ไปกับ${names}` : null),
+  outside: "ออกไปเจอคน",
+  looked: (nick: string) => `${nick}เป็นผู้ใหญ่ที่ดูแล`,
+  noAdult: "ไม่ได้จดไว้ว่าผู้ใหญ่คนไหนดูแล ถามทีมงานได้เลย",
+  dinner: "ลองถามตอนกินข้าว",
+  record: (nick: string) => `อ่านผลงานทั้งหมดของ${nick}`,
+  recordWhy: "หน้าเดียวกับที่มหาลัยจะเห็น ไม่มีฉบับที่สวยกว่านี้",
+  askTitle: (nick: string) => `${nick}ขอเปิดผลงานให้มหาลัยที่ทีมงานเชิญดู`,
+  askWhat: "เขาจะเห็นชื่อเล่น ชื่อทีม และงานที่ทำ ไม่เห็นนามสกุล โรงเรียน รูป หรือช่องทางติดต่อ ถ้าอยากถามอะไรต้องถามผ่านทีมงาน",
+  allow: "อนุญาต",
+  notNow: "ยังไม่ใช่ตอนนี้",
+  look: "ดูหน้าที่เขาจะเห็น",
+  open: "มหาลัยที่ทีมงานเชิญเห็นผลงานนี้ได้",
+  close: "ปิดไม่ให้ดู",
+};
+
+export const PEOPLE = {
+  title: "คนที่ทำเรื่องจริงมาแล้ว",
+  why: "เลือกจากสิ่งที่เกิดขึ้น ไม่มีคะแนน เห็นเฉพาะคนที่ผู้ปกครองอนุญาต",
+  all: "ทุกคน",
+  filters: { kept: "คนยังใช้อยู่", "fixed-after-feedback": "แก้ตามที่คนใช้บอก", "stopped-with-reason": "เลิก แล้วรู้ว่าทำไม" } as const,
+  none: "ยังไม่มีใครเปิดผลงานให้ดู",
+  noneWhy: "เจ้าของผลงานต้องขอเอง และผู้ปกครองต้องอนุญาตก่อน",
+  noMatch: "ยังไม่มีใครตรงกับข้อนี้",
+  ask: (nick: string) => `ถามทีมงานเรื่อง${nick}`,
+  askWhy: "คำถามไปถึงทีมงาน ไม่ถึงตัวเด็กโดยตรง",
+  askHint: "อยากรู้อะไรเพิ่ม",
+  send: "ส่งให้ทีมงาน",
+  sent: "ส่งแล้ว ทีมงานจะเป็นคนตอบ",
+  team: "คนในทีม",
+};
+
+export const A4 = {
+  did: (nick: string) => `${nick}ทำอะไรเอง`,
+  why: "ทำไปเพื่ออะไร",
+  how: "ทำยังไง",
+  result: "ผลเป็นยังไง",
+  unknown: "ยังไม่รู้อะไร",
+  others: "งานอื่น",
+  more: (n: number) => `และอีก ${n} เรื่อง อยู่ในหน้าเต็ม`,
+  print: "พิมพ์ หรือบันทึกเป็น PDF",
+  pick: "เลือกเรื่องที่จะขึ้นหน้าแรก",
+  nothing: "ยังไม่มีงานให้พิมพ์",
+};
+
+export const NEW_LINE = (names: string) => `อยู่ในผลงานของ${names}แล้ว ไม่มีใครลบได้`;
+
+export const MOMENT = {
+  answered: (partner: string) => `${partner}ตอบแล้ว`,
+  lands: (names: string, choice: "keep" | "fix" | "stop") =>
+    choice === "stop" ? `อยู่ในผลงานของ${names} พร้อมเหตุผล การรู้ว่าทำไมก็นับ` : `อยู่ในผลงานของ${names}แล้ว ไม่มีใครลบได้`,
+  gate: "ประตูน้ำเปิดแล้ว",
+  toGate: "ไปดูที่ประตูน้ำ",
+};
+
+export const BACK = {
+  town: { href: "/next", label: "กลับไปที่ย่าน" },
+  week: { href: "/next/parent", label: "กลับไปสัปดาห์นี้" },
+  people: { href: "/next/people", label: "กลับไปหาคนอื่น" },
+};
+/** On a line filled in with the preview's sample button. */
+export const SAMPLE_LINE = "กรอกตัวอย่าง";

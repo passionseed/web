@@ -92,7 +92,11 @@ describe("the whole loop", () => {
     expect(gateOf(player.world, "pier")).toBe(true);
     expect(gateOf(player.world, "market")).toBe(false);
     expect(liveProjectOf(player.world, "t-orange")).toBeUndefined();
+    // The answer first, on her record. Once she has seen it, the place it opened.
+    expect(waitingFor(player.world, "mind")?.href).toBe("/next/people/mind");
+    player.do("mind", "sawRecord", { makerId: "mind" });
     expect(waitingFor(player.world, "mind")?.placeId).toBe("pier");
+    expect(waitingFor(player.world, "mae")?.href).toBe("/next/parent");
   });
 
   it("fix, then keep: both decisions stay, and the market opens too", () => {

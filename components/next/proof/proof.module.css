@@ -1,0 +1,559 @@
+/*
+ * The record is a sheet of paper with three materials:
+ *   printed  the page's own words, near-black
+ *   pencil   the team says so
+ *   pen      the person who used it confirmed it, in blue like a Thai signature
+ * Only the material carries trust, and every line also says it in words.
+ */
+.paper {
+  --paper: var(--nx-paper, #f3ebdc);
+  --printed: var(--nx-ink, #1d1916);
+  --printed-soft: #5d554b;
+  --pencil: #6a635a;
+  --pen: #1f2f86;
+  --rule: #d6cbb7;
+  position: relative;
+  background: var(--paper);
+  color: var(--printed);
+  font-family: var(--font-bai-jamjuree), var(--font-libre-franklin), sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.paper a {
+  color: inherit;
+}
+.sheet {
+  padding: 28px 20px 32px;
+}
+.paper .title {
+  font-family: var(--font-kodchasan), var(--font-bai-jamjuree), sans-serif;
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1.25;
+}
+.paper .h2 {
+  font-family: var(--font-kodchasan), var(--font-bai-jamjuree), sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.4;
+}
+.paper .h3 {
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.soft {
+  color: var(--printed-soft);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.section {
+  margin-top: 40px;
+}
+.paper .section > .h2 + ul {
+  margin-top: 14px;
+}
+.rule {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 32px 0 0;
+}
+
+/* Materials */
+.said,
+.shown {
+  color: var(--pencil);
+  font-weight: 400;
+}
+.confirmed {
+  color: var(--pen);
+  font-weight: 600;
+}
+.disputed {
+  color: var(--pencil);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+/* The thread: one stroke down the page that turns from pencil to pen. */
+.thread {
+  list-style: none;
+  padding: 0;
+}
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 10px;
+  padding-bottom: 22px;
+}
+.row:last-child {
+  padding-bottom: 0;
+}
+.stroke {
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: -12px;
+  width: 26px;
+  height: calc(100% - 0px);
+  overflow: visible;
+  pointer-events: none;
+}
+.row:last-child .stroke {
+  display: none;
+}
+.mark {
+  position: relative;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+}
+.what {
+  font-size: 17px;
+  line-height: 1.55;
+}
+.how {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--printed-soft);
+}
+.words {
+  margin: 6px 0 0;
+  color: var(--pen);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+.own {
+  margin: 6px 0 0;
+  color: var(--printed);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* A fresh line waits until it is on screen, so the pen is never missed below the fold. */
+.waits .pen,
+.waits .pencilUnder,
+.waits .markIn,
+.waits .draw,
+.waits .after {
+  animation-play-state: paused;
+}
+
+/* Keep, fix or stop: three printed choices, one circled by hand. */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.choice {
+  position: relative;
+  padding: 2px 8px;
+  color: #6f675c;
+  font-weight: 400;
+}
+.picked {
+  color: var(--pen);
+  font-weight: 700;
+}
+.circle {
+  position: absolute;
+  inset: -5px -7px;
+  width: calc(100% + 14px);
+  height: calc(100% + 10px);
+  overflow: visible;
+}
+
+.why {
+  margin-top: 8px;
+  color: var(--pen);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* The line that says most about this person, first in each project. */
+.lead {
+  font-size: 22px;
+  line-height: 1.5;
+}
+
+.plain {
+  list-style: none;
+  padding: 0;
+}
+.plain > li {
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+}
+.plain > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* A button on paper: underlined words with a full-size hit area. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--printed);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1px;
+  cursor: pointer;
+  transition: opacity 160ms var(--nx-out, ease-out), transform 160ms var(--nx-out, ease-out);
+}
+.link:active {
+  opacity: 0.6;
+  transform: scale(0.98);
+}
+.link:focus-visible,
+.answer:focus-visible {
+  outline: 3px solid var(--pen);
+  outline-offset: 3px;
+}
+
+/* A drawing the maker really made, or what the thing counted. */
+.sketches {
+  display: flex;
+  gap: 14px;
+  margin: 10px 0 0;
+}
+.sketch {
+  flex: 0 1 150px;
+  min-width: 0;
+}
+.sketch svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fffaf0;
+}
+.sketch figcaption {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--printed-soft);
+}
+.crossed {
+  opacity: 0.55;
+}
+
+/* Rows that open: grid-rows animates height without measuring. */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition: grid-template-rows 260ms var(--nx-out, ease-out), opacity 200ms var(--nx-out, ease-out), visibility 0s 260ms;
+}
+.fold[data-open="true"] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+  transition: grid-template-rows 320ms var(--nx-out, ease-out), opacity 320ms var(--nx-out, ease-out), visibility 0s;
+}
+.fold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Pencil turns to pen: the same words, written over. */
+.over {
+  position: relative;
+}
+.over > .pen {
+  display: block;
+  animation: write 1100ms cubic-bezier(0.45, 0.05, 0.35, 1) 250ms both;
+}
+/* The pencil leaves exactly where the pen arrives: the two weights are not the same width. */
+.over > .pencilUnder {
+  position: absolute;
+  inset: 0;
+  animation: erase 1100ms cubic-bezier(0.45, 0.05, 0.35, 1) 250ms both;
+}
+@keyframes erase {
+  from { clip-path: inset(-4px -4px -4px -4px); }
+  to { clip-path: inset(-4px -4px -4px 101%); }
+}
+.markIn {
+  animation: land 420ms var(--ease-spring) 1050ms both;
+  transform-origin: center;
+}
+.after {
+  animation: appear 420ms var(--nx-out, ease-out) 1250ms both;
+}
+@keyframes write {
+  from { clip-path: inset(-4px 100% -4px -4px); }
+  to { clip-path: inset(-4px -4px -4px -4px); }
+}
+@keyframes land {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes appear {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.draw {
+  animation: circle 900ms cubic-bezier(0.45, 0.05, 0.35, 1) 350ms both;
+}
+/* Longer than any circle here, so the stroke starts hidden and draws itself once. */
+@keyframes circle {
+  from { stroke-dasharray: 600; stroke-dashoffset: 600; }
+  to { stroke-dasharray: 600; stroke-dashoffset: 0; }
+}
+
+/* Yes or no, for the partner. */
+.answers {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.answer {
+  flex: 1;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--printed);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 160ms var(--nx-out, ease-out), opacity 160ms var(--nx-out, ease-out);
+}
+.answer[data-quiet="true"] {
+  background: #e8dec9;
+  color: var(--printed);
+}
+.answer:active {
+  transform: scale(0.97);
+}
+
+@media (min-width: 720px) {
+  .sheet {
+    padding: 56px 72px 64px;
+  }
+  .paper .title {
+    font-size: 56px;
+  }
+  .lead {
+    font-size: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .over > .pencilUnder {
+    display: none;
+  }
+  .over > .pen,
+  .markIn,
+  .draw,
+  .after {
+    animation: none;
+  }
+  .fold,
+  .fold[data-open="true"],
+  .link,
+  .answer {
+    transition: none;
+  }
+}
+
+.tally {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+  vertical-align: middle;
+}
+.tallyGroup {
+  height: 24px;
+  flex: none;
+}
+.days {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.days > li {
+  display: grid;
+  grid-template-columns: 58px 66px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.field {
+  display: block;
+  width: 100%;
+  min-height: 88px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1.5px solid var(--printed);
+  border-radius: 0;
+  background: transparent;
+  color: var(--printed);
+  font: inherit;
+  resize: vertical;
+}
+.field:focus {
+  outline: none;
+  border-bottom-color: var(--pen);
+  border-bottom-width: 2.5px;
+}
+.foot {
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+  display: grid;
+  gap: 6px;
+}
+.foot p {
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: 14px;
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.legend svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.slip {
+  padding: 20px 18px;
+}
+.enter {
+  animation: appear 320ms var(--nx-out, ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .enter {
+    animation: none;
+  }
+}
+
+/* Choosing by what happened: words you tick, not pills you score. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin-top: 16px;
+}
+.filter {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--printed-soft);
+  font: inherit;
+  cursor: pointer;
+  transition: opacity 160ms var(--nx-out, ease-out), transform 160ms var(--nx-out, ease-out);
+}
+.filter[aria-pressed="true"] {
+  color: var(--printed);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 7px;
+}
+.filter:active,
+.person:active {
+  opacity: 0.65;
+  transform: scale(0.985);
+}
+.filter:focus-visible,
+.person:focus-visible {
+  outline: 3px solid var(--pen);
+  outline-offset: 3px;
+}
+.person {
+  display: block;
+  padding: 4px 0;
+  text-decoration: none;
+  transition: opacity 160ms var(--nx-out, ease-out), transform 160ms var(--nx-out, ease-out);
+}
+
+/* The page around the paper: same room at the bottom as .nx-page, but the sheet uses the phone's width. */
+.desk {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 8px calc(var(--nx-dock, 64px) + 112px + env(safe-area-inset-bottom));
+}
+.desk > .back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 12px;
+  color: var(--nx-text);
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.pile {
+  display: grid;
+  gap: 14px;
+}
+
+/* The moment: circle, reason, what it means, then the gate. One new thing at a time. */
+.momentPaper {
+  padding: 24px 20px 26px;
+}
+.momentChoice {
+  margin: 26px 0 0;
+}
+.momentChoice .choices {
+  gap: 6px 16px;
+  font-size: 23px;
+}
+.momentWhy {
+  margin-top: 18px;
+  font-size: 24px;
+  animation: write 900ms cubic-bezier(0.45, 0.05, 0.35, 1) 1300ms both;
+}
+.momentLands {
+  margin-top: 16px;
+  font-size: 15px;
+  animation: appear 420ms var(--nx-out, ease-out) 2300ms both;
+}
+.momentGate {
+  padding: 22px 12px 26px;
+  animation: appear 620ms var(--nx-out, ease-out) 3100ms both;
+}
+.momentGateLine {
+  font-family: var(--font-kodchasan), var(--font-bai-jamjuree), sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+@media (prefers-reduced-motion: reduce) {
+  .momentWhy,
+  .momentLands,
+  .momentGate {
+    animation: none;
+  }
+}

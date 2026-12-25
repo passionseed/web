@@ -46,6 +46,8 @@ export interface Person {
   canCheck?: boolean;
   /** Makers only. "shared" needs a parent's yes. Missing means private. */
   sharing?: "private" | "asked" | "shared";
+  /** Confirmed lines and decisions this person has already seen on a record, so each one is news once. */
+  seenInk?: string[];
   look: Look;
 }
 

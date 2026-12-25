@@ -1,5 +1,5 @@
 import type { Person, Waiting, World } from "../../types";
-import { opensFor } from "../../proof";
+import { newVerdictFor, opensFor } from "../../proof";
 import { liveProjectOf, nickOf, openRequestOf, problemOf, stageOf, teamOf } from "../select";
 
 /** What's waiting for a maker: always the next real step, never a list of tasks. */
@@ -14,6 +14,13 @@ export function waitingForMaker(world: World, me: Person): Waiting[] {
     if (project?.teamId === team.id && !question.answer) {
       list.push({ id: question.id, line: `${nickOf(world, question.byId)}ถามว่า ${question.text}`, button: "ไปตอบ", href: `${room}#q-${question.id}`, fromId: question.byId, since: question.at });
     }
+  }
+
+  // The answer they've been waiting for: they see it land on their record before anything else starts.
+  const verdict = newVerdictFor(world, me.id, me.id);
+  if (verdict) {
+    const line = `${nickOf(world, verdict.byId)}ตอบแล้วว่าจะใช้ต่อไหม`;
+    list.push({ id: `verdict-${verdict.id}`, line, button: "ไปดู", href: `/next/people/${me.id}`, fromId: verdict.byId, since: verdict.at });
   }
 
   const project = liveProjectOf(world, team.id);

@@ -8,7 +8,7 @@ import { box, circle, line, scribble } from "./sketch-shapes";
  * What already happened is played through the same actions the screens use, so the seed
  * can never hold something the app itself would refuse.
  */
-export const WORLD_VERSION = 1;
+export const WORLD_VERSION = 2;
 export const START: Moment = "2027-01-18T16:40"; // a Monday
 
 const PEOPLE: Person[] = [
@@ -192,6 +192,10 @@ export function createWorld(): World {
     { id: "n-b", byId: "mind", at: "2027-01-12T18:32", text: "รอบหน้าไปยืนตรงที่เขาใช้ก่อนเลย" }
   );
   at(START);
+  // What already happened isn't news to anyone when the preview opens.
+  for (const maker of world.people.filter((person) => person.role === "maker")) {
+    for (const reader of [maker.id, maker.parentId]) if (reader) act(reader, "sawRecord", { makerId: maker.id });
+  }
   return world;
 }
 

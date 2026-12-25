@@ -1,7 +1,10 @@
+import { canSee, inkOn } from "../../proof";
 import { emit, find, newId, plain, refuse, typed, type Handlers } from "../define";
 
-/** Owned by the proof lead after the first push. */
+/** Owned by the proof lead. */
 export interface ProofActions {
+  /** Someone opened a maker's record: what is in ink there now is no longer news to them. */
+  sawRecord: { makerId: string };
   /** The partner turns a line to ink. A teammate or mentor only backs up who did it. */
   confirmEvidence: { evidenceId: string; agrees: boolean; words?: string };
   /** "If I did it again". The maker's own view, never proof. */
@@ -13,6 +16,12 @@ export interface ProofActions {
 }
 
 export const proofHandlers: Handlers<ProofActions> = {
+  sawRecord(world, input, by) {
+    if (!canSee(world, by, input.makerId)) refuse("หน้านี้ยังไม่เปิดให้ดู");
+    const reader = find(world.people, by);
+    reader.seenInk = [...new Set([...(reader.seenInk ?? []), ...inkOn(world, input.makerId)])];
+  },
+
   confirmEvidence(world, input, by) {
     const line = find(world.evidence, input.evidenceId);
     const project = find(world.projects, line.projectId);

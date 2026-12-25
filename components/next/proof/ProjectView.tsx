@@ -1,0 +1,99 @@
+"use client";
+
+import Link from "next/link";
+
+import { canSee, canSeeProject, projectRecordOf } from "@/lib/next/proof";
+import { outcomeWords, PROJECT, RECORD } from "@/lib/next/proof/copy";
+import { nickOf, personOf, placeOf } from "@/lib/next/world/select";
+import { useWorld } from "@/lib/next/world/store";
+import { readable } from "@/lib/next/world/text";
+import { cn } from "@/lib/utils";
+
+import { backFor, Desk } from "./Desk";
+import { ConfirmLines, linesToConfirm } from "./ConfirmLines";
+import { OpenedList } from "./OpenedList";
+import { Closed, Foot, Paper } from "./Paper";
+import { Thread } from "./Thread";
+import css from "./proof.module.css";
+
+/** What happened in one project, from the problem to what it opened. The same page for everyone allowed to read it. */
+export function ProjectView({ projectId }: { projectId: string }) {
+  const { world, me, ready } = useWorld();
+  const record = projectRecordOf(world, projectId);
+  if (!ready) return null;
+  if (!record)
+    return (
+      <Desk>
+        <Closed title={RECORD.missing} why={RECORD.missingWhy} />
+      </Desk>
+    );
+  if (!me || !canSeeProject(world, me.id, projectId))
+    return (
+      <Desk>
+        <Closed title={RECORD.closed} why={RECORD.closedWhy} />
+      </Desk>
+    );
+
+  const { project, problem, team, partnerId, lines, disputed, decisions, outcome } = record;
+  const partner = nickOf(world, partnerId);
+  const inTeam = team.memberIds.includes(me.id);
+  const staff = personOf(world, me.id)?.role === "mentor";
+  const waiting = linesToConfirm(world, projectId).length;
+  const own = readable(problem.ownWords, world, me.id);
+  const readers = team.memberIds.filter((id) => canSee(world, me.id, id));
+
+  return (
+    <Desk placeId={problem.placeId} back={backFor(me.role)}>
+      <ConfirmLines projectId={projectId} />
+      <Paper>
+        <header>
+          <h1 className={cn(css.h2, "!text-[28px]")}>{problem.title}</h1>
+          <p className={css.soft}>
+            {placeOf(world, problem.placeId)?.name} · {team.name}
+          </p>
+          {own && <p className={css.words}>“{own}”</p>}
+          {project.promise && (
+            <p className={css.own}>
+              {PROJECT.promise}: {project.promise}
+            </p>
+          )}
+        </header>
+
+        <div className="mt-8">
+          {lines.length || decisions.length ? (
+            <Thread world={world} viewerId={me.id} project={project} lines={lines} decisions={decisions} />
+          ) : (
+            <p className={css.said}>{PROJECT.nothing(partner)}</p>
+          )}
+        </div>
+
+        {!outcome.decision && lines.length > 0 && <p className={cn(css.h3, "mt-6")}>{outcomeWords(outcome, partner).head}</p>}
+        {waiting > 0 && me.id !== partnerId && <p className={cn(css.soft, "mt-4")}>{PROJECT.waitingConfirm(waiting, partner)}</p>}
+
+        {disputed.length > 0 && (inTeam || staff) && (
+          <section className={css.section}>
+            <h2 className={css.h2}>{PROJECT.disputed(partner)}</h2>
+            <p className={cn(css.soft, "mb-3")}>{PROJECT.disputedWhy}</p>
+            <Thread world={world} viewerId={me.id} project={project} lines={disputed} />
+          </section>
+        )}
+
+        {(inTeam || staff) && <OpenedList world={world} teamId={team.id} />}
+
+        {readers.length > 0 && (
+          <section className={css.section}>
+            <h2 className={css.h2}>{PROJECT.people}</h2>
+            <div className="flex flex-wrap gap-x-6">
+              {readers.map((id) => (
+                <Link key={id} href={`/next/people/${id}`} className={css.link}>
+                  {nickOf(world, id)}
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+        <Foot now={world.now} />
+      </Paper>
+    </Desk>
+  );
+}
