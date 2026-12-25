@@ -136,6 +136,7 @@ function Lessons({ stop }: { stop: Stop }) {
         <li key={lesson.id}>
           <a href={lessonHref(lesson.id)} target="_blank" rel="noreferrer">
             {lesson.label}
+            {lesson.name && <small>{lesson.name}</small>}
           </a>
         </li>
       ))}
@@ -176,7 +177,7 @@ export function StopBody({ stop, view }: { stop: Stop; view: StopView }) {
       <Trail before={stop.n} view={view} />
       {/* Asking permission and going in pairs must be read before meeting anyone, so it starts open. */}
       {stop.care && (
-        <Fold label="ดูแลคนที่เราไปหา" open={stop.n === view.station}>
+        <Fold label="ก่อนไปเจอใคร" open={stop.n === 1 || stop.n === view.station}>
           <ul className={s.care}>
             {stop.care.map((line) => (
               <li key={line}>{line}</li>

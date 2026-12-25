@@ -1,5 +1,6 @@
 import { getLesson } from "@/lib/elemental/web/lessons";
 import { SKILLS, STATIONS } from "../index";
+import { WHO_TO_MEET } from "../safety";
 import { BONUS_STATIONS, HABIT_STATION, STOPS, STOPS_COPY } from "../stops";
 
 const strings = (value: unknown): string[] => {
@@ -21,6 +22,11 @@ describe("the 7-stop map", () => {
 
   it("uses no em or en dashes", () => {
     for (const text of strings([STOPS, STOPS_COPY])) expect(text).not.toMatch(/[\u2013\u2014]/);
+  });
+
+  it("shows the one safety rule wherever a team meets someone, and never sends anyone to a stranger", () => {
+    for (const stop of STOPS.slice(0, 6)) expect(stop.care).toEqual(expect.arrayContaining([...WHO_TO_MEET]));
+    expect(strings([STOPS, STOPS_COPY]).join(" ")).not.toMatch(/คนที่ไม่รู้จัก|คนแปลกหน้า/);
   });
 
   it("asks permission and keeps names off the board at stop 1", () => {
