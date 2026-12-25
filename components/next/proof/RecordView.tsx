@@ -12,6 +12,7 @@ import { useWorld } from "@/lib/next/world/store";
 import { readable } from "@/lib/next/world/text";
 import { cn } from "@/lib/utils";
 
+import { AskTeam } from "./AskTeam";
 import { backFor, ClosedDesk, Desk } from "./Desk";
 import { IfAgain } from "./IfAgain";
 import { Moment } from "./Moment";
@@ -97,6 +98,7 @@ export function RecordView({ personId }: { personId: string }) {
         {(mine || projects.length > 0) && (
           <div className={css.section}>
             {mine && <ShareControl person={person} />}
+            {me.role === "visitor" && <AskTeam makerId={person.id} nick={person.nick} />}
             {projects.length > 0 && (
               <Link href={`/next/people/${person.id}/a4`} className={css.link}>
                 {RECORD.print}
