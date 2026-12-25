@@ -14,6 +14,7 @@ import css from "./proof.module.css";
 /**
  * The answer the team has been waiting for, once: the partner's circle draws itself, their
  * reason follows, then what it opened. The way on leads back to the town, where the gate moves.
+ * All of it is one sheet: what hasn't appeared yet is blank paper, never a hole in the page.
  */
 export function Moment({ world, decision }: { world: World; decision: Decision }) {
   const project = projectOf(world, decision.projectId);
@@ -25,7 +26,7 @@ export function Moment({ world, decision }: { world: World; decision: Decision }
     (e) => e.kind === "gateOpened" && e.projectId === project.id && e.teamId === team.id && e.at >= decision.at,
   );
   return (
-    <section className={css.moment} aria-live="polite">
+    <section aria-live="polite">
       <div className={cn(css.paper, css.momentPaper)}>
         <div className="flex items-center gap-3">
           <Avatar look={partner.look} size={48} />
@@ -41,20 +42,20 @@ export function Moment({ world, decision }: { world: World; decision: Decision }
         <p className={cn(css.how, css.momentLands)}>
           {MOMENT.lands(namesWords(team.memberIds.map((id) => nickOf(world, id))), decision.choice)}
         </p>
+        {opened.length > 0 && (
+          <div className={css.momentGate}>
+            <p className={css.momentGateLine}>{MOMENT.gate}</p>
+            <ul className={css.soft}>
+              {opened.map((e) => (
+                <li key={e.id}>{problemOf(world, e.problemId)?.title}</li>
+              ))}
+            </ul>
+            <Link href="/next" className={cn("nx-btn nx-btn--ink nx-btn--wide mt-4", css.momentGo)}>
+              {MOMENT.toGate}
+            </Link>
+          </div>
+        )}
       </div>
-      {opened.length > 0 && (
-        <div className={css.momentGate}>
-          <p className={css.momentGateLine}>{MOMENT.gate}</p>
-          <ul className="nx-soft">
-            {opened.map((e) => (
-              <li key={e.id}>{problemOf(world, e.problemId)?.title}</li>
-            ))}
-          </ul>
-          <Link href="/next" className="nx-btn nx-btn--wide mt-4">
-            {MOMENT.toGate}
-          </Link>
-        </div>
-      )}
     </section>
   );
 }

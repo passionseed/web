@@ -541,8 +541,12 @@
   animation: appear 420ms var(--nx-out, ease-out) 2300ms both;
 }
 .momentGate {
-  padding: 22px 20px 26px;
-  animation: appear 620ms var(--nx-out, ease-out) 3100ms both;
+  margin-top: 28px;
+  animation: appear 620ms var(--nx-out, ease-out) 2700ms both;
+}
+/* Links on paper take the ink colour, but this one is a filled button. */
+.paper .momentGo {
+  color: var(--paper);
 }
 .momentGateLine {
   font-family: var(--font-kodchasan), var(--font-bai-jamjuree), sans-serif;
