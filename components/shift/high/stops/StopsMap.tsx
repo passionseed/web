@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import m from "@/components/shift/high/map/map.module.css";
 import sky from "@/components/shift/high/map/sky.module.css";
 import { ShipArt, SkyDefs } from "@/components/shift/high/map/SkyScene";
 import { Sheet, type Snap } from "@/components/shift/high/map/SkySheet";
@@ -21,6 +22,7 @@ const SAMPLE_TEAM = "ทีมสมมติ";
 
 /** The other made-up teams a reviewer can look at. */
 const OTHERS = [
+  { team: "idea", label: "มีแค่ไอเดีย" },
   { team: "wait", label: "รอตรวจที่" },
   { team: "solo", label: "ยังไม่มีพาร์ตเนอร์" },
   { team: "green", label: "พาร์ตเนอร์ใช้เองแล้ว" },
@@ -80,7 +82,9 @@ export function StopsMap({ view }: { view: StopView }) {
   const extra = shown?.kind === "extra" ? stationByN(shown.n) : undefined;
 
   return (
-    <>
+    <div className={s.column} data-open={open ? "true" : undefined}>
+      <h1 className={m.title}>{STOPS_COPY.title}</h1>
+      <p className={m.lead}>{STOPS_COPY.lead}</p>
       <SkyDefs />
       <div className={s.sample}>
         <p>ตัวอย่างจากทีมสมมติ ข้อความยังเป็นฉบับร่าง</p>
@@ -129,7 +133,7 @@ export function StopsMap({ view }: { view: StopView }) {
       <div className={`${sky.stage} ${s.stage}`}>
         <SkySpace sky={STOPS_SKY} light={LIGHT} className={s.space} />
         <svg ref={svgRef} className={sky.sky} viewBox={`0 0 ${STOPS_SKY.w} ${STOPS_SKY.h}`} role="group" aria-label={`แผนที่ SHIFT High ${STOPS.length} สถานี`}>
-          <StopsScene station={station} green={green} proven={view.proven} team={SAMPLE_TEAM} selected={open && stop ? stop.n : null} onSelect={(n) => show({ kind: "stop", n })} />
+          <StopsScene station={station} record={view.record} green={green} proven={view.proven} team={SAMPLE_TEAM} selected={open && stop ? stop.n : null} onSelect={(n) => show({ kind: "stop", n })} />
         </svg>
       </div>
       {/* In the page, not floating over it: a floating button covers the stops' names on a phone. */}
@@ -168,7 +172,7 @@ export function StopsMap({ view }: { view: StopView }) {
           {extra && <ExtraBody key={extra.n} station={extra} />}
         </Sheet>
       </div>
-    </>
+    </div>
   );
 }
 

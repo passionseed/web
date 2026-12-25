@@ -40,10 +40,18 @@ lock is only shown here: the real version must also refuse it on the server.
 This differs from the written proposal in one place. Its stop 1 ended with a booked visit. With visits locked,
 stop 1 ends when the team sends one place to be checked, and the date comes after that.
 
+## What the page may say about people (26 Dec, fourth round)
+
+- Sent, someone tried it, and a mentor has looked are three records, written in words. The map ticks a stop only
+  when its partner step happened or a mentor has looked.
+- "Could not finish it" and "did it, but would not use it again" are two answers. They lead to different next steps.
+- A try is described in the team's own words. A stop with nothing to try never shows a result.
+
 ## Made-up teams
 
 | Team | Shows | Map | Loop |
 |---|---|---|---|
+| Only an idea | Station 1, nothing sent, two teammates, one thing to do in 10 minutes | `?team=idea` | มีแค่ไอเดีย |
 | School library | About to win its partner; later at stop 5 | `/shift-high/map/seven` | มีพาร์ตเนอร์ |
 | Exam plan | No partner, and doing fine | `?team=solo` | ยังไม่มี |
 | Lost and found | Its place is not checked yet | `?team=wait` | รอตรวจที่ |

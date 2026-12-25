@@ -4,7 +4,7 @@ import { STOPS } from "@/lib/content/shift-high/stops";
 import { LESSONS } from "@/lib/elemental/web/lessons";
 
 import { foundation } from "../foundation";
-import { APPROVAL_STOPS, focusOf, hasNewWork, type LoopTeam, mentorQueue, nextStep, openSlots, outcomeOf, provenStops, sendWork, type Slot, workStop, weakPoint, writeNote } from "../loop";
+import { APPROVAL_STOPS, FIRST_TRY, focusOf, hasNewWork, type LoopTeam, mentorQueue, nextStep, openSlots, outcomeOf, provenStops, sendWork, type Slot, stopRecord, workStop, weakPoint, writeNote } from "../loop";
 import { MY_TEAMS, SAMPLE_BOARDS, SAMPLE_NOW, SAMPLE_TEAMS } from "../loopSample";
 import { stopCoachPrompt } from "../stopCoach";
 
@@ -107,6 +107,18 @@ it("has something to send only once the board has a note no mentor was sent", ()
   expect(hasNewWork(sendWork(sample, { ...work, board: [added] }, at), [added])).toBe(false);
 });
 
+it("records only what happened: sent, tried and seen are never mixed up", () => {
+  const states = (one: LoopTeam, stop: number) => stopRecord(one, stop);
+  expect(states(team({}), 3)).toEqual({ state: "none", words: "ยังไม่ได้ส่งงาน" });
+  const untried = sendWork(team({}), { ...work, changed: null, plan: "x" }, at);
+  expect(states(untried, 3)).toEqual({ state: "sent", words: "ส่งแล้ว ยังไม่มีใครลอง พี่ยังไม่ดู" });
+  // A mentor looking at it does not mean anyone tried it.
+  expect(states(writeNote(untried, lines, later), 3).state).toBe("sent");
+  const tried = sendWork(team({}), { ...work, reaction: "cant", happened: "x" }, at);
+  expect(states(tried, 3)).toEqual({ state: "tried", words: "มีคนลองแล้ว พี่ยังไม่ดู" });
+  expect(states(writeNote(tried, lines, later), 3)).toEqual({ state: "seen", words: "มีคนลองแล้ว พี่ดูแล้ว" });
+});
+
 it("keeps how it went apart from how sure the team is", () => {
   const full = SAMPLE_TEAMS.find((one) => one.id === "e")!;
   expect(full.foundation.used.level).toBe("seen");
@@ -139,6 +151,20 @@ describe("booking", () => {
 
 it("queues stuck teams, then talks, then unanswered work, and leaves out the rest", () => {
   expect(mentorQueue(SAMPLE_TEAMS).map((t) => t.id)).toEqual(["c", "e", "f", "d"]);
+});
+
+it("starts a team with only an idea at stop 1, with one thing to do and nothing claimed", () => {
+  const idea = SAMPLE_TEAMS.find((one) => one.id === "h")!;
+  expect(nextStep(idea)).toBe("send");
+  expect(focusOf(idea)).toBe(STOPS[0].seed.now);
+  expect(provenStops(idea)).toEqual([]);
+  expect(stopRecord(idea, 1).state).toBe("none");
+});
+
+it("never gives a result to a sample sent before there was anything to try", () => {
+  const early = SAMPLE_TEAMS.flatMap((one) => one.sends).filter((one) => one.stop < FIRST_TRY);
+  expect(early.length).toBeGreaterThan(0);
+  for (const one of early) expect([one.reaction, one.happened]).toEqual(["none", null]);
 });
 
 it("points the sample's evidence at pieces that are on the board", () => {

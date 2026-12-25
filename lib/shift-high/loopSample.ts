@@ -8,8 +8,9 @@ import { LOOP_ROUTES } from "./loopRoutes";
  */
 export const SAMPLE_NOW = "2027-01-21T16:00:00+07:00"; // a Thursday
 
-/** The teams the student side can look through: with a partner, without one, and waiting for its place to be checked. */
+/** The teams the student side can look through: with only an idea, with a partner, without one, and waiting for its place to be checked. */
 export const MY_TEAMS: readonly { id: string; label: string }[] = [
+  { id: "h", label: "มีแค่ไอเดีย" },
   { id: "a", label: "มีพาร์ตเนอร์" },
   { id: "b", label: "ยังไม่มี" },
   { id: "g", label: "รอตรวจที่" },
@@ -68,7 +69,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     }),
     sends: [
       send({ stop: 1, at: "2027-01-08T19:10:00+07:00", forWho: "ครูห้องสมุดที่ต้องตามหนังสือค้างส่ง", work: ["โน้ตจาก 3 คน", "เลือกห้องสมุดโรงเรียน ส่งให้ทีมงานตรวจแล้ว"], changed: "เดาว่านักเรียนที่ยืมบ่อยเจอหนักสุด แต่คนที่เจอทุกวันคือครูห้องสมุด" }),
-      send({ stop: 2, at: "2027-01-13T18:40:00+07:00", forWho: "ครูห้องสมุดที่เขียนใบทวงมือทุกวัน", happened: "ครูเปิดสมุดยืม 2 เล่มสลับกัน แล้วเขียนทีละใบ", work: ["25 นาที ต่อ 12 ใบ", "เลือกแล้ว: ไปต่อ แต่ทำแค่ใบทวง"], changed: "เดาว่าใช้ไม่ถึง 10 นาที แต่นับได้ 25 นาที", reaction: "good" }),
+      send({ stop: 2, at: "2027-01-13T18:40:00+07:00", forWho: "ครูห้องสมุดที่เขียนใบทวงมือทุกวัน", work: ["25 นาที ต่อ 12 ใบ", "เลือกแล้ว: ไปต่อ แต่ทำแค่ใบทวง"], changed: "เดาว่าใช้ไม่ถึง 10 นาที แต่นับได้ 25 นาที เพราะครูเปิดสมุดยืม 2 เล่มสลับกัน" }),
       send({ stop: 3, at: "2027-01-17T20:00:00+07:00", forWho: "ครูห้องสมุดที่เขียนใบทวงมือทุกวัน", happened: "ครูขีดช่องเบอร์โทรออก แล้วเลือกแบบที่ 1", work: ["ภาพร่างที่มีรอยแก้ของครู", "ครูเลือกเอง: ลองกับใบทวงวันจันทร์ 25 ม.ค."], changed: "เดาว่าครูอยากเห็นทุกคนที่ยืม แต่ครูขอแค่คนที่ค้างวันนี้", reaction: "good" }),
       send({
         stop: 4,
@@ -110,7 +111,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     }),
     sends: [
       send({ stop: 1, at: "2027-01-12T20:10:00+07:00", forWho: "ม.6 ที่สอบหลายวิชาติดกัน", work: ["โน้ตจาก 3 คน", "จะให้ 1 คนทำให้ดูในห้องเรียน"], changed: "เดาว่าเพื่อนขี้เกียจ แต่เขาอยากอ่าน แค่เลือกไม่ถูกว่าเริ่มตรงไหน" }),
-      send({ stop: 2, at: "2027-01-16T18:30:00+07:00", forWho: "ม.6 ที่สอบหลายวิชาติดกัน", happened: "เปิดหนังสือ 4 เล่มสลับกัน แล้วเริ่มอ่านตอนนาทีที่ 18", work: ["18 นาทีก่อนเริ่มอ่าน", "เลือกแล้ว: ทำให้เล็กลง เหลือแค่คืนก่อนสอบ"], changed: "เดาว่าใช้ 5 นาทีเลือก แต่นับได้ 18 นาที", reaction: "good" }),
+      send({ stop: 2, at: "2027-01-16T18:30:00+07:00", forWho: "ม.6 ที่สอบหลายวิชาติดกัน", work: ["18 นาทีก่อนเริ่มอ่าน", "เลือกแล้ว: ทำให้เล็กลง เหลือแค่คืนก่อนสอบ"], changed: "เดาว่าใช้ 5 นาทีเลือก แต่นับได้ 18 นาที เพราะเปิดหนังสือ 4 เล่มสลับกัน" }),
       send({
         stop: 3,
         at: "2027-01-20T18:50:00+07:00",
@@ -127,6 +128,25 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
       note({ stop: 2, at: "2027-01-18T20:30:00+07:00", mentor: "พี่สมมติ 2", saw: "นับเองได้ 18 นาที และเลือกทำให้เล็กลงตามที่เขียนไว้", unseen: "ที่ที่เจอเรื่องนี้ซ้ำๆ แต่ยังไม่มีก็ไม่เป็นไร", question: "นอกจากเพื่อน มีใครเห็นเรื่องนี้ทุกเทอม", oneThing: "ถามครูแนะแนว 1 คนว่าให้ลองในห้องได้ไหม" }),
       note({ stop: 3, at: "2027-01-20T20:40:00+07:00", saw: "3 คนขีดแก้ภาพร่าง และมีวันที่จะลองแล้ว", unseen: "คนอื่นเปิดจากเครื่องของเขาเอง", question: "ถ้าได้ลำดับวิชาที่ผิด เขาจะรู้ได้ยังไง", oneThing: "ให้คนนอกทีม 1 คนเปิดจากมือถือเขา แล้วเรานั่งดูเงียบๆ" }),
     ],
+    talk: null,
+  },
+  // Only an idea: nothing sent, nobody asked, two teammates online. Probably closest to who joins on 4 January.
+  {
+    id: "h",
+    name: "ทีมสมมติ ซ",
+    goal: "มีแค่ไอเดีย: อยากช่วยคนที่ลืมรดน้ำแปลงผักของโรงเรียน",
+    place: null,
+    proofs: {},
+    product: null,
+    people: ["วี", "ดับเบิลยู"],
+    stop: 1,
+    finished: false,
+    stuck: false,
+    green: false,
+    focus: null,
+    foundation: foundation(),
+    sends: [],
+    notes: [],
     talk: null,
   },
   // Picked a place that staff have not checked yet, so its visit is locked and the rest of its work is not.

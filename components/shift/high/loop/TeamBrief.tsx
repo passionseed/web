@@ -8,7 +8,7 @@ import { REACTION_COPY } from "@/lib/content/shift-high/blocks";
 import { ONE_STUDENT } from "@/lib/content/shift-high/safety";
 import { PLAN_ASK, TALK_GUIDE } from "@/lib/content/shift-high/stop-guide";
 import { PARTNER_STEPS, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
-import { dayLabel, type Done, lastNote, lastSend, LAST_STOP, type LoopTeam, type Note, type Send, slotLabel } from "@/lib/shift-high/loop";
+import { dayLabel, type Done, FIRST_TRY, lastNote, lastSend, LAST_STOP, type LoopTeam, type Note, type Send, slotLabel, stopRecord } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import { SentBoard } from "./BoardPieces";
@@ -191,12 +191,20 @@ function Work({ team, send }: { team: LoopTeam; send?: Send }) {
       )}
       {send && (
         <>
-          <p className={c.reaction}>{send.happened ?? "ยังไม่มีใครลองตั้งแต่ครั้งก่อน"}</p>
-          {send.happened && <p className={s.soft}>{`ทีมเลือกว่าคนที่ลอง: ${REACTION_COPY[send.reaction]}`}</p>}
+          {send.stop >= FIRST_TRY && <p className={c.reaction}>{send.happened ?? "ยังไม่มีใครลองตั้งแต่ครั้งก่อน"}</p>}
+          {send.reaction !== "none" && <p className={s.soft}>{`ทีมเลือกว่าคนที่ลอง: ${REACTION_COPY[send.reaction]}`}</p>}
+          <p className={s.record} data-state={stopRecord(team, send.stop).state}>
+            <i aria-hidden="true" />
+            {stopRecord(team, send.stop).words}
+          </p>
           <p className={s.soft}>{`งานของสถานี ${send.stop} · ส่ง${dayLabel(send.at)}: ${send.work.join(" และ ")}`}</p>
           {send.board.length > 0 && <SentBoard items={send.board} />}
-          <p className={s.soft}>{send.plan ? PLAN_ASK : STOPS_COPY.note.ask}</p>
-          <p className={s.strong}>{send.plan ?? send.changed}</p>
+          {(send.plan ?? send.changed) && (
+            <>
+              <p className={s.soft}>{send.plan ? PLAN_ASK : STOPS_COPY.note.ask}</p>
+              <p className={s.strong}>{send.plan ?? send.changed}</p>
+            </>
+          )}
         </>
       )}
       {send && asked && (

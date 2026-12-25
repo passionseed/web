@@ -3,12 +3,12 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import type { BoardItem, LoopTeam } from "@/lib/shift-high/loop";
-import { MY_TEAMS, newNote, SAMPLE_BOARDS, SAMPLE_NOW, SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
+import { newNote, SAMPLE_BOARDS, SAMPLE_NOW, SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
 
 import { boardHeight } from "./BoardPieces";
 
 /** Kept for the browser tab only, so the student and mentor sides show the same made-up story. Sent nowhere. */
-export const LOOP_KEY = "shift-high:partner-preview:3";
+export const LOOP_KEY = "shift-high:partner-preview:4";
 
 type Loop = {
   teams: LoopTeam[];
@@ -44,7 +44,7 @@ export function useDraft<T extends object>(key: string, empty: T): [T, (patch: P
 }
 
 type State = { teams: LoopTeam[]; mineId: string; minutes: number; added: Record<string, BoardItem[]>; drafts: Record<string, object> };
-const START: State = { teams: SAMPLE_TEAMS, mineId: MY_TEAMS[0].id, minutes: 0, added: {}, drafts: {} };
+const START: State = { teams: SAMPLE_TEAMS, mineId: "a", minutes: 0, added: {}, drafts: {} };
 
 function change(state: State, id: string, fn: (team: LoopTeam, at: string) => LoopTeam): State {
   const minutes = state.minutes + 1;

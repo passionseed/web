@@ -63,6 +63,13 @@ ol.list { list-style: decimal; }
 .progress p { margin: 2px 0 0; }
 .progress b { margin-right: 4px; color: var(--gold); font-weight: 600; }
 
+/* What was recorded about a piece of work. The words carry it; the mark only helps the eye:
+   an empty ring was sent, a half ring was tried, a full one a mentor has looked at. */
+.record { display: flex; align-items: center; gap: 8px; color: var(--soft); font-size: 15px; }
+.record i { flex: none; width: 12px; height: 12px; border: 2px solid currentColor; border-radius: 50%; }
+.record[data-state="tried"] i { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.record[data-state="seen"] i { background: currentColor; }
+
 /* ---- pages with a form: one column */
 .form { max-width: 640px; margin: 0 auto; }
 .doNow { margin: 10px 0 14px; font-size: 19px; font-weight: 500; line-height: 1.6; }
@@ -87,7 +94,8 @@ ol.list { list-style: decimal; }
 .step > p { margin: 4px 0 0; }
 .form textarea { display: block; width: 100%; margin-top: 8px; padding: 10px 14px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 12px; background: rgba(1, 6, 43, 0.5); color: #fff;
   font: inherit; resize: vertical; }
-.form textarea::placeholder { color: var(--soft); }
+/* Dimmer than what a student types, and still 4.5:1 on the field. */
+.form textarea::placeholder { color: #a3acd6; }
 .choices, .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .choices label, .chips button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 999px;
   background: none; color: #fff; font: inherit; font-size: 15px; cursor: pointer; transition: transform 0.1s, background 0.15s; }

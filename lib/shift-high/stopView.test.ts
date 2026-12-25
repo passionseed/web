@@ -7,7 +7,7 @@ const read = (href: string) => readView(Object.fromEntries(new URL(href, "https:
 
 describe("the 7-stop preview's address", () => {
   it("starts with a team at stop 3, part way, and nothing open", () => {
-    expect(readView({})).toEqual({ team: "base", station: 3, place: { name: expect.any(String), checked: true }, proven: [1, 2], green: false, work: "working", canvas: null, stop: null });
+    expect(readView({})).toEqual({ team: "base", record: { 1: "seen", 2: "sent" }, station: 3, place: { name: expect.any(String), checked: true }, proven: [1, 2], green: false, work: "working", canvas: null, stop: null });
   });
 
   it("ignores values it does not know", () => {
@@ -29,7 +29,8 @@ describe("the 7-stop preview's address", () => {
 it("has teams without a partner, and with a place nobody has checked yet", () => {
   expect(readView({ team: "solo" })).toMatchObject({ station: 4, place: null });
   expect(readView({ team: "wait" })).toMatchObject({ station: 2, place: { checked: false } });
-  for (const team of ["solo", "wait", "green"]) expect(read(mapHref(readView({ team })))).toEqual(readView({ team }));
+  expect(readView({ team: "idea" })).toMatchObject({ station: 1, proven: [], record: {} });
+  for (const team of ["solo", "wait", "green", "idea"]) expect(read(mapHref(readView({ team })))).toEqual(readView({ team }));
 });
 
 describe("the made-up team's work", () => {

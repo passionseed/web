@@ -13,7 +13,7 @@ export function BlockList({ team }: { team: LoopTeam }) {
     <section className={s.step}>
       {/* DRAFT */}
       <h2>แต่ละเรื่อง ทีมรู้มาจากไหน</h2>
-      <p className={s.soft}>รู้จากไหน คือหลักฐานแน่นแค่ไหน ทีมเลือกเอง ไม่ได้แปลว่าผลออกมาดี</p>
+      <p className={s.soft}>รู้จากไหน คือหลักฐานแน่นแค่ไหน ทีมเลือกเอง ไม่ได้แปลว่าสำเร็จ</p>
       <ol className={c.blocks}>
         {reached(team.stop).map((block) => {
           const { level, evidence, verdict } = team.foundation[block.id];

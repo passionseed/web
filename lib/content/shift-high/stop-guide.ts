@@ -85,6 +85,9 @@ export const STOP_GUIDES: Record<number, StopGuide> = {
   },
 };
 
+/** The one question about a try: what people did, and what the team had not expected. DRAFT. */
+export const RESULT_ASK = "เขาทำหรือพูดอะไร แล้วต่างจากที่เดาไว้ตรงไหน";
+
 /** Asked instead of "what changed your mind" when nobody has tried the work yet. DRAFT. */
 export const PLAN_ASK = "จะให้ใครลองอะไร วันไหน";
 

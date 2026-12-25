@@ -10,7 +10,7 @@ import t from "@/components/shift/high/team/team.module.css";
 import type { Block } from "@/lib/content/shift-high/blocks";
 import { PartnerTrail } from "@/components/shift/high/stops/PartnerTrail";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
-import { focusOf, hasNewWork, lastNote, lastSend, LAST_STOP, LINE_MAX, type LoopTeam, nextStep, provenStops, repairOf, slotLabel, workStop } from "@/lib/shift-high/loop";
+import { focusOf, hasNewWork, lastNote, lastSend, LAST_STOP, LINE_MAX, type LoopTeam, nextStep, provenStops, repairOf, slotLabel, stopRecord, workStop } from "@/lib/shift-high/loop";
 import { rocketColors } from "@/lib/shift-high/rocket";
 import { cleanLine } from "@/lib/shift-high/teams";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
@@ -40,7 +40,6 @@ export function TeamHome() {
         <Flight station={team.stop}>
           <Rocket className={t.rocket} design={rocketColors(1234567)} idPrefix="loop-rocket" />
         </Flight>
-        <Route team={team} />
       </div>
 
       <div className={t.columns}>
@@ -63,19 +62,19 @@ export function TeamHome() {
               </Link>
             </section>
           )}
-          <section className={t.section}>
-            <h2 className={t.h}>ทีมมาไกลแค่ไหนแล้ว</h2>
+          <details className={s.fold}>
+            <summary>ที่ทีมส่งมาแล้ว</summary>
             <Progress team={team} />
-          </section>
-          <section className={t.section}>
-            <h2 className={t.h}>{STOPS_COPY.habit.label}</h2>
+          </details>
+          <details className={s.fold}>
+            <summary>{STOPS_COPY.habit.label}</summary>
             <p className={s.strong}>{STOPS_COPY.habit.title}</p>
             <ol className={s.list}>
               {STOPS_COPY.habit.steps.map((step) => (
                 <li key={step}>{step}</li>
               ))}
             </ol>
-          </section>
+          </details>
         </div>
       </div>
     </>
@@ -90,7 +89,7 @@ function NowCard({ team }: { team: LoopTeam }) {
   if (step === "finished") {
     return (
       <section className={s.now}>
-        <p className={s.nowWhere}>ผ่านครบ {LAST_STOP} สถานีแล้ว</p>
+        <p className={s.nowWhere}>พี่ดูสถานี {LAST_STOP} แล้ว ผ่าน</p>
         <h2>เอาไปเล่าให้คนจริงฟังต่อได้เลย</h2>
       </section>
     );
@@ -147,15 +146,15 @@ function NowCard({ team }: { team: LoopTeam }) {
 /** Why the team is sent back, in one line and in the mentor's own words where there are any. DRAFT */
 function whyBack(team: LoopTeam, block: Block): string {
   const { verdict } = team.foundation[block.id];
+  if (team.focus?.by === "team") return "ทีมเลือกกลับมาเช็กเรื่องนี้เอง";
   if (verdict?.kind === "questioned" && verdict.why) return `เพราะ ${verdict.why}`;
-  const note = team.focus?.by === "note" ? lastNote(team) : undefined;
-  return note ? `พี่ยังไม่เห็น: ${note.unseen}` : "เพราะเรื่องนี้ทีมยังเดาอยู่";
+  return `พี่ยังไม่เห็น: ${lastNote(team)?.unseen}`;
 }
 
 function afterSend(team: LoopTeam): string {
   const send = lastSend(team);
   if (send?.status === "waiting") return "สถานีสุดท้ายต้องให้พี่ดูก่อนถึงจะผ่าน";
-  if (send && !send.block && send.stop === team.stop) return `ยานรออยู่สถานี ${team.stop} จนกว่าจะมีคนได้ลองใช้จริง`;
+  if (send && !send.block && send.stop === team.stop) return `ยานรออยู่สถานี ${team.stop} จนกว่าทีมจะบอกว่าเขาใช้จริงวันไหน`;
   // Work on an earlier block leaves the ship where it is.
   const ship = send?.block ? `ยานยังอยู่สถานี ${team.stop}` : `ยานไปสถานี ${team.stop} แล้ว`;
   return `${ship} ทำต่อได้เลยระหว่างรอคุย`;
@@ -192,7 +191,7 @@ function Focus({ team }: { team: LoopTeam }) {
   }
   return (
     <>
-      <p className={s.nowLabel}>{team.focus?.when ? `ทำสิ่งนี้ก่อน · ${team.focus.when}` : "ทำสิ่งนี้ก่อน"}</p>
+      <p className={s.nowLabel}>{team.focus ? ["ทำสิ่งนี้ก่อน", team.focus.when].filter(Boolean).join(" · ") : STOPS_COPY.first}</p>
       <h2>{focusOf(team)}</h2>
       <button type="button" className={s.nowSwap} onClick={edit}>
         ทีมอยากทำอย่างอื่นก่อน
@@ -201,38 +200,35 @@ function Focus({ team }: { team: LoopTeam }) {
   );
 }
 
-function Route({ team }: { team: LoopTeam }) {
-  const at = (n: number) => {
-    if (team.finished || n < team.stop) return "passed";
-    return n === team.stop ? "here" : "next";
-  };
-  return (
-    <div className={t.route} role="img" aria-label={`สถานี ${team.stop} จาก ${LAST_STOP}`}>
-      {STOPS.map((stop) => (
-        <span key={stop.n} className={t.stop} data-at={at(stop.n)} />
-      ))}
-    </div>
-  );
-}
-
-/** What mentors saw, stop by stop, in their words; then what changed the team's mind. No points, no prizes. */
+/** Stop by stop: what was recorded, then the mentor's and the team's own words. No points, no prizes. */
 function Progress({ team }: { team: LoopTeam }) {
   if (team.sends.length === 0) return <p className={s.soft}>ส่งงานครั้งแรกแล้วจะเห็นตรงนี้</p>;
   return (
     <ol className={s.progress}>
       {[...team.sends].reverse().map((send) => {
         const note = team.notes.find((item) => item.stop === send.stop && item.at > send.at);
+        const record = stopRecord(team, send.stop);
         return (
           <li key={send.at}>
             <Link href={LOOP_ROUTES.stop(send.stop)}>{`สถานี ${send.stop} · ${STOPS[send.stop - 1].question}`}</Link>
-            {note && (
+            <p className={s.record} data-state={record.state}>
+              <i aria-hidden="true" />
+              {record.words}
+            </p>
+            {/* The latest note is in full above. */}
+            {note && note !== lastNote(team) && (
               <p>
                 <b>พี่เห็น</b> {note.saw}
               </p>
             )}
             {send.changed && (
               <p>
-                <b>เปลี่ยนใจ</b> {send.changed}
+                <b>ทีมเขียน</b> {send.changed}
+              </p>
+            )}
+            {send.happened && (
+              <p>
+                <b>คนที่ลอง</b> {send.happened}
               </p>
             )}
             {send.plan && (

@@ -33,8 +33,8 @@ export type Stop = {
   care?: readonly string[];
   /** Existing PassionSeed lessons that teach this stop's first step (lib/elemental/web/lessons.ts). */
   lessons?: { id: string; label: string; /** The lesson's own name, said small. */ name?: string }[];
-  /** For a stop whose first step needs a skill or a choice: how, one step at a time. */
-  how?: { label: string; steps: string[] };
+  /** For a stop whose first step needs a skill the team may not have: how, one step at a time. */
+  how?: { label: string; steps: string[]; /** Another way, for a team that wants it. Folded. */ more?: { label: string; steps: string[] } };
   /** Said beside the checks when a result that looks like a failure still passes. */
   honest?: string;
   /** Stations of the 12-station map (./stations.ts) this stop takes over. Empty: the stop is new. */
@@ -62,7 +62,7 @@ export const STOPS: Stop[] = [
       "คุยแล้ว 3 คน แต่ละคนเล่าครั้งล่าสุดที่เจอเรื่องนี้",
       "เลือกมา 1 ที่ที่อยากไปดู แล้วส่งให้ทีมงานตรวจ",
     ],
-    seed: { now: "แต่ละคนเขียนที่ที่เรื่องนี้เกิดขึ้น 3 ที่ แล้ววงที่ที่โรงเรียนหรือที่บ้านรู้จัก", next: "เอามาด้วย: เรื่องที่ได้ยินมา 3 เรื่อง" },
+    seed: { now: "มากัน 2 คนก็เริ่มได้: เขียนคนที่โรงเรียนหรือที่บ้านที่น่าจะเจอเรื่องนี้ 3 คน แล้วเลือกว่าจะคุยกับใครก่อน", next: "เอามาด้วย: เรื่องที่ได้ยินมา 3 เรื่อง" },
     asks: "ครั้งล่าสุดที่เรื่องนี้เกิด เขาทำอะไรต่อ",
     stuck: "เริ่มจากคนที่รู้จักอยู่แล้ว เช่น ครู หรือร้านที่ที่บ้านไปประจำ คนตอบตกลงบ่อยกว่าที่เราเดา",
     say: "พวกเราเป็นนักเรียน กำลังหาวิธีช่วยเรื่อง (เรื่องของทีม) ขอถาม 10 นาทีได้ไหม ไม่ได้มาขายอะไร",
@@ -111,23 +111,32 @@ export const STOPS: Stop[] = [
     ],
     seed: { now: "เขียนงานหลัก 1 อย่าง แล้วขีดทุกอย่างที่ไม่เกี่ยวออก", next: "เอามาด้วย: ลิงก์ที่พี่เปิดจากเครื่องพี่ได้เลย" },
     asks: "ถ้าผลที่ออกมาผิด เขาจะรู้ได้ยังไง",
-    stuck: "ยังสร้างไม่เสร็จก็ลองได้ ใช้ชีตแล้วเราทำเองอยู่ข้างหลังไปก่อน",
+    stuck: "ยังสร้างไม่เสร็จก็ลองได้ ใช้ฟอร์มรับข้อมูล แล้วคนในทีมทำผลลัพธ์ให้ดูตรงนั้น",
     say: "พวกเราทำตัวอย่างสมมติมา 3 ชิ้น หน้าตาเหมือนของจริงไหม ถ้าเป็นโรงเรียน ขอแค่แบบฟอร์มเปล่า ไม่ต้องให้ข้อมูลของใคร",
     care: [],
-    // The tools are ones our lessons and SeedStack already use. DRAFT: Big rewrites
+    // One way in that needs no tool to learn. The rest are tools our lessons and SeedStack already use, without
+    // Google AI Studio: its terms ask for 18 or older (checked 26 Dec 2026). DRAFT: Big rewrites
     how: {
-      label: "จากของที่ยังพัง ไปเป็นลิงก์ที่คนอื่นเปิดได้",
+      label: "ไม่เคยทำแอปเลย เริ่มจากฟอร์มก่อน",
       steps: [
-        "เขียนงานหลักเป็น 1 ประโยค เช่น “พิมพ์วิชาที่สอบ แล้วเห็นว่าคืนนี้อ่านอะไรก่อน” อย่างอื่นยังไม่ต้องทำ",
-        "สั่ง AI ทำแค่ประโยคนี้ มีคอมใช้ SeedStack มีแค่แท็บเล็ตใช้ AI Studio หรือ v0",
-        "ถ้าพัง บอก AI ว่ากดอะไร อยากให้เกิดอะไร แล้วเกิดอะไรขึ้นแทน แก้ทีละอย่าง",
-        "ถ้าที่อยู่ขึ้นว่า localhost คนอื่นจะยังเปิดไม่ได้ ใน SeedStack พิมพ์ /seedstack-live แล้วทำตามจนได้ลิงก์",
-        "เปิดลิงก์จากมือถือของตัวเองก่อน ใช้ได้แล้วค่อยส่งให้คนลอง",
+        "เขียน 1 ประโยค: เขากรอกอะไร แล้วได้อะไรกลับไป เช่น “กรอกวิชาที่สอบ แล้วรู้ว่าคืนนี้อ่านอะไรก่อน”",
+        "ทำ Google Form ถามแค่เท่าที่ต้องใช้ ไม่ถามชื่อหรือเบอร์",
+        "เปิดลิงก์ฟอร์มจากมือถืออีกเครื่องก่อน เปิดได้แล้วค่อยส่งให้คนลอง",
+        "พอเขากรอก คนในทีมทำผลลัพธ์ให้เขาดูตรงนั้นเลย ยังไม่ต้องมีแอป",
       ],
+      more: {
+        label: "อยากสร้างเป็นแอปด้วย AI",
+        steps: [
+          "เขียนงานหลักเป็น 1 ประโยค เช่น “พิมพ์วิชาที่สอบ แล้วเห็นว่าคืนนี้อ่านอะไรก่อน” อย่างอื่นยังไม่ต้องทำ",
+          "สั่ง AI ทำแค่ประโยคนี้ มีคอมใช้ SeedStack มีแค่แท็บเล็ตใช้ v0",
+          "ถ้าพัง บอก AI ว่ากดอะไร อยากให้เกิดอะไร แล้วเกิดอะไรขึ้นแทน แก้ทีละอย่าง",
+          "ถ้าที่อยู่ขึ้นว่า localhost คนอื่นจะยังเปิดไม่ได้ ใน SeedStack พิมพ์ /seedstack-live แล้วทำตามจนได้ลิงก์",
+          "เปิดลิงก์จากมือถือของตัวเองก่อน ใช้ได้แล้วค่อยส่งให้คนลอง",
+        ],
+      },
     },
     lessons: [
       { id: "install-seedstack", label: "ติดตั้ง SeedStack" }, // DRAFT: Big rewrites
-      { id: "tablet-storyboard", label: "มีแค่แท็บเล็ต เริ่มยังไง" }, // DRAFT: Big rewrites
       { id: "make-it-yours", label: "บอก AI ให้แก้ยังไง และลิงก์ที่แชร์ได้" }, // DRAFT: Big rewrites
     ],
     from: [9],
@@ -257,7 +266,7 @@ export const STOPS_COPY = {
       title: `รอ${CHECKER} ตรวจที่นี่ก่อน`,
       text: `ยังไม่นัดและยังไม่ไป ระหว่างนี้คุยกับคนที่โรงเรียนหรือคนที่ที่บ้านรู้จักต่อได้ และเขียนที่เดาไว้ได้เลย ${ASK_AT}`,
     },
-    none: { title: "ตอนนี้ลองกับคนที่เจอเรื่องนี้ 3 คน", text: "ยังไม่มีพาร์ตเนอร์ก็ไปต่อได้เลย ให้ 3 คนนี้ใช้โดยเรานั่งดู เจอที่ที่พร้อมเมื่อไหร่ค่อยชวน" },
+    none: { title: "เริ่มจาก 1 คน แล้วค่อยครบ 3 คน", text: "ยังไม่มีพาร์ตเนอร์ก็ไปต่อได้เลย ให้คนที่เจอเรื่องนี้ลองใช้ โดยเรานั่งดู เจอที่ที่พร้อมเมื่อไหร่ค่อยชวน" },
   },
 } as const;
 

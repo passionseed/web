@@ -1,20 +1,22 @@
 /** @jest-environment jsdom */
 import { fireEvent, render, screen } from "@testing-library/react";
 
-import { PLAN_ASK } from "@/lib/content/shift-high/stop-guide";
+import { FOUNDATION_COPY } from "@/lib/content/shift-high/blocks";
+import { PLAN_ASK, RESULT_ASK } from "@/lib/content/shift-high/stop-guide";
+import { STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { EMPTY_BLOCK, foundation } from "@/lib/shift-high/foundation";
 import { type LoopTeam, sendWork, weakPoint } from "@/lib/shift-high/loop";
-import { MY_TEAMS, SAMPLE_BOARDS, SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
+import { SAMPLE_BOARDS, SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
 
 import { changesBlock, draftOf, lacksEvidence } from "./BlockFields";
 import { FoundationCheck } from "./FoundationCheck";
 import { LOOP_KEY, LoopProvider } from "./LoopProvider";
-import { RiskiestBlock } from "./RiskiestBlock";
+import { resultLine, RiskiestBlock } from "./RiskiestBlock";
 import { SendWork } from "./SendWork";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn() }), usePathname: () => "/shift-high/loop" }));
 
-const SAMPLE_BOARD = SAMPLE_BOARDS[MY_TEAMS[0].id];
+const SAMPLE_BOARD = SAMPLE_BOARDS.a;
 const [first] = SAMPLE_TEAMS;
 /** People shrugged at stop 5, and a mentor sent the team back to who it is for. */
 const teamA: LoopTeam = {
@@ -43,6 +45,14 @@ describe("loop team side", () => {
     render(<RiskiestBlock team={teamA} />);
     expect(screen.getByText("เรื่องที่กำลังเช็ก")).toBeTruthy();
     expect(screen.getByRole("link").getAttribute("href")).toBe("/shift-high/loop/foundation?block=who");
+  });
+
+  it("never says someone did not want it when they only could not finish", () => {
+    const stuck = { ...teamA, sends: [...teamA.sends.slice(0, -1), { ...teamA.sends.at(-1)!, reaction: "cant" as const, happened: "เพื่อนหาปุ่มไม่เจอ" }] };
+    expect(resultLine(stuck)).toBe("คนลองแล้ว ทำไม่จบ หรือหาไม่เจอ: เพื่อนหาปุ่มไม่เจอ");
+    expect(weakPoint({ ...stuck, focus: null }).block.id).toBe("works");
+    expect(weakPoint(stuck).path).toBeNull();
+    expect(JSON.stringify(FOUNDATION_COPY)).not.toContain("ไม่อยากใช้");
   });
 
   it("makes the small test the one thing, unless the team is already on that block", () => {
@@ -83,10 +93,12 @@ describe("loop team side", () => {
   it("shows everything that is missing at once, each beside its field", () => {
     atStop6();
     next();
-    expect(screen.getByRole("alert").textContent).toBe("ยังขาด 4 ข้อ");
-    expect(document.querySelectorAll("[data-missing]")).toHaveLength(4);
+    expect(screen.getByRole("alert").textContent).toBe("ยังขาด 3 ข้อ");
+    expect(document.querySelectorAll("[data-missing]")).toHaveLength(3);
     fireEvent.click(screen.getByLabelText("เฉยๆ"));
-    expect(screen.getByText("เล่าสั้นๆ ว่าคนที่ลองทำหรือพูดอะไร")).toBeTruthy();
+    // One question about the try, not two.
+    expect(screen.getByLabelText(new RegExp(`^${RESULT_ASK}`))).toBeTruthy();
+    expect(screen.queryByLabelText(new RegExp(`^${STOPS_COPY.note.ask}`))).toBeNull();
   });
 
   it("asks for a plan, not for what people did, when nobody has tried it", () => {

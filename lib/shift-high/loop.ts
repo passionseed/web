@@ -36,8 +36,8 @@ export type Product = { name: string; href: string; screen: { title: string; row
 
 export type Done = "yes" | "partly" | "no";
 
-/** What people did when they tried the team's work. "none": nobody has tried it since the last time. */
-export type Reaction = "good" | "lukewarm" | "bad" | "none";
+/** How it went when people tried the team's work. "cant": they could not finish, which says nothing about liking it. "none": nobody has tried it since the last time. */
+export type Reaction = "good" | "lukewarm" | "bad" | "cant" | "none";
 
 export type Focus = {
   text: string;
@@ -175,16 +175,36 @@ export const FIRST_TRY = 3;
 /** The stops whose partner step the team has said happened. */
 export const provenStops = (team: LoopTeam): number[] => Object.keys(team.proofs).map(Number);
 
+/** How far a stop's work has come, from what was recorded and nothing else. */
+export type StopRecord = { state: "none" | "sent" | "tried" | "seen"; /** The same in words, for anyone who cannot see the colours. */ words: string };
+
+export function stopRecord(team: LoopTeam, stop: number): StopRecord {
+  const sends = team.sends.filter((send) => send.stop === stop);
+  const send = last(sends);
+  if (!send) return { state: "none", words: "ยังไม่ได้ส่งงาน" };
+  if (send.status === "approved") return { state: "seen", words: "ผ่านแล้ว" };
+  const seen = team.notes.some((note) => note.stop === stop && note.at > send.at);
+  const tried = sends.some((item) => item.reaction !== "none");
+  const looked = seen ? "พี่ดูแล้ว" : "พี่ยังไม่ดู";
+  // Nothing to try at the first stops, so a mentor's look is all there is to add.
+  if (stop < FIRST_TRY) return { state: seen ? "seen" : "sent", words: `ส่งแล้ว ${looked}` };
+  if (!tried) return { state: "sent", words: `ส่งแล้ว ยังไม่มีใครลอง ${looked}` };
+  return { state: seen ? "seen" : "tried", words: `มีคนลองแล้ว ${looked}` };
+}
+
 /** Whether people's reaction says to look at the foundation rather than build more. */
 export const poorReaction = (reaction: Reaction | undefined): boolean => reaction === "lukewarm" || reaction === "bad";
 
 /**
  * The one block to look at, the same for the team and its mentor: the riskiest, or after a poor
  * reaction the one found by walking down from the product (`path`) to the roots. It reads only the
- * levels, so it can be wrong; the block a mentor picked in the last note goes before it.
+ * levels, so it can be wrong; the block a mentor picked in the last note goes before it. When people
+ * could not finish, that is the product not working yet, not a weak root.
  */
 export function weakPoint(team: LoopTeam): { block: Block; path: Block[] | null } {
   const picked = team.focus?.by === "note" && team.focus.block ? blockById(team.focus.block) : null;
+  const works = blockById("works");
+  if (lastSend(team)?.reaction === "cant" && works.stop <= team.stop) return { block: picked ?? works, path: null };
   if (!poorReaction(lastSend(team)?.reaction)) return { block: picked ?? riskiest(team.foundation, team.stop), path: null };
   const { path, fix } = traceBack(team.foundation, team.stop);
   return { block: picked ?? fix, path };

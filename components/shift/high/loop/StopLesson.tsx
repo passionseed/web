@@ -47,13 +47,6 @@ export function StopLesson({ n }: { n: number }) {
         </details>
       )}
 
-      {VISIT_STOPS.includes(n) && (
-        <section className={s.step}>
-          <h2>{STOPS_COPY.ways}</h2>
-          <Ways />
-        </section>
-      )}
-
       {repair ? (
         <>
           {/* The stop's own numbers no longer count: only what was agreed does. DRAFT */}
@@ -78,6 +71,13 @@ export function StopLesson({ n }: { n: number }) {
         </>
       ) : (
         <OwnTask n={n} />
+      )}
+
+      {VISIT_STOPS.includes(n) && (
+        <section className={s.step}>
+          <h2>{STOPS_COPY.ways}</h2>
+          <Ways />
+        </section>
       )}
 
       <section className={s.step}>
@@ -105,23 +105,25 @@ export function StopLesson({ n }: { n: number }) {
               <li key={step}>{step}</li>
             ))}
           </ol>
+          {stop.how.more && (
+            <details className={s.fold}>
+              <summary>{stop.how.more.label}</summary>
+              <ol className={s.list}>
+                {stop.how.more.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+              <Lessons lessons={lessons} />
+            </details>
+          )}
         </section>
       )}
 
-      {lessons.length > 0 && (
+      {!stop.how?.more && lessons.length > 0 && (
         <section className={s.step}>
           <h2>บทเรียนสั้น</h2>
           {lesson && <p>{lesson.why}</p>}
-          <ul className={s.links}>
-            {lessons.map(({ id, label, name }) => (
-              <li key={id}>
-                <a className={s.link} href={lessonHref(id)} target="_blank" rel="noreferrer">
-                  {label}
-                </a>
-                {name && <small>{name}</small>}
-              </li>
-            ))}
-          </ul>
+          <Lessons lessons={lessons} />
         </section>
       )}
 
@@ -135,13 +137,28 @@ function OwnTask({ n }: { n: number }) {
   const { checks, honest } = STOPS[n - 1];
   return (
     <section className={s.step}>
-        <h2>ผ่านสถานีนี้เมื่อ</h2>
-        <ul className={s.list}>
-          {checks.map((check) => (
-            <li key={check}>{check}</li>
-          ))}
-        </ul>
-        {honest && <p>{honest}</p>}
+      <h2>ผ่านสถานีนี้เมื่อ</h2>
+      <ul className={s.list}>
+        {checks.map((check) => (
+          <li key={check}>{check}</li>
+        ))}
+      </ul>
+      {honest && <p>{honest}</p>}
     </section>
+  );
+}
+
+function Lessons({ lessons }: { lessons: { id: string; label: string; name?: string }[] }) {
+  return (
+    <ul className={s.links}>
+      {lessons.map(({ id, label, name }) => (
+        <li key={id}>
+          <a className={s.link} href={lessonHref(id)} target="_blank" rel="noreferrer">
+            {label}
+          </a>
+          {name && <small>{name}</small>}
+        </li>
+      ))}
+    </ul>
   );
 }

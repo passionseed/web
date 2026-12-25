@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import m from "@/components/shift/high/map/map.module.css";
-import { type LoopTeam, mentorQueue, slotLabel, unanswered } from "@/lib/shift-high/loop";
+import { lastSend, type LoopTeam, mentorQueue, slotLabel, stopRecord, unanswered } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import s from "./loop.module.css";
@@ -31,7 +31,7 @@ export function MentorQueue() {
               <Link href={LOOP_ROUTES.brief(team.id)}>
                 <b>{team.name}</b>
                 <span data-stuck={team.stuck ? "true" : undefined}>{why(team)}</span>
-                <span className={s.soft}>{`สถานี ${team.stop} จาก 7`}</span>
+                <span className={s.soft}>{[`สถานี ${team.stop} จาก 7`, lastSend(team) && `งานล่าสุด: ${stopRecord(team, lastSend(team)!.stop).words}`].filter(Boolean).join(" · ")}</span>
                 {help && <p>{`ขอให้ช่วย: ${help}`}</p>}
               </Link>
             </li>

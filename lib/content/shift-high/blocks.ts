@@ -103,20 +103,23 @@ export function blockById(id: BlockId): Block {
 export const REACTION_COPY = {
   good: "ชอบ อยากใช้ต่อ",
   lukewarm: "เฉยๆ",
-  bad: "ไม่ชอบ หรือใช้ไม่ได้",
+  cant: "ทำไม่จบ หรือหาไม่เจอ",
+  bad: "ทำได้ แต่ไม่อยากใช้ต่อ",
   none: "ยังไม่มีใครลอง",
 } as const;
 
 /** Everything else the foundation check says. */
 export const FOUNDATION_COPY = {
   title: "เรื่องไหนที่ทีมยังเดาอยู่",
-  lead: "ยังเดาอยู่ก็สร้างต่อได้ แค่รู้ว่าเรื่องไหนยังไม่แน่ใจที่สุด แล้วไปเช็กทีละเรื่อง",
-  riskiest: "เรื่องที่ยังไม่แน่ใจที่สุด",
+  lead: "ยังเดาอยู่ก็สร้างต่อได้ แค่รู้ว่าเรื่องไหนหลักฐานน้อยที่สุด แล้วไปเช็กทีละเรื่อง",
+  riskiest: "เรื่องที่หลักฐานน้อยที่สุด",
   /** Above the same block once it is the team's one thing. */
   why: "เรื่องที่กำลังเช็ก",
   test: "ลองทำสัปดาห์นี้",
-  /** Shown when people's reaction was lukewarm or bad. */
-  trace: "คนลองแล้วยังไม่อยากใช้ต่อ ไม่ต้องทำใหม่ทั้งหมด ไล่กลับไปดูว่าเรื่องไหนที่ทีมยังเดาอยู่ แล้วไปเช็กเรื่องนั้น",
+  /** Shown under what people did, in the team's words, when they did not want to go on. Never says why they did not. */
+  trace: "ไม่ต้องทำใหม่ทั้งหมด ไล่กลับไปดูว่าเรื่องไหนที่ทีมยังเดาอยู่ แล้วไปเช็กเรื่องนั้น",
+  /** The same place, when they could not finish. */
+  cant: "ทำไม่จบ ไม่ได้แปลว่าเขาไม่ชอบ ดูก่อนว่าเขาหยุดตรงไหน แล้วแก้ตรงนั้น",
   back: "งานที่ทำไว้ยังอยู่ครบ",
   confirmed: "พี่เห็นด้วย",
   questioned: "พี่ยังไม่แน่ใจ",

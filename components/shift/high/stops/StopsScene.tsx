@@ -4,9 +4,10 @@ import { Body, BodyDefs } from "@/components/shift/high/map/Bodies";
 import sky from "@/components/shift/high/map/sky.module.css";
 import { SkyDock } from "@/components/shift/high/map/SkyShip";
 import { wrapText } from "@/components/shift/high/map/text";
-import { GREEN_STOP, partnerStepAt, type Stop, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
+import { GREEN_STOP, type Stop, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { bodyOf } from "@/lib/shift-high/bodies";
 import { layoutSky } from "@/lib/shift-high/sky";
+import { RECORD_LABEL, type StopView } from "@/lib/shift-high/stopView";
 
 import s from "./stops.module.css";
 
@@ -28,21 +29,16 @@ export function stopState(n: number, station: number): StopState {
   return n === station ? "here" : "ahead";
 }
 
-const STATE_LABEL: Record<StopState, string> = {
-  passed: "ส่งแล้ว",
-  here: "ทีมอยู่ตรงนี้",
-  ahead: "ยังไม่ถึง",
-};
-
-/** In the map's own words. A stop with a partner step says it happened only when it did; otherwise the work was just sent. */
-export function stopLabel(stop: Stop, station: number, proven: readonly number[]): string {
-  const state = stopState(stop.n, station);
-  if (state === "passed") return partnerStepAt(stop.n) && !proven.includes(stop.n) ? STATE_LABEL.passed : stop.done;
-  return (state === "ahead" && stop.ahead) || STATE_LABEL[state];
+/** What the map says about a stop. A partner step says it happened only when the team said when; any other stop says only what was recorded there. */
+export function stopLabel(stop: Stop, { station, record, proven }: Pick<StopView, "station" | "record" | "proven">): string {
+  if (stop.n === station) return "ทีมอยู่ตรงนี้";
+  if (stop.n > station) return stop.ahead ?? "ยังไม่ถึง";
+  return proven.includes(stop.n) ? stop.done : RECORD_LABEL[record[stop.n] ?? "sent"];
 }
 
 type Props = {
   station: number;
+  record: StopView["record"];
   green: boolean;
   /** The stops whose partner step has happened. */
   proven: readonly number[];
@@ -51,8 +47,8 @@ type Props = {
   onSelect: (n: number) => void;
 };
 
-/** The way through the 7 stops: each planet, its question, whether it is passed, and the team's ship. */
-export function StopsScene({ station, green, proven, team, selected, onSelect }: Props) {
+/** The way through the 7 stops: each planet, its question, what is recorded there, and the team's ship. */
+export function StopsScene({ station, record, green, proven, team, selected, onSelect }: Props) {
   const onKey = (n: number) => (e: KeyboardEvent) => {
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
@@ -67,7 +63,7 @@ export function StopsScene({ station, green, proven, team, selected, onSelect }:
         const body = bodyOf(p.n);
         const state = stopState(p.n, station);
         const earned = green && p.n === GREEN_STOP;
-        const status = earned ? STOPS_COPY.green.earned : stopLabel(stop, station, proven);
+        const status = earned ? STOPS_COPY.green.earned : stopLabel(stop, { station, record, proven });
         const lines = wrapText(stop.question, LINE_MAX);
         const top = p.label.y - 8 - ((lines.length - 1) * LINE_H) / 2;
         const badge = { x: p.x - p.r * 0.72 - 5, y: p.y + p.r * 0.72 + 5 };
@@ -91,7 +87,8 @@ export function StopsScene({ station, green, proven, team, selected, onSelect }:
             <circle className={sky.ring} cx={p.x} cy={p.y} r={p.r + 7} />
             <g className={sky.globe}>{body && <Body id={body.id} x={p.x} y={p.y} r={p.r} />}</g>
             <circle className={`${sky.node} ${s.node}`} cx={badge.x} cy={badge.y} r={12} />
-            {state === "passed" ? (
+            {/* The tick means the partner step happened, or a mentor has looked. Work that was only sent keeps its number, and the words say so. */}
+            {state === "passed" && (record[p.n] === "seen" || proven.includes(p.n)) ? (
               <path className={s.tick} d={`M${badge.x - 5} ${badge.y + 0.5}l3.6 3.600 6.400-7`} />
             ) : (
               <text className={sky.stationNum} x={badge.x} y={badge.y + 5} textAnchor="middle">

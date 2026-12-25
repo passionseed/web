@@ -11,18 +11,29 @@ export type Work = "empty" | "working" | "sent";
 
 export const WORKS: readonly Work[] = ["empty", "working", "sent"];
 
-/** base: about to win its partner. green: at the end. solo: past stop 3 without one. wait: its place is not checked yet. */
-export type Team = "base" | "green" | "solo" | "wait";
-const TEAMS: readonly Team[] = ["base", "green", "solo", "wait"];
+/** How far a stop's work has come. Sending it is not the same as someone trying it, or a mentor having looked. */
+export type StopRecord = "sent" | "tried" | "seen";
+export const RECORD_LABEL: Record<StopRecord, string> = { sent: "ส่งแล้ว", tried: "มีคนลองแล้ว", seen: "พี่ดูแล้ว" };
+
+/** The made-up teams' records, by stop. */
+const BASE_RECORD: Partial<Record<number, StopRecord>> = { 1: "seen", 2: "sent" };
+const GREEN_RECORD: Partial<Record<number, StopRecord>> = { 1: "seen", 2: "seen", 3: "tried", 4: "seen", 5: "seen", 6: "tried" };
+
+/** base: about to win its partner. green: at the end. solo: past stop 3 without one. wait: its place is not checked yet. idea: only an idea so far. */
+export type Team = "base" | "green" | "solo" | "wait" | "idea";
+const TEAMS: readonly Team[] = ["base", "green", "solo", "wait", "idea"];
 const PLACE = "ห้องสมุดโรงเรียนสมมติ";
-const SAMPLES: Record<Team, { station: number; place: Place | null; proven: readonly number[] }> = {
-  base: { station: 3, place: { name: PLACE, checked: true }, proven: [1, 2] },
-  green: { station: 7, place: { name: PLACE, checked: true }, proven: [1, 2, 3, 5, 6] },
-  solo: { station: 4, place: null, proven: [1, 2] },
-  wait: { station: 2, place: { name: PLACE, checked: false }, proven: [1] },
+const SAMPLES: Record<Team, { station: number; place: Place | null; proven: readonly number[]; record: StopView["record"] }> = {
+  base: { station: 3, place: { name: PLACE, checked: true }, proven: [1, 2], record: BASE_RECORD },
+  green: { station: 7, place: { name: PLACE, checked: true }, proven: [1, 2, 3, 5, 6], record: GREEN_RECORD },
+  solo: { station: 4, place: null, proven: [1, 2], record: { 1: "seen", 2: "seen", 3: "tried" } },
+  wait: { station: 2, place: { name: PLACE, checked: false }, proven: [1], record: { 1: "seen" } },
+  idea: { station: 1, place: null, proven: [], record: {} },
 };
 
 export type StopView = {
+  /** What happened at each stop behind the ship. */
+  record: Partial<Record<number, StopRecord>>;
   /** The stop the made-up team is at. */
   station: number;
   /** The made-up team's partner used it without a reminder. */
@@ -51,13 +62,14 @@ function readStop(value: Params[string]): number | null {
 
 export function readView(params: Params): StopView {
   const team = TEAMS.find((one) => one === params.team) ?? "base";
-  const { station, place, proven } = SAMPLES[team];
+  const { station, place, proven, record } = SAMPLES[team];
   const green = team === "green";
   return {
     team,
     station,
     place,
     proven,
+    record,
     green,
     work: WORKS.find((work) => work === params.work) ?? (team === "base" ? "working" : "empty"),
     canvas: readStop(params.canvas),
