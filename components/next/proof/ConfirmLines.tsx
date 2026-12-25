@@ -2,10 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { projectRecordOf, type Line } from "@/lib/next/proof";
-import { CONFIRM, namesWords, shortDay } from "@/lib/next/proof/copy";
+import { namesFor, projectRecordOf, type Line } from "@/lib/next/proof";
+import { CONFIRM, shortDay } from "@/lib/next/proof/copy";
 import type { World } from "@/lib/next/types";
-import { nickOf } from "@/lib/next/world/select";
 import { useWorld } from "@/lib/next/world/store";
 import { cn } from "@/lib/utils";
 
@@ -72,7 +71,7 @@ export function ConfirmLines({ projectId }: { projectId: string }) {
         <TrustMark trust={line.trust} className={cn(css.mark, landing && css.markIn)} />
         <div>
           <What line={line} fresh={Boolean(landing)} />
-          <How parts={[shortDay(line.at), namesWords(line.by.map((id) => nickOf(world, id)))]} />
+          <How parts={[shortDay(line.at), namesFor(world, me?.id ?? "", line.by)]} />
         </div>
       </div>
       {landing && <p className={cn(css.how, css.after, "min-h-[60px] pl-9 pt-3")}>{CONFIRM.thanks}</p>}

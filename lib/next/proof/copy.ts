@@ -37,9 +37,9 @@ export function namesWords(names: string[]): string {
   return `${names.slice(0, -1).join(" ")} และ${names.at(-1)}`;
 }
 
-/** A teammate or mentor backing up who it was. */
-export function whoWords(names: string[], doers: string, kind: EvidenceKind): string {
-  return `${namesWords(names)}ยืนยันว่า${doers}เป็นคน${kind === "talk" || kind === "visit" ? "ไป" : "ทำ"}`;
+/** A teammate or mentor backing up who it was. Both sides come as ready names. */
+export function whoWords(backers: string, doers: string, kind: EvidenceKind): string {
+  return `${backers}ยืนยันว่า${doers}เป็นคน${kind === "talk" || kind === "visit" ? "ไป" : "ทำ"}`;
 }
 
 /** The project's result in one or two plain sentences. */

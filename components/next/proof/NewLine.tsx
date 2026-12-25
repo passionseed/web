@@ -1,9 +1,8 @@
 "use client";
 
-import { projectRecordOf } from "@/lib/next/proof";
+import { namesFor, projectRecordOf } from "@/lib/next/proof";
 import { useWorld } from "@/lib/next/world/store";
-import { nickOf } from "@/lib/next/world/select";
-import { namesWords, NEW_LINE } from "@/lib/next/proof/copy";
+import { NEW_LINE } from "@/lib/next/proof/copy";
 import { cn } from "@/lib/utils";
 
 import { TrustMark } from "./Marks";
@@ -29,7 +28,7 @@ export function NewLine({ evidenceId }: { evidenceId: string }) {
         <TrustMark trust="confirmed" className={cn(css.mark, css.markIn)} />
         <div>
           {decision ? <DecisionBody decision={decision} world={world} viewerId={me?.id ?? ""} fresh /> : <What line={line!} fresh />}
-          <p className={cn(css.how, css.after)}>{NEW_LINE(namesWords(evidence.by.map((id) => nickOf(world, id))))}</p>
+          <p className={cn(css.how, css.after)}>{NEW_LINE(namesFor(world, me?.id ?? "", evidence.by))}</p>
         </div>
       </div>
     </div>

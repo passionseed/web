@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { partnerOf, type Line, type Trust } from "@/lib/next/proof";
-import { CHOICES, namesWords, PROJECT, RECORD, SAMPLE_LINE, shortDay, TRY_WORDS, trustWords, whoWords } from "@/lib/next/proof/copy";
+import { namesFor, partnerOf, type Line, type Trust } from "@/lib/next/proof";
+import { CHOICES, PROJECT, RECORD, SAMPLE_LINE, shortDay, TRY_WORDS, trustWords, whoWords } from "@/lib/next/proof/copy";
 import type { Decision, Project, World } from "@/lib/next/types";
 import { nickOf } from "@/lib/next/world/select";
 import { readable } from "@/lib/next/world/text";
@@ -97,7 +97,7 @@ function LineBody({ line, world, viewerId, project, fresh, big, after }: LineBod
   const version = line.artifact?.type === "handover" ? line.artifact.version : null;
   const handover = project.handovers.find((h) => h.version === version);
   const learned = readable(line.learned, world, viewerId);
-  const who = namesWords(line.by.map((id) => nickOf(world, id)));
+  const who = namesFor(world, viewerId, line.by);
   const how = [
     shortDay(line.at),
     who,
@@ -109,15 +109,7 @@ function LineBody({ line, world, viewerId, project, fresh, big, after }: LineBod
     <>
       <What line={line} fresh={fresh} big={big} />
       <How parts={how} />
-      {line.whoBackedBy.length > 0 && (
-        <p className={css.how}>
-          {whoWords(
-            line.whoBackedBy.map((id) => nickOf(world, id)),
-            who,
-            line.kind,
-          )}
-        </p>
-      )}
+      {line.whoBackedBy.length > 0 && <p className={css.how}>{whoWords(namesFor(world, viewerId, line.whoBackedBy), who, line.kind)}</p>}
       {line.artifact?.type === "count" && line.artifact.count > 0 && (
         <p className="mt-2">
           <Tally count={line.artifact.count} trust={line.trust} label={`${line.artifact.count} ครั้ง`} />
@@ -131,7 +123,7 @@ function LineBody({ line, world, viewerId, project, fresh, big, after }: LineBod
       {learned && <p className={css.own}>{learned}</p>}
       {line.reflections.map((r) => (
         <p key={r.at + r.byId} className={css.own}>
-          {RECORD.ifAgain(nickOf(world, r.byId))}: {r.text}
+          {RECORD.ifAgain(namesFor(world, viewerId, [r.byId]))}: {r.text}
         </p>
       ))}
       {after}

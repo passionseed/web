@@ -1,3 +1,4 @@
+import { namesFor } from "..";
 import type { Decision, Evidence, Project, World } from "../../types";
 import { canSee, canSeeProject, opensFor, newInkFor, newVerdictFor, projectRecordOf, recordOf, trustOf, weekOf } from "../record";
 
@@ -208,6 +209,17 @@ describe("who may look", () => {
     expect(canSeeProject(w, "farm", "p1")).toBe(false);
     expect(canSeeProject(w, "uni", "p1")).toBe(false);
     expect(canSeeProject(shared, "uni", "p1")).toBe(true);
+  });
+});
+
+describe("names a visitor may see", () => {
+  it("hides teammates whose parents haven't said yes", () => {
+    const w = world([]);
+    const shared = { ...w, people: w.people.map((p) => (p.id === "mind" ? { ...p, sharing: "shared" as const } : p)) };
+    expect(namesFor(shared, "uni", ["mind", "te"])).toBe("มายด์กับเพื่อนในทีม");
+    expect(namesFor(shared, "uni", ["mind", "te", "other"])).toBe("มายด์กับเพื่อนในทีม 2 คน");
+    expect(namesFor(shared, "uni", ["nan"])).toBe("พี่แนน");
+    expect(namesFor(shared, "te", ["mind", "te", "other"])).toBe("มายด์ เต้ และอื่น");
   });
 });
 

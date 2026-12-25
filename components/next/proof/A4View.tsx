@@ -4,11 +4,10 @@ import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { Wordmark } from "@/components/brand/Wordmark";
-import { canSee, partnerOf, recordOf, type Line, type PersonProject, type Unknown } from "@/lib/next/proof";
+import { canSee, namesFor, partnerOf, recordOf, type Line, type PersonProject, type Unknown } from "@/lib/next/proof";
 import {
   A4,
   KIND_WORD,
-  namesWords,
   outcomeWords,
   PAPER,
   PROJECT,
@@ -297,7 +296,7 @@ function Page({ world, viewerId, nick, chosen, rest, unknowns }: PageProps) {
                       <p className={css[line.trust]}>
                         {line.what}{" "}
                         <span className={css.meta}>
-                          <Parts parts={[namesWords(line.by.map((id) => nickOf(world, id))), shortDay(line.at)]} />
+                          <Parts parts={[namesFor(world, viewerId, line.by), shortDay(line.at)]} />
                         </span>
                       </p>
                     </li>
@@ -360,7 +359,7 @@ interface OwnLineProps {
 }
 
 function OwnLine({ world, viewerId, line, lead, rank }: OwnLineProps) {
-  const who = namesWords(line.by.map((id) => nickOf(world, id)));
+  const who = namesFor(world, viewerId, line.by);
   const partner = nickOf(world, partnerOf(world, line.projectId));
   const said = readable(line.partnerSaid?.words, world, viewerId);
   const count = line.artifact?.type === "count" ? line.artifact.count : 0;
@@ -386,15 +385,7 @@ function OwnLine({ world, viewerId, line, lead, rank }: OwnLineProps) {
             </span>
           )}
         </p>
-        {line.whoBackedBy.length > 0 && (
-          <p className={css.meta}>
-            {whoWords(
-              line.whoBackedBy.map((id) => nickOf(world, id)),
-              who,
-              line.kind,
-            )}
-          </p>
-        )}
+        {line.whoBackedBy.length > 0 && <p className={css.meta}>{whoWords(namesFor(world, viewerId, line.whoBackedBy), who, line.kind)}</p>}
       </div>
     </li>
   );
@@ -461,7 +452,7 @@ function Result({ world, viewerId, chosen }: { world: World; viewerId: string; c
               <p key={line.id} className={css[line.trust]} data-drop={i === after.length - 1 ? undefined : drop(3, after.length - 2 - i)}>
                 {line.what}{" "}
                 <span className={css.meta}>
-                  <Parts parts={[namesWords(line.by.map((id) => nickOf(world, id))), shortDay(line.at)]} />
+                  <Parts parts={[namesFor(world, viewerId, line.by), shortDay(line.at)]} />
                 </span>
               </p>
             ))}

@@ -8,16 +8,17 @@ import { box, circle, line, scribble } from "./sketch-shapes";
  * What already happened is played through the same actions the screens use, so the seed
  * can never hold something the app itself would refuse.
  */
-export const WORLD_VERSION = 3;
+export const WORLD_VERSION = 4;
 export const START: Moment = "2027-01-18T16:40"; // a Monday
 
+// บูม and แก๊ป asked, and their parents said yes, before the preview opens: the visitor has someone to read on day one.
 const PEOPLE: Person[] = [
   { id: "mind", nick: "มายด์", role: "maker", teamId: "t-orange", placeId: "workshop", parentId: "mae", look: { hair: "bob", hairColor: "#2b1d1a", skin: "#e2b08a", top: "#e8702a" } },
   { id: "te", nick: "เต้", role: "maker", teamId: "t-orange", placeId: "workshop", look: { hair: "short", hairColor: "#1d1716", skin: "#c98f68", top: "#f0c14b" } },
   { id: "ploy", nick: "พลอย", role: "maker", teamId: "t-orange", placeId: "workshop", look: { hair: "long", hairColor: "#3a2420", skin: "#efc6a2", top: "#d9554a" } },
-  { id: "boom", nick: "บูม", role: "maker", teamId: "t-blue", placeId: "workshop", look: { hair: "cap", hairColor: "#2f6f8f", skin: "#c98f68", top: "#3f86a8" } },
+  { id: "boom", nick: "บูม", role: "maker", sharing: "shared", teamId: "t-blue", placeId: "workshop", look: { hair: "cap", hairColor: "#2f6f8f", skin: "#c98f68", top: "#3f86a8" } },
   { id: "nam", nick: "น้ำ", role: "maker", teamId: "t-blue", placeId: "workshop", look: { hair: "long", hairColor: "#201817", skin: "#e2b08a", top: "#7fb4c4" } },
-  { id: "gap", nick: "แก๊ป", role: "maker", teamId: "t-green", placeId: "workshop", look: { hair: "curly", hairColor: "#2b1d1a", skin: "#b57a54", top: "#5d8f55" } },
+  { id: "gap", nick: "แก๊ป", role: "maker", sharing: "shared", teamId: "t-green", placeId: "workshop", look: { hair: "curly", hairColor: "#2b1d1a", skin: "#b57a54", top: "#5d8f55" } },
   { id: "jane", nick: "เจน", role: "maker", teamId: "t-green", placeId: "workshop", look: { hair: "bob", hairColor: "#4a2e22", skin: "#efc6a2", top: "#9bb36a" } },
   { id: "nuan", nick: "ป้านวล", role: "partner", placeId: "noodles", look: { hair: "bun", hairColor: "#3b3230", skin: "#d9a47c", top: "#a63d4a" } },
   { id: "jiw", nick: "ครูจิ๋ว", role: "partner", placeId: "school", look: { hair: "bob", hairColor: "#2b2321", skin: "#e2b08a", top: "#6b5a8c" } },
@@ -210,7 +211,8 @@ export function createWorld(): World {
   at(START);
   // What already happened isn't news to anyone when the preview opens.
   for (const maker of world.people.filter((person) => person.role === "maker")) {
-    for (const reader of [maker.id, maker.parentId]) if (reader) act(reader, "sawRecord", { makerId: maker.id });
+    const readers = [maker.id, maker.parentId, maker.sharing === "shared" ? "prang" : undefined];
+    for (const reader of readers) if (reader) act(reader, "sawRecord", { makerId: maker.id });
   }
   count("chai", water, { "04": 2, "05": 3, "06": 2, "07": 2, "08": 3, "09": 2, "11": 2 });
   count("jiw", papers, { "05": 9, "06": 11, "07": 8, "08": 7, "11": 4, "12": 3, "13": 2, "14": 2, "15": 3 });
