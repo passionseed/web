@@ -78,7 +78,7 @@ export const makerHandlers: Handlers<MakerActions> = {
       learned: typed(world, by, input.learned, 160),
     });
     emit(world, { kind: "talked", placeId: problem.placeId, teamId: project.teamId, projectId: project.id, line: `${nicksOf(world, who)}ไปนั่งคุยมาแล้ว` });
-    spend(world, 15);
+    spend(world, 8);
     return id;
   },
 
@@ -99,7 +99,7 @@ export const makerHandlers: Handlers<MakerActions> = {
       artifact: { type: "count", label, count, minutes },
     });
     emit(world, { kind: "visited", placeId: problem.placeId, teamId: team.id, projectId: project.id, line: `${team.name}มาดูที่${placeOf(world, problem.placeId)?.name ?? "ร้าน"}` });
-    spend(world, 40);
+    spend(world, 15);
     return id;
   },
 
@@ -124,7 +124,7 @@ export const makerHandlers: Handlers<MakerActions> = {
     });
     const problem = find(world.problems, project.problemId);
     emit(world, { kind: "sketched", placeId: problem.placeId, teamId: project.teamId, projectId: project.id, line: "มีสองแบบให้เลือก" });
-    spend(world, 30);
+    spend(world, 10);
     return id;
   },
 
@@ -159,7 +159,7 @@ export const makerHandlers: Handlers<MakerActions> = {
       kind: stage === "fixing" ? "fixed" : "handedOver", placeId: problem.placeId, teamId: team.id, projectId: project.id,
       line: stage === "fixing" ? `${team.name}แก้ให้แล้ว` : `${team.name}เอาของมาส่ง`,
     });
-    spend(world, 60);
+    spend(world, 20);
     return id;
   },
 

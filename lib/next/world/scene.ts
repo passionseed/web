@@ -4,7 +4,8 @@ import { liveProjectOf, openRequestOf, problemOf, stageOf } from "./select";
 /** What the town shows, worked out from the world. The drawing never decides anything by itself. */
 export interface TownScene {
   places: { place: Place; asking: boolean; kept: boolean; stopped: boolean; sign?: { problemId: string; title: string } }[];
-  boats: { team: Team; placeId: string }[];
+  /** `making`: they're putting something together right now. */
+  boats: { team: Team; placeId: string; making: boolean }[];
   people: { person: Person; placeId: string }[];
   gateOpen: boolean;
 }
@@ -29,7 +30,10 @@ export function gateTeamOf(viewer: Person | undefined): string {
 export function sceneOf(world: World, viewer: Person | undefined, gateUnseen = false): TownScene {
   const gateTeam = gateTeamOf(viewer);
   const gateOpen = !gateUnseen && world.events.some((event) => event.kind === "gateOpened" && event.teamId === gateTeam);
-  const boats = world.teams.map((team) => ({ team, placeId: whereIs(world, team) }));
+  const boats = world.teams.map((team) => {
+    const project = liveProjectOf(world, team.id);
+    return { team, placeId: whereIs(world, team), making: Boolean(project && ["build", "fixing"].includes(stageOf(world, project))) };
+  });
   return {
     gateOpen,
     boats,

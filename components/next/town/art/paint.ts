@@ -100,10 +100,12 @@ function actors(ctx: Ctx, frame: Frame): void {
     const away = place.side === "left" ? -1 : 1;
     const x = spot.standX + away * (index % 5) * 9 - 3;
     const y = spot.standY + (index % 2) * 3 + Math.floor(index / 5) * 6;
+    const making = scene.boats.some((item) => item.team.id === person.teamId && item.making);
     const breathe = (tick + index * 7) % 22 < 11 ? 0 : 1;
     drawn.push({ y, draw: () => {
       rect(ctx, x, y, 7, 1, "rgba(38,42,52,0.3)");
       for (const [px, py, w, h, fill] of bodyRects(person.look)) rect(ctx, x + px, y - BODY_H + py + (py < 11 ? breathe : 0), w, h, fill);
+      if (making) hammer(ctx, x + 6, y, (tick + index * 3) % 8);
     } });
   }
   for (const { place, asking } of scene.places) {
@@ -113,6 +115,19 @@ function actors(ctx: Ctx, frame: Frame): void {
     drawn.push({ y: spot.y + 12, draw: () => drawSign(ctx, x, spot.y + 12, (tick >> 3) % 6 === 0 ? 1 : 0) });
   }
   for (const item of drawn.sort((a, b) => a.y - b.y)) item.draw();
+}
+
+/** Someone at work: up, down, a spark. */
+function hammer(ctx: Ctx, x: number, y: number, beat: number): void {
+  const up = beat < 4;
+  rect(ctx, x + 1, y - (up ? 12 : 7), 1, 5, "#7d5337");
+  rect(ctx, x, y - (up ? 13 : 8), 4, 2, "#5b5f66");
+  rect(ctx, x + 1, y - 2, 5, 2, "#a37b4d");
+  if (beat === 4 || beat === 5) {
+    rect(ctx, x + 5, y - 5, 1, 1, "#fff2bd");
+    rect(ctx, x + 1, y - 4, 1, 1, "#ffc46b");
+    rect(ctx, x + 6, y - 8, 1, 1, "#ffc46b");
+  }
 }
 
 let halo: HTMLCanvasElement | undefined;
@@ -144,7 +159,9 @@ function lamps(ctx: Ctx, frame: Frame, amount: number): void {
       ctx.globalAlpha = 1;
     });
     if (amount > 0.4) {
-      ctx.drawImage(lampPool(), spot.x + (place.side === "left" ? 22 : -14), spot.y - 18);
+      // Around the lamp post by the canal, so it never sits on anyone's face
+      const post = place.side === "left" ? canalX(width, spot.y - 10) - CANAL_HALF - 4 : canalX(width, spot.y - 10) + CANAL_HALF + 4;
+      if (place.kind !== "foodboat") ctx.drawImage(lampPool(), post - 23, spot.y - 38);
       // The light on the water
       const x = place.side === "left" ? canalX(width, spot.y) - CANAL_HALF + 6 : canalX(width, spot.y) + CANAL_HALF - 12;
       for (let i = 0; i < 9; i += 1) if ((tick + i * 3 + index) % 7 > 1) rect(ctx, x + ((i * 5 + tick) % 3), spot.y + 14 + i * 3, 5 - (i >> 1 ? 1 : 0), 1, "rgba(255, 196, 112, 0.6)");

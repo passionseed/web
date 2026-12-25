@@ -100,7 +100,7 @@ function Arrive({ world }: { world: World }) {
   return (
     <section className={css.arrive}>
       <div className={css.arriveIn}>
-        <h1>ทุกบ้านในย่านนี้มีเรื่องที่รอคนมาช่วยทำ</h1>
+        <h1>ย่านที่วัยรุ่นทำของให้คนจริงใช้</h1>
         <div className="nx-stack" style={{ gap: 8 }}>
           <button type="button" className="nx-btn nx-btn--wide" onClick={() => become(first.id)}>
             <Avatar look={first.look} size={32} />
