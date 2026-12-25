@@ -36,7 +36,7 @@ function statusOf(world: World, problem: Problem, state: AskState): string {
     return `${decision.choice === "keep" ? "ใช้ต่อ" : "หยุดไว้แค่นี้"} เพราะ${decision.why}`;
   }
   if (problem.state === "taken") return `${teamOf(world, project?.teamId)?.name ?? "มีทีม"}กำลังทำ`;
-  if (state.kind === "needs") return `เปิดเมื่อทีมเคย${state.missing.map((need) => NEED_WORDS[need.kind]).join(" และ")}`;
+  if (state.kind === "needs") return `เปิดเมื่อทีม${state.missing.map((need) => NEED_WORDS[need.kind]).join(" และ")}`;
   if (["checking", "withOwner", "held"].includes(state.kind)) return "ทีมคุณขอไว้แล้ว";
   return state.kind === "ask" && broughtBy(world, state.team, problem) ? "อยากลองของที่ทีมคุณทำไว้" : "";
 }

@@ -54,5 +54,16 @@ describe("annoyances", () => {
   it("splits a long line without losing a letter", () => {
     const line = "ห้ามจอดรถขวางหน้าร้านตลอดเวลา";
     expect(splitLine(line).join("")).toBe(line);
+    expect(splitLine("ไม่เจอคำตอบ ถามได้เลยค่ะ")).toEqual(["ไม่เจอคำตอบ", "ถามได้เลยค่ะ"]);
+  });
+
+  // "ให้ลูกค้าเข้าออกหน่อยนะ" once broke into "ออกหน่อยนะ": please get out.
+  it("keeps our own sign lines short enough not to break inside a word group", () => {
+    for (const item of everything.filter(({ tool }) => tool.kind === "sign")) {
+      for (const line of [...item.tool.soft, ...item.tool.firm]) {
+        const plain = line.replace(/\{.*?\}/g, "").replace(/\p{Mn}/gu, "");
+        if (!plain.includes(" ")) expect(Array.from(plain).length).toBeLessThanOrEqual(18);
+      }
+    }
   });
 });

@@ -16,7 +16,7 @@ export function PostedProblem({ problemId }: { problemId: string }) {
   const month = nextMonth(world.now);
   const guess = guessForMonth(problem, month);
   const lost = [guess.minutes ? thaiMinutes(guess.minutes) : "", guess.baht ? `${guess.baht.toLocaleString("en-US")} บาท` : ""].filter(Boolean);
-  const total = `ถ้าไม่ทำอะไร |เดือน${monthName(month)}จะเจอ|ราว ${guess.times.toLocaleString("en-US")} ครั้ง`;
+  const total = `ถ้ายังเป็นแบบนี้ |เดือน${monthName(month)}จะเจอ|ราว ${guess.times.toLocaleString("en-US")} ครั้ง`;
   return (
     <div className={styles.flow}>
       <Title>{total}</Title>

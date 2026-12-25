@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Annoyance, Tone } from "@/lib/next/problems/content";
 import { drawPaper } from "@/lib/next/problems/drawPaper";
-import { fillTool, type Ending } from "@/lib/next/problems/fill";
+import { BLANK, fillTool, type Ending } from "@/lib/next/problems/fill";
+import { Sheet } from "../ui/Sheet";
 import { Choices, Quiet, WordsField } from "./parts";
 import parts from "./parts.module.css";
 import styles from "./useToday.module.css";
@@ -78,7 +79,7 @@ export function UseToday({ annoyance, tone: startTone = "soft" }: UseTodayProps)
   async function copy() {
     try {
       await navigator.clipboard.writeText(lines.join("\n"));
-      setSaid("ก๊อปแล้ว เอาไปวางในไลน์ได้เลย");
+      setSaid(lines.some((line) => line.includes(BLANK)) ? "ก๊อปแล้ว อย่าลืมเติมช่องว่างก่อนส่ง" : "ก๊อปแล้ว เอาไปวางในไลน์ได้เลย");
     } catch {
       setOwn(lines.join("\n"));
       setSaid("ก๊อปให้ไม่ได้ กดค้างที่ข้อความแล้วเลือกคัดลอกได้เลย");
@@ -143,15 +144,13 @@ export function UseToday({ annoyance, tone: startTone = "soft" }: UseTodayProps)
         </div>
       )}
 
-      {showPicture && (
-        <div className={styles.picture} role="dialog" aria-modal="true" aria-label="เก็บรูป">
-          <p>กดค้างที่รูป แล้วเลือกบันทึก</p>
-          {/* A data URL on purpose: chat apps' own browsers can save it with a long press. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={showPicture} alt={lines.join(" ")} />
-          <Quiet onClick={() => setShowPicture(null)} autoFocus>ปิด</Quiet>
-        </div>
-      )}
+      <Sheet open={showPicture !== null} onOpenChange={(open) => !open && setShowPicture(null)} title="กดค้างที่รูป แล้วเลือกบันทึก">
+        {/* A data URL on purpose: chat apps' own browsers can save it with a long press. */}
+        {showPicture && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={showPicture} alt={lines.join(" ")} className={styles.picture} data-vaul-no-drag />
+        )}
+      </Sheet>
     </div>
   );
 }

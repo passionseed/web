@@ -94,7 +94,7 @@ function Tools({ problem, turn }: { problem: Problem; turn: Turn }) {
     <Part>
       {!["open", "interest", "meet"].includes(turn.kind) && <Quiet aria-expanded={open} onClick={() => setOpen(!open)}>{item.tool.name}</Quiet>}
       {open && <div className={styles.reveal}><UseToday annoyance={item} /></div>}
-      <Link href="/next/partner/new" className={QUIET}>มีเรื่องอื่นกวนใจอีก</Link>
+      <Link href="/next/partner/new" className={QUIET}>เล่าเรื่องอื่นเพิ่ม</Link>
       {"project" in turn && !["kept", "stopped", "decide"].includes(turn.kind) && <StopHere project={turn.project} />}
       {!("project" in turn) && turn.kind !== "down" && (
         <div className={styles.stop}>

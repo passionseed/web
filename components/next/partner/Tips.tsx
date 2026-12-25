@@ -82,9 +82,9 @@ function TipLetter({ tip, project }: { tip: Tip; project: Project }) {
         <p className={styles.signed}>{from.nick}</p>
       </div>
       {beforeAfter(problem, project).ready && <BeforeAfterView problem={problem} project={project} />}
-      <Primary onClick={same}>ที่ฉันก็เจอ อยากลองบ้าง</Primary>
-      <Quiet onClick={() => act("passTip", { tipId: tip.id })}>ที่ฉันไม่เจอเรื่องนี้</Quiet>
-      <Lead>ตอบ 3 ข้อเรื่องที่ร้านคุณ แล้วทีมจะขอมาคุยก่อน ยังไม่มีใครเอาของมาวางให้</Lead>
+      <Primary onClick={same}>ฉันก็เจอ อยากลองบ้าง</Primary>
+      <Quiet onClick={() => act("passTip", { tipId: tip.id })}>ไม่เจอเรื่องนี้</Quiet>
+      <Lead>ตอบ 3 ข้อเรื่องที่ร้านคุณ แล้วทีมจะขอมาคุยก่อน ยังไม่เริ่มทำอะไร</Lead>
     </>
   );
 }

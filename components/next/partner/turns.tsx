@@ -281,7 +281,7 @@ export function DecideTurn({ turn, problem }: { turn: Of<"decide">; problem: Pro
   const [note, setNote] = useState("");
   return (
     <>
-      <Title>ลองครบแล้ว |เอายังไงต่อดี</Title>
+      <Title>ลองครบแล้ว |จะใช้ต่อไหม</Title>
       <BeforeAfterView problem={problem} project={project} />
       {project.trial?.line && <Lead>ก่อนเริ่ม คุณบอกไว้ว่า {project.trial.line}</Lead>}
       <Choices legend="ตอบตรงๆ ได้เลย" value={choice} options={DECISIONS}
@@ -380,9 +380,9 @@ export function DoneTurn({ turn }: { turn: Of<"kept"> | Of<"stopped"> }) {
   const kept = turn.kind === "kept";
   return (
     <>
-      <Title>{kept ? "คุณเลือกใช้ต่อ" : "คุณเลือกพอแค่นี้"}</Title>
+      <Title>{kept ? "ตกลงใช้ต่อแล้ว" : "หยุดเรื่องนี้แล้ว"}</Title>
       {line && <NewLine evidenceId={line.id} />}
-      {!kept && <Lead>ตอบตรงๆ แบบนี้มีค่ามาก ทีมเก็บไว้ในผลงาน ว่าลองแล้วเจออะไร</Lead>}
+      {!kept && <Lead>ขอบคุณที่บอกตรงๆ ทีมจะได้เก็บไว้ดูว่าลองแล้วติดอะไร</Lead>}
       {kept && <Link href={thingHref(project)} className={QUIET}>เปิดใช้ {project.handovers.at(-1)?.tool.title}</Link>}
       {kept && <TellOwner project={project} />}
       <ConfirmLines projectId={project.id} />

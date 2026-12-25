@@ -27,19 +27,18 @@ function fitSize(context: Context, line: string, font: string, weight: number, w
   return Math.min(max, (width / at100) * 100);
 }
 
-/**
- * Breaks a line in two when it would come out too small to read from the road.
- * Thai has no spaces between words, so the browser finds the word edges when it can.
- */
+/** Where a line may break: at a space near the middle if there is one, else between two words. */
+function edgesOf(line: string): number[] {
+  const spaces = [...line.matchAll(/ /g)].map((match) => match.index).filter((at) => at > line.length * 0.25 && at < line.length * 0.8);
+  if (spaces.length || typeof Intl === "undefined" || !("Segmenter" in Intl)) return spaces;
+  // Thai has no spaces between words, so the browser finds the word edges.
+  return [...new Intl.Segmenter("th", { granularity: "word" }).segment(line)].map((part) => part.index).filter((at) => at > 0);
+}
+
+/** Breaks a line in two when it would come out too small to read from the road. */
 export function splitLine(line: string): string[] {
   const middle = line.length / 2;
-  const edges: number[] = [];
-  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
-    for (const part of new Intl.Segmenter("th", { granularity: "word" }).segment(line)) edges.push(part.index);
-  } else {
-    for (let at = line.indexOf(" "); at > 0; at = line.indexOf(" ", at + 1)) edges.push(at);
-  }
-  const best = edges.filter((edge) => edge > 0).sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))[0];
+  const best = edgesOf(line).sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))[0];
   return best ? [line.slice(0, best).trim(), line.slice(best).trim()] : [line];
 }
 

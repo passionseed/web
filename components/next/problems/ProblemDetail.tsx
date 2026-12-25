@@ -21,7 +21,7 @@ import styles from "./problems.module.css";
 function FirstStep({ problem }: { problem: Problem }) {
   const { team } = annoyance(problem.kindId);
   return (
-    <Part title="ถ้าทีมคุณรับเรื่องนี้ เริ่มตรงนี้">
+    <Part title="ถ้ารับเรื่องนี้ เริ่มตรงนี้เลย">
       <ol className={styles.first}>
         <li><b>ไปดู</b><span>{team.watch}</span></li>
         <li><b>นับ</b><span>{team.count}</span></li>
@@ -86,7 +86,7 @@ function AskPart({ problem, state }: { problem: Problem; state: AskState }) {
     case "declined":
       return (
         <Part title={`${owner}ยังไม่สะดวกตอนนี้`}>
-          <Lead>{state.request.answer || "ไม่ได้บอกเหตุผล"} ไม่ใช่เพราะทีมคุณทำอะไรผิด</Lead>
+          <Lead>{state.request.answer || "ไม่ได้บอกเหตุผล"} ไม่ใช่ความผิดของทีมนะ</Lead>
           <Link href="/next/problems" className={PRIMARY}>ดูเรื่องอื่นในย่าน</Link>
         </Part>
       );
@@ -119,9 +119,9 @@ function AskPart({ problem, state }: { problem: Problem; state: AskState }) {
         </Part>
       );
     case "ours":
-      return <Link href={`/next/team/${state.project.teamId}`} className={PRIMARY}>เรื่องนี้ของทีมคุณ ไปทำต่อ</Link>;
+      return <Link href={`/next/team/${state.project.teamId}`} className={PRIMARY}>ไปทำต่อ</Link>;
     case "mine":
-      return <Link href={`/next/partner/p/${problem.id}`} className={PRIMARY}>เรื่องนี้ของคุณ ไปดูว่าถึงไหนแล้ว</Link>;
+      return <Link href={`/next/partner/p/${problem.id}`} className={PRIMARY}>ดูว่าถึงไหนแล้ว</Link>;
     case "taken":
       return <Lead>{teamOf(world, state.project?.teamId)?.name ?? "มีทีม"}กำลังทำเรื่องนี้อยู่</Lead>;
     case "finished": {
@@ -165,7 +165,7 @@ export function ProblemDetail({ problemId }: { problemId: string }) {
       <CalendarPage month={monthOf(world.now)} marks={problem.marks} guessDays={problem.state === "closed" ? [] : problem.days} guessTimes={problem.timesPerDay} today={world.now.slice(0, 10)} label={counted} />
       <dl className={styles.facts}>
         <div><dt>เจอบ่อยแค่ไหน</dt><dd>{oftenWords(problem)}</dd></div>
-        <div><dt>ครั้งหนึ่งเสียไป</dt><dd>{costWords(problem)}</dd></div>
+        <div><dt>แต่ละครั้ง</dt><dd>{costWords(problem)}</dd></div>
         <div><dt>ตอนนี้ทำยังไง</dt><dd>{problem.today}</dd></div>
         <div><dt>ตัวเลขมาจากไหน</dt><dd>{counted}</dd></div>
       </dl>

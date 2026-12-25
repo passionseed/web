@@ -121,7 +121,7 @@ export const partnerHandlers: Handlers<PartnerActions> = {
   takeDown(world, input, by) {
     const problem = find(world.problems, input.problemId);
     if (problem.ownerId !== by) refuse("ต้องเป็นเจ้าของเรื่องถึงจะเอาลงได้");
-    if (problem.state !== "open") refuse("มีทีมทำอยู่ ถ้าไม่ไปต่อให้กดหยุดในหน้างานนะ");
+    if (problem.state !== "open") refuse("มีทีมทำอยู่ ถ้าจะหยุดให้กด “ไม่ไปต่อเรื่องนี้แล้ว” ในหน้านี้");
     problem.state = "closed";
     problem.takenDown = true;
     for (const request of world.requests) {
@@ -175,7 +175,7 @@ export const partnerHandlers: Handlers<PartnerActions> = {
     }
     request.state = "declined";
     request.answer = plain(input.reason, 100);
-    emit(world, { kind: "declined", placeId: problem.placeId, teamId: request.teamId, problemId: problem.id, line: "ครั้งนี้ยังไม่ใช่ ลองเรื่องอื่นในย่านได้" });
+    emit(world, { kind: "declined", placeId: problem.placeId, teamId: request.teamId, problemId: problem.id, line: "ครั้งนี้ยังไม่สะดวก" });
   },
 
   answerSketch(world, input, by) {
@@ -262,7 +262,7 @@ export const partnerHandlers: Handlers<PartnerActions> = {
     const project = find(world.projects, input.projectId);
     const problem = find(world.problems, project.problemId);
     const tool = lastHandover(project)?.tool ?? refuse("ยังไม่มีของให้ลอง");
-    if (problem.ownerId !== by && !find(world.teams, project.teamId).memberIds.includes(by)) refuse("ของนี้ทำให้ร้านนี้ใช้");
+    if (problem.ownerId !== by && !find(world.teams, project.teamId).memberIds.includes(by)) refuse("ของนี้ให้เจ้าของใช้");
     // Makers may look, but only the owner's own use is real use, so only that is kept.
     if (problem.ownerId !== by) return;
     const state = project.tool;

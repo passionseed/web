@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Problem, Request } from "@/lib/next/types";
 import { useWorld } from "@/lib/next/world/store";
 import { thaiDay } from "@/lib/next/world/dates";
+import { whyNotText } from "@/lib/next/world/text";
 import { nickOf, placeOf } from "@/lib/next/world/select";
 import { meetChoices } from "@/lib/next/world/actions/partner";
 import { annoyance, settingOf } from "@/lib/next/problems/content";
@@ -34,7 +35,7 @@ export function AskForm({ problem, again }: { problem: Problem; again?: Request 
   return (
     <div className={styles.ask}>
       <WordsField label={`ก่อนไปเจอ${owner} เดาไว้ก่อนว่าเรื่องนี้เกิดเพราะอะไร`} placeholder="เช่น เพราะคนสั่งพร้อมกันหลายโต๊ะ"
-        hint="ผิดก็ไม่เป็นไร เดี๋ยวได้รู้ว่าตรงไหนที่เราเข้าใจผิด" value={guess} onChange={(text) => { setGuess(text); setTrouble(""); }} />
+        hint="ผิดก็ไม่เป็นไร เดี๋ยวได้รู้ว่าตรงไหนที่เราเข้าใจผิด" value={guess} problem={whyNotText(guess)} onChange={(text) => { setGuess(text); setTrouble(""); }} />
       <Choices legend="ทำไมถึงเป็นเรื่องนี้" value={whyId} options={WHY_THIS} onChange={setWhy} />
       {!atHome && (
         <Choices legend={"รอบแรกขออะไรก่อน"} value={ask} onChange={(id) => setAsk(id as "talk10")}
@@ -45,7 +46,7 @@ export function AskForm({ problem, again }: { problem: Problem; again?: Request 
       <Lead>{atHome ? "เรื่องในบ้านคุยออนไลน์เท่านั้น มีพี่ทีมงานอยู่ด้วย" : "ไปอย่างน้อย 2 คน มีพี่ทีมงานไปด้วย และบอกที่บ้านก่อนทุกครั้ง"}</Lead>
       {atSchool && <Lead>ที่โรงเรียนต้องผ่านครูที่ดูแลก่อน พี่ทีมงานเป็นคนคุยให้</Lead>}
       <Trouble>{trouble}</Trouble>
-      <Primary disabled={guess.trim().length < 4 || !whyId || meetIndex === null} onClick={send}>ส่งให้พี่ทีมงานดูก่อน</Primary>
+      <Primary disabled={guess.trim().length < 4 || whyNotText(guess) !== null || !whyId || meetIndex === null} onClick={send}>ส่งให้ทีมงานตรวจ</Primary>
     </div>
   );
 }

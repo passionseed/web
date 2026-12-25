@@ -1,5 +1,6 @@
 import type { DayPart, Problem } from "../types";
 import { OWN_ANNOYANCE_ID, annoyance } from "./content";
+import { whyNotText } from "../world/text";
 import { thaiDays, thaiMinutes } from "./count";
 
 /** A problem being told. Kept in the browser, so a customer walking in loses nothing. */
@@ -80,11 +81,11 @@ export function todayOf(draft: ProblemDraft): string {
 /** Whether a step has what it needs. */
 export function stepDone(draft: ProblemDraft, step: Step): boolean {
   switch (step) {
-    case "pick": return Boolean(titleOf(draft));
+    case "pick": return Boolean(titleOf(draft)) && whyNotText(titleOf(draft)) === null;
     case "tool": return true;
     case "often": return draft.days.length > 0 && Boolean(draft.timesPerDay);
     case "cost": return draft.minutesEach !== null && draft.bahtEach !== null;
-    case "today": return Boolean(todayOf(draft));
+    case "today": return Boolean(todayOf(draft)) && whyNotText(todayOf(draft)) === null;
     case "check": return draft.freeTimes.length > 0;
   }
 }
@@ -99,10 +100,10 @@ export function allowedStep(draft: ProblemDraft, wanted: Step): Step {
 }
 
 type Cost = Pick<Problem, "minutesEach" | "bahtEach">;
-/** "ราว 10 นาที กับ 20 บาท", or that they aren't sure. */
+/** Reads after "แต่ละครั้ง": "เสียราว 10 นาที กับ 20 บาท", or that they aren't sure. */
 export function costWords({ minutesEach, bahtEach }: Cost): string {
   const parts = [minutesEach ? thaiMinutes(minutesEach) : "", bahtEach ? `${bahtEach.toLocaleString("en-US")} บาท` : ""].filter(Boolean);
-  return parts.length ? `ราว ${parts.join(" กับ ")}` : "ยังไม่แน่ใจ";
+  return parts.length ? `เสียราว ${parts.join(" กับ ")}` : "ยังไม่แน่ใจว่าเสียเท่าไหร่";
 }
 
 export function oftenWords({ days, timesPerDay }: Pick<Problem, "days" | "timesPerDay">): string {

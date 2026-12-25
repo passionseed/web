@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useWorld } from "@/lib/next/world/store";
 import { placeOf } from "@/lib/next/world/select";
+import { whyNotText } from "@/lib/next/world/text";
 import type { DayPart } from "@/lib/next/types";
 import { OWN_ANNOYANCE_ID, SETTINGS, annoyance, annoyancesFor, settingOf, type Setting } from "@/lib/next/problems/content";
 import {
@@ -53,8 +54,8 @@ function PickStep({ draft, change, go, home }: StepProps & { home: Setting }) {
       {typing && (
         <div className={styles.own}>
           <WordsField label="เรื่องอะไร" placeholder="เช่น ลูกค้าลืมร่มไว้ทุกวันฝนตก" value={draft.ownTitle} max={90}
-            hint="กดไมค์ที่แป้นพิมพ์แล้วพูดก็ได้" onChange={(ownTitle) => change({ ownTitle })} />
-          <Primary disabled={draft.ownTitle.trim().length < 4} onClick={() => pick(OWN_ANNOYANCE_ID)}>ต่อไป</Primary>
+            hint="กดไมค์ที่แป้นพิมพ์แล้วพูดก็ได้" problem={whyNotText(draft.ownTitle)} onChange={(ownTitle) => change({ ownTitle })} />
+          <Primary disabled={draft.ownTitle.trim().length < 4 || whyNotText(draft.ownTitle) !== null} onClick={() => pick(OWN_ANNOYANCE_ID)}>ต่อไป</Primary>
         </div>
       )}
     </>
@@ -120,12 +121,12 @@ function TodayStep({ draft, change, go }: StepProps) {
       <Choices legend="ตอนนี้ทำยังไงอยู่" hideLegend value={draft.todayId} onChange={(todayId) => change({ todayId })}
         options={[...item.today, { id: "typed", text: "อย่างอื่น" }]} />
       {draft.todayId === "typed" && (
-        <WordsField label="ทำยังไง" value={draft.todayText} max={80} onChange={(todayText) => change({ todayText })} />
+        <WordsField label="ทำยังไง" value={draft.todayText} max={80} problem={whyNotText(draft.todayText)} onChange={(todayText) => change({ todayText })} />
       )}
       <WordsField label="ครั้งล่าสุดเกิดอะไรขึ้น (ไม่ใส่ก็ได้)" placeholder="เมื่อวานเที่ยง โต๊ะ 4 ได้ก๋วยเตี๋ยวของโต๊ะ 7"
-        hint="ไม่ต้องใส่ชื่อหรือเบอร์ใคร ทีมงานอ่านก่อนส่งต่อ" value={draft.ownWords} max={160} rows={3}
+        hint="ไม่ต้องใส่ชื่อหรือเบอร์ใคร ทีมงานอ่านก่อนส่งต่อ" value={draft.ownWords} max={160} rows={3} problem={whyNotText(draft.ownWords)}
         onChange={(ownWords) => change({ ownWords })} />
-      <Primary disabled={!stepDone(draft, "today")} onClick={() => go("check")}>ต่อไป</Primary>
+      <Primary disabled={!stepDone(draft, "today") || whyNotText(draft.ownWords) !== null} onClick={() => go("check")}>ต่อไป</Primary>
     </>
   );
 }
@@ -141,7 +142,7 @@ function CheckStep({ draft, change, go, onPost, trouble }: StepProps & { onPost:
       <div className={styles.readBack}>
         {row("pick", draft.kindId === OWN_ANNOYANCE_ID ? titleOf(draft) : annoyance(draft.kindId ?? "").happens, "")}
         {row("often", oftenWords({ days: draft.days, timesPerDay: draft.timesPerDay ?? 0 }), "เจอ")}
-        {row("cost", costWords({ minutesEach: draft.minutesEach ?? 0, bahtEach: draft.bahtEach ?? 0 }), "ครั้งหนึ่งเสียไป")}
+        {row("cost", costWords({ minutesEach: draft.minutesEach ?? 0, bahtEach: draft.bahtEach ?? 0 }), "แต่ละครั้ง")}
         {row("today", todayOf(draft), "ตอนนี้")}
         {draft.ownWords.trim() && <blockquote>{draft.ownWords.trim()}</blockquote>}
       </div>
@@ -158,7 +159,7 @@ function CheckStep({ draft, change, go, onPost, trouble }: StepProps & { onPost:
         </div>
       </fieldset>
       <Trouble>{trouble}</Trouble>
-      <Primary disabled={!stepDone(draft, "check")} onClick={onPost}>ใช่ แบบนี้เลย</Primary>
+      <Primary disabled={!stepDone(draft, "check")} onClick={onPost}>ใช่ ลงเรื่องนี้เลย</Primary>
       <Lead>ทีมงานคุยกับทีมนักเรียนก่อนทุกครั้ง ไม่มีใครมาหาโดยที่คุณยังไม่ตกลง</Lead>
     </>
   );
