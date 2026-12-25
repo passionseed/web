@@ -158,7 +158,7 @@ function lamps(ctx: Ctx, frame: Frame, amount: number): void {
       rect(ctx, spot.x + px, spot.y + py, w, h, pane % 2 ? "#ffd58a" : "#ffc46b");
       ctx.globalAlpha = 1;
     });
-    if (amount > 0.4) {
+    if (amount > 0.6) {
       // Around the lamp post by the canal, so it never sits on anyone's face
       const post = place.side === "left" ? canalX(width, spot.y - 10) - CANAL_HALF - 4 : canalX(width, spot.y - 10) + CANAL_HALF + 4;
       if (place.kind !== "foodboat") ctx.drawImage(lampPool(), post - 23, spot.y - 38);

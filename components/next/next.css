@@ -230,7 +230,7 @@
   max-width: 560px;
   height: var(--nx-dock);
   margin: 0 auto;
-  padding: 0 12px;
+  padding: 0 8px;
 }
 .nx-dock__link,
 .nx-dock__me {
@@ -257,7 +257,12 @@
   font-weight: 600;
 }
 .nx-dock__me {
+  flex: 1.6;
   color: var(--nx-text);
+  white-space: nowrap;
+}
+.nx-dock__link {
+  white-space: nowrap;
 }
 
 /* The one thing waiting, just above the bar */
