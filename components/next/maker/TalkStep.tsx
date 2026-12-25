@@ -53,7 +53,7 @@ export function TalkStep({ project, problem, finish }: StepProps) {
   }, [asks, talk.answered, talk.ended]);
 
   const sample = () =>
-    change({ asked: guide.ask.slice(0, 2), answered: 2, ended: true, learned: "ตอนยุ่งจริง ๆ ไม่มีใครว่างจดเลย", who: teamOf(world, project.teamId)?.memberIds ?? [], sample: true });
+    change({ asked: guide.ask.slice(0, 2), answered: 2, ended: true, learned: guide.heard.at(-1) ?? "", who: teamOf(world, project.teamId)?.memberIds ?? [], sample: true });
   const send = () => {
     const asked = talk.asked.slice(0, talk.answered);
     const heard = asked.flatMap((question) => answersTo(guide.ask, guide.heard, question));

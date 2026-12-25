@@ -36,10 +36,11 @@ describe("makerGuide", () => {
     for (const line of guide.heard) expect(line.length).toBeLessThanOrEqual(80);
   });
 
-  it.each(withFallback)("%s names a screen idea and a paper idea that fit the page", (_id, guide) => {
+  it.each(withFallback)("%s names a screen idea and a paper idea that fit a tab", (_id, guide) => {
     expect(guide.sketches).toHaveLength(2);
     expect(guide.sketches[0]).not.toBe(guide.sketches[1]);
-    for (const name of guide.sketches) expect(name.length).toBeLessThanOrEqual(40);
+    // Thai vowels and tone marks above and below a letter take no width.
+    for (const name of guide.sketches) expect(name.replace(/\p{Mn}/gu, "").length).toBeLessThanOrEqual(14);
   });
 
   // The talk, the drawings and the thing are ours: only a person's own words wait to be read.
