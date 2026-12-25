@@ -20,7 +20,7 @@ import { Moment } from "./Moment";
 import { OpenedList } from "./OpenedList";
 import { Foot, Paper } from "./Paper";
 import { ShareControl } from "./ShareControl";
-import { Choices, How, Thread, What } from "./Thread";
+import { Again, Choices, How, Thread, What } from "./Thread";
 import { useFreshInk } from "./useFreshInk";
 import css from "./proof.module.css";
 
@@ -128,7 +128,7 @@ function ProjectPart({ world, viewerId, record, personId, nick, fresh, canAdd }:
   const next = outcome.afterwards.at(-1);
   const again = own.flatMap((l) => l.reflections).filter((r) => r.byId === personId);
   // Asked once per project, about the last thing they did, and only once there is something to look back on.
-  const askAgain = canAdd && decision && !again.length ? [...own].sort((a, b) => (a.at < b.at ? 1 : -1))[0] : undefined;
+  const askAgain = canAdd && decision && !again.some((r) => !r.hidden) ? [...own].sort((a, b) => (a.at < b.at ? 1 : -1))[0] : undefined;
   return (
     <section className={css.section}>
       <h2 className={css.h2}>{problem.title}</h2>
@@ -162,11 +162,9 @@ function ProjectPart({ world, viewerId, record, personId, nick, fresh, canAdd }:
           ) : null)}
       </div>
 
-      <Measured measured={record.measured} partner={partner} />
-      {again.map((r) => (
-        <p key={r.at} className={cn(css.own, "!mt-4")}>
-          {RECORD.ifAgain(nick)}: {r.text}
-        </p>
+      <Measured record={record} partner={partner} />
+      {again.map((r, i) => (
+        <Again key={i} words={r} world={world} viewerId={viewerId} className="!mt-4" />
       ))}
       {askAgain && <IfAgain evidenceId={askAgain.id} />}
       <div className="mt-2 flex flex-wrap gap-x-6">

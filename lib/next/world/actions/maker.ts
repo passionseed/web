@@ -114,7 +114,7 @@ export const makerHandlers: Handlers<MakerActions> = {
     const problem = find(world.problems, project.problemId);
     const who = together(world, project.teamId, input.who, by);
     const id = addEvidence(world, {
-      projectId: project.id, kind: "talk", by: who, sample: input.sample,
+      projectId: project.id, kind: "talk", by: who, adultId: find(world.teams, project.teamId).mentorId, sample: input.sample,
       what: `คุยกับ${personOf(world, problem.ownerId)?.nick ?? "เจ้าของเรื่อง"} เขาเล่าว่า ${heard.join(" · ")}`,
       learned: typed(world, by, input.learned, 160),
     });

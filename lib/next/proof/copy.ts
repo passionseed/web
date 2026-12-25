@@ -23,18 +23,31 @@ export const KIND_WORD: Record<EvidenceKind, string> = {
   decision: "ตัดสินใจ",
 };
 
+/** What a partner's yes really covers. */
+const SAID_WORDS: Record<EvidenceKind, string> = {
+  talk: "ตอบว่าได้คุยกันจริง",
+  visit: "ตอบว่าทีมมาดูจริง",
+  sketch: "เป็นคนเลือกแบบ",
+  build: "ตอบว่าได้รับของจริง",
+  try: "เป็นคนบอกเอง",
+  fix: "ตอบว่าได้รับของที่แก้แล้วจริง",
+  decision: "เป็นคนตัดสินใจ",
+};
+
 /**
  * How we know a line, in words that say what the partner really did: used it, chose it,
  * or answered yes when asked whether it happened. Never a bare "confirmed".
  */
 export function trustWords(line: Pick<Line, "kind" | "trust" | "partnerSaid" | "partnerUsedAt">, partner: string): string {
   if (line.trust === "disputed") return `${partner}บอกว่าไม่ใช่แบบนี้`;
-  if (line.trust === "confirmed" && line.partnerUsedAt) return `${partner}หยิบไปใช้ ${shortDay(line.partnerUsedAt)}`;
-  if (line.trust === "confirmed" && line.partnerSaid) {
-    return `${partner}${line.kind === "sketch" ? "เป็นคนเลือกแบบ" : "ตอบว่าเกิดขึ้นจริง"} ${shortDay(line.partnerSaid.at)}`;
-  }
+  if (line.trust === "confirmed" && line.partnerUsedAt) return `${partner}หยิบไปลองใช้ ${shortDay(line.partnerUsedAt)}`;
+  if (line.trust === "confirmed" && line.partnerSaid) return `${partner}${SAID_WORDS[line.kind]} ${shortDay(line.partnerSaid.at)}`;
   return line.trust === "shown" ? "ทีมบอกเอง มีของให้ดู" : "ทีมบอกเอง";
 }
+
+/** The partner saw the team come. The number is still the team's own count. */
+export const teamCounted = (line: Pick<Line, "artifact" | "trust">): string | null =>
+  line.artifact?.type === "count" && line.trust === "confirmed" ? "ตัวเลขทีมนับเอง" : null;
 
 /** On one person's page: alone, or with whom. The first thing a reader asks. */
 export function shareWords(kind: EvidenceKind, others: string): string {
@@ -42,9 +55,9 @@ export function shareWords(kind: EvidenceKind, others: string): string {
   return others ? `${verb}กับ${others}` : `${verb}คนเดียว`;
 }
 
-/** "มายด์กับเต้", "มายด์ เต้ และพลอย" */
-export function namesWords(names: string[]): string {
-  if (names.length < 3) return names.join("กับ");
+/** "มายด์กับเต้", "มายด์ เต้ และพลอย". After another "กับ", two names join with "และ". */
+export function namesWords(names: string[], two: "กับ" | "และ" = "กับ"): string {
+  if (names.length < 3) return names.join(two);
   return `${names.slice(0, -1).join(" ")} และ${names.at(-1)}`;
 }
 
@@ -163,7 +176,7 @@ export function dinnerQuestion(latest: { kind: EvidenceKind | "keep" | "stop" | 
 
 export const PAPER = {
   sample: "หน้านี้เป็นตัวอย่าง คนและร้านทั้งหมดเป็นเรื่องสมมติ",
-  notChecked: "ไม่ได้ให้คะแนนหรือรับรองงานนี้ หน้านี้เรียงจากสิ่งที่เกิดขึ้นและบอกว่าใครยืนยัน เจ้าของหน้าแก้หรือลบเองไม่ได้",
+  notChecked: "ไม่ได้ให้คะแนนหรือรับรองงานนี้ หน้านี้เรียงจากสิ่งที่เกิดขึ้น และบอกว่าใครยืนยันแต่ละเรื่อง",
   legendPencil: "ดินสอ: ทีมบอกเอง",
   legendInk: "ปากกาน้ำเงิน: คนที่ใช้ตอบเอง หรือหยิบไปใช้แล้ว",
   asOf: (at: Moment) => `ข้อมูลถึง ${fullDay(at)}`,
@@ -185,6 +198,8 @@ export const RECORD = {
   openedWhy: (why: string) => `เพราะ${why}`,
   ifAgain: (nick: string) => `${nick}บอกว่า ถ้าทำใหม่`,
   addAgain: "ถ้าทำใหม่จะเปลี่ยนอะไร",
+  againWaits: "ตอนนี้เห็นแค่ทีม พี่ทีมงานอ่านแล้วคนอื่นถึงจะเห็น",
+  againHeld: "เห็นแค่ทีม พี่ทีมงานขอเก็บไว้ก่อน",
   save: "บันทึก",
   cancel: "ไม่เขียนแล้ว",
   print: "ดูแบบกระดาษหน้าเดียว",
@@ -207,8 +222,8 @@ export const PROJECT = {
   waitingConfirm: (n: number, partner: string) => `มี ${n} เรื่องที่${partner}ยังไม่ได้ยืนยัน`,
   disputed: (partner: string) => `เรื่องที่${partner}เล่าไม่ตรงกับทีม`,
   disputedWhy: "เห็นแค่ทีมกับพี่เลี้ยง ยังไม่นับเป็นผลงานจนกว่าจะคุยกันให้ตรง",
-  triedDays: (n: number) => `ลองใช้จริง ${n} วัน`,
-  counted: (n: number) => `กดใช้ ${n} ครั้ง`,
+  triedDays: (used: number, not: number) => [used && `ลองใช้ ${used} วัน`, not && `ไม่ได้ใช้ ${not} วัน`].filter(Boolean).join(" "),
+  counted: (n: number, paper = false) => (paper ? `ใช้ไป ${n} ใบ` : `กดใช้ ${n} ครั้ง`),
   people: "ผลงานของแต่ละคน",
   responsible: (nick: string) => `${nick}ดูแล`,
   promise: "ตั้งใจว่า",
@@ -237,9 +252,10 @@ export const PARENT = {
   none: (nick: string) => `${nick}ยังไม่ได้เริ่มงานแรก`,
   onlyParents: "หน้านี้สำหรับผู้ปกครองของคนที่อยู่ในทีม",
   decided: (partner: string) => `${partner}ตัดสินใจแล้ว`,
-  wentWith: (names: string) => (names ? `ไปกับ${names}` : null),
   outside: "ไปข้างนอกกับใคร",
-  looked: (nick: string) => `มี${nick}ดูแลอยู่ด้วย`,
+  wentWith: (friends: string, adult: string) => [friends && `ไปกับ${friends}`, adult && `มี${adult}ดูแลอยู่ด้วย`].filter(Boolean).join(" "),
+  checked: (nick: string, when: Moment, what: string) => `${nick}ตรวจไว้ก่อนแล้ว ${shortDay(when)}${what ? ` ว่า${what}` : ""}`,
+  notChecked: "ไม่ได้ไปในวันที่ทีมงานตรวจไว้ ถามทีมงานได้เลย",
   noAdult: "ยังไม่มีชื่อผู้ใหญ่ที่ดูแล ถามทีมงานได้เลย",
   dinner: "ลองถามตอนกินข้าว",
   record: (nick: string) => `อ่านผลงานทั้งหมดของ${nick}`,
@@ -282,12 +298,12 @@ export const A4 = {
   nothing: "ยังไม่มีงานให้พิมพ์",
 };
 
-export const NEW_LINE = (names: string) => `อยู่ในผลงานของ${names}แล้ว ไม่มีใครลบได้`;
+export const NEW_LINE = (names: string) => `อยู่ในผลงานของ${names}แล้ว`;
 
 export const MOMENT = {
   answered: (partner: string) => `${partner}ตอบแล้ว`,
   lands: (names: string, choice: "keep" | "fix" | "stop") =>
-    choice === "stop" ? `อยู่ในผลงานของ${names}แล้ว พร้อมเหตุผลว่าทำไมถึงหยุด` : `อยู่ในผลงานของ${names}แล้ว ไม่มีใครลบได้`,
+    `อยู่ในผลงานของ${names}แล้ว${choice === "stop" ? " พร้อมเหตุผลว่าทำไมถึงหยุด" : ""}`,
   gate: "ประตูน้ำปลายคลองเปิดแล้ว",
   toGate: "ไปดูที่ประตูน้ำ",
 };
@@ -298,20 +314,22 @@ export const BACK = {
   people: { href: "/next/people", label: "กลับไปดูทุกคน" },
 };
 /** On a line filled in with the preview's sample button. */
-export const SAMPLE_LINE = "ข้อความตัวอย่าง";
+export const SAMPLE_LINE = "กดปุ่มตัวอย่าง ไม่ได้ทำเอง";
 
 /** Opening the very version that was handed over. */
 export const THING = {
   open: (version: number) => (version > 1 ? `เปิดดูของที่แก้แล้ว รอบที่ ${version}` : "เปิดดูของที่ทำ"),
   close: "ปิด",
   note: "ลองกดได้ ไม่นับเป็นการใช้จริง",
+  onPaper: "ของจริงพิมพ์ใส่กระดาษไปให้ใช้",
 };
 
 /** The partner's own count, before and during. */
 export const COUNTED = {
   before: "ก่อนลอง",
   after: "ตอนลอง",
-  perDay: (n: number) => `วันละ ${n} ครั้ง`,
+  perDay: (n: number) => `เฉลี่ยวันละ ${n} ครั้ง`,
   days: (n: number) => `นับ ${n} วัน`,
-  by: (partner: string) => `${partner}นับเองว่าเจอเรื่องนี้กี่ครั้ง`,
+  duringDays: (n: number, used: number) => (used < n ? `นับ ${n} วัน ในนั้นลองใช้ ${used} วัน` : `นับ ${n} วัน ลองใช้ทุกวัน`),
+  by: (partner: string, what: string) => `${partner}นับเองว่าเจอเรื่อง “${what}” วันละกี่ครั้ง`,
 };

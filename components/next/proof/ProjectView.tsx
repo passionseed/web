@@ -64,7 +64,7 @@ export function ProjectView({ projectId }: { projectId: string }) {
           )}
         </div>
 
-        <Measured measured={record.measured} partner={partner} />
+        <Measured record={record} partner={partner} />
         {!outcome.decision && lines.length > 0 && <p className={cn(css.h3, "mt-6")}>{outcomeWords(outcome, partner).head}</p>}
         {waiting > 0 && me.id !== partnerId && <p className={cn(css.soft, "mt-4")}>{PROJECT.waitingConfirm(waiting, partner)}</p>}
 

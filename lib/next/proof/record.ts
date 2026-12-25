@@ -52,6 +52,9 @@ export interface Outcome {
   afterwards: Line[];
 }
 
+/** The partner's own count, and on how many of the days counted during the trial the thing was really used. */
+export type Measured = Extract<BeforeAfter, { ready: true }> & { usedDays: number };
+
 export interface ProjectRecord {
   project: Project;
   problem: Problem;
@@ -64,14 +67,14 @@ export interface ProjectRecord {
   decisions: Decision[];
   outcome: Outcome;
   /** What the partner counted before and during the trial, when both sides have enough days. */
-  measured: Extract<BeforeAfter, { ready: true }> | null;
+  measured: Measured | null;
 }
 
 export interface PersonProject extends ProjectRecord {
   /** Lines with this person's name on them. */
   own: Line[];
   others: Line[];
-  /** The line that says most about this person: confirmed first, then done alone, then making over talking. */
+  /** The line that says most about this person: their own work, confirmed, then done alone, then making over talking. */
   best: Line | null;
 }
 
@@ -173,6 +176,14 @@ function outcomeOf(project: Project, lines: Line[], decisions: Decision[], now: 
   };
 }
 
+/** Every counted day stays in, used or not, so the days that went badly can't be left out. */
+function measuredOf(problem: Problem, project: Project): Measured | null {
+  const counted = beforeAfter(problem, project);
+  if (!counted.ready) return null;
+  const used = new Set(project.tryDays.filter((day) => day.result !== "notUsed").map((day) => day.date));
+  return { ...counted, usedDays: problem.marks.filter((mark) => used.has(mark.date)).length };
+}
+
 export function projectRecordOf(world: World, projectId: string): ProjectRecord | null {
   const project = projectOf(world, projectId);
   const problem = problemOf(world, project?.problemId);
@@ -186,7 +197,6 @@ export function projectRecordOf(world: World, projectId: string): ProjectRecord 
   const lines = all.filter((l) => l.trust !== "disputed");
   // Only the partner of this project can decide on it.
   const decisions = project.decisions.filter((d) => d.byId === problem.ownerId).sort(byTime);
-  const counted = beforeAfter(problem, project);
   return {
     project,
     problem,
@@ -196,7 +206,7 @@ export function projectRecordOf(world: World, projectId: string): ProjectRecord 
     disputed: all.filter((l) => l.trust === "disputed"),
     decisions,
     outcome: outcomeOf(project, lines, decisions, world.now),
-    measured: counted.ready ? counted : null,
+    measured: measuredOf(problem, project),
   };
 }
 
@@ -206,6 +216,7 @@ const KIND_WEIGHT: Record<EvidenceKind, number> = { fix: 5, build: 4, try: 3, sk
 function bestLine(own: Line[]): Line | null {
   const ranked = [...own].sort(
     (a, b) =>
+      Number(a.sample) - Number(b.sample) ||
       TRUST_WEIGHT[b.trust] - TRUST_WEIGHT[a.trust] ||
       Number(b.by.length === 1) - Number(a.by.length === 1) ||
       KIND_WEIGHT[b.kind] - KIND_WEIGHT[a.kind] ||
@@ -344,6 +355,20 @@ export function opensFor(world: World, teamId: string, problem: Pick<Problem, "n
 
 export type WaitingOn = { who: "partner-confirm" | "partner-try" | "partner-decide" | "team-fix"; partnerId: string; projectId: string };
 
+/** One time out of the house: everything this person did at one place on one day. */
+export interface Outing {
+  id: string;
+  projectId: string;
+  at: string;
+  /** Who else from the team went. */
+  with: string[];
+  /** Who from our team was responsible. */
+  adultId?: string;
+  /** Our team's check of the place, time and people, made before that day and for that day. */
+  check?: { byId: string; at: string; items: Record<string, boolean> };
+  sample: boolean;
+}
+
 export interface Week {
   /** The first day of the seven that count. */
   from: string;
@@ -355,8 +380,8 @@ export interface Week {
   decisions: Decision[];
   /** The first time ever this person did something of this kind. */
   firsts: Line[];
-  /** Visits and meetings this week, with who from our team was responsible. */
-  outside: Line[];
+  /** Meetings and visits this week, newest first. */
+  outside: Outing[];
   waitingOn: WaitingOn | null;
   quiet: boolean;
 }
@@ -374,6 +399,33 @@ function waitingOnOf(projects: PersonProject[]): WaitingOn | null {
   return null;
 }
 
+function checkFor(world: World, project: Project, at: string): Outing["check"] {
+  const request = world.requests.find((r) => r.state === "accepted" && r.problemId === project.problemId && r.teamId === project.teamId);
+  // A check covers the day it was made for, and only counts when it came first.
+  if (!request?.check || request.check.at > at || request.meet.date !== at.slice(0, 10)) return undefined;
+  return { byId: request.check.byId, at: request.check.at, items: request.check.items };
+}
+
+/** The talk and the visit of one afternoon are one outing. */
+function outingsOf(world: World, own: Line[], makerId: string): Outing[] {
+  const outings: Outing[] = [];
+  for (const line of own) {
+    const project = line.kind === "talk" || line.kind === "visit" ? projectOf(world, line.projectId) : undefined;
+    if (!project) continue;
+    const others = line.by.filter((id) => id !== makerId);
+    const same = outings.find((o) => o.projectId === line.projectId && o.at.slice(0, 10) === line.at.slice(0, 10));
+    if (same) {
+      same.with = [...new Set([...same.with, ...others])];
+      same.adultId ??= line.adultId;
+      same.sample &&= line.sample;
+      if (line.at < same.at) same.at = line.at;
+    } else {
+      outings.push({ id: line.id, projectId: line.projectId, at: line.at, with: others, adultId: line.adultId, sample: line.sample });
+    }
+  }
+  return outings.map((outing) => ({ ...outing, check: checkFor(world, projectOf(world, outing.projectId)!, outing.at) }));
+}
+
 export function weekOf(world: World, makerId: string): Week {
   const inWeek = ({ at }: { at: string }) => at <= world.now && daysBetween(at, world.now) < 7;
   const projects = recordOf(world, makerId)?.projects ?? [];
@@ -381,7 +433,8 @@ export function weekOf(world: World, makerId: string): Week {
   const own = newest(projects.flatMap((p) => p.own));
   const team = newest(projects.flatMap((p) => p.others));
   const decisions = newest(projects.flatMap((p) => p.decisions));
-  const everOwn = projects.flatMap((p) => p.own).sort(byTime);
+  // The preview's sample button is nobody's first time.
+  const everOwn = projects.flatMap((p) => p.own.filter((l) => !l.sample)).sort(byTime);
   return {
     from: new Date(Date.parse(`${world.now.slice(0, 10)}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10),
     to: world.now,
@@ -389,7 +442,7 @@ export function weekOf(world: World, makerId: string): Week {
     team,
     decisions,
     firsts: own.filter((l) => everOwn.find((e) => e.kind === l.kind)?.id === l.id),
-    outside: own.filter((l) => l.kind === "visit" || (l.kind === "talk" && l.adultId)),
+    outside: outingsOf(world, own, makerId),
     waitingOn: waitingOnOf(projects),
     quiet: !own.length && !team.length && !decisions.length,
   };

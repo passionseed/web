@@ -1,4 +1,4 @@
-import type { Moment, Person, Place, Tool, World } from "../types";
+import type { Meet, Moment, Person, Place, Tool, World } from "../types";
 import { play, type ActionName, type Actions } from "./reduce";
 import { box, circle, line, scribble } from "./sketch-shapes";
 
@@ -91,11 +91,11 @@ export function createWorld(): World {
     for (const [day, times] of Object.entries(marks)) act(owner, "markDay", { problemId, date: `2027-01-${day}`, times });
   };
   /** Ask, check and accept: how every project in the town began. */
-  const begin = (maker: string, owner: string, problemId: string, guess: string, ask: "talk10" | "watch20" = "watch20") => {
+  const begin = (maker: string, owner: string, problemId: string, guess: string, meet: Meet, ask: "talk10" | "watch20" = "watch20") => {
     const requestId = act(maker, "askForProblem", {
-      problemId, guess, whyId: "seen-it", whyLine: "เคยเจอเรื่องแบบนี้กับตัว", ask, meet: { date: world.now.slice(0, 10), time: "14:30" },
+      problemId, guess, whyId: "seen-it", whyLine: "เคยเจอเรื่องแบบนี้กับตัว", ask, meet,
     });
-    act("nan", "checkRequest", { requestId, answer: "pass", items: { place: true, time: true, together: true, parents: true } });
+    act("nan", "checkRequest", { requestId, answer: "pass", items: { place: true, together: true, parents: true, contact: true, words: true } });
     return act(owner, "answerRequest", { requestId, answer: "yes" });
   };
   const post = (owner: string, problem: Omit<Actions["postProblem"], "freeTimes" | "bahtEach"> & Partial<Actions["postProblem"]>) => {
@@ -108,7 +108,7 @@ export function createWorld(): World {
   // The farm: ทีมเรือส้ม's first try, stopped honestly on day 3.
   at("2027-01-04T09:00");
   const water = post("chai", { kindId: "other", title: "จำไม่ได้ว่ารดน้ำแปลงไหนไปแล้ว", days: [1, 2, 3, 4, 5, 6, 0], timesPerDay: 2, minutesEach: 15, today: "ถามกันเองแล้วรดซ้ำ", freeTimes: ["morning"] });
-  const farm = begin("mind", "chai", water, "น่าจะเพราะรดกันหลายคนแล้วไม่ได้จด");
+  const farm = begin("mind", "chai", water, "น่าจะเพราะรดกันหลายคนแล้วไม่ได้จด", { date: "2027-01-05", time: "09:30" });
   at("2027-01-05T09:30");
   act("mind", "logTalk", { projectId: farm, who: ["mind", "ploy"], asked: ["last-time"], heard: ["คนงานสามคนรดไม่พร้อมกัน", "แปลงพริกโดนรดซ้ำบ่อยสุด"] });
   act("mind", "logVisit", { projectId: farm, who: ["mind", "te", "ploy"], label: "เดินกลับมาถามว่ารดหรือยัง", count: 6, minutes: 40 });
@@ -135,7 +135,7 @@ export function createWorld(): World {
   // The school office: ทีมเรือฟ้า, stuck, fixed, then kept. บูม did most of it.
   at("2027-01-05T10:00");
   const papers = post("jiw", { kindId: "missing-papers", title: "เอกสารส่งไม่ครบ ต้องโทรตามทีละบ้าน", days: [1, 2, 3, 4, 5], timesPerDay: 9, minutesEach: 6, today: "จดใส่สมุดแล้วโทรตามตอนเย็น" });
-  const office = begin("boom", "jiw", papers, "น่าจะเพราะไม่มีที่ให้ดูว่าต้องใช้อะไรบ้าง", "talk10");
+  const office = begin("boom", "jiw", papers, "น่าจะเพราะไม่มีที่ให้ดูว่าต้องใช้อะไรบ้าง", { date: "2027-01-06", time: "10:30" }, "talk10");
   at("2027-01-06T10:30");
   act("boom", "logTalk", { projectId: office, who: ["boom", "nam"], asked: ["last-time"], heard: ["คนถามซ้ำสามเรื่องเดิม", "ช่วงเช้าโทรศัพท์ไม่หยุด"] });
   act("boom", "logVisit", { projectId: office, who: ["boom", "nam"], label: "มีคนเดินมาถามที่โต๊ะ", count: 11, minutes: 30 });
@@ -163,6 +163,8 @@ export function createWorld(): World {
     for (let tap = 0; tap < uses; tap += 1) act("jiw", "toolTap", { projectId: office, tap: { do: "open", q: ANSWERS.pairs[tap % 3].q } });
     act("jiw", "logTryDay", { projectId: office, date: day, result: "used" });
   }
+  at("2027-01-15T15:30");
+  act("jiw", "logTryDay", { projectId: office, date: "2027-01-15", result: "notUsed" });
   at("2027-01-16T10:00");
   count("jiw", papers, { "08": 8, "11": 4, "12": 3, "13": 3, "14": 2 });
   confirm("jiw", office, ["talk", "visit", "build", "fix"]);
@@ -173,7 +175,7 @@ export function createWorld(): World {
   // The laundry: ทีมเรือเขียว is in the middle of a five-day trial.
   at("2027-01-11T09:20");
   const calls = post("oy", { kindId: "is-it-ready", title: "ลูกค้าโทรถามว่าผ้าเสร็จยัง ทั้งวัน", days: [1, 2, 3, 4, 5, 6], timesPerDay: 12, minutesEach: 3, today: "วางมือจากเตารีดไปรับสาย", freeTimes: ["morning"] });
-  const laundry = begin("gap", "oy", calls, "ลูกค้าน่าจะแค่อยากรู้ว่ามาเอาได้หรือยัง");
+  const laundry = begin("gap", "oy", calls, "ลูกค้าน่าจะแค่อยากรู้ว่ามาเอาได้หรือยัง", { date: "2027-01-12", time: "10:00" });
   at("2027-01-12T10:00");
   act("jane", "logTalk", { projectId: laundry, who: ["gap", "jane"], asked: ["last-time"], heard: ["สายเข้าตอนรีดผ้าอยู่ทุกที", "ลูกค้าประจำถามบ่อยสุด"] });
   act("gap", "logVisit", { projectId: laundry, who: ["gap", "jane"], label: "โทรศัพท์ดัง", count: 5, minutes: 30 });
@@ -197,7 +199,7 @@ export function createWorld(): World {
   // The vet: ทีมเรือฟ้า has drawn two ideas and is waiting for an answer.
   at("2027-01-16T11:00");
   const visits = post("fon", { kindId: "missed-appointment", title: "เจ้าของลืมวันนัดฉีดยาของหมา", days: [1, 3, 5], timesPerDay: 3, minutesEach: 8, today: "โทรเตือนเองตอนว่าง" });
-  const clinic = begin("nam", "fon", visits, "น่าจะจดวันนัดไว้ในกระดาษแล้วทำหาย", "talk10");
+  const clinic = begin("nam", "fon", visits, "น่าจะจดวันนัดไว้ในกระดาษแล้วทำหาย", { date: "2027-01-17", time: "14:30" }, "talk10");
   at("2027-01-17T14:30");
   act("nam", "logTalk", { projectId: clinic, who: ["nam", "boom"], asked: ["last-time"], heard: ["นัดล่วงหน้าเป็นเดือน", "บัตรนัดหายบ่อย"] });
   act("nam", "logVisit", { projectId: clinic, who: ["nam", "boom"], label: "คนไม่มาตามนัด", count: 2, minutes: 60 });
@@ -217,6 +219,7 @@ export function createWorld(): World {
   const watched = world.evidence.find((line) => line.projectId === farm && line.kind === "visit")!;
   at("2027-01-12T18:40");
   act("mind", "addReflection", { evidenceId: watched.id, text: "จะเปิดมือถือในแปลงให้ดูก่อน จะได้รู้ตั้งแต่วันแรกว่าไม่มีสัญญาณ" });
+  act("nan", "checkWords", { ref: { in: "reflection", evidenceId: watched.id, index: 0 }, answer: "pass" });
 
   world.teams[0].notes.push(
     { id: "n-a", byId: "te", at: "2027-01-12T18:20", text: "เรื่องสวนพังเพราะเราไม่ได้ลองเปิดในแปลงจริงก่อนส่ง" },

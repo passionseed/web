@@ -1,5 +1,9 @@
 import { namesFor } from "..";
 import type { Decision, Evidence, Project, World } from "../../types";
+import { unreadWords } from "../../world/actions/staff";
+import { reduce, type ActionName } from "../../world/reduce";
+import { createWorld } from "../../world/seed";
+import { readable } from "../../world/text";
 import { canSee, canSeeProject, opensFor, newInkFor, newVerdictFor, projectRecordOf, recordOf, trustOf, weekOf } from "../record";
 
 const day = (n: number, hour = 10) => `2026-12-${String(n).padStart(2, "0")}T${String(hour).padStart(2, "0")}:00`;
@@ -187,6 +191,8 @@ describe("a person's record", () => {
     w.problems[0].marks = [1, 2, 3, 5, 6, 7].map((n) => ({ date: `2026-12-0${n}`, times: n < 5 ? 9 : 3 }));
     expect(projectRecordOf(w, "p1")!.measured).toMatchObject({ before: { perDay: 9 }, after: { perDay: 3 }, change: "less" });
     expect(recordOf(w, "mind")!.unknowns).not.toContain("not-counted");
+    // Counted on three days of the trial, used on one of them: both are said.
+    expect(projectRecordOf(w, "p1")!.measured).toMatchObject({ after: { days: 3 }, usedDays: 1 });
   });
   it("says what it can't tell yet", () => {
     expect(recordOf(world([line("b", "build", day(3), ["mind"])]), "mind")!.unknowns).toEqual(["nothing-confirmed", "not-tried-yet", "who-did-it-not-backed"]);
@@ -203,10 +209,41 @@ describe("a parent's week", () => {
     ]);
     const week = weekOf(w, "mind");
     expect(week.firsts.map((l) => l.id)).toEqual(["visit"]);
-    expect(week.outside[0].adultId).toBe("nan");
+    expect(week.outside.map((o) => o.at.slice(0, 10))).toEqual(["2026-12-17", "2026-12-16"]);
+    expect(week.outside[0]).toMatchObject({ adultId: "nan", with: [] });
     expect(week.team.map((l) => l.id)).toEqual(["build"]);
     expect(week.waitingOn).toEqual({ who: "partner-try", partnerId: "shop", projectId: "p1" });
     expect(weekOf({ ...w, now: day(31) }, "mind").quiet).toBe(true);
+  });
+});
+
+describe("an outing on the parent's page", () => {
+  const talk = line("talk", "talk", day(17, 10), ["mind", "te"], { adultId: "nan" });
+  const visit = line("visit", "visit", day(17, 11), ["te", "mind"], { adultId: "nan" });
+  const went = (checkedAt: string, meetDate: string) => {
+    const w = world([talk, visit]);
+    w.requests = [{
+      id: "r", problemId: "a", teamId: "t1", guess: { text: "x", byId: "mind", checked: true }, whyId: "x", whyLine: "x", ask: "watch20",
+      meet: { date: meetDate, time: "10:00" }, sentAt: day(15), state: "accepted", check: { byId: "nan", at: checkedAt, items: { place: true } },
+    }];
+    return weekOf(w, "mind").outside;
+  };
+  it("joins the talk and the visit of one day, and says who else went and who checked it first", () => {
+    expect(went(day(16), "2026-12-17")).toEqual([
+      { id: "visit", projectId: "p1", at: day(17, 10), with: ["te"], adultId: "nan", sample: false, check: { byId: "nan", at: day(16), items: { place: true } } },
+    ]);
+  });
+  it("never says it was checked when the check came later or was for another day", () => {
+    expect(went(day(18), "2026-12-17")[0].check).toBeUndefined();
+    expect(went(day(16), "2026-12-16")[0].check).toBeUndefined();
+  });
+});
+
+describe("the preview's sample button", () => {
+  it("is never someone's first time, and never leads their record", () => {
+    const w = world([line("s", "sketch", day(18), ["mind"], { sample: true }), line("t", "talk", day(17), ["mind", "te"])]);
+    expect(weekOf(w, "mind").firsts.map((l) => l.id)).toEqual(["t"]);
+    expect(recordOf(w, "mind")!.projects.find((p) => p.project.id === "p1")!.best!.id).toBe("t");
   });
 });
 
@@ -222,6 +259,27 @@ describe("who may look", () => {
     expect(canSeeProject(w, "farm", "p1")).toBe(false);
     expect(canSeeProject(w, "uni", "p1")).toBe(false);
     expect(canSeeProject(shared, "uni", "p1")).toBe(true);
+  });
+});
+
+describe("a maker's own words", () => {
+  it("wait for our team before a parent or a visitor can read them", () => {
+    let town = createWorld();
+    const act = (by: string, name: ActionName, input: never) => {
+      const next = reduce(town, by, name, input);
+      if (!next.outcome.ok) throw new Error(next.outcome.why);
+      town = next.world;
+    };
+    const mine = town.evidence.find((e) => e.kind === "visit" && e.by.includes("mind"))!.id;
+    act("mind", "addReflection", { evidenceId: mine, text: "จะไปตอนเช้า" } as never);
+    const words = () => town.evidence.find((e) => e.id === mine)!.reflections.at(-1)!;
+    const readers = () => ["mind", "te", "nan", "mae", "prang"].filter((id) => readable(words(), town, id));
+    expect(readers()).toEqual(["mind", "te", "nan"]);
+    const waiting = unreadWords(town).find((item) => item.ref.in === "reflection")!;
+    expect(waiting.words.text).toBe("จะไปตอนเช้า");
+    act("nan", "checkWords", { ref: waiting.ref, answer: "pass" } as never);
+    expect(readers()).toEqual(["mind", "te", "nan", "mae", "prang"]);
+    expect(reduce(town, "mind", "addReflection", { evidenceId: mine, text: "โทรมา 0812345678" }).outcome.ok).toBe(false);
   });
 });
 

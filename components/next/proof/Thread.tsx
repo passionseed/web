@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { namesFor, partnerOf, type Line, type Trust } from "@/lib/next/proof";
-import { CHOICES, PROJECT, RECORD, SAMPLE_LINE, shareWords, shortDay, TRY_WORDS, trustWords, whoWords } from "@/lib/next/proof/copy";
-import type { Decision, Project, World } from "@/lib/next/types";
+import { CHOICES, PROJECT, RECORD, SAMPLE_LINE, shareWords, shortDay, teamCounted, TRY_WORDS, trustWords, whoWords } from "@/lib/next/proof/copy";
+import type { Decision, Project, Words, World } from "@/lib/next/types";
 import { nickOf } from "@/lib/next/world/select";
 import { readable } from "@/lib/next/world/text";
 import { cn } from "@/lib/utils";
@@ -81,6 +81,20 @@ export function How({ parts }: { parts: (string | null | undefined)[] }) {
   );
 }
 
+/** "If I did it again", in the maker's own words. Outside the team it shows only once our team has read it. */
+export function Again({ words, world, viewerId, className }: { words: Words; world: World; viewerId: string; className?: string }) {
+  const text = readable(words, world, viewerId);
+  if (!text) return null;
+  return (
+    <>
+      <p className={cn(css.own, className)}>
+        {RECORD.ifAgain(namesFor(world, viewerId, [words.byId]))}: {text}
+      </p>
+      {words.byId === viewerId && !words.checked && <p className={css.how}>{words.hidden ? RECORD.againHeld : RECORD.againWaits}</p>}
+    </>
+  );
+}
+
 interface LineBodyProps {
   line: Line;
   world: World;
@@ -100,25 +114,29 @@ function LineBody({ line, world, viewerId, project, subjectId, fresh, big, after
   const learned = readable(line.learned, world, viewerId);
   const who = namesFor(world, viewerId, line.by);
   const how = [
-    subjectId ? null : who,
+    subjectId || line.sample ? null : who,
     shortDay(line.at),
     trustWords(line, partner),
+    teamCounted(line),
     line.adultId ? PROJECT.responsible(nickOf(world, line.adultId)) : null,
-    line.sample ? SAMPLE_LINE : null,
+    line.sample && !subjectId ? SAMPLE_LINE : null,
   ];
   return (
     <>
       <What line={line} fresh={fresh} big={big} />
       {subjectId && (
         <p className={cn(css.how, css.share)}>
-          {shareWords(
-            line.kind,
-            namesFor(
-              world,
-              viewerId,
-              line.by.filter((id) => id !== subjectId),
-            ),
-          )}
+          {line.sample
+            ? SAMPLE_LINE
+            : shareWords(
+                line.kind,
+                namesFor(
+                  world,
+                  viewerId,
+                  line.by.filter((id) => id !== subjectId),
+                  "และ",
+                ),
+              )}
         </p>
       )}
       <How parts={how} />
@@ -136,20 +154,26 @@ function LineBody({ line, world, viewerId, project, subjectId, fresh, big, after
       {learned && <p className={css.own}>{learned}</p>}
       {/* On one person's page their own view sits beside the outcome instead. */}
       {!subjectId &&
-        line.reflections.map((r) => (
-          <p key={r.at + r.byId} className={css.own}>
-            {RECORD.ifAgain(namesFor(world, viewerId, [r.byId]))}: {r.text}
-          </p>
-        ))}
+        line.reflections.map((r, i) => <Again key={i} words={r} world={world} viewerId={viewerId} />)}
       {after}
     </>
   );
 }
 
-function Tries({ tries }: { tries: Line[] }) {
+/** How many of these days the partner really used it, and how many they didn't. */
+export function triedWords(tries: Line[]): string {
+  const not = tries.filter((line) => line.artifact?.type === "tryDay" && line.artifact.result === "notUsed").length;
+  return PROJECT.triedDays(tries.length - not, not);
+}
+
+function Tries({ tries, project }: { tries: Line[]; project: Project }) {
+  const onPaper = (date: string) => {
+    const version = project.tryDays.filter((day) => day.date === date).at(-1)?.version;
+    return Boolean(project.handovers.find((h) => h.version === version)?.tool.paper);
+  };
   return (
     <>
-      <p className={cn(css.what, css.confirmed)}>{PROJECT.triedDays(tries.length)}</p>
+      <p className={cn(css.what, css.confirmed)}>{triedWords(tries)}</p>
       <ul className={css.days}>
         {tries.map((line) => {
           const day = line.artifact?.type === "tryDay" ? line.artifact : null;
@@ -157,7 +181,7 @@ function Tries({ tries }: { tries: Line[] }) {
             <li key={line.id}>
               <span className={css.soft}>{shortDay(day?.date ?? line.at)}</span>
               <span className={css.confirmed}>{day ? TRY_WORDS[day.result] : line.what}</span>
-              {day && day.uses > 0 ? <Tally count={day.uses} trust="confirmed" label={PROJECT.counted(day.uses)} /> : <span />}
+              {day && day.uses > 0 ? <Tally count={day.uses} trust="confirmed" label={PROJECT.counted(day.uses, onPaper(day.date))} /> : <span />}
             </li>
           );
         })}
@@ -223,7 +247,7 @@ export function Thread({ world, viewerId, project, lines, decisions = [], subjec
                 after={under?.(item.line)}
               />
             )}
-            {item.type === "tries" && <Tries tries={item.tries} />}
+            {item.type === "tries" && <Tries tries={item.tries} project={project} />}
             {item.type === "decision" && (
               <DecisionBody decision={item.decision} world={world} viewerId={viewerId} fresh={fresh.has(item.id)} />
             )}

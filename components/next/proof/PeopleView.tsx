@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { Avatar } from "@/components/next/ui/Avatar";
 import { canSee, recordOf, type PersonRecord } from "@/lib/next/proof";
-import { BACK, outcomeWords, PEOPLE, shortDay, trustWords } from "@/lib/next/proof/copy";
+import { BACK, outcomeWords, PEOPLE, SAMPLE_LINE, shortDay, trustWords } from "@/lib/next/proof/copy";
 import type { World } from "@/lib/next/types";
 import { nickOf, placeOf } from "@/lib/next/world/select";
 import { useWorld } from "@/lib/next/world/store";
@@ -97,7 +97,7 @@ function PersonRow({ world, record, filter }: { world: World; record: PersonReco
           <TrustMark trust={best.trust} />
           <span>
             <What line={best} />
-            <How parts={[placeOf(world, project.problem.placeId)?.name, shortDay(best.at), trustWords(best, partner)]} />
+            <How parts={[placeOf(world, project.problem.placeId)?.name, shortDay(best.at), trustWords(best, partner), best.sample ? SAMPLE_LINE : null]} />
             <span className={cn(css.own, "block")}>
               {outcomeWords(project.outcome, partner).head}
               {project.outcome.decision && <span className={css.confirmed}> “{project.outcome.decision.why}”</span>}

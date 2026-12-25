@@ -323,7 +323,7 @@ export interface Evidence {
   answers?: string;
   confirmations: Confirmation[];
   /** "If I did it again". Shown as the maker's own view, never as proof. */
-  reflections: { byId: string; at: Moment; text: string }[];
+  reflections: (Words & { at: Moment })[];
 }
 
 export type Artifact =

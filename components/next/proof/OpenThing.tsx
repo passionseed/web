@@ -33,7 +33,7 @@ export function OpenThing({ handover, now }: { handover: Handover; now: Moment }
                   onTap={(tap) => setState((s) => tryTap(handover.tool, s, tap, now).state)}
                 />
               </div>
-              <p className={css.phoneNote}>{THING.note}</p>
+              <p className={css.phoneNote}>{handover.tool.paper ? THING.onPaper : THING.note}</p>
             </div>
           )}
         </div>

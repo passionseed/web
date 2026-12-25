@@ -16,6 +16,8 @@ export type WordsRef =
   | { in: "sketches"; projectId: string }
   | { in: "handover"; projectId: string }
   | { in: "learned"; evidenceId: string }
+  /** Reflections are only ever added, so their place in the list never changes. */
+  | { in: "reflection"; evidenceId: string; index: number }
   | { in: "confirmation"; evidenceId: string; byId: string };
 
 export interface StaffActions {
@@ -38,6 +40,7 @@ export function wordsAt(world: World, ref: WordsRef): Words | undefined {
     case "sketches": return find(world.projects, ref.projectId).sketchWords;
     case "handover": return find(world.projects, ref.projectId).handovers.at(-1)?.words;
     case "learned": return find(world.evidence, ref.evidenceId).learned;
+    case "reflection": return find(world.evidence, ref.evidenceId).reflections[ref.index];
     case "confirmation": return find(world.evidence, ref.evidenceId).confirmations.filter((item) => item.byId === ref.byId).at(-1)?.words;
   }
 }
@@ -69,6 +72,7 @@ export function unreadWords(world: World): Unread[] {
   for (const line of world.evidence) {
     const placeId = placeOfProject(line.projectId);
     list.push({ ref: { in: "learned", evidenceId: line.id }, words: line.learned, placeId });
+    line.reflections.forEach((words, index) => list.push({ ref: { in: "reflection", evidenceId: line.id, index }, words, placeId }));
     for (const item of line.confirmations) list.push({ ref: { in: "confirmation", evidenceId: line.id, byId: item.byId }, words: item.words, placeId });
   }
   return list.filter((item): item is Unread => Boolean(item.words && !item.words.checked && !item.words.hidden));

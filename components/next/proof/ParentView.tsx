@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { recordOf, weekOf, type Week } from "@/lib/next/proof";
-import { BACK, dinnerQuestion, FIRST_WORDS, namesWords, PARENT, RECORD, shortDay, waitingWords } from "@/lib/next/proof/copy";
+import { recordOf, weekOf, type Outing, type Week } from "@/lib/next/proof";
+import { BACK, dinnerQuestion, FIRST_WORDS, namesWords, PARENT, RECORD, SAMPLE_LINE, shortDay, waitingWords } from "@/lib/next/proof/copy";
+import { CHECK_ITEMS, textOf } from "@/lib/next/problems/reasons";
 import type { EvidenceKind, Person } from "@/lib/next/types";
 import { nickOf, placeOf } from "@/lib/next/world/select";
 import { useWorld } from "@/lib/next/world/store";
@@ -98,7 +99,7 @@ function Child({ child }: { child: Person }) {
                       <TrustMark trust={line.trust} />
                       <div>
                         <What line={line} fresh={fresh.ids.has(line.id)} />
-                        <How parts={[placeName(line.projectId), shortDay(line.at), namesWords(line.by.map((id) => nickOf(world, id)))]} />
+                        <How parts={[placeName(line.projectId), shortDay(line.at), line.sample ? SAMPLE_LINE : namesWords(line.by.map((id) => nickOf(world, id)))]} />
                       </div>
                     </div>
                   </li>
@@ -110,17 +111,8 @@ function Child({ child }: { child: Person }) {
               <section className={css.section}>
                 <h2 className={css.h2}>{PARENT.outside}</h2>
                 <ul className={css.plain}>
-                  {week.outside.map((line) => (
-                    <li key={line.id}>
-                      <p className={css.h3}>{line.adultId ? PARENT.looked(nickOf(world, line.adultId)) : PARENT.noAdult}</p>
-                      <How
-                        parts={[
-                          placeName(line.projectId),
-                          shortDay(line.at),
-                          PARENT.wentWith(namesWords(line.by.filter((id) => id !== child.id).map((id) => nickOf(world, id)))),
-                        ]}
-                      />
-                    </li>
+                  {week.outside.map((outing) => (
+                    <OutingRow key={outing.id} outing={outing} place={placeName(outing.projectId)} />
                   ))}
                 </ul>
               </section>
@@ -144,6 +136,23 @@ function Child({ child }: { child: Person }) {
         <Foot now={world.now} />
       </Paper>
     </>
+  );
+}
+
+/** Who went, who looked after them, and what our team made sure of before that day. */
+function OutingRow({ outing, place }: { outing: Outing; place: string }) {
+  const { world } = useWorld();
+  const { adultId, check } = outing;
+  const nick = (id: string) => nickOf(world, id);
+  return (
+    <li>
+      <p className={css.h3}>{PARENT.wentWith(namesWords(outing.with.map(nick), "และ"), adultId ? nick(adultId) : "")}</p>
+      <How parts={[place, shortDay(outing.at), outing.sample ? SAMPLE_LINE : null]} />
+      {!adultId && <p className={css.how}>{PARENT.noAdult}</p>}
+      <p className={css.how}>
+        {check ? PARENT.checked(nick(check.byId), check.at, check.items.place ? textOf(CHECK_ITEMS, "place") : "") : PARENT.notChecked}
+      </p>
+    </li>
   );
 }
 

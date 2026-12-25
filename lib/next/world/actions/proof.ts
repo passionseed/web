@@ -37,7 +37,8 @@ export const proofHandlers: Handlers<ProofActions> = {
   addReflection(world, input, by) {
     const line = find(world.evidence, input.evidenceId);
     if (!line.by.includes(by)) refuse("เขียนได้เฉพาะเรื่องที่ตัวเองทำ");
-    line.reflections.push({ byId: by, at: world.now, text: plain(input.text, 200) || refuse("เขียนอะไรสักหน่อยก่อนนะ") });
+    const words = typed(world, by, input.text, 200) ?? refuse("เขียนอะไรสักหน่อยก่อนนะ");
+    line.reflections.push({ ...words, at: world.now });
   },
 
   askToShare(world, input, by) {

@@ -16,6 +16,7 @@ import {
   SAMPLE_LINE,
   shareWords,
   shortDay,
+  teamCounted,
   TRY_WORDS,
   trustWords,
   unknownWords,
@@ -32,7 +33,7 @@ import { SketchPair, Tally } from "./Artifacts";
 import { ClosedDesk, Desk } from "./Desk";
 import { TrustMark } from "./Marks";
 import { Legend, Paper } from "./Paper";
-import { Choices } from "./Thread";
+import { Choices, triedWords } from "./Thread";
 import css from "./a4.module.css";
 import proof from "./proof.module.css";
 
@@ -242,7 +243,7 @@ function Page({ world, viewerId, personId, nick, chosen, rest, unknowns }: PageP
     .filter((l) => l !== best)
     .sort((a, b) => TRUST_WEIGHT[b.trust] - TRUST_WEIGHT[a.trust] || KIND_WEIGHT[b.kind] - KIND_WEIGHT[a.kind]);
   // What they did alone comes before what they did with others, so the two never blur on paper.
-  const alone = (line: Line) => Number(line.by.length === 1);
+  const alone = (line: Line) => (line.sample ? -1 : Number(line.by.length === 1));
   const ownShown = best ? [best, ...own.filter((l) => l !== best).sort((a, b) => alone(b) - alone(a))] : [];
   const ownDrop = (line: Line) => {
     if (line === best) return undefined;
@@ -310,7 +311,7 @@ function Page({ world, viewerId, personId, nick, chosen, rest, unknowns }: PageP
                       <p className={css[line.trust]}>
                         {line.what}{" "}
                         <span className={css.meta}>
-                          <Parts parts={[namesFor(world, viewerId, line.by), shortDay(line.at)]} />
+                          <Parts parts={[line.sample ? SAMPLE_LINE : namesFor(world, viewerId, line.by), shortDay(line.at)]} />
                         </span>
                       </p>
                     </li>
@@ -386,22 +387,25 @@ function OwnLine({ world, viewerId, subjectId, line, lead, rank }: OwnLineProps)
         {said && <p className={css.confirmed}>“{said}”</p>}
         <p className={css.meta}>
           <span className={css.strong}>
-            {shareWords(
-              line.kind,
-              namesFor(
-                world,
-                viewerId,
-                line.by.filter((id) => id !== subjectId),
-              ),
-            )}
+            {line.sample
+              ? SAMPLE_LINE
+              : shareWords(
+                  line.kind,
+                  namesFor(
+                    world,
+                    viewerId,
+                    line.by.filter((id) => id !== subjectId),
+                    "และ",
+                  ),
+                )}
           </span>
           {" · "}
           <Parts
             parts={[
               shortDay(line.at),
               trustWords(line, partner),
+              teamCounted(line),
               line.adultId ? PROJECT.responsible(nickOf(world, line.adultId)) : null,
-              line.sample ? SAMPLE_LINE : null,
             ]}
           />
           {count > 0 && (
@@ -452,13 +456,14 @@ function Result({ world, viewerId, chosen }: { world: World; viewerId: string; c
         <p>
           {COUNTED.before} <b className={css.confirmed}>{COUNTED.perDay(measured.before.perDay)}</b> ({COUNTED.days(measured.before.days)})
           {" · "}
-          {COUNTED.after} <b className={css.confirmed}>{COUNTED.perDay(measured.after.perDay)}</b> ({COUNTED.days(measured.after.days)}){" "}
-          <span className={css.meta}>{COUNTED.by(partner)}</span>
+          {COUNTED.after} <b className={css.confirmed}>{COUNTED.perDay(measured.after.perDay)}</b> (
+          {COUNTED.duringDays(measured.after.days, measured.usedDays)}){" "}
+          <span className={css.meta}>{COUNTED.by(partner, chosen.problem.title)}</span>
         </p>
       )}
       {tries.length > 0 && (
         <p data-drop={drop(4, 0)}>
-          {PROJECT.triedDays(tries.length)}:{" "}
+          {triedWords(tries)}:{" "}
           {tries.map((line, i) => {
             const day = line.artifact?.type === "tryDay" ? line.artifact : null;
             return (
@@ -485,7 +490,7 @@ function Result({ world, viewerId, chosen }: { world: World; viewerId: string; c
               <p key={line.id} className={css[line.trust]} data-drop={i === after.length - 1 ? undefined : drop(3, after.length - 2 - i)}>
                 {line.what}{" "}
                 <span className={css.meta}>
-                  <Parts parts={[namesFor(world, viewerId, line.by), shortDay(line.at)]} />
+                  <Parts parts={[line.sample ? SAMPLE_LINE : namesFor(world, viewerId, line.by), shortDay(line.at)]} />
                 </span>
               </p>
             ))}
@@ -519,9 +524,10 @@ function OtherProject({ world, record, nick, rank }: { world: World; record: Per
   const { problem, own, outcome, partnerId } = record;
   const { head } = outcomeWords(outcome, nickOf(world, partnerId));
   // One word per kind of thing they did, in pen if the partner confirmed any line of that kind.
-  const kinds = [...new Set(own.map((l) => l.kind))].map((kind) => ({
+  const real = own.filter((l) => !l.sample);
+  const kinds = [...new Set(real.map((l) => l.kind))].map((kind) => ({
     kind,
-    trust: own.some((l) => l.kind === kind && l.trust === "confirmed") ? ("confirmed" as const) : ("said" as const),
+    trust: real.some((l) => l.kind === kind && l.trust === "confirmed") ? ("confirmed" as const) : ("said" as const),
   }));
   return (
     <li data-drop={rank}>
@@ -538,7 +544,7 @@ function OtherProject({ world, record, nick, rank }: { world: World; record: Per
           ))}
         </>
       ) : (
-        RECORD.nothingOwn(nick)
+        <>{own.length ? SAMPLE_LINE : RECORD.nothingOwn(nick)}</>
       )}
       {" · "}
       {head}
