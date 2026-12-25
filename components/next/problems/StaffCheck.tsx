@@ -6,7 +6,8 @@ import { useWorld } from "@/lib/next/world/store";
 import { thaiDay } from "@/lib/next/world/dates";
 import { nickOf, nicksOf, placeOf, problemOf, teamOf } from "@/lib/next/world/select";
 import { unreadWords } from "@/lib/next/world/actions/staff";
-import { CHECK_ITEMS, HOLD_WHY, textOf } from "@/lib/next/problems/reasons";
+import { settingOf } from "@/lib/next/problems/content";
+import { HOLD_WHY, checkItemsFor, textOf } from "@/lib/next/problems/reasons";
 import { Choices, Frame, Lead, Part, Primary, Quiet, Title, Trouble } from "../partner/parts";
 import parts from "../partner/parts.module.css";
 import styles from "./problems.module.css";
@@ -21,10 +22,12 @@ function RequestCheck({ request }: { request: Request }) {
   const team = teamOf(world, request.teamId);
   if (!problem || !team) return null;
   const owner = nickOf(world, problem.ownerId);
-  const all = CHECK_ITEMS.every((item) => ticked[item.id]);
+  const place = placeOf(world, problem.placeId);
+  const checks = checkItemsFor(settingOf(place?.kind));
+  const all = checks.every((item) => ticked[item.id]);
 
   function answer(kind: "pass" | "hold", note?: string) {
-    const items = Object.fromEntries(CHECK_ITEMS.map((item) => [item.id, Boolean(ticked[item.id])]));
+    const items = Object.fromEntries(checks.map((item) => [item.id, Boolean(ticked[item.id])]));
     const result = act("checkRequest", { requestId: request.id, items, answer: kind, note });
     if (!result.ok) return setTrouble(result.why);
     // Passing the visit also passes on what the owner wrote: it was read on this page.
@@ -37,7 +40,7 @@ function RequestCheck({ request }: { request: Request }) {
     <article className={styles.check}>
       <h2>{team.name} ขอไปหา{owner}</h2>
       <dl className={styles.facts}>
-        <div><dt>ที่ไหน</dt><dd>{placeOf(world, problem.placeId)?.name}</dd></div>
+        <div><dt>ที่ไหน</dt><dd>{place?.name}</dd></div>
         <div><dt>เมื่อไหร่</dt><dd>{thaiDay(request.meet.date)} {request.meet.time} น. {request.ownerOk && `(${owner}เลือกเวลานี้เอง)`}</dd></div>
         <div><dt>ใครไป</dt><dd>{nicksOf(world, team.memberIds)}</dd></div>
         <div><dt>ขออะไร</dt><dd>{request.ask === "watch20" ? "ไปดูตอนทำงาน 20 นาที" : "คุย 10 นาที"}</dd></div>
@@ -49,7 +52,7 @@ function RequestCheck({ request }: { request: Request }) {
       <fieldset className={parts.choices}>
         <legend className={parts.legend}>ตรวจให้ครบก่อนให้เจอกัน</legend>
         <div className={styles.ticks}>
-          {CHECK_ITEMS.map((item) => (
+          {checks.map((item) => (
             <label key={item.id}>
               <input type="checkbox" className="sr-only" checked={Boolean(ticked[item.id])}
                 onChange={(event) => setTicked({ ...ticked, [item.id]: event.target.checked })} />

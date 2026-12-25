@@ -4,9 +4,9 @@ import { useState } from "react";
 import type { Problem, Request } from "@/lib/next/types";
 import { useWorld } from "@/lib/next/world/store";
 import { thaiDay } from "@/lib/next/world/dates";
-import { nickOf } from "@/lib/next/world/select";
+import { nickOf, placeOf } from "@/lib/next/world/select";
 import { meetChoices } from "@/lib/next/world/actions/partner";
-import { annoyance } from "@/lib/next/problems/content";
+import { annoyance, settingOf } from "@/lib/next/problems/content";
 import { WHY_THIS, textOf } from "@/lib/next/problems/reasons";
 import { Choices, Lead, Primary, Trouble, WordsField } from "../partner/parts";
 import styles from "./problems.module.css";
@@ -21,6 +21,7 @@ export function AskForm({ problem, again }: { problem: Problem; again?: Request 
   const [trouble, setTrouble] = useState("");
   const owner = nickOf(world, problem.ownerId);
   const atHome = annoyance(problem.kindId).setting === "home";
+  const atSchool = settingOf(placeOf(world, problem.placeId)?.kind) === "school";
   const meets = meetChoices(world, problem);
 
   function send() {
@@ -42,6 +43,7 @@ export function AskForm({ problem, again }: { problem: Problem; again?: Request 
       <Choices legend={`${owner}ว่างช่วงนี้`} as="chips" value={meetIndex} onChange={setMeet}
         options={meets.map((meet, index) => ({ id: String(index), text: `${thaiDay(meet.date)} ${meet.time}` }))} />
       <Lead>{atHome ? "เรื่องในบ้านคุยออนไลน์เท่านั้น มีพี่ทีมงานอยู่ด้วย" : "ไปอย่างน้อย 2 คน มีพี่ทีมงานไปด้วย และบอกที่บ้านก่อนทุกครั้ง"}</Lead>
+      {atSchool && <Lead>ที่โรงเรียนต้องผ่านครูที่ดูแลก่อน พี่ทีมงานเป็นคนคุยให้</Lead>}
       <Trouble>{trouble}</Trouble>
       <Primary disabled={guess.trim().length < 4 || !whyId || meetIndex === null} onClick={send}>ส่งให้พี่ทีมงานดูก่อน</Primary>
     </div>

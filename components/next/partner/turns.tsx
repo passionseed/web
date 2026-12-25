@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { Meet, Problem, Project, Request, Sketch } from "@/lib/next/types";
+import type { Meet, Problem, Project, Sketch } from "@/lib/next/types";
 import { useWorld } from "@/lib/next/world/store";
 import { addDays, dayOf, thaiAgo, thaiDay } from "@/lib/next/world/dates";
 import { nicksOf, personOf, teamOf } from "@/lib/next/world/select";
 import { readable } from "@/lib/next/world/text";
 import { meetChoices } from "@/lib/next/world/actions/partner";
-import { beforeAfter, markOn, type BeforeAfter } from "@/lib/next/problems/count";
-import { DECIDE_WHY, DECLINE_WHY, SKETCH_WHY, TRIAL_LINES, TRIAL_WHEN, textOf } from "@/lib/next/problems/reasons";
+import { annoyance } from "@/lib/next/problems/content";
+import { DAYS_NEEDED, beforeAfter, markOn } from "@/lib/next/problems/count";
+import { DECIDE_WHY, DECLINE_WHY, SKETCH_WHY, TRIAL_LINES, textOf } from "@/lib/next/problems/reasons";
 import type { Turn } from "@/lib/next/problems/turn";
 import { cn } from "@/lib/utils";
 import { ringPath } from "../calendar/ring";
@@ -17,6 +18,7 @@ import { ConfirmLines } from "../proof/ConfirmLines";
 import { NewLine } from "../proof/NewLine";
 import { CountDay } from "./CountDay";
 import { TellOwner } from "./Tips";
+import { UseToday } from "./UseToday";
 import { PRIMARY, QUIET, Choices, Lead, Primary, Quiet, Title, Trouble, WordsField } from "./parts";
 import styles from "./owner.module.css";
 
@@ -50,50 +52,53 @@ function PastWork({ teamId }: { teamId: string }) {
   );
 }
 
+/**
+ * A yes is a day the owner picks. Anything softer is a polite no, so there is no
+ * "maybe" here, and an unanswered request simply lapses once its day has passed.
+ */
 export function AskedTurn({ turn, problem }: { turn: Of<"asked">; problem: Problem }) {
   const { world, me } = useWorld();
   const { run, trouble } = useAct();
-  const [open, setOpen] = useState<"time" | "no" | null>(null);
-  const request: Request = turn.request;
+  const { request } = turn;
+  const days = [request.meet, ...meetChoices(world, problem).filter((meet) => meet.date !== request.meet.date)].sort((a, b) => a.date.localeCompare(b.date));
+  const [dayAt, setDay] = useState<string | null>(null);
+  const [notNow, setNotNow] = useState(false);
+  const day = dayAt === null ? null : days[Number(dayAt)];
   const team = teamOf(world, request.teamId);
   const staff = personOf(world, request.check?.byId);
-  const others = meetChoices(world, problem).filter((meet) => meet.date !== request.meet.date || meet.time !== request.meet.time);
   const guess = me ? readable(request.guess, world, me.id) : "";
   const why = me ? readable(request.why, world, me.id) : "";
+
+  function book(meet: Meet) {
+    // The day the team asked for has been checked. Another day goes past our team once more.
+    if (meet === request.meet) run("answerRequest", { requestId: request.id, answer: "yes" });
+    else run("answerRequest", { requestId: request.id, answer: "otherTime", meet });
+  }
   return (
     <>
       <Title>{`${team?.name}|อยากมาช่วยเรื่องนี้`}</Title>
       <div className={styles.letter}>
-        <p>
-          {request.ask === "watch20" ? "ขอมาดูตอนทำงานจริง 20 นาที" : "ขอคุยด้วย 10 นาที"} {meetWords(request.meet)}
-        </p>
+        <p>{request.ask === "watch20" ? "ขอมาดูตอนทำงานจริง 20 นาที" : "ขอคุยด้วย 10 นาที"} ไม่ต้องเตรียมอะไรให้</p>
         {guess && <p>พวกเราเดาว่า {guess}</p>}
         <p>{[request.whyLine, why].filter(Boolean).join(" ")}</p>
         <p className={styles.signed}>{nicksOf(world, team?.memberIds ?? [])}</p>
       </div>
-      <div className={styles.facts}>
-        <h2>ที่ทีมนี้เคยทำ</h2>
-        <PastWork teamId={request.teamId} />
-        <p>{staff ? `${staff.nick}จากทีมงานตรวจให้แล้ว และจะไปด้วย ` : ""}ทีมนักเรียนจะไม่ขอเงิน ไม่ให้เซ็นอะไร และไม่ขอข้อมูลลูกค้า</p>
-      </div>
+      <Choices legend="ให้มาวันไหนดี" value={dayAt} onChange={setDay} options={days.map((meet, index) => ({ id: String(index), text: meetWords(meet) }))} />
       <Trouble>{trouble}</Trouble>
-      <Primary onClick={() => run("answerRequest", { requestId: request.id, answer: "yes" })}>ได้เลย มาวัน{thaiDay(request.meet.date)}</Primary>
-      <div className={styles.pair}>
-        <Quiet aria-expanded={open === "time"} onClick={() => setOpen(open === "time" ? null : "time")}>ขอเป็นวันอื่น</Quiet>
-        <Quiet aria-expanded={open === "no"} onClick={() => setOpen(open === "no" ? null : "no")}>ยังไม่สะดวก</Quiet>
-      </div>
-      {open === "time" && (
-        <div className={styles.reveal}>
-          <Choices legend="วันไหนดี" value={null} options={others.map((meet, index) => ({ id: String(index), text: meetWords(meet) }))}
-            onChange={(id) => run("answerRequest", { requestId: request.id, answer: "otherTime", meet: others[Number(id)] })} />
-        </div>
-      )}
-      {open === "no" && (
+      <Primary disabled={!day} onClick={() => day && book(day)}>{day ? `ได้เลย มาวัน${thaiDay(day.date)}` : "เลือกวันก่อน"}</Primary>
+      <Quiet aria-expanded={notNow} onClick={() => setNotNow(!notNow)}>ยังไม่สะดวก</Quiet>
+      {notNow && (
         <div className={styles.reveal}>
           <Choices legend="บอกได้ ไม่บอกก็ได้" value={null} options={DECLINE_WHY}
             onChange={(id) => run("answerRequest", { requestId: request.id, answer: "no", reason: textOf(DECLINE_WHY, id) })} />
         </div>
       )}
+      <Lead>ไม่ตอบก็ไม่เป็นไร เลยวันแล้วเราถือว่ายังไม่สะดวก ไม่มีใครตาม</Lead>
+      <div className={styles.facts}>
+        <h2>ที่ทีมนี้เคยทำ</h2>
+        <PastWork teamId={request.teamId} />
+        <p>{staff ? `${staff.nick}จากทีมงานตรวจให้แล้ว และจะไปด้วย ` : ""}ทีมนักเรียนจะไม่ขอเงิน ไม่ให้เซ็นอะไร และไม่ขอข้อมูลลูกค้า</p>
+      </div>
     </>
   );
 }
@@ -145,32 +150,32 @@ export function SketchTurn({ turn }: { turn: Of<"sketches"> }) {
   );
 }
 
+/** One real day, on a day the owner picks. Longer is there for someone who asks for it. */
 export function AgreeTurn({ turn }: { turn: Of<"agree"> }) {
   const { world } = useWorld();
   const { run, trouble } = useAct();
   const { project, handover } = turn;
-  const [when, setWhen] = useState("busy");
-  const [days, setDays] = useState("5");
-  const [start, setStart] = useState("0");
+  const [start, setStart] = useState<string | null>(null);
+  const [days, setDays] = useState("1");
   const [lineId, setLine] = useState<string | null>(null);
   const today = dayOf(world.now);
+  const starts = [0, 1, 2, 3].map((ahead) => {
+    const day = addDays(today, ahead);
+    return { id: day, text: ahead < 2 ? thaiAgo(day, world.now) : `วัน${thaiDay(day)}` };
+  });
   return (
     <>
       <Title>{handover.version > 1 ? "แก้มาให้แล้ว |ลองอีกทีไหม" : `${teamOf(world, project.teamId)?.name}|เอาของมาให้ลอง`}</Title>
       <Lead>{handover.whatToTry}</Lead>
       <Link href={thingHref(project)} className={QUIET}>เปิดดูก่อน: {handover.tool.title}</Link>
-      <Choices legend="จะลองช่วงไหน" as="chips" value={when} options={TRIAL_WHEN} onChange={setWhen} />
-      <Choices legend="กี่วัน" as="chips" value={days} options={[{ id: "1", text: "1 วัน" }, { id: "5", text: "5 วัน" }]} onChange={setDays} />
-      <Choices legend="เริ่มเมื่อไหร่" as="chips" value={start} options={[{ id: "0", text: "วันนี้" }, { id: "1", text: "พรุ่งนี้" }]} onChange={setStart} />
+      <Choices legend="ลองวันไหนดี" as="chips" value={start} options={starts} onChange={setStart} />
+      <Choices legend="ลองกี่วัน" as="chips" value={days} options={[{ id: "1", text: "วันเดียวพอ" }, { id: "5", text: "5 วัน" }]} onChange={setDays} />
       <Choices legend="เห็นอะไรถึงจะใช้ต่อ" value={lineId} options={TRIAL_LINES} onChange={setLine} />
-      <Lead>ทำวิธีเดิมคู่ไปด้วยก็ได้ เลิกวันไหนก็ได้ ไม่มีค่าใช้จ่าย</Lead>
+      <Lead>ไม่ดีก็เลิกได้เลย ไม่มีค่าใช้จ่าย</Lead>
       <Trouble>{trouble}</Trouble>
       <Primary
-        disabled={!lineId}
-        onClick={() => run("agreeTrial", {
-          projectId: project.id, task: `${handover.whatToTry} (${textOf(TRIAL_WHEN, when)})`,
-          startDate: addDays(today, Number(start)), days: days === "1" ? 1 : 5, line: textOf(TRIAL_LINES, lineId!),
-        })}
+        disabled={!start || !lineId}
+        onClick={() => run("agreeTrial", { projectId: project.id, task: handover.whatToTry, startDate: start!, days: days === "5" ? 5 : 1, line: textOf(TRIAL_LINES, lineId!) })}
       >
         ตกลง ลองดู
       </Primary>
@@ -213,33 +218,50 @@ export function TryTurn({ turn, problem }: { turn: Of<"tryToday">; problem: Prob
   );
 }
 
-function Side({ title, side }: { title: string; side: BeforeAfter["before"] }) {
-  const loops = Math.round(side.perDay);
+interface SideProps {
+  title: string;
+  perDay: number;
+  note: string;
+  /** In pencil: the owner's guess, not a count. */
+  guess?: boolean;
+}
+
+function Side({ title, perDay, note, guess }: SideProps) {
+  const loops = Math.round(perDay);
   return (
-    <div>
+    <div className={cn(guess && styles.pencil)}>
       <h3>{title}</h3>
       <svg viewBox="0 0 40 40" aria-hidden="true">
         {loops > 0 && <path pathLength={1} d={ringPath(title, loops)} />}
       </svg>
-      <p><b>{side.days ? side.perDay : "?"}</b> ครั้งต่อวัน</p>
-      <small>{side.days ? `นับไว้ ${side.days} วัน` : "ยังไม่ได้นับ"}</small>
+      <p><b>{perDay}</b> ครั้งต่อวัน</p>
+      <small>{note}</small>
     </div>
   );
 }
 
-/** The same count, before and during. Says so when there isn't enough to compare. */
+const CHANGE = { less: "เจอน้อยลงในวันที่นับไว้", same: "เจอเท่าเดิมในวันที่นับไว้", more: "เจอบ่อยขึ้นในวันที่นับไว้" };
+
+/**
+ * The same count, before and during. With too few counted days before, the owner's
+ * guess stands in, drawn in pencil and said to be a guess. It never says "less" then.
+ */
 export function BeforeAfterView({ problem, project }: { problem: Problem; project: Project }) {
   const result = beforeAfter(problem, project);
-  const line = !result.ready
-    ? "ยังนับไม่ครบช่วงละ 3 วัน เลยเทียบตัวเลขไม่ได้ ใช้ความรู้สึกของคุณตัดสินได้เลย"
-    : { less: "เจอน้อยลงในวันที่นับไว้", same: "เจอเท่าเดิมในวันที่นับไว้", more: "เจอบ่อยขึ้นในวันที่นับไว้" }[result.change];
+  const { before, after } = result;
+  const counted = before.days >= DAYS_NEEDED;
+  const rough = counted ? "ตอนลองนับไว้น้อยวัน เทียบได้แค่คร่าวๆ" : "ก่อนลองเป็นตัวเลขที่คุณกะไว้ ไม่ได้นับ เทียบได้แค่คร่าวๆ";
   return (
     <div className={styles.beforeAfter}>
       <div>
-        <Side title="ก่อนลอง" side={result.before} />
-        <Side title="ตอนลอง" side={result.after} />
+        {counted
+          ? <Side title="ก่อนลอง" perDay={before.perDay} note={`นับไว้ ${before.days} วัน`} />
+          : <Side title="ก่อนลอง" perDay={problem.timesPerDay} note="กะไว้" guess />}
+        {after.days > 0
+          ? <Side title="ตอนลอง" perDay={after.perDay} note={`นับไว้ ${after.days} วัน`} />
+          : <div><h3>ตอนลอง</h3><p><b>?</b> ยังไม่ได้นับ</p></div>}
       </div>
-      <p>{line}</p>
+      <p>{result.ready ? CHANGE[result.change] : rough}</p>
     </div>
   );
 }
@@ -297,6 +319,18 @@ export function StopHere({ project }: { project: Project }) {
   );
 }
 
+/** Something to use now: nobody should wait two weeks with empty hands. */
+function Meanwhile({ kindId }: { kindId: string }) {
+  const [open, setOpen] = useState(false);
+  const item = annoyance(kindId);
+  return (
+    <>
+      <Quiet aria-expanded={open} onClick={() => setOpen(!open)}>ระหว่างรอ ใช้{item.tool.name}ไปก่อน</Quiet>
+      {open && <div className={styles.reveal}><UseToday annoyance={item} /></div>}
+    </>
+  );
+}
+
 /** Nothing for the owner to do: what happens next, and who has it. */
 export function WaitTurn({ turn, problem }: { turn: Turn; problem: Problem }) {
   const { world } = useWorld();
@@ -316,6 +350,7 @@ export function WaitTurn({ turn, problem }: { turn: Turn; problem: Problem }) {
     <>
       <Title>{title}</Title>
       <Lead>{lead}</Lead>
+      {["open", "interest", "meet"].includes(turn.kind) && <Meanwhile kindId={problem.kindId} />}
       {project && ["drawing", "making"].includes(turn.kind) && <ConfirmLines projectId={project.id} />}
       {turn.kind === "open" && problem.marks.length > 0 && <p className={styles.small}>นับไปแล้ว {problem.marks.length} วัน</p>}
     </>

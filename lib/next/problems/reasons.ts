@@ -1,4 +1,5 @@
 import type { NeedKind } from "../types";
+import type { Setting } from "./content";
 
 /**
  * The buttons an owner, a team or our team answers with. They are our own words,
@@ -46,12 +47,6 @@ export const TRIAL_LINES: Reason[] = [
   { id: "others", text: "ถ้าคนอื่นที่นี่ใช้ได้ด้วย จะใช้ต่อ" },
 ];
 
-export const TRIAL_WHEN: Reason[] = [
-  { id: "busy", text: "ช่วงคนแน่น" },
-  { id: "quiet", text: "ช่วงคนน้อย" },
-  { id: "all-day", text: "ทั้งวัน" },
-];
-
 export const DECLINE_WHY: Reason[] = [
   { id: "busy", text: "ช่วงนี้ยุ่งมาก" },
   { id: "solved", text: "เรื่องนี้แก้ได้แล้ว" },
@@ -66,6 +61,13 @@ export const CHECK_ITEMS: Reason[] = [
   { id: "contact", text: "คุยผ่านกลุ่มที่มีทีมงานอยู่ ไม่แลกเบอร์หรือไลน์ส่วนตัว" },
   { id: "words", text: "อ่านข้อความแล้ว ไม่มีชื่อ เบอร์ หรือข้อมูลของลูกค้า" },
 ];
+
+/** In a school, everything goes through a teacher first. */
+const TEACHER_FIRST: Reason = { id: "teacher", text: "ครูที่ดูแลรู้เรื่องแล้ว และตกลงให้เข้ามา" };
+
+export function checkItemsFor(setting: Setting): Reason[] {
+  return setting === "school" ? [TEACHER_FIRST, ...CHECK_ITEMS] : CHECK_ITEMS;
+}
 
 export const HOLD_WHY: Reason[] = [
   { id: "time", text: "เวลานี้ไม่เหมาะ ขอเปลี่ยนเวลา" },

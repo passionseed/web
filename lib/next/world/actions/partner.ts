@@ -295,6 +295,15 @@ export const partnerHandlers: Handlers<PartnerActions> = {
   },
 };
 
+/** An owner who hasn't answered by the day itself isn't free. Nobody asks twice. */
+export function letLapse(world: World): void {
+  for (const request of world.requests) {
+    if (request.state !== "withPartner" || request.meet.date >= dayOf(world.now)) continue;
+    request.state = "declined";
+    request.answer = "เลยวันที่ขอไว้แล้ว แปลว่ายังไม่สะดวก ไม่ต้องตามนะ";
+  }
+}
+
 /** The next few days an owner said they're free, for a team to pick from. */
 export function meetChoices(world: World, problem: Problem): Meet[] {
   const times: Record<DayPart, string> = { morning: "09:30", afternoon: "14:30", evening: "17:30" };

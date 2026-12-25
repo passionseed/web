@@ -137,6 +137,25 @@ describe("what a team sees on a problem", () => {
     expect(turn()).toBe("open");
   });
 
+  it("takes no answer as a no once the day has passed, and nobody has to chase", () => {
+    const requestId = ask();
+    act("nan", "checkRequest", { requestId, answer: "pass", items: ALL });
+    pass();
+    expect(turn()).toBe("asked");
+    pass();
+    expect(turn()).toBe("open");
+    expect(seen("mind")).toBe("declined");
+    expect(waitingFor(world, "nuan")).toBeUndefined();
+  });
+
+  it("won't let our team clear a day that has already passed", () => {
+    const requestId = ask();
+    pass(2);
+    expect(() => act("nan", "checkRequest", { requestId, answer: "pass", items: ALL })).toThrow("วันนัดผ่านไปแล้ว");
+    act("nan", "checkRequest", { requestId, answer: "hold", items: {}, note: "เลือกวันใหม่" });
+    expect(seen("mind")).toBe("held");
+  });
+
   it("knows who is only looking, who is busy and what is locked", () => {
     expect(seen("nuan")).toBe("mine");
     expect(seen("mae")).toBe("look");

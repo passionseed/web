@@ -54,7 +54,7 @@ function CalendarPart({ problem, turn }: { problem: Problem; turn: Turn }) {
         label={`ปฏิทิน${monthName(month)} ${line}`} />
       <Lead>{line}</Lead>
       {!closed && turn.kind !== "tryToday" && (
-        <CountDay key={today} legend="วันนี้เจอกี่ครั้ง" value={markOn(problem, today)}
+        <CountDay key={today} legend={project && !project.trial ? "ก่อนของจะมา วันนี้เจอกี่ครั้ง" : "วันนี้เจอกี่ครั้ง"} value={markOn(problem, today)}
           onCount={(times) => act("markDay", { problemId: problem.id, date: today, times })} />
       )}
     </Part>
@@ -92,7 +92,7 @@ function Tools({ problem, turn }: { problem: Problem; turn: Turn }) {
   const item = annoyance(problem.kindId);
   return (
     <Part>
-      <Quiet aria-expanded={open} onClick={() => setOpen(!open)}>{item.tool.name}</Quiet>
+      {!["open", "interest", "meet"].includes(turn.kind) && <Quiet aria-expanded={open} onClick={() => setOpen(!open)}>{item.tool.name}</Quiet>}
       {open && <div className={styles.reveal}><UseToday annoyance={item} /></div>}
       <Link href="/next/partner/new" className={QUIET}>มีเรื่องอื่นกวนใจอีก</Link>
       {"project" in turn && !["kept", "stopped", "decide"].includes(turn.kind) && <StopHere project={turn.project} />}

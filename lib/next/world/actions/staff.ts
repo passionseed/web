@@ -1,5 +1,6 @@
 import type { Words, World } from "../../types";
 import { emit, find, mustCheck, newId, plain, refuse, spend, type Handlers } from "../define";
+import { dayOf } from "../dates";
 import { cleanText } from "../text";
 import { startProject } from "./partner";
 
@@ -68,6 +69,7 @@ export const staffHandlers: Handlers<StaffActions> = {
     const items = Object.fromEntries(Object.entries(input.items).slice(0, 8).map(([key, value]) => [key, Boolean(value)]));
     const pass = input.answer === "pass";
     if (pass && (!Object.keys(items).length || Object.values(items).some((value) => !value))) refuse("ยังตรวจไม่ครบทุกข้อ");
+    if (pass && request.meet.date < dayOf(world.now)) refuse("วันนัดผ่านไปแล้ว กดยังไม่ผ่าน แล้วให้ทีมเลือกวันใหม่");
     request.check = { byId: by, at: world.now, items, note: cleanText(input.note, 140) || undefined };
     spend(world, 5);
     if (!pass) {
