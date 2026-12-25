@@ -1,0 +1,129 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { daysBetween, hourOf } from "@/lib/next/world/dates";
+import { gateTeamOf, sceneOf } from "@/lib/next/world/scene";
+import { useWorld } from "@/lib/next/world/store";
+import { TOWN_H, GATE_Y, spotOf } from "./art/layout";
+import { paintTown, type Frame } from "./art/paint";
+import { readShown, writeShown } from "./shown";
+import { useTicker, wantsStill } from "./useTicker";
+
+const NIGHT_MS = 2600;
+const SAIL_MS = 3400;
+const GATE_MS = 3200;
+/** The camera arrives, waits a breath, then the doors lift. */
+const GATE_WAIT_MS = 1300;
+
+/** How big one art pixel is on this screen, and how wide the town is in art pixels. */
+function useSize(): { zoom: number; width: number } {
+  const [size, setSize] = useState({ zoom: 2, width: 195 });
+  useEffect(() => {
+    const fit = () => {
+      const zoom = window.innerWidth < 700 ? 2 : 3;
+      setSize({ zoom, width: Math.max(176, Math.ceil(document.documentElement.clientWidth / zoom)) });
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+  return size;
+}
+
+/** Glides the page to a height, and gives up the moment a finger or wheel says otherwise. */
+function glideTo(top: number, ms: number): () => void {
+  if (wantsStill()) {
+    window.scrollTo(0, top);
+    return () => {};
+  }
+  const from = window.scrollY;
+  const start = performance.now();
+  let frame = 0;
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    for (const name of ["touchstart", "wheel", "pointerdown", "keydown"]) window.removeEventListener(name, stop);
+  };
+  for (const name of ["touchstart", "wheel", "pointerdown", "keydown"]) window.addEventListener(name, stop, { passive: true });
+  const step = (now: number) => {
+    const t = Math.min(1, (now - start) / ms);
+    const eased = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+    window.scrollTo(0, from + (top - from) * eased);
+    if (t < 1) frame = requestAnimationFrame(step);
+    else stop();
+  };
+  frame = requestAnimationFrame(step);
+  return stop;
+}
+
+/** Everything that moves in the town: it plays what changed since this phone last looked. */
+export function useTown(canvas: React.RefObject<HTMLCanvasElement | null>, focusPlaceId: string | undefined) {
+  const { world, me, ready } = useWorld();
+  const { zoom, width } = useSize();
+  const scene = useMemo(() => sceneOf(world, me), [world, me]);
+  const gateTeam = gateTeamOf(me);
+  const play = useRef<{ night?: { from: number; days: number; at: number }; boats: Record<string, { from: string; at: number }>; gateAt?: number }>({ boats: {} });
+  const [gateDone, setGateDone] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const arrived = useRef(false);
+
+  const topOf = useCallback((artY: number) => Math.max(0, Math.min(TOWN_H * zoom - window.innerHeight, artY * zoom - window.innerHeight * 0.46)), [zoom]);
+
+  // Work out what to play, once per change.
+  useEffect(() => {
+    if (!ready) return;
+    const shown = readShown(world);
+    const now = performance.now();
+    if (shown && daysBetween(shown.now, world.now) > 0) play.current.night = { from: hourOf(shown.now), days: 1, at: now };
+    for (const { team, placeId } of scene.boats) {
+      const from = shown?.boats[team.id];
+      if (from && from !== placeId) play.current.boats[team.id] = { from, at: now };
+    }
+    const gateOpens = Boolean(shown) && scene.gateOpen && !shown!.gates[gateTeam];
+    if (gateOpens) {
+      play.current.gateAt = now + GATE_WAIT_MS;
+      setOpening(true);
+      setGateDone(false);
+      const done = setTimeout(() => setGateDone(true), wantsStill() ? 0 : GATE_WAIT_MS + GATE_MS);
+      const stop = glideTo(topOf(GATE_Y + 20), 1200);
+      arrived.current = true;
+      writeShown(world, scene, gateTeam);
+      return () => {
+        clearTimeout(done);
+        stop();
+        setGateDone(true);
+      };
+    }
+    writeShown(world, scene, gateTeam);
+  }, [ready, world, scene, gateTeam, topOf]);
+
+  // Arrive: from the gate down to where someone is waiting.
+  useEffect(() => {
+    if (!ready || !focusPlaceId) return;
+    const place = world.places.find((item) => item.id === focusPlaceId);
+    if (!place || (arrived.current && play.current.gateAt)) return;
+    const first = !arrived.current;
+    arrived.current = true;
+    if (first) window.scrollTo(0, 0);
+    return glideTo(topOf(spotOf(place, width).y - 20), first ? 1900 : 900);
+    // Only a new place to look at moves the camera; the world changing under it does not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, focusPlaceId, width]);
+
+  useTicker(canvas, (tick, now) => {
+    const ctx = canvas.current?.getContext("2d");
+    if (!ctx) return;
+    const { night, boats, gateAt } = play.current;
+    let hour = hourOf(world.now);
+    if (night && !wantsStill()) {
+      const t = Math.min(1, (now - night.at) / NIGHT_MS);
+      hour = (night.from + (hour + 24 - night.from) * t) % 24;
+      if (t >= 1) play.current.night = undefined;
+    }
+    const sailing: Frame["sailing"] = {};
+    for (const [team, trip] of Object.entries(boats)) sailing[team] = { from: trip.from, done: wantsStill() ? 1 : Math.min(1, (now - trip.at) / SAIL_MS) };
+    const gate = !scene.gateOpen ? 0 : gateAt && !wantsStill() ? Math.min(1, Math.max(0, (now - gateAt) / GATE_MS)) : 1;
+    paintTown(ctx, { scene, width, x: 0, y: 0, w: width, h: TOWN_H, hour, tick, gate, sailing });
+  });
+
+  return { zoom, width, scene, gateJustOpened: opening && gateDone && scene.gateOpen, closeGate: () => { play.current.gateAt = undefined; setOpening(false); } };
+}
