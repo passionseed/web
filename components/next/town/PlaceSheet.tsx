@@ -5,6 +5,7 @@ import type { Person, Place, World } from "@/lib/next/types";
 import { Avatar } from "@/components/next/ui/Avatar";
 import { Sheet } from "@/components/next/ui/Sheet";
 import { liveProjectOf, personOf, problemOf, stageOf, teamOf } from "@/lib/next/world/select";
+import { canSeeProblem, isUp } from "@/lib/next/problems/hold";
 import { whereIs } from "@/lib/next/world/scene";
 import type { Stage } from "@/lib/next/types";
 
@@ -73,7 +74,7 @@ function Inside({ world, me, place }: { world: World; me: Person | undefined; pl
   }
 
   const owner = world.people.find((person) => person.role === "partner" && person.placeId === place.id);
-  const problems = world.problems.filter((problem) => problem.placeId === place.id && !problem.takenDown).reverse();
+  const problems = world.problems.filter((problem) => problem.placeId === place.id && !problem.takenDown && (me ? canSeeProblem(world, problem, me.id) : isUp(problem))).reverse();
   return (
     <div className="nx-stack">
       {owner && (

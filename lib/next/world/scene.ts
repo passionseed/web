@@ -1,4 +1,5 @@
 import type { Person, Place, Team, TownEvent, World } from "../types";
+import { canSeeProblem, isUp } from "../problems/hold";
 import { liveProjectOf, openRequestOf, problemOf, stageOf } from "./select";
 
 /** What the town shows, worked out from the world. The drawing never decides anything by itself. */
@@ -39,7 +40,7 @@ export function sceneOf(world: World, viewer: Person | undefined, gateUnseen = f
     boats,
     places: world.places.map((place) => {
       const problems = world.problems.filter((problem) => problem.placeId === place.id);
-      const open = problems.filter((problem) => problem.state === "open").at(-1);
+      const open = problems.filter((problem) => problem.state === "open" && (viewer ? canSeeProblem(world, problem, viewer.id) : isUp(problem))).at(-1);
       const last = world.projects
         .filter((project) => problems.some((problem) => problem.id === project.problemId))
         .map((project) => stageOf(world, project))
