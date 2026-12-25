@@ -3,7 +3,7 @@ import { opensFor } from "../../proof";
 import { addEvidence, emit, find, mustBeMaker, newId, plain, refuse, spend, typed, type Handlers } from "../define";
 import { typedOnly, wordsOf } from "../ours";
 import { cleanTool } from "../tools";
-import { liveProjectOf, nicksOf, openRequestOf, personOf, placeOf, stageOf } from "../select";
+import { liveProjectOf, openRequestOf, personOf, placeOf, stageOf } from "../select";
 import { cleanText } from "../text";
 
 export interface MakerActions {
@@ -176,8 +176,6 @@ export const makerHandlers: Handlers<MakerActions> = {
     if (stage !== "build" && stage !== "fixing") refuse("ยังไม่ถึงตอนส่งของ");
     const tool = project.draft ?? refuse("ยังไม่มีของให้ส่ง");
     const whatToTry = plain(input.whatToTry, 100) || refuse("บอกเขาหน่อยว่าให้ลองทำอะไร");
-    const problem = find(world.problems, project.problemId);
-    const team = find(world.teams, project.teamId);
     const version = project.handovers.length + 1;
     const who = whoDid(world, project.teamId, input.who, by);
     const changed = stage === "fixing" ? plain(input.changed, 100) : "";

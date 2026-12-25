@@ -116,14 +116,15 @@ function Arrive({ world }: { world: World }) {
     <section className={css.arrive}>
       <div className={css.arriveIn}>
         <h1>ย่านที่วัยรุ่นทำของให้คนจริงใช้</h1>
-        <div className="nx-stack" style={{ gap: 8 }}>
+        <p style={{ margin: "-10px 0 18px" }}>ใครมีเรื่องกวนใจก็เล่าไว้ ทีมวัยรุ่นจะไปดู แล้วทำของมาให้ลอง</p>
+        <div className="nx-stack" style={{ gap: 0 }}>
           <button type="button" className="nx-btn nx-btn--wide" onClick={() => become(first.id)}>
             <Avatar look={first.look} size={32} />
             เริ่มจาก{first.nick}
           </button>
-          <button type="button" className="nx-btn nx-btn--quiet nx-btn--wide" onClick={() => setChoosing(true)}>เลือกเป็นคนอื่น</button>
+          <button type="button" className="nx-btn nx-btn--plain nx-btn--wide" onClick={() => setChoosing(true)}>เลือกเป็นคนอื่น</button>
         </div>
-        <p className="nx-small nx-soft" style={{ margin: "14px 0 0" }}>ในโลกตัวอย่าง คุณเล่นได้ทุกคน ทุกคนแต่งขึ้น และทุกอย่างอยู่แค่ในเครื่องนี้</p>
+        <p className="nx-small nx-soft" style={{ margin: "4px 0 0", textAlign: "center" }}>ทุกคนในนี้แต่งขึ้น และคุณเล่นเป็นใครก็ได้</p>
       </div>
       <Sheet open={choosing} onOpenChange={setChoosing} title="เลือกเป็นใคร"><PeopleList onPicked={() => setChoosing(false)} /></Sheet>
     </section>
