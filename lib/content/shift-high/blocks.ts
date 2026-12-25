@@ -110,9 +110,15 @@ export const REACTION_COPY = {
 
 /** Everything else the foundation check says. */
 export const FOUNDATION_COPY = {
-  title: "เรื่องไหนที่ทีมยังเดาอยู่",
+  title: "แต่ละเรื่อง ทีมรู้จากไหน",
   lead: "ยังเดาอยู่ก็สร้างต่อได้ แค่รู้ว่าเรื่องไหนหลักฐานน้อยที่สุด แล้วไปเช็กทีละเรื่อง",
   riskiest: "เรื่องที่หลักฐานน้อยที่สุด",
+  /** Instead of `riskiest` when the team has not said yet how it knows. */
+  unsure: "เรื่องที่ทีมยังไม่ได้บอกว่ารู้จากไหน",
+  /** How sure the team is, always apart from what it sent. */
+  sure: "รู้จากไหน",
+  untold: "ทีมยังไม่ได้บอก",
+  nothing: "ยังไม่ได้ส่งงานเรื่องนี้",
   /** Above the same block once it is the team's one thing. */
   why: "เรื่องที่กำลังเช็ก",
   test: "ลองทำสัปดาห์นี้",

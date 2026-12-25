@@ -159,6 +159,14 @@ export function outcomeOf(team: LoopTeam, block: Block): Reaction | null {
   return team.sends.filter((send) => send.stop === block.stop && send.reaction !== "none").at(-1)?.reaction ?? null;
 }
 
+/** The team's own words about a block: what it wrote for it, or else the work it sent for that stop. Null: nothing yet. */
+export function toldAbout(team: LoopTeam, block: Block): string | null {
+  const { evidence } = team.foundation[block.id];
+  if (evidence) return evidence.text;
+  const send = last(team.sends.filter((item) => item.stop === block.stop));
+  return send ? `ส่งแล้ว ${send.work.length} ชิ้น: ${send.happened ?? send.changed ?? send.work.join(" และ ")}` : null;
+}
+
 /** From this stop on there is something to try. Before it a team only talks and watches. */
 export const FIRST_TRY = 3;
 

@@ -3,8 +3,8 @@ import { STOP_GUIDES } from "@/lib/content/shift-high/stop-guide";
 import { STOPS } from "@/lib/content/shift-high/stops";
 import { LESSONS } from "@/lib/elemental/web/lessons";
 
-import { foundation } from "../foundation";
-import { APPROVAL_STOPS, focusOf, hasNewWork, type LoopTeam, mentorQueue, nextStep, openSlots, outcomeOf, sendWork, type Slot, stopRecord, workStop, weakPoint, writeNote } from "../loop";
+import { foundation, isUntold } from "../foundation";
+import { APPROVAL_STOPS, focusOf, hasNewWork, type LoopTeam, mentorQueue, nextStep, openSlots, outcomeOf, sendWork, type Slot, stopRecord, toldAbout, workStop, weakPoint, writeNote } from "../loop";
 import { newNote, SAMPLE_BOARD, SAMPLE_NOW, SAMPLE_TEAMS } from "../loopSample";
 import { stopCoachPrompt } from "../stopCoach";
 
@@ -90,6 +90,15 @@ it("records only what happened: sent, tried and seen are never mixed up", () => 
   const tried = sendWork(team({}), { ...work, reaction: "cant", happened: "x" }, at);
   expect(states(tried, 3)).toEqual({ state: "tried", words: "มีคนลองแล้ว พี่ยังไม่ดู" });
   expect(states(writeNote(tried, lines, later), 3)).toEqual({ state: "seen", words: "มีคนลองแล้ว พี่ดูแล้ว" });
+});
+
+it("shows what a team sent for a block it has not said how it knows", () => {
+  const who = blockById("who");
+  const sent = sendWork(team({ stop: 1 }), { ...work, work: ["a", "b", "c"], changed: "คุยแล้ว 3 คน" }, at);
+  expect(toldAbout(team({ stop: 1 }), who)).toBeNull();
+  expect(toldAbout(sent, who)).toBe("ส่งแล้ว 3 ชิ้น: คุยแล้ว 3 คน");
+  expect(isUntold(sent.foundation.who)).toBe(true);
+  expect(isUntold(sample.foundation.who)).toBe(false);
 });
 
 it("keeps how it went apart from how sure the team is", () => {

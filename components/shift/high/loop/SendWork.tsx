@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
-import { type Block, blockById, LEVEL_COPY, REACTION_COPY } from "@/lib/content/shift-high/blocks";
+import { type Block, blockById, FOUNDATION_COPY, LEVEL_COPY, REACTION_COPY } from "@/lib/content/shift-high/blocks";
 import { PLAN_ASK, RESULT_ASK } from "@/lib/content/shift-high/stop-guide";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { setBlock } from "@/lib/shift-high/foundation";
-import { type Done, FIRST_TRY, LINE_MAX, lastNote, type LoopTeam, nextStep, type Reaction, sendWork, workStop } from "@/lib/shift-high/loop";
+import { type Done, FIRST_TRY, LINE_MAX, lastNote, type LoopTeam, nextStep, type Reaction, sendWork, toldAbout, workStop } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 import { cleanLine } from "@/lib/shift-high/teams";
 
@@ -138,7 +138,7 @@ function LastLook({ team, block, draft, onBack, onSend }: { team: LoopTeam; bloc
     ["งานนี้ทำให้ใคร", draft.forWho],
     ...(hasTry(team) ? [["คนลองแล้วเป็นยังไง", [REACTION_COPY[draft.reaction!], wasTried(draft) && draft.happened].filter(Boolean).join(": ")] as [string, string]] : [[STOPS_COPY.note.ask, draft.changed] as [string, string]]),
     ...(isUntried(team, draft) ? [[PLAN_ASK, draft.plan] as [string, string]] : []),
-    ...(block ? [[`${block.name}: ${LEVEL_COPY[(draft.block ?? draftOf(team.foundation[block.id])).level].label}`, evidence?.text ?? "ยังไม่มีหลักฐาน"] as [string, string]] : []),
+    ...(block ? [[evidence ? `${block.name}: ${LEVEL_COPY[(draft.block ?? draftOf(team.foundation[block.id])).level].label}` : block.name, evidence?.text ?? toldAbout(team, block) ?? FOUNDATION_COPY.nothing] as [string, string]] : []),
     ...(question ? [[`พี่ถามไว้: ${question}`, draft.answer.trim() || "ยังไม่ได้ตอบ"] as [string, string]] : []),
   ];
   return (

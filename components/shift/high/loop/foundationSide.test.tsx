@@ -9,6 +9,7 @@ import { weakPoint } from "@/lib/shift-high/loop";
 import { SAMPLE_BOARD, SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
 
 import { changesBlock, draftOf, lacksEvidence } from "./BlockFields";
+import { BookTalk } from "./BookTalk";
 import { FoundationCheck } from "./FoundationCheck";
 import { LOOP_KEY, LoopProvider } from "./LoopProvider";
 import { resultLine, RiskiestBlock } from "./RiskiestBlock";
@@ -123,5 +124,18 @@ describe("loop team side", () => {
     expect(screen.getByText("สิ่งที่ตกลงกันไว้: ทำแล้ว")).toBeTruthy();
     expect(screen.getByText("คุยกับนักเรียน ม.ปลาย 5 คน ทุกคนบอกว่าอ่านไม่ทัน")).toBeTruthy();
     expect(screen.getByRole("button", { name: "ส่งเลย" })).toBeTruthy();
+  });
+
+  it("says a booked talk still stands, with a way back, and does not offer the same time again", () => {
+    const talk = { at: "2027-01-22T19:00:00+07:00", kind: "evening" as const, mentorId: "big" };
+    window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ teams: SAMPLE_TEAMS.map((team) => (team.id === teamA.id ? { ...teamA, talk } : team)) }));
+    render(
+      <LoopProvider>
+        <BookTalk />
+      </LoopProvider>,
+    );
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("นัดเดิมยังอยู่");
+    expect(screen.getByRole("link", { name: "กลับหน้าทีม" }).getAttribute("href")).toBe("/shift-high/loop");
+    expect(screen.queryByRole("button", { name: /22 ม\.ค\./ })).toBeNull();
   });
 });
