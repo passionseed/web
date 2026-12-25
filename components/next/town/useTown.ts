@@ -59,8 +59,10 @@ function glideTo(top: number, ms: number): () => void {
 export function useTown(canvas: React.RefObject<HTMLCanvasElement | null>, focusPlaceId: string | undefined) {
   const { world, me, ready } = useWorld();
   const { zoom, width } = useSize();
-  const scene = useMemo(() => sceneOf(world, me), [world, me]);
   const gateTeam = gateTeamOf(me);
+  // The gate opens in front of the makers who earned it. Until they've seen it, everyone else finds it shut.
+  const gateUnseen = ready && me?.role !== "maker" && !readShown(world)?.gates[gateTeam];
+  const scene = useMemo(() => sceneOf(world, me, gateUnseen), [world, me, gateUnseen]);
   const play = useRef<{ night?: { from: number; days: number; at: number }; boats: Record<string, { from: string; at: number }>; gateAt?: number }>({ boats: {} });
   const [gateDone, setGateDone] = useState(false);
   const [opening, setOpening] = useState(false);
@@ -127,5 +129,5 @@ export function useTown(canvas: React.RefObject<HTMLCanvasElement | null>, focus
     paintTown(ctx, { scene, width, x: 0, y: 0, w: width, h: TOWN_H, hour, tick, gate, sailing });
   });
 
-  return { zoom, width, scene, gateJustOpened: opening && gateDone && scene.gateOpen, closeGate: () => { play.current.gateAt = undefined; setOpening(false); } };
+  return { zoom, width, scene, gateMoving: opening && !gateDone, gateJustOpened: opening && gateDone && scene.gateOpen, closeGate: () => { play.current.gateAt = undefined; setOpening(false); } };
 }

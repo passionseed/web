@@ -37,7 +37,7 @@ export function TownPage() {
     return () => clearInterval(timer);
   }, [news.length]);
 
-  const saying = ready && !town.gateJustOpened ? news[turnOfNews % Math.max(1, news.length)] : undefined;
+  const saying = ready && !town.gateJustOpened && !town.gateMoving ? news[turnOfNews % Math.max(1, news.length)] : undefined;
   const at = (placeId: string) => {
     const spot = spotOf(placeOf(world, placeId)!, town.width);
     const half = 79;
@@ -75,7 +75,7 @@ export function TownPage() {
         {!town.scene.gateOpen && (
           <button type="button" className={css.place} aria-label="ประตูน้ำ" onClick={() => setOpenPlace("gate")} style={{ left: 0, right: 0, top: (GATE_Y - 50) * town.zoom, width: "100%", height: 66 * town.zoom }} />
         )}
-        {ready && town.scene.places.map(({ place, sign }) => sign && (
+        {ready && town.scene.places.map(({ place, sign }) => sign && !(town.gateMoving && place.behindGate) && (
           <button key={sign.problemId} type="button" className={css.sign} style={at(place.id)} onClick={() => setOpenPlace(place.id)}>
             {sign.title}
           </button>

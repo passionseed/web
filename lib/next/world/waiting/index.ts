@@ -44,7 +44,7 @@ export function turnOf(world: World): { personId: string; waiting: Waiting } | u
     .at(-1)?.problemId;
   const ownerId = world.problems.find((problem) => problem.id === problemId)?.ownerId;
 
-  for (const personId of ["nan", ownerId, "nuan", "mind", "mae"]) {
+  for (const personId of ["nan", ownerId, "nuan", "mind", "mae", "prang"]) {
     const waiting = personId ? waitingFor(world, personId) : undefined;
     if (personId && waiting && !isIdle(waiting)) return { personId, waiting };
   }

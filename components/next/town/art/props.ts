@@ -41,7 +41,7 @@ export function drawSign(ctx: Ctx, x: number, y: number, sway: number): void {
 /** The water gate. `open` goes from 0 to 1 while the doors lift. */
 export function drawGate(ctx: Ctx, width: number, open: number, tick: number): void {
   const middle = canalX(width, GATE_Y);
-  const lift = Math.round(open * 25);
+  const lift = Math.round(open * 36);
   const left = middle - 25;
   // Doors behind the beam
   for (let i = 0; i < 2; i += 1) {
@@ -61,10 +61,10 @@ export function drawGate(ctx: Ctx, width: number, open: number, tick: number): v
   }
   // Posts and the beam with its wheel
   for (const x of [left - 9, left + 50]) {
-    rect(ctx, x, GATE_Y - 42, 10, 50, "#b7ab97");
-    rect(ctx, x, GATE_Y - 42, 2, 50, "#d8ccb4");
-    rect(ctx, x + 8, GATE_Y - 42, 2, 50, "#8c8171");
-    rect(ctx, x - 1, GATE_Y - 44, 12, 3, "#d8ccb4");
+    rect(ctx, x, GATE_Y - 56, 10, 64, "#b7ab97");
+    rect(ctx, x, GATE_Y - 56, 2, 64, "#d8ccb4");
+    rect(ctx, x + 8, GATE_Y - 56, 2, 64, "#8c8171");
+    rect(ctx, x - 1, GATE_Y - 58, 12, 3, "#d8ccb4");
     rect(ctx, x + 1, GATE_Y - 12, 8, 1, "#8c8171");
     rect(ctx, x - 1, GATE_Y + 6, 12, 3, "#8c8171");
   }

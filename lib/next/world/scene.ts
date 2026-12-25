@@ -25,9 +25,10 @@ export function gateTeamOf(viewer: Person | undefined): string {
   return viewer?.role === "maker" && viewer.teamId ? viewer.teamId : "t-orange";
 }
 
-export function sceneOf(world: World, viewer: Person | undefined): TownScene {
+/** `gateUnseen`: the gate is open in the world, but its team hasn't stood in front of it yet. */
+export function sceneOf(world: World, viewer: Person | undefined, gateUnseen = false): TownScene {
   const gateTeam = gateTeamOf(viewer);
-  const gateOpen = world.events.some((event) => event.kind === "gateOpened" && event.teamId === gateTeam);
+  const gateOpen = !gateUnseen && world.events.some((event) => event.kind === "gateOpened" && event.teamId === gateTeam);
   const boats = world.teams.map((team) => ({ team, placeId: whereIs(world, team) }));
   return {
     gateOpen,
