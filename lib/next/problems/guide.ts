@@ -185,6 +185,6 @@ const ANY: MakerGuide = {
   tryThis: ["ใช้ตอนที่ยุ่งที่สุดของวัน"],
 };
 
-export function makerGuide(problem: Problem): MakerGuide {
+export function makerGuide(problem: Pick<Problem, "kindId">): MakerGuide {
   return GUIDES[problem.kindId] ?? ANY;
 }

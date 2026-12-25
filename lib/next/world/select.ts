@@ -1,4 +1,4 @@
-import type { Evidence, Handover, Person, Place, Problem, Project, Request, Stage, Team, World } from "../types";
+import type { Evidence, Handover, Person, Place, Problem, Project, Request, Stage, Team, Words, World } from "../types";
 import { addDays, dayOf, daysBetween } from "./dates";
 
 /** Lookups. They return undefined instead of throwing, so a stale link can show a kind page. */
@@ -20,8 +20,11 @@ export function requestsFor(world: World, problemId: string): Request[] {
 export function evidenceOf(world: World, projectId: string): Evidence[] {
   return world.evidence.filter((line) => line.projectId === projectId);
 }
+const unread = (words: Words | undefined): boolean => Boolean(words && !words.checked);
+
+/** The newest version that has arrived. One that พี่แนน is still reading hasn't. */
 export function lastHandover(project: Project): Handover | undefined {
-  return project.handovers.at(-1);
+  return project.handovers.filter((handover) => !unread(handover.words)).at(-1);
 }
 export function ownerOf(world: World, project: Project): Person | undefined {
   return personOf(world, problemOf(world, project.problemId)?.ownerId);
@@ -56,7 +59,8 @@ export function stageOf(world: World, project: Project): Stage {
   if (!lines.some((line) => line.kind === "visit")) return "visit";
   if (!project.fromProjectId) {
     if (project.sketches.length < 2) return "sketch";
-    if (!project.sketchAnswer) return "choosing";
+    if (!project.sketchAnswer) return unread(project.sketchWords) ? "checking" : "choosing";
+  if (unread(project.handovers.at(-1)?.words)) return "checking";
   }
   const handover = lastHandover(project);
   if (!handover) return "build";

@@ -35,6 +35,7 @@ export function ProjectView({ projectId }: { projectId: string }) {
   const inTeam = team.memberIds.includes(me.id);
   const staff = personOf(world, me.id)?.role === "mentor";
   const waiting = linesToConfirm(world, projectId).length;
+  const promise = readable(project.promise, world, me.id);
   const own = readable(problem.ownWords, world, me.id);
   const readers = team.memberIds.filter((id) => canSee(world, me.id, id));
 
@@ -48,9 +49,9 @@ export function ProjectView({ projectId }: { projectId: string }) {
             {placeOf(world, problem.placeId)?.name} · {team.name}
           </p>
           {own && <p className={css.words}>“{own}”</p>}
-          {project.promise && (
+          {promise && (
             <p className={css.own}>
-              {PROJECT.promise}: {project.promise}
+              {PROJECT.promise}: {promise}
             </p>
           )}
         </header>

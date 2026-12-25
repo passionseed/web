@@ -132,8 +132,10 @@ export function useTown(canvas: React.RefObject<HTMLCanvasElement | null>, focus
     for (const [team, trip] of Object.entries(boats)) sailing[team] = { from: trip.from, done: wantsStill() ? 1 : Math.min(1, (now - trip.at) / SAIL_MS) };
     const gate = !scene.gateOpen ? 0 : gateAt && !wantsStill() ? Math.min(1, Math.max(0, (now - gateAt) / GATE_MS)) : 1;
     // Only what's on screen is redrawn, with a margin so a quick scroll never shows an old strip.
-    const top = Math.max(0, Math.floor((window.scrollY - 200) / zoom));
-    const bottom = Math.min(TOWN_H, Math.ceil((window.scrollY + window.innerHeight + 200) / zoom));
+    // A still town is painted once, all of it.
+    const still = wantsStill();
+    const top = still ? 0 : Math.max(0, Math.floor((window.scrollY - 200) / zoom));
+    const bottom = still ? TOWN_H : Math.min(TOWN_H, Math.ceil((window.scrollY + window.innerHeight + 200) / zoom));
     if (bottom > top) paintTown(ctx, { scene, width, whole: true, x: 0, y: top, w: width, h: bottom - top, hour, tick, gate, sailing });
   });
 

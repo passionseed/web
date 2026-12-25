@@ -123,7 +123,7 @@ function Arrive({ world }: { world: World }) {
           </button>
           <button type="button" className="nx-btn nx-btn--quiet nx-btn--wide" onClick={() => setChoosing(true)}>เลือกเป็นคนอื่น</button>
         </div>
-        <p className="nx-small nx-soft" style={{ margin: "14px 0 0" }}>ทุกคนในนี้แต่งขึ้น สิ่งที่ทำจะอยู่แค่ในเครื่องนี้</p>
+        <p className="nx-small nx-soft" style={{ margin: "14px 0 0" }}>ในโลกตัวอย่าง คุณเล่นได้ทุกคน ทุกคนแต่งขึ้น และทุกอย่างอยู่แค่ในเครื่องนี้</p>
       </div>
       <Sheet open={choosing} onOpenChange={setChoosing} title="เลือกเป็นใคร"><PeopleList onPicked={() => setChoosing(false)} /></Sheet>
     </section>

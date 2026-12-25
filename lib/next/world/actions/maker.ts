@@ -1,6 +1,7 @@
-import type { Meet, Sketch, Stroke, Tool } from "../../types";
+import type { Meet, Project, Sketch, Stroke, Tool, Words, World } from "../../types";
 import { opensFor } from "../../proof";
 import { addEvidence, emit, find, mustBeMaker, newId, plain, refuse, spend, typed, type Handlers } from "../define";
+import { typedOnly, wordsOf } from "../ours";
 import { cleanTool } from "../tools";
 import { liveProjectOf, nicksOf, openRequestOf, personOf, placeOf, stageOf } from "../select";
 import { cleanText } from "../text";
@@ -18,6 +19,38 @@ export interface MakerActions {
   handOver: { projectId: string; who: string[]; whatToTry: string; changed?: string };
   addNote: { teamId: string; text: string };
   answerMentor: { questionId: string; text: string; changedPlan: boolean };
+}
+
+/** Words that aren't ours wait for พี่แนน. */
+function readFirst(byId: string, lines: string[]): Words | undefined {
+  const text = typedOnly(lines);
+  return text ? { text, byId, checked: false } : undefined;
+}
+
+/** The two sketches are in the owner's hands. Written down only now, when it's true. */
+export function sketchesArrive(world: World, project: Project): void {
+  addEvidence(world, {
+    projectId: project.id, kind: "sketch", by: [project.sketches[0].byId], sample: project.sketchSample, what: "วาดสองแบบไปให้เลือก",
+    artifact: { type: "sketches", sketchIds: project.sketches.map((sketch) => sketch.id) },
+  });
+  emit(world, { kind: "sketched", placeId: find(world.problems, project.problemId).placeId, teamId: project.teamId, projectId: project.id, line: "มีสองแบบให้เลือก" });
+}
+
+/** The newest version is in the owner's hands. */
+export function handoverArrives(world: World, project: Project): void {
+  const { version, tool, who, changed } = project.handovers.at(-1)!;
+  const team = find(world.teams, project.teamId);
+  const fixes = version > 1;
+  addEvidence(world, {
+    projectId: project.id, kind: fixes ? "fix" : "build", by: who,
+    what: fixes ? `แก้แล้วส่งใหม่: ${changed || tool.title}` : `ทำ “${tool.title}” แล้วเอาไปให้ลอง`,
+    artifact: { type: "handover", version },
+    answers: fixes ? world.evidence.filter((line) => line.projectId === project.id && line.kind === "decision").at(-1)?.id : undefined,
+  });
+  emit(world, {
+    kind: fixes ? "fixed" : "handedOver", placeId: find(world.problems, project.problemId).placeId, teamId: team.id, projectId: project.id,
+    line: fixes ? `${team.name}แก้ให้แล้ว` : `${team.name}เอาของมาส่ง`,
+  });
 }
 
 /** Nobody goes to meet an adult alone. */
@@ -83,7 +116,7 @@ export const makerHandlers: Handlers<MakerActions> = {
       what: `คุยกับ${personOf(world, problem.ownerId)?.nick ?? "เจ้าของเรื่อง"} เขาเล่าว่า ${heard.join(" · ")}`,
       learned: typed(world, by, input.learned, 160),
     });
-    emit(world, { kind: "talked", placeId: problem.placeId, teamId: project.teamId, projectId: project.id, line: `${nicksOf(world, who)}ไปนั่งคุยมาแล้ว` });
+    emit(world, { kind: "talked", placeId: problem.placeId, teamId: project.teamId, projectId: project.id, line: `${find(world.teams, project.teamId).name}ไปนั่งคุยมาแล้ว` });
     spend(world, 8);
     return id;
   },
@@ -112,7 +145,7 @@ export const makerHandlers: Handlers<MakerActions> = {
   setPromise(world, input, by) {
     const project = find(world.projects, input.projectId);
     mustBeMaker(world, project, by);
-    project.promise = plain(input.promise, 120) || undefined;
+    project.promise = typed(world, by, input.promise, 120);
   },
 
   shareSketches(world, input, by) {
@@ -124,14 +157,10 @@ export const makerHandlers: Handlers<MakerActions> = {
     }));
     if (two.length < 2 || two.some((sketch) => !sketch.strokes.length)) refuse("ต้องมีสองแบบ เขาจะได้เลือก");
     project.sketches = two;
-    const id = addEvidence(world, {
-      projectId: project.id, kind: "sketch", by: [by], sample: input.sample, what: "วาดสองแบบไปให้เลือก",
-      artifact: { type: "sketches", sketchIds: two.map((sketch) => sketch.id) },
-    });
-    const problem = find(world.problems, project.problemId);
-    emit(world, { kind: "sketched", placeId: problem.placeId, teamId: project.teamId, projectId: project.id, line: "มีสองแบบให้เลือก" });
+    project.sketchWords = readFirst(by, two.map((sketch) => sketch.label));
+    project.sketchSample = input.sample;
+    if (!project.sketchWords) sketchesArrive(world, project);
     spend(world, 10);
-    return id;
   },
 
   saveDraft(world, input, by) {
@@ -151,22 +180,12 @@ export const makerHandlers: Handlers<MakerActions> = {
     const team = find(world.teams, project.teamId);
     const version = project.handovers.length + 1;
     const who = whoDid(world, project.teamId, input.who, by);
-    project.handovers.push({ version, at: world.now, byId: by, tool: cleanTool(tool), whatToTry });
-    const changed = plain(input.changed, 100);
-    const id = addEvidence(world, {
-      projectId: project.id, kind: stage === "fixing" ? "fix" : "build", by: who,
-      what: stage === "fixing" ? `แก้แล้วส่งใหม่: ${changed || tool.title}` : `ทำ “${tool.title}” แล้วเอาไปให้ลอง`,
-      artifact: { type: "handover", version },
-      answers: stage === "fixing"
-        ? world.evidence.filter((line) => line.projectId === project.id && line.kind === "decision").at(-1)?.id
-        : undefined,
-    });
-    emit(world, {
-      kind: stage === "fixing" ? "fixed" : "handedOver", placeId: problem.placeId, teamId: team.id, projectId: project.id,
-      line: stage === "fixing" ? `${team.name}แก้ให้แล้ว` : `${team.name}เอาของมาส่ง`,
-    });
+    const changed = stage === "fixing" ? plain(input.changed, 100) : "";
+    const clean = cleanTool(tool);
+    const words = readFirst(by, [...wordsOf(clean), whatToTry, changed]);
+    project.handovers.push({ version, at: world.now, byId: by, who, tool: clean, whatToTry, ...(changed ? { changed } : {}), ...(words ? { words } : {}) });
+    if (!words) handoverArrives(world, project);
     spend(world, 20);
-    return id;
   },
 
   addNote(world, input, by) {

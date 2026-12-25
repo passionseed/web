@@ -79,6 +79,7 @@ export function makerStep(stage: Stage): MakerStep | undefined {
 export function theirTurn(world: World, project: Project, stage: Stage): string {
   const owner = nickOf(world, problemOf(world, project.problemId)?.ownerId);
   switch (stage) {
+    case "checking": return `ทีมเขียนเองบางคำ พี่แนนอ่านก่อน แล้วจะส่งต่อให้${owner}`;
     case "choosing": return `${owner}กำลังดูสองแบบ แล้วจะตัดออกหนึ่งแบบ`;
     case "agree": return `ส่งถึง${owner}แล้ว เดี๋ยว${owner}บอกว่าจะลองกี่วัน`;
     case "trying": {

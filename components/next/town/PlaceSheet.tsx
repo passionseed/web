@@ -13,6 +13,7 @@ export const STAGE_LINE: Record<Stage, string> = {
   talk: "กำลังจะไปคุยกัน",
   visit: "กำลังไปดูของจริง",
   sketch: "กำลังวาดแบบ",
+  checking: "รอพี่แนนอ่านก่อนส่ง",
   choosing: "รอเจ้าของเลือกแบบ",
   build: "กำลังลงมือทำ",
   agree: "ของมาถึงแล้ว รอเริ่มลอง",
@@ -39,7 +40,7 @@ function Inside({ world, me, place }: { world: World; me: Person | undefined; pl
           const problem = problemOf(world, project?.problemId);
           return (
             <Link key={team.id} href={`/next/team/${team.id}`} className="nx-choice" style={{ textDecoration: "none" }}>
-              <span style={{ display: "flex" }}>{team.memberIds.map((id) => <Avatar key={id} look={personOf(world, id)!.look} size={36} />)}</span>
+              <span style={{ display: "flex" }} aria-hidden>{team.memberIds.map((id) => <Avatar key={id} look={personOf(world, id)!.look} size={36} />)}</span>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: "block", fontWeight: 600 }}>{team.name}</span>
                 <span className="nx-small" style={{ display: "block", opacity: 0.8 }}>

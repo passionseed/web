@@ -12,6 +12,7 @@ import { lastHandover, nickOf, placeOf, problemOf, projectOf, teamOf } from "@/l
 import { useWorld } from "@/lib/next/world/store";
 import { emptyToolState, startingTool } from "@/lib/next/world/tools";
 import { OwnerPick } from "./OwnerPick";
+import { CHANGED } from "@/lib/next/world/ours";
 import { SampleButton } from "./SampleButton";
 import { draftKey, isRecord, type StepProps } from "./step";
 import { useStored } from "./useStored";
@@ -53,7 +54,7 @@ export function BuildStep({ project, problem, finish, fixing }: StepProps & { fi
 
   const sample = () => {
     const tool = fixing ? { ...build.tool, big: true } : startingTool({ ...project, draft: undefined }, guide.tool);
-    change({ tool, whatToTry: guide.tryThis[0] ?? "ลองใช้ตอนที่ยุ่งที่สุด", changed: fixing ? "ทำตัวหนังสือให้ใหญ่ขึ้น" : "", who: teamOf(world, project.teamId)?.memberIds ?? [] });
+    change({ tool, whatToTry: guide.tryThis[0] ?? "ลองใช้ตอนที่ยุ่งที่สุด", changed: fixing ? CHANGED[0] : "", who: teamOf(world, project.teamId)?.memberIds ?? [] });
   };
   const tryIt = (tap: ToolTap) => {
     const result = tryTap(build.tool, tried, tap, world.now);
@@ -101,10 +102,15 @@ export function BuildStep({ project, problem, finish, fixing }: StepProps & { fi
   return (
     <div className={`${styles.step} nx-rise`} key="send">
       {fixing && (
-        <label className={styles.group}>
-          <span>แก้อะไรไป</span>
-          <input className="nx-input" value={build.changed} maxLength={100} onChange={(event) => change({ changed: event.target.value })} />
-        </label>
+        <fieldset className={styles.group}>
+          <legend>แก้อะไรไป</legend>
+          {CHANGED.map((line) => (
+            <button key={line} type="button" className="nx-choice" aria-pressed={build.changed === line} onClick={() => change({ changed: line })}>
+              {line}
+            </button>
+          ))}
+          <input className="nx-input" value={build.changed} maxLength={100} aria-label="พิมพ์สิ่งที่แก้เอง" placeholder="หรือพิมพ์เอง" onChange={(event) => change({ changed: event.target.value })} />
+        </fieldset>
       )}
       <fieldset className={styles.group}>
         <legend>ให้{owner}ลองอะไรก่อน</legend>

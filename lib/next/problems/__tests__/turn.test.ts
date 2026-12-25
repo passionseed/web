@@ -28,13 +28,13 @@ function toHandover(projectId: string) {
   act("mind", "logTalk", { projectId, who: ["mind", "te"], asked: ["last"], heard: ["มือเปียก"] });
   act("mind", "logVisit", { projectId, who: ["mind", "te"], label: "เดินกลับ", count: 3, minutes: 20 });
   expect(turn()).toBe("drawing");
-  act("mind", "shareSketches", { projectId, two: [{ label: "ก", strokes: [box(10, 10, 50, 50)] }, { label: "ข", strokes: [box(10, 10, 90, 50)] }] });
+  act("mind", "shareSketches", { projectId, two: [{ label: "แบบที่ 1", strokes: [box(10, 10, 50, 50)] }, { label: "แบบที่ 2", strokes: [box(10, 10, 90, 50)] }] });
   expect(turn()).toBe("sketches");
   const project = world.projects.find((item) => item.id === projectId)!;
   act("nuan", "answerSketch", { projectId, cannotUseId: project.sketches[0].id, whyId: "hands", why: "มือเปื้อน" });
   expect(turn()).toBe("making");
   act("mind", "saveDraft", { projectId, tool: makerGuide(problem()).tool });
-  act("mind", "handOver", { projectId, who: ["mind"], whatToTry: "กดเลขโต๊ะ" });
+  act("mind", "handOver", { projectId, who: ["mind"], whatToTry: "รับออเดอร์แล้วกดเลขโต๊ะก่อน" });
   expect(turn()).toBe("agree");
 }
 
@@ -68,7 +68,7 @@ describe("the owner's one thing", () => {
     act("nuan", "decide", { projectId, choice: "fix", whyId: "small", why: "ตัวเล็ก" });
     expect(turn()).toBe("fixing");
 
-    act("mind", "handOver", { projectId, who: ["mind"], whatToTry: "ดูตัวใหญ่ขึ้น", changed: "ตัวใหญ่ขึ้น" });
+    act("mind", "handOver", { projectId, who: ["mind"], whatToTry: "รับออเดอร์แล้วกดเลขโต๊ะก่อน", changed: "ทำตัวหนังสือใหญ่ขึ้น" });
     expect(turn()).toBe("agree");
     act("nuan", "agreeTrial", { projectId, task: "ลอง", startDate: dayOf(world.now), days: 1, line: "ครึ่งหนึ่ง" });
     expect(turn()).toBe("tryToday");

@@ -215,8 +215,14 @@ export interface Handover {
   version: number;
   at: Moment;
   byId: string;
+  /** Who really made it. */
+  who: string[];
   tool: Tool;
   whatToTry: string;
+  /** What changed since the last version, in the team's words. */
+  changed?: string;
+  /** What the team typed itself. Until พี่แนน has read it, this version hasn't arrived. */
+  words?: Words;
 }
 
 export interface Trial {
@@ -250,9 +256,12 @@ export interface Project {
   fromProjectId?: string;
   meet?: Meet;
   /** One sentence: what will be different for this person. */
-  promise?: string;
+  promise?: Words;
   /** The maker shares two. */
   sketches: Sketch[];
+  /** What the team typed on its sketches. พี่แนน reads it before the owner sees them. */
+  sketchWords?: Words;
+  sketchSample?: boolean;
   /** The partner crosses one out. */
   sketchAnswer?: { cannotUseId: string; whyId: string; why: string; note?: Words; at: Moment };
   /** What the team is putting together now. */
@@ -270,6 +279,8 @@ export type Stage =
   | "talk"
   | "visit"
   | "sketch"
+  /** The team typed its own words, and พี่แนน hasn't read them yet. */
+  | "checking"
   | "choosing"
   | "build"
   | "agree"

@@ -45,13 +45,16 @@ export function waitingForMaker(world: World, me: Person): Waiting[] {
     list.push({ id: `held-${request.id}`, line: `พี่แนนฝากแก้ก่อนไปหา${nickOf(world, problemOf(world, request.problemId)?.ownerId)}`, button: "ไปแก้", href: `/next/problems/${request.problemId}`, fromId: request.check?.byId, since: request.check?.at ?? request.sentAt });
   }
   if (!request) {
-    const wanted = world.problems.find((problem) => problem.state === "open" && broughtBy(world, team, problem));
+    // An owner who said no to this team isn't asked again by the bar.
+    const saidNo = new Set(world.requests.filter((item) => item.teamId === team.id && item.state === "declined").map((item) => item.problemId));
+    const free = world.problems.filter((problem) => problem.state === "open" && !saidNo.has(problem.id));
+    const wanted = free.find((problem) => broughtBy(world, team, problem));
     if (wanted) {
       const first = ownerOf(world, broughtBy(world, team, wanted)!)?.nick ?? "";
       list.push({ id: `wanted-${wanted.id}`, line: `${nickOf(world, wanted.ownerId)}อยากลองของที่ทีมทำให้${first}`, button: "ไปดู", href: `/next/problems/${wanted.id}`, placeId: wanted.placeId, fromId: wanted.ownerId, since: wanted.postedAt });
     }
     // A harder one that their own work opened comes first, then whatever was put up last.
-    const choices = world.problems.filter((problem) => problem.state === "open" && opensFor(world, team.id, problem).open);
+    const choices = free.filter((problem) => opensFor(world, team.id, problem).open);
     const open = choices.find((problem) => problem.needs.length) ?? choices.at(-1);
     if (open) list.push({ id: `open-${open.id}`, line: open.title, button: "ไปดูเรื่องนี้", href: `/next/problems/${open.id}`, placeId: open.placeId, fromId: open.ownerId, since: open.postedAt });
   }

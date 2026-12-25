@@ -8,6 +8,7 @@ import { Refused } from "./define";
 import { dayOf, daysBetween, weekdayOf } from "./dates";
 import { lastHandover, liveProjectOf, openRequestOf, personOf, placeOf, stageOf, trialIsOver } from "./select";
 import { SAMPLE_SKETCHES } from "./sketch-shapes";
+import { CHANGED } from "./ours";
 import { startingTool } from "./tools";
 
 /**
@@ -81,7 +82,7 @@ function teamDay(world: World, team: Team, act: Act): void {
     case "fixing": {
       const last = lastHandover(project)!;
       act(first, "saveDraft", { ...id, tool: { ...last.tool, big: true } });
-      act(first, "handOver", { ...id, who: team.memberIds, whatToTry: last.whatToTry, changed: "ทำให้อ่านง่ายขึ้น" });
+      act(first, "handOver", { ...id, who: team.memberIds, whatToTry: last.whatToTry, changed: CHANGED[0] });
       break;
     }
     default:

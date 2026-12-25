@@ -3,7 +3,7 @@ import { unreadWords } from "../actions/staff";
 import { reduce, type ActionName, type Actions } from "../reduce";
 import { createWorld } from "../seed";
 import { SAMPLE_SKETCHES } from "../sketch-shapes";
-import { liveProjectOf, projectOf, stageOf } from "../select";
+import { lastHandover, liveProjectOf, projectOf, stageOf } from "../select";
 import { startingTool } from "../tools";
 import { canRead, cleanText, whyNotText } from "../text";
 import { turnOf, waitingFor } from "../waiting";
@@ -45,7 +45,7 @@ function toHandover(player: Player): { problemId: string; projectId: string } {
   player.do("nuan", "answerSketch", { projectId, cannotUseId: second.id, whyId: "wet", why: "กระดาษเปียกน้ำซุป" });
   expect(projectOf(player.world, projectId)!.sketches[0].id).toBe(first.id);
   player.do("te", "saveDraft", { projectId, tool: { ...BOARD, who: [...BOARD.who], what: [...BOARD.what] } });
-  player.do("te", "handOver", { projectId, who: ["te"], whatToTry: "รับออเดอร์แล้วกดเลขโต๊ะ" });
+  player.do("te", "handOver", { projectId, who: ["te"], whatToTry: "รับออเดอร์แล้วกดเลขโต๊ะก่อน" });
   return { problemId, projectId };
 }
 
@@ -108,7 +108,7 @@ describe("the whole loop", () => {
     oneDayTrial(player, projectId, "stuck");
     player.do("nuan", "decide", { projectId, choice: "fix", whyId: "small", why: "ตัวหนังสือเล็กไป" });
     expect(waitingFor(player.world, "mind")?.id).toContain("fix-");
-    player.do("te", "handOver", { projectId, who: ["te"], whatToTry: "ลองใหม่ตอนเที่ยง", changed: "ทำตัวหนังสือใหญ่ขึ้น" });
+    player.do("te", "handOver", { projectId, who: ["te"], whatToTry: "ส่งครบแล้วค่อยกดเสร็จ", changed: "ทำตัวหนังสือใหญ่ขึ้น" });
     expect(stageOf(player.world, projectOf(player.world, projectId)!)).toBe("agree");
     oneDayTrial(player, projectId, "used");
     player.do("nuan", "decide", { projectId, choice: "keep", whyId: "less-wrong", why: "ใช้ทันแล้ว" });
@@ -146,6 +146,48 @@ describe("what the town refuses", () => {
     player.refused("mind", "checkRequest", { requestId, items: ALL_CHECKED, answer: "pass" });
     player.do("nan", "checkRequest", { requestId, items: ALL_CHECKED, answer: "pass" });
     expect(canRead(request().guess, player.world, "nuan")).toBe(true);
+  });
+
+  it("holds a team's own typed words until พี่แนน has read them", () => {
+    const player = new Player();
+    const { projectId } = toHandover(player);
+    oneDayTrial(player, projectId, "stuck");
+    player.do("nuan", "decide", { projectId, choice: "fix", whyId: "small", why: "ตัวหนังสือเล็กไป" });
+    const count = () => player.world.evidence.filter((line) => line.projectId === projectId).length;
+    const lines = count();
+    player.do("te", "handOver", { projectId, who: ["te"], whatToTry: "ลองตอนเที่ยงครึ่งพรุ่งนี้นะ", changed: "ทำตัวหนังสือใหญ่ขึ้น" });
+    const project = () => projectOf(player.world, projectId)!;
+    // It hasn't arrived: no line on the record, and the owner still has the first version.
+    expect(stageOf(player.world, project())).toBe("checking");
+    expect(count()).toBe(lines);
+    expect(lastHandover(project())?.version).toBe(1);
+    expect(turnOf(player.world)?.personId).toBe("nan");
+    player.refused("nuan", "agreeTrial", { projectId, task: "x", startDate: player.world.now.slice(0, 10), days: 1, line: "x" });
+    player.refused("te", "checkWords", { ref: { in: "handover", projectId }, answer: "pass" });
+
+    const { world: sentBack } = reduce(player.world, "nan", "checkWords", { ref: { in: "handover", projectId }, answer: "hide" });
+    expect(stageOf(sentBack, projectOf(sentBack, projectId)!)).toBe("fixing");
+    expect(waitingFor(sentBack, "mind")?.id).toContain("fix-");
+
+    player.do("nan", "checkWords", { ref: { in: "handover", projectId }, answer: "pass" });
+    expect(stageOf(player.world, project())).toBe("agree");
+    expect(player.world.evidence.at(-1)?.kind).toBe("fix");
+    player.refused("nan", "checkWords", { ref: { in: "handover", projectId }, answer: "pass" });
+  });
+
+  it("needs no extra reading when a team uses our own words", () => {
+    const player = new Player();
+    const { projectId } = toHandover(player);
+    expect(stageOf(player.world, projectOf(player.world, projectId)!)).toBe("agree");
+  });
+
+  it("doesn't send a team back to an owner who said no", () => {
+    const player = new Player();
+    const problemId = player.do("nuan", "postProblem", { kindId: "wrong-table", title: "ส่งผิดโต๊ะ", days: [1], timesPerDay: 1, minutesEach: 1, bahtEach: 0, today: "", freeTimes: ["afternoon"] });
+    const requestId = player.do("mind", "askForProblem", { problemId, guess: "เดาไว้ก่อน", whyId: "a", whyLine: "อยากลอง", ask: "talk10", meet: { date: "2027-01-19", time: "14:30" } });
+    player.do("nan", "checkRequest", { requestId, items: ALL_CHECKED, answer: "pass" });
+    player.do("nuan", "answerRequest", { requestId, answer: "no", reason: "ช่วงนี้ยุ่งมาก" });
+    expect(waitingFor(player.world, "mind")?.href).not.toContain(problemId);
   });
 
   it("adds nothing for a double tap", () => {

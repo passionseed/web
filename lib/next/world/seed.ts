@@ -8,7 +8,7 @@ import { box, circle, line, scribble } from "./sketch-shapes";
  * What already happened is played through the same actions the screens use, so the seed
  * can never hold something the app itself would refuse.
  */
-export const WORLD_VERSION = 6;
+export const WORLD_VERSION = 7;
 export const START: Moment = "2027-01-18T16:40"; // a Monday
 
 // บูม and แก๊ป asked, and their parents said yes, before the preview opens: the visitor has someone to read on day one.
@@ -70,7 +70,15 @@ export function createWorld(): World {
   };
 
   const at = (moment: Moment) => { world.now = moment; };
-  const act = <Name extends ActionName>(by: string, name: Name, input: Actions[Name]) => play(world, by, name, input) ?? "";
+  const act = <Name extends ActionName>(by: string, name: Name, input: Actions[Name]) => {
+    const id = play(world, by, name, input) ?? "";
+    // These teams typed their own words, so พี่แนน read them before the owner did.
+    if (name === "shareSketches" || name === "handOver") {
+      const projectId = (input as { projectId: string }).projectId;
+      play(world, "nan", "checkWords", { ref: { in: name === "handOver" ? "handover" : "sketches", projectId }, answer: "pass" });
+    }
+    return id;
+  };
   const confirm = (by: string, projectId: string, kinds: string[]) => {
     for (const evidence of world.evidence) {
       if (evidence.projectId === projectId && kinds.includes(evidence.kind) && !evidence.confirmations.some((item) => item.byId === by)) {

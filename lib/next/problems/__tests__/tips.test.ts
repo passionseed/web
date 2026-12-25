@@ -30,7 +30,7 @@ function learn(projectId: string) {
   act("mind", "logVisit", { projectId, who: ["mind", "te"], label: "เดินกลับ", count: 3, minutes: 20 });
 }
 function tryAndKeep(owner: string, projectId: string) {
-  act("mind", "handOver", { projectId, who: ["mind"], whatToTry: "กดเลขโต๊ะก่อน" });
+  act("mind", "handOver", { projectId, who: ["mind"], whatToTry: "รับออเดอร์แล้วกดเลขโต๊ะก่อน" });
   act(owner, "agreeTrial", { projectId, task: "ลอง", startDate: dayOf(world.now), days: 1, line: "น้อยลงครึ่งหนึ่ง" });
   act(owner, "logTryDay", { projectId, date: world.now, result: "used" });
   act(owner, "decide", { projectId, choice: "keep", whyId: "fewer", why: "เจอน้อยลงจริง" });

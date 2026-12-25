@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import type { Person, World } from "@/lib/next/types";
-import { personOf } from "@/lib/next/world/select";
+import { liveProjectOf, ownerOf, personOf, stageOf } from "@/lib/next/world/select";
 import { useWorld } from "@/lib/next/world/store";
 import { PLAYABLE, isIdle, turnOf, waitingFor } from "@/lib/next/world/waiting";
 import { Avatar } from "./Avatar";
@@ -62,7 +62,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
 /** The one thing waiting: for you, or for the person whose turn it is. */
 function TurnBar({ world, me, path }: { world: World; me: Person; path: string }) {
-  const { become } = useWorld();
+  const { become, act } = useWorld();
   const router = useRouter();
   const mine = waitingFor(world, me.id);
   const turn = turnOf(world);
@@ -75,6 +75,18 @@ function TurnBar({ world, me, path }: { world: World; me: Person; path: string }
         <div className="nx-turn__row">
           <p className="nx-turn__line">{mine.line}</p>
           <Link href={mine.href} className="nx-btn">{mine.button}</Link>
+        </div>
+      </div>
+    );
+  }
+  // Someone is trying it for a few days and nobody has anything to do until then.
+  const trying = !turn && !mine && liveProjectOf(world, "t-orange");
+  if (trying && stageOf(world, trying) === "trying") {
+    return (
+      <div className="nx-turn" key={`wait-${world.now}`}>
+        <div className="nx-turn__row">
+          <p className="nx-turn__line">{ownerOf(world, trying)?.nick}กำลังลองใช้อยู่ พรุ่งนี้มาดูกันต่อ</p>
+          <button type="button" className="nx-btn" onClick={() => { act("passDay", {}); router.push("/next"); }}>ข้ามไปพรุ่งนี้</button>
         </div>
       </div>
     );
