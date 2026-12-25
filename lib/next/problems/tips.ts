@@ -11,11 +11,15 @@ export interface TipTarget {
   place: Place;
 }
 
-/** Who an owner could tell: the same kind of place, this side of the gate, with nothing running there already. */
+const FOOD = new Set<string | undefined>(["noodles", "foodboat"]);
+
+/** Who an owner could tell, the most alike first: the same kind of place, this side of the gate, with nothing running there already. */
 export function tipTargets(world: World, project: Project): TipTarget[] {
   const problem = problemOf(world, project.problemId);
   const setting = settingOf(placeOf(world, problem?.placeId)?.kind);
   if (!problem || setting === "home") return [];
+  const sellsFood = FOOD.has(placeOf(world, problem.placeId)?.kind);
+  const alike = ({ place }: TipTarget) => Number(FOOD.has(place.kind) === sellsFood);
   return world.people.flatMap((person) => {
     const place = placeOf(world, person.placeId);
     if (person.role !== "partner" || person.id === problem.ownerId || !place || place.behindGate) return [];
@@ -23,7 +27,7 @@ export function tipTargets(world: World, project: Project): TipTarget[] {
     const hasProblem = world.problems.some((item) => item.ownerId === person.id && item.state !== "closed");
     const hasHeard = world.tips.some((tip) => tip.toId === person.id && tip.projectId === project.id);
     return hasProblem || hasHeard ? [] : [{ person, place }];
-  });
+  }).sort((a, b) => alike(b) - alike(a));
 }
 
 export const tipsFrom = (world: World, projectId: string): Tip[] => world.tips.filter((tip) => tip.projectId === projectId);

@@ -120,7 +120,7 @@ function tryIt(world: World, project: Project, problem: Problem, chance: number,
 function lookForNext(world: World, team: Team, act: Act): void {
   if (openRequestOf(world, team.id) || luck(world, `look-${team.id}`) < 0.35) return;
   const taken = new Set(world.requests.filter((request) => ["checking", "held", "withPartner"].includes(request.state)).map((request) => request.problemId));
-  const open = world.problems.filter((problem) => problem.state === "open" && !problem.needs.length && !taken.has(problem.id) && !PLAYED_OWNERS.has(problem.ownerId));
+  const open = world.problems.filter((problem) => problem.state === "open" && !problem.needs.length && !problem.tipId && !taken.has(problem.id) && !PLAYED_OWNERS.has(problem.ownerId));
   if (open.length < 2) return;
   const problem = open[0];
   if (daysBetween(problem.postedAt, world.now) < 1 || !opensFor(world, team.id, problem).open) return;
@@ -140,6 +140,7 @@ function ownersDay(world: World, act: Act): void {
   if (openCount >= 3 || luck(world, "owners") < (openCount < 2 ? 0 : 0.5)) return;
   const free = world.people.filter((person) => {
     if (person.role !== "partner" || PLAYED_OWNERS.has(person.id) || placeOf(world, person.placeId)?.behindGate) return false;
+    if (world.tips.some((tip) => tip.toId === person.id && tip.state === "new")) return false;
     return !world.problems.some((problem) => problem.ownerId === person.id && problem.state !== "closed");
   });
   if (!free.length) return;

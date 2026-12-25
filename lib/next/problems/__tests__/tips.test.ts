@@ -53,7 +53,8 @@ describe("บอกต่อ", () => {
 
   it("goes from the first shop's keep to the second shop's own keep", () => {
     tryAndKeep("nuan", first);
-    expect(tipTargets(world, projectOf(world, first)!).map((target) => target.person.id)).toEqual(["pen"]);
+    // The other food seller first. Someone else in the town may be free by then too.
+    expect(tipTargets(world, projectOf(world, first)!)[0].person.id).toBe("pen");
 
     const tipId = act("nuan", "tellOwner", { projectId: first, toId: "pen" });
     // First ป้านวล's answer lands on the makers' record, then it's the next shop.

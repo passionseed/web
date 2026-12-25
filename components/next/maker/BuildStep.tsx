@@ -6,7 +6,7 @@ import { tryTap } from "@/components/next/tools/logic";
 import { ToolView } from "@/components/next/tools/ToolView";
 import { useAct, useSay } from "@/components/next/ui/useAct";
 import type { ToolTap } from "@/lib/next/world/actions/partner";
-import type { Project, Tool } from "@/lib/next/types";
+import type { Tool } from "@/lib/next/types";
 import { makerGuide } from "@/lib/next/problems/guide";
 import { lastHandover, nickOf, placeOf, problemOf, projectOf, teamOf } from "@/lib/next/world/select";
 import { useWorld } from "@/lib/next/world/store";

@@ -63,7 +63,7 @@ export function useTown(canvas: React.RefObject<HTMLCanvasElement | null>, focus
   // The gate opens in front of the makers who earned it. Until they've seen it, everyone else finds it shut.
   const gateUnseen = ready && me?.role !== "maker" && !readShown(world)?.gates[gateTeam];
   const scene = useMemo(() => sceneOf(world, me, gateUnseen), [world, me, gateUnseen]);
-  const play = useRef<{ night?: { from: number; days: number; at: number }; boats: Record<string, { from: string; at: number }>; gateAt?: number }>({ boats: {} });
+  const play = useRef<{ night?: { from: number; at: number }; boats: Record<string, { from: string; at: number }>; gateAt?: number }>({ boats: {} });
   const [gateDone, setGateDone] = useState(false);
   const [opening, setOpening] = useState(false);
   const arrived = useRef(false);
@@ -77,7 +77,7 @@ export function useTown(canvas: React.RefObject<HTMLCanvasElement | null>, focus
     if (!ready) return;
     const shown = readShown(world);
     const now = performance.now();
-    if (shown && daysBetween(shown.now, world.now) > 0) play.current.night = { from: hourOf(shown.now), days: 1, at: now };
+    if (shown && daysBetween(shown.now, world.now) > 0) play.current.night = { from: hourOf(shown.now), at: now };
     for (const { team, placeId } of scene.boats) {
       const from = shown?.boats[team.id];
       if (from && from !== placeId) play.current.boats[team.id] = { from, at: now };
