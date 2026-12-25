@@ -6,6 +6,7 @@ import type { Project, Tip } from "@/lib/next/types";
 import { useWorld } from "@/lib/next/world/store";
 import { nickOf, personOf, placeOf, problemOf, projectOf, teamOf } from "@/lib/next/world/select";
 import { EMPTY_DRAFT, saveDraft } from "@/lib/next/problems/draft";
+import { beforeAfter } from "@/lib/next/problems/count";
 import { tipTargets, tipsFrom } from "@/lib/next/problems/tips";
 import { Avatar } from "../ui/Avatar";
 import { Lead, Part, Primary, Quiet, Title, Trouble } from "./parts";
@@ -80,7 +81,7 @@ function TipLetter({ tip, project }: { tip: Tip; project: Project }) {
         <p>{team}ทำ “{thing}” ให้ ตอนนี้ยังใช้อยู่ เพราะ{why}</p>
         <p className={styles.signed}>{from.nick}</p>
       </div>
-      <BeforeAfterView problem={problem} project={project} />
+      {beforeAfter(problem, project).ready && <BeforeAfterView problem={problem} project={project} />}
       <Primary onClick={same}>ที่ฉันก็เจอ อยากลองบ้าง</Primary>
       <Quiet onClick={() => act("passTip", { tipId: tip.id })}>ที่ฉันไม่เจอเรื่องนี้</Quiet>
       <Lead>ตอบ 3 ข้อเรื่องที่ร้านคุณ แล้วทีมจะขอมาคุยก่อน ยังไม่มีใครเอาของมาวางให้</Lead>

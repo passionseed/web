@@ -28,7 +28,7 @@ function TurnView({ turn, problem }: { turn: Turn; problem: Problem }) {
     case "tryLater": return <LaterTurn turn={turn} />;
     case "decide": return <DecideTurn turn={turn} problem={problem} />;
     case "kept":
-    case "stopped": return <DoneTurn turn={turn} problem={problem} />;
+    case "stopped": return <DoneTurn turn={turn} />;
     default: return <WaitTurn turn={turn} problem={problem} />;
   }
 }

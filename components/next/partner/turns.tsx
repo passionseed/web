@@ -323,7 +323,7 @@ export function WaitTurn({ turn, problem }: { turn: Turn; problem: Problem }) {
 }
 
 export function LaterTurn({ turn }: { turn: Of<"tryLater"> }) {
-  const { world } = useWorld();
+  const { world, act } = useWorld();
   const { project, handover, day } = turn;
   const trial = project.trial!;
   return (
@@ -331,11 +331,13 @@ export function LaterTurn({ turn }: { turn: Of<"tryLater"> }) {
       <Title>{day < 1 ? `เริ่มลอง${thaiAgo(trial.startDate, world.now)}` : "บันทึกของวันนี้แล้ว"}</Title>
       <Lead>{day < 1 ? `ลอง ${trial.days} วัน เปิดดูก่อนได้` : `เหลืออีก ${trial.days - day} วัน พรุ่งนี้มาบอกอีกทีว่าเป็นยังไง`}</Lead>
       <Link href={thingHref(project)} className={QUIET}>เปิด {handover.tool.title}</Link>
+      {/* Preview only: a trial takes days, and here a day is one tap. */}
+      <Primary onClick={() => act("passDay", {})}>ข้ามไปพรุ่งนี้</Primary>
     </>
   );
 }
 
-export function DoneTurn({ turn, problem }: { turn: Of<"kept"> | Of<"stopped">; problem: Problem }) {
+export function DoneTurn({ turn }: { turn: Of<"kept"> | Of<"stopped"> }) {
   const { world } = useWorld();
   const { project } = turn;
   const decision = project.decisions.at(-1);
@@ -347,9 +349,8 @@ export function DoneTurn({ turn, problem }: { turn: Of<"kept"> | Of<"stopped">; 
       {line && <NewLine evidenceId={line.id} />}
       {!kept && <Lead>ตอบตรงๆ แบบนี้มีค่ามาก ทีมเก็บไว้ในผลงาน ว่าลองแล้วเจออะไร</Lead>}
       {kept && <Link href={thingHref(project)} className={QUIET}>เปิดใช้ {project.handovers.at(-1)?.tool.title}</Link>}
-      <ConfirmLines projectId={project.id} />
-      {project.tryDays.length > 0 && <BeforeAfterView problem={problem} project={project} />}
       {kept && <TellOwner project={project} />}
+      <ConfirmLines projectId={project.id} />
     </>
   );
 }
