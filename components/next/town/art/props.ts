@@ -80,13 +80,15 @@ export function drawGate(ctx: Ctx, width: number, open: number, tick: number): v
 /** Mist over what isn't open yet. It thins from the canal outward as the gate lifts. */
 export function drawMist(ctx: Ctx, width: number, open: number, tick: number): void {
   if (open >= 1) return;
-  for (let y = 0; y < MIST_Y + 16; y += 1) {
-    const depth = Math.min(1, (MIST_Y + 16 - y) / 44);
+  for (let y = 0; y < MIST_Y + 14; y += 1) {
+    const depth = Math.min(1, (MIST_Y + 14 - y) / 60);
     for (let x = 0; x < width; x += 1) {
-      const drift = noise(x + tick * 0.6, y, 22, 14) * 0.5;
+      const drift = noise(x + tick * 0.5, y * 1.8, 34, 14) * 0.65 + noise(x - tick * 0.3, y * 1.6, 13, 15) * 0.35;
       const away = Math.abs(x - canalX(width, y)) / width;
-      const amount = depth * (0.78 + drift) - open * (1.75 - away * 1.1);
-      if (dither(x, y, amount)) rect(ctx, x, y, 1, 1, drift > 0.27 ? "#eef0ea" : "#d5dcda");
+      const amount = depth * (0.52 + drift * 0.62) - open * (1.6 - away * 1.1);
+      if (!dither(x, y, amount)) continue;
+      const bright = drift * 1.5 - 0.35 + depth * 0.12;
+      rect(ctx, x, y, 1, 1, dither(x + 1, y + 2, bright) ? "#f3f1ee" : dither(x, y + 1, bright + 0.55) ? "#d9dbe0" : "#bcc4cf");
     }
   }
 }

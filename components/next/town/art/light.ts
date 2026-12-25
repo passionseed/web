@@ -2,8 +2,8 @@ import { mix } from "./pen";
 
 /** The town's light through the day: a colour everything is multiplied by, and how lit the windows are. */
 const STOPS: readonly (readonly [hour: number, tint: string, lamps: number])[] = [
-  [0, "#5563a0", 1],
-  [5, "#6a72ad", 1],
+  [0, "#6875b4", 1],
+  [5, "#767ebc", 1],
   [6.2, "#e0b3b0", 0.6],
   [7.5, "#ffe6cc", 0],
   [10, "#ffffff", 0],
@@ -11,8 +11,8 @@ const STOPS: readonly (readonly [hour: number, tint: string, lamps: number])[] =
   [16.7, "#ffe2b4", 0.15],
   [17.8, "#f3b28c", 0.6],
   [18.8, "#a883a8", 1],
-  [20, "#6670ad", 1],
-  [24, "#5563a0", 1],
+  [20, "#737dbd", 1],
+  [24, "#6875b4", 1],
 ];
 
 export interface Light {

@@ -61,6 +61,7 @@ export interface Look {
 
 export type PlaceKind =
   | "noodles"
+  | "foodboat"
   | "school"
   | "farm"
   | "laundry"

@@ -66,7 +66,9 @@ export function useTown(canvas: React.RefObject<HTMLCanvasElement | null>, focus
   const [opening, setOpening] = useState(false);
   const arrived = useRef(false);
 
-  const topOf = useCallback((artY: number) => Math.max(0, Math.min(TOWN_H * zoom - window.innerHeight, artY * zoom - window.innerHeight * 0.46)), [zoom]);
+  // Before anyone is picked, the arrival panel covers the bottom third, so the place sits higher.
+  const eye = me ? 0.48 : 0.36;
+  const topOf = useCallback((artY: number) => Math.max(0, Math.min(TOWN_H * zoom - window.innerHeight, artY * zoom - window.innerHeight * eye)), [zoom, eye]);
 
   // Work out what to play, once per change.
   useEffect(() => {

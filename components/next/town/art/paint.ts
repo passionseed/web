@@ -35,8 +35,8 @@ function stillLayer({ scene, width }: Frame): HTMLCanvasElement {
   canvas.height = TOWN_H;
   const ctx = canvas.getContext("2d")!;
   const spots = scene.places.map((item) => ({ item, spot: spotOf(item.place, width) }));
-  const solid = (x: number, y: number) => spots.some(({ spot }) => x > spot.x - 8 && x < spot.x + spot.w + 8 && y > spot.y - 62 && y < spot.y + 22);
-  drawGround(ctx, width, solid);
+  const solid = (x: number, y: number) => spots.some(({ spot }) => x > spot.x - 6 && x < spot.x + spot.w + 6 && y > spot.y - 56 && y < spot.y + 20);
+  drawGround(ctx, width, solid, spots.filter(({ item }) => item.place.kind !== "foodboat").map(({ item, spot }) => ({ x: spot.x, y: spot.y, left: item.place.side === "left" })));
   for (const { item, spot } of spots.sort((a, b) => a.spot.y - b.spot.y)) drawBuilding(ctx, item.place.kind, spot.x, spot.y, item);
   still = { key, canvas };
   return canvas;
@@ -122,7 +122,7 @@ function lampPool(): HTMLCanvasElement {
   const ctx = halo.getContext("2d")!;
   for (let y = 0; y < 48; y += 1) for (let x = 0; x < 48; x += 1) {
     const near = 1 - Math.hypot(x - 23.5, (y - 23.5) * 1.5) / 24;
-    if (dither(x, y, near * 1.1)) rect(ctx, x, y, 1, 1, "rgba(255, 196, 112, 0.34)");
+    if (dither(x, y, near * 1.1)) rect(ctx, x, y, 1, 1, "rgba(255, 204, 128, 0.42)");
   }
   return halo;
 }
@@ -136,7 +136,8 @@ function lamps(ctx: Ctx, frame: Frame, amount: number): void {
     const spot = spotOf(place, width);
     PANES[place.kind].forEach(([px, py, w, h], pane) => {
       if (hash(index, pane, 61) > level + 0.25) return;
-      ctx.globalAlpha = Math.min(1, 0.35 + level * 0.6);
+      // A big opening glows from inside; a small window is simply lit.
+      ctx.globalAlpha = Math.min(1, 0.35 + level * 0.6) * (w * h > 150 ? 0.5 : 1);
       rect(ctx, spot.x + px, spot.y + py, w, h, pane % 2 ? "#ffd58a" : "#ffc46b");
       ctx.globalAlpha = 1;
     });
@@ -178,12 +179,17 @@ export function paintTown(ctx: Ctx, frame: Frame): void {
     const spot = spotOf(place, frame.width);
     drawSteam(ctx, spot.x + 14, spot.y - 15, tick);
   }
-  if (y < GATE_Y) drawMist(ctx, frame.width, frame.gate, tick);
   if (light.lamps < 0.9) birds(ctx, frame);
   ctx.globalCompositeOperation = "multiply";
   ctx.fillStyle = light.tint;
   ctx.fillRect(x, y, w, h);
   ctx.globalCompositeOperation = "source-over";
+  // Mist is lit by the sky, not by the ground's colour, so it goes on after the light.
+  if (y < GATE_Y) {
+    ctx.globalAlpha = 1 - light.lamps * 0.45;
+    drawMist(ctx, frame.width, frame.gate, tick);
+    ctx.globalAlpha = 1;
+  }
   lamps(ctx, frame, light.lamps);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }

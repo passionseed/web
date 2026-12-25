@@ -1,10 +1,10 @@
 import type { Place } from "@/lib/next/types";
 
 /** The town's own coordinates, in art pixels. The sea is at the bottom, the water gate near the top. */
-export const TOWN_H = 740;
+export const TOWN_H = 800;
 export const SEA_Y = 668;
 export const GATE_Y = 206;
-export const MIST_Y = 176;
+export const MIST_Y = 158;
 export const CANAL_HALF = 24;
 const PATH = 7;
 
@@ -30,6 +30,11 @@ export const BUILDING_W = 56;
 const baseline = (place: Place): number => (place.row === 4 ? 146 : 616 - place.row * 104) - (place.side === "left" ? 18 : 0);
 
 export function spotOf(place: Place, width: number): Spot {
+  if (place.kind === "foodboat") {
+    // She floats where the canal meets the sea.
+    const x = canalX(width, SEA_Y) + 14;
+    return { x, y: SEA_Y + 26, w: BUILDING_W, h: 40, dockX: x - 34, dockY: SEA_Y + 30, standX: x + 20, standY: SEA_Y + 20 };
+  }
   const y = baseline(place);
   const middle = canalX(width, y);
   const left = place.side === "left";

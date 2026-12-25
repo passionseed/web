@@ -15,6 +15,7 @@ export interface BuildingState {
 export type Pane = readonly [number, number, number, number];
 export const PANES: Record<PlaceKind, readonly Pane[]> = {
   noodles: [[6, -41, 8, 6], [24, -41, 8, 6], [42, -41, 8, 6], [5, -19, 46, 9]],
+  foodboat: [[13, -23, 3, 4], [40, -23, 3, 4]],
   laundry: [[8, -42, 10, 7], [37, -42, 10, 7], [6, -19, 26, 11]],
   school: [[5, -20, 7, 9], [15, -20, 7, 9], [36, -20, 7, 9], [46, -20, 7, 9]],
   clinic: [[6, -21, 14, 11], [37, -21, 13, 9]],
@@ -23,7 +24,7 @@ export const PANES: Record<PlaceKind, readonly Pane[]> = {
   market: [[7, -13, 9, 3], [25, -13, 9, 3], [43, -13, 9, 3]],
   workshop: [[13, -25, 30, 22]],
   home: [[9, -30, 8, 8], [38, -30, 8, 8]],
-  sala: [[14, -18, 28, 9]],
+  sala: [[17, -24, 3, 4], [27, -24, 3, 4], [37, -24, 3, 4]],
 };
 
 /** A pitched roof seen from the front and a little above. */
@@ -102,6 +103,27 @@ const DRAW: Record<PlaceKind, (ctx: Ctx, x: number, y: number, state: BuildingSt
     rect(ctx, x + 44, y + 3, 2, 4, "#8b9194");
     rect(ctx, x + 36, y + 4, 4, 3, "#b8433c");
     rect(ctx, x + 50, y + 4, 4, 3, "#b8433c");
+  },
+  foodboat(ctx, x, y) {
+    // The hull
+    rect(ctx, x + 3, y + 4, 50, 1, "rgba(28, 62, 70, 0.5)");
+    rect(ctx, x, y - 8, 56, 3, "#e9c07a");
+    rect(ctx, x + 2, y - 5, 52, 4, "#8a4a35");
+    rect(ctx, x + 5, y - 1, 46, 3, "#6e3828");
+    rect(ctx, x + 9, y + 2, 38, 2, "#54291f");
+    rect(ctx, x - 3, y - 11, 5, 3, "#e9c07a");
+    rect(ctx, x + 54, y - 11, 5, 3, "#e9c07a");
+    // Pots and trays of curry
+    for (const [px, lid] of [[8, "#d9553c"], [17, "#e0a63f"], [36, "#7fae5a"], [45, "#c8583f"]] as const) {
+      rect(ctx, x + px, y - 12, 7, 4, "#b8bec0");
+      rect(ctx, x + px, y - 13, 7, 1, lid);
+    }
+    // The canopy
+    for (const px of [11, 43]) rect(ctx, x + px, y - 29, 1, 21, "#6b4d32");
+    awning(ctx, x + 5, y - 34, 46, "#3f7f94", "#f3e6cb");
+    rect(ctx, x + 20, y - 43, 16, 8, "#f3e6cb");
+    rect(ctx, x + 23, y - 40, 10, 2, "#c8583f");
+    rect(ctx, x + 25, y - 42, 6, 1, "#e0a63f");
   },
   laundry(ctx, x, y, state) {
     wall(ctx, x + 2, y - 47, 52, 47, "#8fbdb0", "#6b9b92");
@@ -281,7 +303,7 @@ const DRAW: Record<PlaceKind, (ctx: Ctx, x: number, y: number, state: BuildingSt
 };
 
 export function drawBuilding(ctx: Ctx, kind: PlaceKind, x: number, y: number, state: BuildingState): void {
-  shadow(ctx, x - 5, y - 3, 60, 8);
+  if (kind !== "foodboat") shadow(ctx, x - 5, y - 3, 60, 8);
   DRAW[kind](ctx, x, y, state);
   if (state.kept) bunting(ctx, x, y, kind);
   if (state.stopped) {
