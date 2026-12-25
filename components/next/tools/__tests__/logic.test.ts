@@ -1,6 +1,7 @@
 import type { Tool, ToolState } from "@/lib/next/types";
 import { emptyToolState } from "@/lib/next/world/tools";
 import { asKind, checkLine, moveUp } from "../editor-logic";
+import { sharedWord, slipLayout } from "../paper-logic";
 import { finishedOn, splitLabel, toggle, tryTap, usualCount, waitingTickets } from "../logic";
 
 const NOW = "2027-01-18T12:00";
@@ -57,5 +58,29 @@ describe("small things", () => {
     expect(moveUp([1, 2, 3], 2)).toEqual([1, 3, 2]);
     expect(moveUp([1, 2], 0)).toEqual([1, 2]);
     expect(asKind(board, "counter")).toMatchObject({ kind: "counter", title: "ออเดอร์", big: true });
+  });
+});
+
+describe("paper", () => {
+  const paper = { ...board, paper: true } as Extract<Tool, { kind: "board" }>;
+  it("counts a sheet on a throwaway copy, and only for paper", () => {
+    expect(tryTap(paper, emptyToolState(), { do: "sheet" }, NOW).state.uses).toEqual({ "2027-01-18": 1 });
+    expect(tryTap(board, emptyToolState(), { do: "sheet" }, NOW).state.uses).toEqual({});
+  });
+  it("fits fewer slips with big type or long lists", () => {
+    const usual = { ...paper, who: ["โต๊ะ 1", "โต๊ะ 2"], what: ["เส้นเล็ก", "เส้นใหญ่", "บะหมี่", "เกาเหลา", "ไม่ผัก", "พิเศษ"] };
+    expect(slipLayout({ ...usual, big: false })).toEqual({ count: 3, type: 4 });
+    expect(slipLayout(usual)).toEqual({ count: 2, type: 5 });
+    const long = Array(12).fill("เส้นใหญ่น้ำตกพิเศษไม่ผัก");
+    expect(slipLayout({ ...usual, what: long })).toEqual({ count: 1, type: 5 });
+    // Too much even for one slip: the letters step down so it still fits the page.
+    expect(slipLayout({ ...usual, who: Array(12).fill("หน้าร้าน"), what: long })).toEqual({ count: 1, type: 4 });
+  });
+  it("writes a shared word once", () => {
+    expect(sharedWord(["โต๊ะ 1", "โต๊ะ 2"])).toBe("โต๊ะ");
+    expect(sharedWord(["โต๊ะ 1", "หน้าร้าน"])).toBeUndefined();
+  });
+  it("stays paper when the kind changes", () => {
+    expect(asKind(paper, "rounds")).toMatchObject({ paper: true });
   });
 });

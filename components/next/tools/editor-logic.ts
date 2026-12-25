@@ -18,9 +18,9 @@ export const KINDS: { kind: ToolKind; label: string; says: string }[] = [
   { kind: "rounds", label: "รายการประจำวัน", says: "ทำแล้วกด พรุ่งนี้เริ่มใหม่" },
 ];
 
-/** A fresh tool of this kind. The title and the type size stay; the lists start over. */
+/** A fresh tool of this kind. The title, the type size and screen or paper stay; the lists start over. */
 export function asKind(tool: Tool, kind: ToolKind): Tool {
-  const base = { title: tool.title, big: tool.big };
+  const base = { title: tool.title, big: tool.big, paper: tool.paper };
   switch (kind) {
     case "board":
       return { kind, ...base, who: ["โต๊ะ 1", "โต๊ะ 2", "โต๊ะ 3"], what: ["อย่างแรก", "อย่างที่สอง"] };

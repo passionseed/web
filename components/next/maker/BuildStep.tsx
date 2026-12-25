@@ -12,7 +12,7 @@ import { lastHandover, nickOf, placeOf, problemOf, projectOf, teamOf } from "@/l
 import { useWorld } from "@/lib/next/world/store";
 import { emptyToolState, startingTool } from "@/lib/next/world/tools";
 import { OwnerPick } from "./OwnerPick";
-import { CHANGED } from "@/lib/next/world/ours";
+import { CHANGED, PAPER_TRY } from "@/lib/next/world/ours";
 import { SampleButton } from "./SampleButton";
 import { draftKey, isRecord, type StepProps } from "./step";
 import { useStored } from "./useStored";
@@ -54,7 +54,7 @@ export function BuildStep({ project, problem, finish, fixing }: StepProps & { fi
 
   const sample = () => {
     const tool = fixing ? { ...build.tool, big: true } : startingTool({ ...project, draft: undefined }, guide.tool);
-    change({ tool, whatToTry: guide.tryThis[0] ?? "ลองใช้ตอนที่ยุ่งที่สุด", changed: fixing ? CHANGED[0] : "", who: teamOf(world, project.teamId)?.memberIds ?? [] });
+    change({ tool, whatToTry: (tool.paper ? PAPER_TRY : guide.tryThis)[0] ?? "ลองใช้ตอนที่ยุ่งที่สุด", changed: fixing ? CHANGED[0] : "", who: teamOf(world, project.teamId)?.memberIds ?? [] });
   };
   const tryIt = (tap: ToolTap) => {
     const result = tryTap(build.tool, tried, tap, world.now);
@@ -114,7 +114,7 @@ export function BuildStep({ project, problem, finish, fixing }: StepProps & { fi
       )}
       <fieldset className={styles.group}>
         <legend>ให้{owner}ลองอะไรก่อน</legend>
-        {guide.tryThis.map((line) => (
+        {(build.tool.paper ? PAPER_TRY : guide.tryThis).map((line) => (
           <button key={line} type="button" className="nx-choice" aria-pressed={build.whatToTry === line} onClick={() => change({ whatToTry: line })}>
             {line}
           </button>

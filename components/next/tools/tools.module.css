@@ -60,6 +60,7 @@
   --t-target: 56px;
   --t-number: 40px;
   --t-chip: 96px;
+  --t-what: 104px;
   font-size: var(--t-size);
   line-height: 1.55;
   padding-top: 4px;
@@ -70,6 +71,7 @@
   --t-target: 72px;
   --t-number: 56px;
   --t-chip: 100px;
+  --t-what: 128px;
 }
 .tool button:focus-visible,
 .screen a:focus-visible {
@@ -144,7 +146,7 @@
   grid-template-columns: repeat(auto-fill, minmax(var(--t-chip), 1fr));
 }
 .whatGrid {
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--t-what), 1fr));
 }
 .chip {
   padding: 4px 8px;
@@ -413,8 +415,258 @@
   .question:active,
   .minus:active,
   .plus:active,
-  .round:active {
+  .round:active,
+  .print:active {
     transform: none;
+  }
+}
+
+/* The paper version. Sizes are in cqw (1% of the sheet's width), so the phone shows what prints. */
+.paper {
+  padding: 4%;
+  background: #fff;
+}
+.sheet {
+  --s-type: 4cqw;
+  container-type: inline-size;
+  color: #000;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.big .sheet {
+  --s-type: 5cqw;
+}
+/* The printed copy sits outside .nx, so the sizing rule is set here too. */
+.sheet * {
+  box-sizing: border-box;
+}
+.page {
+  min-height: 142cqw;
+  font-size: var(--s-type);
+  line-height: 1.45;
+}
+.sheet p,
+.sheet ul,
+.sheet h1,
+.sheet h2 {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sheet .slipTitle,
+.sheet .sheetTitle {
+  font-family: inherit;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.sheet .slipTitle {
+  font-size: 1em;
+  line-height: 1.25;
+}
+.sheet .sheetTitle {
+  margin-bottom: 3cqw;
+  font-size: 1.9em;
+}
+
+.slip {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2cqw;
+  min-height: calc(142cqw / var(--per));
+  padding: 1.4cqw 0;
+  border-bottom: 0.3cqw dashed #000;
+  break-inside: avoid;
+}
+.slip:last-child {
+  border-bottom: 0;
+}
+.circles {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  font-weight: 700;
+}
+.sheet .numbers,
+.sheet .names {
+  display: grid;
+  flex: 1;
+  gap: 1cqw;
+}
+.sheet .numbers {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.sheet .names {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.numbers li,
+.names li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.8em;
+  border: 0.25cqw solid #000;
+  text-align: center;
+  line-height: 1.2;
+}
+.numbers li {
+  font-size: 1.3em;
+}
+.sheet .blank {
+  display: flex;
+  align-items: flex-end;
+  gap: 3cqw;
+  font-size: 1.6em;
+  font-weight: 700;
+}
+.blank span {
+  width: 36cqw;
+  height: 1.8em;
+  border: 0.4cqw solid #000;
+}
+.sheet .ticks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6cqw 3cqw;
+}
+.ticks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 2cqw;
+}
+.box {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin-top: 0.2em;
+  border: 0.3cqw solid #000;
+}
+.sheet .more {
+  display: flex;
+  align-items: flex-end;
+  gap: 2cqw;
+  margin-top: auto;
+}
+.more::after {
+  content: "";
+  flex: 1;
+  border-bottom: 0.25cqw solid #000;
+}
+
+.posterPair {
+  padding: 3cqw 0;
+  border-top: 0.4cqw solid #000;
+  break-inside: avoid;
+}
+.sheet .posterQ {
+  font-size: 1.15em;
+}
+.sheet .posterA {
+  font-size: 1.5em;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.sheet .posterLong {
+  font-size: 1.15em;
+}
+
+.sheet .weekOf {
+  display: flex;
+  gap: 2cqw;
+  margin-bottom: 3cqw;
+}
+.weekOf::after {
+  content: "";
+  width: 40cqw;
+  border-bottom: 0.25cqw solid #000;
+}
+.week {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.week th,
+.week td {
+  height: 11cqw;
+  padding: 1cqw;
+  border: 0.25cqw solid #000;
+  font-weight: 700;
+}
+.big .week th,
+.big .week td {
+  height: 15cqw;
+}
+.week thead th {
+  height: auto;
+  text-align: center;
+}
+.big .week thead th {
+  height: auto;
+}
+.week tr > th:first-child {
+  width: 34%;
+  text-align: left;
+}
+.week tr {
+  break-inside: avoid;
+}
+
+.print {
+  width: 100%;
+  min-height: 56px;
+  margin-top: 12px;
+  border: 2px solid var(--t-ink);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--t-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+.print:active {
+  transform: scale(0.97);
+}
+.used {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+.used .go {
+  flex: 1;
+  width: auto;
+}
+.used .usedCount {
+  flex: 0 1 auto;
+  max-width: 40%;
+  font-weight: 700;
+}
+
+.printRoot {
+  display: none;
+}
+@media print {
+  html:has(.printRoot),
+  body:has(> .printRoot) {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+  body:has(> .printRoot) > :not(.printRoot) {
+    display: none !important;
+  }
+  .printRoot {
+    display: block;
+    color: #000;
+    font-family: var(--font-libre-franklin), var(--font-noto-serif-thai), serif;
+  }
+  .printRoot .page {
+    min-height: 0;
   }
 }
 
@@ -431,6 +683,11 @@
 }
 .editor {
   gap: 32px;
+}
+.forms {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 .group h3 {
   margin: 0;

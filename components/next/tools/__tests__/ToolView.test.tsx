@@ -79,3 +79,23 @@ describe("done, with a way back", () => {
     expect(onTap.mock.calls).toEqual([[{ do: "finish", ticketId: "t-1" }]]);
   });
 });
+
+describe("the paper version", () => {
+  it.each([
+    [{ ...board, paper: true }, "ใช้ไปหนึ่งใบ", "วันนี้ใช้ไป 3 ใบ"],
+    [{ kind: "answers", title: "ตอบ", big: true, paper: true, pairs: [{ q: "กี่โมง", a: "บ่ายสอง" }] }, "มีคนยืนอ่าน", "วันนี้ 3 คน"],
+  ] as [Tool, string, string][])("counts a sheet when the owner says so", (tool, button, line) => {
+    const { onTap } = show(tool, { ...emptyToolState(), uses: { "2027-01-18": 3 } });
+    expect(screen.getByText(line)).toBeTruthy();
+    click(button);
+    expect(onTap.mock.calls).toEqual([[{ do: "sheet" }]]);
+  });
+
+  it("puts one copy to print straight under the body, and takes it away again", () => {
+    const { unmount } = show({ kind: "rounds", title: "ปิดร้าน", big: false, paper: true, items: ["ล้างหม้อ"] });
+    expect(document.body.querySelectorAll(":scope > div table")).not.toHaveLength(0);
+    expect(screen.getAllByRole("rowheader", { name: "ล้างหม้อ" })).toHaveLength(2);
+    unmount();
+    expect(document.body.querySelector("table")).toBeNull();
+  });
+});

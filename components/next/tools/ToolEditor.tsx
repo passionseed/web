@@ -11,6 +11,10 @@ import styles from "./tools.module.css";
 export function ToolEditor({ tool, onChange }: { tool: Tool; onChange: (tool: Tool) => void }) {
   return (
     <div className={styles.editor}>
+      <div className={styles.forms} role="group" aria-label="ทำไว้แบบไหน">
+        <button type="button" className="nx-choice" aria-pressed={!tool.paper} onClick={() => onChange({ ...tool, paper: false })}>บนจอ</button>
+        <button type="button" className="nx-choice" aria-pressed={Boolean(tool.paper)} onClick={() => onChange({ ...tool, paper: true })}>บนกระดาษ</button>
+      </div>
       <section className={styles.group}>
         <h3>ชื่อ</h3>
         <Line label="ชื่อของชิ้นนี้" value={tool.title} max={LIMITS.title} onCommit={(title) => onChange({ ...tool, title })} />
@@ -29,8 +33,8 @@ function Lists({ tool, onChange }: { tool: Tool; onChange: (tool: Tool) => void 
     case "board":
       return (
         <>
-          <WordList heading="ปุ่มของใคร" items={tool.who} max={LIMITS.who} onChange={(who) => onChange({ ...tool, who })} />
-          <WordList heading="ปุ่มรายการ" items={tool.what} max={LIMITS.what} onChange={(what) => onChange({ ...tool, what })} />
+          <WordList heading={tool.paper ? "ช่องของใคร" : "ปุ่มของใคร"} items={tool.who} max={LIMITS.who} onChange={(who) => onChange({ ...tool, who })} />
+          <WordList heading={tool.paper ? "ช่องรายการ" : "ปุ่มรายการ"} items={tool.what} max={LIMITS.what} onChange={(what) => onChange({ ...tool, what })} />
         </>
       );
     case "answers":

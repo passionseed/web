@@ -5,6 +5,7 @@ import type { ToolTap } from "@/lib/next/world/actions/partner";
 import { AnswersTool } from "./AnswersTool";
 import { BoardTool } from "./BoardTool";
 import { CounterTool } from "./CounterTool";
+import { PaperTool } from "./PaperTool";
 import { RoundsTool } from "./RoundsTool";
 import styles from "./tools.module.css";
 
@@ -20,8 +21,17 @@ export interface ToolViewProps {
 /** The thing itself, as its owner holds it. Knows nothing about the town or who is tapping. */
 export function ToolView({ tool, state, now, onTap, preview }: ToolViewProps) {
   const Title = preview ? "h2" : "h1";
+  const size = `${styles.tool} ${tool.big ? styles.big : ""}`;
+  // On paper the sheet carries the title itself.
+  if (tool.paper) {
+    return (
+      <div className={size}>
+        <PaperTool tool={tool} state={state} now={now} onTap={onTap} preview={preview} />
+      </div>
+    );
+  }
   return (
-    <div className={`${styles.tool} ${tool.big ? styles.big : ""}`}>
+    <div className={size}>
       <Title className={styles.title}>{tool.title}</Title>
       {tool.kind === "board" && <BoardTool tool={tool} state={state} now={now} onTap={onTap} />}
       {tool.kind === "answers" && <AnswersTool tool={tool} onTap={onTap} preview={preview} />}

@@ -21,10 +21,13 @@ const plain = (text: string): string => text.replace(/[\d๐-๙]+/g, "#").repla
 /** Ready answers for "what did you change". The maker taps one or types their own. */
 export const CHANGED = ["ทำตัวหนังสือใหญ่ขึ้น", "ลดปุ่มให้เหลือแค่ที่ใช้", "เพิ่มอย่างที่ขาดไป", "เปลี่ยนคำให้ตรงกับที่ใช้จริง"] as const;
 
+/** What to try first when the thing is a printed sheet. */
+export const PAPER_TRY = ["ใช้ใบนี้ตอนที่ยุ่งที่สุด", "วางไว้ตรงที่หยิบง่ายที่สุด"] as const;
+
 let known: Set<string> | undefined;
 function all(): Set<string> {
   if (known) return known;
-  const lines: string[] = [...SAMPLE_SKETCHES.map((sketch) => sketch.label), "แบบที่ 1", "ลองใช้ตอนที่ยุ่งที่สุด", ...CHANGED];
+  const lines: string[] = [...SAMPLE_SKETCHES.map((sketch) => sketch.label), "แบบที่ 1", "ลองใช้ตอนที่ยุ่งที่สุด", ...CHANGED, ...PAPER_TRY];
   for (const item of [...ANNOYANCES, OWN_ANNOYANCE]) {
     const guide = makerGuide({ kindId: item.id });
     lines.push(item.label, ...item.today.map((choice) => choice.text), ...wordsOf(guide.tool), ...guide.tryThis, ...guide.heard);

@@ -8,7 +8,7 @@ import { Refused } from "./define";
 import { dayOf, daysBetween, weekdayOf } from "./dates";
 import { lastHandover, liveProjectOf, openRequestOf, personOf, placeOf, stageOf, trialIsOver } from "./select";
 import { SAMPLE_SKETCHES } from "./sketch-shapes";
-import { CHANGED } from "./ours";
+import { CHANGED, PAPER_TRY } from "./ours";
 import { startingTool } from "./tools";
 
 /**
@@ -71,7 +71,7 @@ function teamDay(world: World, team: Team, act: Act): void {
     }
     case "build":
       act(first, "saveDraft", { ...id, tool: startingTool(project, guide.tool) });
-      act(first, "handOver", { ...id, who: team.memberIds, whatToTry: guide.tryThis[0] });
+      act(first, "handOver", { ...id, who: team.memberIds, whatToTry: (project.draft?.paper ? PAPER_TRY : guide.tryThis)[0] });
       break;
     case "agree":
       act(problem.ownerId, "agreeTrial", { ...id, task: lastHandover(project)!.whatToTry, startDate: dayOf(world.now), days: 5, line: pick(TRIAL_LINES, chance).text });
