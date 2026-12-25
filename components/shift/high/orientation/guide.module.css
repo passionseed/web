@@ -22,6 +22,7 @@
 .step, .block { margin-top: 56px; padding-top: 28px; border-top: 1px solid rgba(255, 255, 255, 0.18); }
 .h2 { display: flex; margin: 0; font-size: 26px; font-weight: 600; line-height: 1.4; }
 .p { margin: 8px 0 0; color: rgba(255, 255, 255, 0.86); max-width: 52ch; }
+.room { white-space: nowrap; }
 .soft { margin: 14px 0 0; color: #c3caee; font-size: 15px; max-width: 52ch; }
 .strong { margin: 12px 0 0; font-weight: 600; color: #ffd34d; }
 

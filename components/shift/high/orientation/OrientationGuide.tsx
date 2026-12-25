@@ -90,7 +90,11 @@ export function OrientationGuide() {
         </section>
 
         <section id="ask" className={g.block}>
-          <h2 className={g.h2}>สงสัยอะไร ถามใน {ASK_ROOM}</h2>
+          <h2 className={g.h2}>
+            <span>
+              สงสัยอะไร ถามใน <span className={g.room}>{ASK_ROOM}</span>
+            </span>
+          </h2>
           <p className={g.p}>ถามในห้องรวมบน Discord ได้เลย คนที่ติดเรื่องเดียวกันจะได้เห็นคำตอบด้วย</p>
           <p className={g.p}>ไม่เห็นห้องนี้ แปลว่ายังไม่ได้สิทธิ์ของรอบ 1 บอกในกลุ่มแชตที่ส่งคู่มือนี้มาให้</p>
           <p className={g.strong}>ไม่ต้องทักพี่หรือผู้ใหญ่คนไหนเป็นการส่วนตัว</p>

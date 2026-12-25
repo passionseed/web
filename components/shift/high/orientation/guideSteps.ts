@@ -17,6 +17,10 @@ const LIVE = "https://www.passionseed.org";
 /** The round 1 text room. The round 1 role can see it; it can't see #shift-chat (checked 26 Dec 2026). */
 export const ASK_ROOM = "#คุยกัน-รอบ1";
 
+/** Stricter than the public kit's own line: round 1 students don't meet people their family doesn't know. */
+const SAFETY =
+  "ตอนนี้คุยเฉพาะคนในบ้าน คนที่โรงเรียน และคนที่ครอบครัวรู้จัก ไปหรือโทรพร้อมเพื่อนในทีมเสมอ ยกเว้นคุยกับคนในบ้านตัวเอง ก่อนไปบอกที่บ้านว่าไปไหน กี่โมง กับใคร และไม่ใส่ชื่อจริง เบอร์โทร หรือที่อยู่ของเขาในบันทึก";
+
 /** Where every team starts. */
 const first = stationByN(1)!;
 const second = stationByN(2)!;
@@ -113,9 +117,9 @@ export const STEPS: Step[] = [
     short: "คุยกับคนจริง 1 คน",
     title: "ช่วงหยุดนี้ คุยกับคนจริง\u00a01\u00a0คน",
     lead: `คนละ 10 นาทีก็พอ ใครไหว ไปต่อให้ครบ ${TASK.people} คน`,
-    todo: ["เลือกคนใกล้ตัวที่เจอเรื่องนี้จริง", "ถามตาม 5 ข้อในภาพ ฟังให้มากกว่าพูด", `${TASK.note} แล้วแปะบนไวท์บอร์ด`],
+    todo: ["เลือกคนในบ้าน ที่โรงเรียน หรือคนที่ครอบครัวรู้จัก ที่เจอเรื่องนี้จริง", "ถามตาม 5 ข้อในภาพ ฟังให้มากกว่าพูด", `${TASK.note} แล้วแปะบนไวท์บอร์ด`],
     shots: [shot("ask", 1080, `5 คำถาม: ${KIT_FIND_USERS.steps.ask.questions.join(" / ")}`)],
-    note: KIT_FIND_USERS.safety,
+    note: SAFETY,
     button: { label: "เปิดชุดคำถามและข้อความชวนคุย", href: KIT },
     stuck: [
       { when: "ไม่กล้าทัก", fix: "ในชุดคำถามมีข้อความชวนคุยให้ก๊อปไปเติมคำได้" },
