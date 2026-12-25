@@ -221,6 +221,7 @@ export interface Handover {
   who: string[];
   tool: Tool;
   whatToTry: string;
+  sample?: boolean;
   /** What changed since the last version, in the team's words. */
   changed?: string;
   /** What the team typed itself. Until พี่แนน has read it, this version hasn't arrived. */

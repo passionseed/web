@@ -25,6 +25,8 @@ interface Build {
   whatToTry: string;
   changed: string;
   who: string[];
+  /** Filled in with the sample button. */
+  sample?: boolean;
 }
 
 const fits = (value: unknown) => isRecord(value) && isRecord(value.tool) && typeof value.tool.kind === "string" && typeof value.whatToTry === "string" && Array.isArray(value.who);
@@ -54,7 +56,7 @@ export function BuildStep({ project, problem, finish, fixing }: StepProps & { fi
 
   const sample = () => {
     const tool = fixing ? { ...build.tool, big: true } : startingTool({ ...project, draft: undefined }, guide.tool);
-    change({ tool, whatToTry: (tool.paper ? PAPER_TRY : guide.tryThis)[0] ?? "ลองใช้ตอนที่ยุ่งที่สุด", changed: fixing ? CHANGED[0] : "", who: teamOf(world, project.teamId)?.memberIds ?? [] });
+    change({ tool, whatToTry: (tool.paper ? PAPER_TRY : guide.tryThis)[0] ?? "ลองใช้ตอนที่ยุ่งที่สุด", changed: fixing ? CHANGED[0] : "", who: teamOf(world, project.teamId)?.memberIds ?? [], sample: true });
   };
   const tryIt = (tap: ToolTap) => {
     const result = tryTap(build.tool, tried, tap, world.now);
@@ -66,7 +68,7 @@ export function BuildStep({ project, problem, finish, fixing }: StepProps & { fi
   };
   const send = () => {
     if (!act("saveDraft", { projectId: project.id, tool: build.tool }).ok) return;
-    const input = { projectId: project.id, who: build.who, whatToTry: build.whatToTry, changed: fixing ? build.changed : undefined };
+    const input = { projectId: project.id, who: build.who, whatToTry: build.whatToTry, changed: fixing ? build.changed : undefined, sample: build.sample || undefined };
     if (finish("handOver", input, fixing ? `แก้แล้วส่งให้${owner}อีกรอบ` : `ส่งถึง${owner}แล้ว`, "town")) drop();
   };
 

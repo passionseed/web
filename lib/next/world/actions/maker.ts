@@ -17,7 +17,7 @@ export interface MakerActions {
   setPromise: { projectId: string; promise: string };
   shareSketches: { projectId: string; two: { label: string; strokes: Stroke[]; form?: "screen" | "paper" }[]; sample?: boolean };
   saveDraft: { projectId: string; tool: Tool };
-  handOver: { projectId: string; who: string[]; whatToTry: string; changed?: string };
+  handOver: { projectId: string; who: string[]; whatToTry: string; changed?: string; sample?: boolean };
   addNote: { teamId: string; text: string };
   answerMentor: { questionId: string; text: string; changedPlan: boolean };
 }
@@ -39,11 +39,11 @@ export function sketchesArrive(world: World, project: Project): void {
 
 /** The newest version is in the owner's hands. */
 export function handoverArrives(world: World, project: Project): void {
-  const { version, tool, who, changed } = project.handovers.at(-1)!;
+  const { version, tool, who, changed, sample } = project.handovers.at(-1)!;
   const team = find(world.teams, project.teamId);
   const fixes = version > 1;
   addEvidence(world, {
-    projectId: project.id, kind: fixes ? "fix" : "build", by: who,
+    projectId: project.id, kind: fixes ? "fix" : "build", by: who, sample,
     what: fixes ? `แก้แล้วส่งใหม่: ${changed || tool.title}` : `ทำ “${tool.title}” แล้วเอาไปให้ลอง`,
     artifact: { type: "handover", version },
     answers: fixes ? world.evidence.filter((line) => line.projectId === project.id && line.kind === "decision").at(-1)?.id : undefined,
@@ -183,7 +183,7 @@ export const makerHandlers: Handlers<MakerActions> = {
     const changed = stage === "fixing" ? plain(input.changed, 100) : "";
     const clean = cleanTool(tool);
     const words = readFirst(by, [...wordsOf(clean), whatToTry, changed]);
-    project.handovers.push({ version, at: world.now, byId: by, who, tool: clean, whatToTry, ...(changed ? { changed } : {}), ...(words ? { words } : {}) });
+    project.handovers.push({ version, at: world.now, byId: by, who, tool: clean, whatToTry, ...(changed ? { changed } : {}), ...(words ? { words } : {}), ...(input.sample ? { sample: true } : {}) });
     if (!words) handoverArrives(world, project);
     spend(world, 20);
   },
