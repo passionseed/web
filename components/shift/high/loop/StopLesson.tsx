@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import m from "@/components/shift/high/map/map.module.css";
+import { SafetyRules } from "@/components/shift/high/stops/SafetyRules";
 import { STOP_GUIDES } from "@/lib/content/shift-high/stop-guide";
 import { lessonHref, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { focusOf, repairOf, workStop } from "@/lib/shift-high/loop";
@@ -34,11 +35,7 @@ export function StopLesson({ n }: { n: number }) {
       {stop.care && (
         <details className={s.fold} open={n === 1}>
           <summary>ก่อนไปเจอใคร</summary>
-          <ul className={s.list}>
-            {stop.care.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
+          <SafetyRules extra={stop.care} />
         </details>
       )}
 

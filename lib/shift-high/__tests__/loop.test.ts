@@ -11,7 +11,7 @@ import { stopCoachPrompt } from "../stopCoach";
 const at = "2027-01-21T17:00:00+07:00";
 const later = "2027-01-22T20:00:00+07:00";
 const [sample] = SAMPLE_TEAMS;
-const work = { work: ["ภาพร่าง"], board: [], changed: "x", help: null, answer: null, reaction: "none" as const, happened: null, forWho: "x", done: "yes" as const };
+const work = { work: ["ภาพร่าง"], board: [], changed: "x", plan: null, help: null, answer: null, reaction: "none" as const, happened: null, forWho: "x", done: "yes" as const };
 const lines = { mentor: "พี่", saw: "a", unseen: "b", question: "c", oneThing: "d", when: "วันเสาร์", block: null, seen: null, green: false, verdicts: {} };
 const team = (part: Partial<LoopTeam>): LoopTeam => ({ ...sample, stop: 3, sends: [], notes: [], focus: null, foundation: foundation(), ...part });
 

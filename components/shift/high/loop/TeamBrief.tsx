@@ -6,7 +6,7 @@ import { useState } from "react";
 import m from "@/components/shift/high/map/map.module.css";
 import { REACTION_COPY } from "@/lib/content/shift-high/blocks";
 import { ONE_STUDENT } from "@/lib/content/shift-high/safety";
-import { TALK_GUIDE } from "@/lib/content/shift-high/stop-guide";
+import { PLAN_ASK, TALK_GUIDE } from "@/lib/content/shift-high/stop-guide";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { dayLabel, type Done, lastNote, lastSend, LAST_STOP, type LoopTeam, type Note, type Send, slotLabel } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
@@ -183,8 +183,8 @@ function Work({ team, send }: { team: LoopTeam; send?: Send }) {
           {send.happened && <p className={s.soft}>{`ทีมเลือกว่าคนที่ลอง: ${REACTION_COPY[send.reaction]}`}</p>}
           <p className={s.soft}>{`งานของสถานี ${send.stop} · ส่ง${dayLabel(send.at)}: ${send.work.join(" และ ")}`}</p>
           {send.board.length > 0 && <SentBoard items={send.board} />}
-          <p className={s.soft}>{STOPS_COPY.note.ask}</p>
-          <p className={s.strong}>{send.changed}</p>
+          <p className={s.soft}>{send.plan ? PLAN_ASK : STOPS_COPY.note.ask}</p>
+          <p className={s.strong}>{send.plan ?? send.changed}</p>
         </>
       )}
       {send && asked && (

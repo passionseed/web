@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { fireEvent, render, screen } from "@testing-library/react";
 
+import { PLAN_ASK } from "@/lib/content/shift-high/stop-guide";
 import { EMPTY_BLOCK, foundation } from "@/lib/shift-high/foundation";
 import { weakPoint } from "@/lib/shift-high/loop";
 import { SAMPLE_BOARD, SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
@@ -63,21 +64,39 @@ describe("loop team side", () => {
     );
   const next = () => fireEvent.click(screen.getByRole("button", { name: "ดูก่อนส่ง" }));
 
-  it("shows everything that is missing at once, each beside its field", () => {
+  /** The team's own stop, 6, where there is something to try. */
+  const atStop6 = () => {
+    const teams = SAMPLE_TEAMS.map((team) => (team.id === teamA.id ? { ...team, focus: null } : team));
+    window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ teams }));
     form();
+  };
+
+  it("shows everything that is missing at once, each beside its field", () => {
+    atStop6();
     next();
-    expect(screen.getByRole("alert").textContent).toBe("ยังขาด 5 ข้อ");
-    expect(document.querySelectorAll("[data-missing]")).toHaveLength(5);
-    fireEvent.click(screen.getByLabelText("ทำแล้ว"));
+    expect(screen.getByRole("alert").textContent).toBe("ยังขาด 4 ข้อ");
     expect(document.querySelectorAll("[data-missing]")).toHaveLength(4);
     fireEvent.click(screen.getByLabelText("เฉยๆ"));
     expect(screen.getByText("เล่าสั้นๆ ว่าคนที่ลองทำหรือพูดอะไร")).toBeTruthy();
   });
 
+  it("asks for a plan, not for what people did, when nobody has tried it", () => {
+    atStop6();
+    fireEvent.click(screen.getByLabelText("ยังไม่มีใครลอง"));
+    expect(screen.getByLabelText(PLAN_ASK)).toBeTruthy();
+    expect(screen.queryByLabelText(/^ตอนแรกคิดว่าอะไร/)).toBeNull();
+    next();
+    expect(screen.getByText("เขียนสั้นๆ ว่าลองอะไร กับใคร วันไหน")).toBeTruthy();
+  });
+
+  it("does not ask who tried it at a stop with nothing to try", () => {
+    form();
+    expect(screen.queryByLabelText("ยังไม่มีใครลอง")).toBeNull();
+  });
+
   it("keeps what was typed after a reload, and shows it once more before sending", () => {
     const { unmount } = form();
     fireEvent.click(screen.getByLabelText("ทำแล้ว"));
-    fireEvent.click(screen.getByLabelText("ยังไม่มีใครลอง"));
     fireEvent.click(screen.getByLabelText("โน้ตจากการนั่งดู 5 คน"));
     fireEvent.change(screen.getByLabelText(/^งานนี้ทำให้ใคร/), { target: { value: "ช่วยหาคนมาลองหน่อย" } });
     fireEvent.change(screen.getByLabelText(/^ตอนแรกคิดว่าอะไร/), { target: { value: "ยังคิดเหมือนเดิม" } });

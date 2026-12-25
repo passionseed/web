@@ -19,6 +19,7 @@ const send = (part: Pick<Send, "stop" | "at" | "work" | "changed" | "forWho"> & 
   reaction: "none",
   happened: null,
   board: [],
+  plan: null,
   help: null,
   answer: null,
   lastThing: null,

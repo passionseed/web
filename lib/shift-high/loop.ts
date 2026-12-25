@@ -57,8 +57,10 @@ export type Send = {
   work: string[];
   /** The circled pieces themselves, so a mentor can read them without opening the board. */
   board: BoardItem[];
-  /** The sticky note: what the team thought first, and what changed its mind. */
-  changed: string;
+  /** The sticky note: what the team thought first, and what changed its mind. Null: nobody has tried it yet, so there is a `plan` instead. */
+  changed: string | null;
+  /** What the team will test, with whom and when. Only when there was something to try and nobody has. */
+  plan: string | null;
   /** The team's answer to the question in the last note. Null: no question, or no answer yet. */
   answer: string | null;
   /** What it wants help with, in its own words. Null: nothing for now. */
@@ -157,6 +159,9 @@ export function outcomeOf(team: LoopTeam, block: Block): Reaction | null {
   return team.sends.filter((send) => send.stop === block.stop && send.reaction !== "none").at(-1)?.reaction ?? null;
 }
 
+/** From this stop on there is something to try. Before it a team only talks and watches. */
+export const FIRST_TRY = 3;
+
 /** Whether people's reaction says to look at the foundation rather than build more. */
 export const poorReaction = (reaction: Reaction | undefined): boolean => reaction === "lukewarm" || reaction === "bad";
 
@@ -172,7 +177,7 @@ export function weakPoint(team: LoopTeam): { block: Block; path: Block[] | null 
   return { block: picked ?? fix, path };
 }
 
-export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "board" | "changed" | "help" | "reaction" | "happened" | "forWho" | "answer"> & { done: Done }, at: string): LoopTeam {
+export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "board" | "changed" | "plan" | "help" | "reaction" | "happened" | "forWho" | "answer"> & { done: Done }, at: string): LoopTeam {
   const { done, ...rest } = input;
   const stop = workStop(team);
   const wentBack = stop < team.stop;

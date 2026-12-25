@@ -205,6 +205,9 @@ export const STOP_GUIDES: Record<number, StopGuide> = {
   },
 };
 
+/** Asked instead of "what changed your mind" when nobody has tried the work yet. DRAFT. */
+export const PLAN_ASK = "จะให้ใครลองอะไร วันไหน";
+
 /** How a mentor runs any talk, whatever the stop. DRAFT. */
 export const TALK_GUIDE = [
   ...ONE_STUDENT.mentor,

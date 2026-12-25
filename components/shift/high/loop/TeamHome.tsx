@@ -225,9 +225,16 @@ function Progress({ team }: { team: LoopTeam }) {
                 <b>พี่เห็น</b> {note.saw}
               </p>
             )}
-            <p>
-              <b>เปลี่ยนใจ</b> {send.changed}
-            </p>
+            {send.changed && (
+              <p>
+                <b>เปลี่ยนใจ</b> {send.changed}
+              </p>
+            )}
+            {send.plan && (
+              <p>
+                <b>จะลอง</b> {send.plan}
+              </p>
+            )}
           </li>
         );
       })}
