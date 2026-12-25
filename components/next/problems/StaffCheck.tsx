@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import type { Request } from "@/lib/next/types";
 import { useWorld } from "@/lib/next/world/store";
@@ -8,7 +7,7 @@ import { thaiDay } from "@/lib/next/world/dates";
 import { nickOf, nicksOf, placeOf, problemOf, teamOf } from "@/lib/next/world/select";
 import { unreadWords } from "@/lib/next/world/actions/staff";
 import { CHECK_ITEMS, HOLD_WHY, textOf } from "@/lib/next/problems/reasons";
-import { QUIET, Choices, Frame, Lead, Part, Primary, Quiet, Title, Trouble } from "../partner/parts";
+import { Choices, Frame, Lead, Part, Primary, Quiet, Title, Trouble } from "../partner/parts";
 import parts from "../partner/parts.module.css";
 import styles from "./problems.module.css";
 
@@ -93,13 +92,13 @@ function WordsToRead() {
 
 /** Our team's own page: every first meeting and every typed line passes here. */
 export function StaffCheck() {
-  const { world, me } = useWorld();
+  const { world, me, become } = useWorld();
   if (!me?.canCheck) {
     return (
       <Frame>
         <Title>หน้านี้เป็นของ|ทีมงาน</Title>
         <Lead>ก่อนนักเรียนกับเจ้าของเรื่องจะได้เจอกัน ทีมงานดูที่นัด เวลา คนที่ไป และข้อความทุกครั้ง</Lead>
-        <Link href="/next" className={QUIET}>กลับไปที่ย่าน</Link>
+        <Primary onClick={() => become("nan")}>เป็นพี่แนน</Primary>
       </Frame>
     );
   }

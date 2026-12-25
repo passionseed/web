@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { Problem } from "@/lib/next/types";
+import type { Problem, TownEventKind } from "@/lib/next/types";
 import { useWorld } from "@/lib/next/world/store";
 import { dayOf, thaiAgo } from "@/lib/next/world/dates";
 import { projectForProblem } from "@/lib/next/world/select";
@@ -13,7 +13,7 @@ import { ownerMoves, problemsOf, turnFor, type Turn } from "@/lib/next/problems/
 import { CalendarPage, monthName } from "../calendar/CalendarPage";
 import { CountDay } from "./CountDay";
 import { PutUpProblem } from "./PutUpProblem";
-import { PRIMARY, QUIET, Frame, Lead, Part, Quiet, Title } from "./parts";
+import { PRIMARY, QUIET, Frame, Lead, Part, Primary, Quiet, Title } from "./parts";
 import { AgreeTurn, AskedTurn, DecideTurn, DoneTurn, LaterTurn, SketchTurn, StopHere, TryTurn, WaitTurn } from "./turns";
 import { TipView } from "./Tips";
 import { UseToday } from "./UseToday";
@@ -61,12 +61,17 @@ function CalendarPart({ problem, turn }: { problem: Problem; turn: Turn }) {
   );
 }
 
+/** What happened between the owner and the team. Our staff's checks and the mentor's questions to the team stay with them. */
+const OWNER_SEES: ReadonlySet<TownEventKind> = new Set<TownEventKind>([
+  "posted", "accepted", "talked", "visited", "sketched", "chose", "handedOver", "agreed", "used", "stuck", "wantsFix", "fixed", "kept", "stopped", "told",
+]);
+
 function History({ problem }: { problem: Problem }) {
   const { world } = useWorld();
   const project = projectForProblem(world, problem.id);
   const events = world.events
     .filter((event) => event.problemId === problem.id || (project && event.projectId === project.id))
-    .filter((event) => !["asked", "checked"].includes(event.kind))
+    .filter((event) => OWNER_SEES.has(event.kind))
     .slice(-8)
     .reverse();
   if (events.length < 2) return null;
@@ -125,7 +130,7 @@ function OtherProblems({ problems }: { problems: Problem[] }) {
  * and for one they opened from the list.
  */
 export function OwnerProblem({ problemId }: { problemId?: string }) {
-  const { world, me } = useWorld();
+  const { world, me, become } = useWorld();
   const problems = me ? problemsOf(world, me.id) : [];
   const problem = problemId ? problems.find((item) => item.id === problemId) : problems[0];
 
@@ -133,7 +138,8 @@ export function OwnerProblem({ problemId }: { problemId?: string }) {
     return (
       <Frame>
         <Title>หน้านี้เป็นของ|เจ้าของเรื่อง</Title>
-        <Lead>เปลี่ยนเป็นป้านวลก่อน แล้วจะเห็นว่าร้านเห็นอะไรบ้าง</Lead>
+        <Lead>ลองเป็นป้านวล แล้วจะเห็นว่าร้านเห็นอะไรบ้าง</Lead>
+        <Primary onClick={() => become("nuan")}>เป็นป้านวล</Primary>
         <Link href="/next/problems" className={QUIET}>ดูเรื่องทั้งหมดในย่าน</Link>
       </Frame>
     );
