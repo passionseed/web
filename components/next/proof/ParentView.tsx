@@ -24,7 +24,7 @@ export function ParentView() {
   const children = world.people.filter((p) => me && p.role === "maker" && p.parentId === me.id);
   if (!me || !children.length) return <ClosedDesk title={RECORD.closed} why={PARENT.onlyParents} />;
   return (
-    <Desk back={BACK.town}>
+    <Desk placeId={me.placeId} back={BACK.town}>
       {children.map((child) => (
         <Child key={child.id} child={child} />
       ))}

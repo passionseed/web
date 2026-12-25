@@ -223,7 +223,7 @@ export const PARENT = {
   onlyParents: "หน้านี้สำหรับผู้ปกครองของคนที่อยู่ในทีม",
   decided: (partner: string) => `${partner}ตัดสินใจแล้ว`,
   wentWith: (names: string) => (names ? `ไปกับ${names}` : null),
-  outside: "ออกไปนอกบ้าน",
+  outside: "ไปข้างนอกกับใคร",
   looked: (nick: string) => `${nick}เป็นผู้ใหญ่ที่ดูแล`,
   noAdult: "ยังไม่มีชื่อผู้ใหญ่ที่ดูแล ถามทีมงานได้เลย",
   dinner: "ลองถามตอนกินข้าว",
@@ -284,3 +284,10 @@ export const BACK = {
 };
 /** On a line filled in with the preview's sample button. */
 export const SAMPLE_LINE = "ข้อความตัวอย่าง";
+
+/** Opening the very version that was handed over. */
+export const THING = {
+  open: (version: number) => (version > 1 ? `เปิดดูของที่แก้แล้ว รุ่นที่ ${version}` : "เปิดดูของที่ทำ"),
+  close: "ปิด",
+  note: "ลองกดได้ ไม่นับเป็นการใช้จริง",
+};

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { Avatar } from "@/components/next/ui/Avatar";
 import { canSee, recordOf, type PersonRecord } from "@/lib/next/proof";
 import { BACK, outcomeWords, PEOPLE, shortDay, trustWords } from "@/lib/next/proof/copy";
 import type { World } from "@/lib/next/types";
@@ -31,7 +32,7 @@ export function PeopleView() {
   const visitor = me?.role === "visitor";
 
   return (
-    <Desk back={BACK.town}>
+    <Desk placeId="workshop" back={BACK.town}>
       <Paper>
         <h1 className={cn(css.title, "!text-[32px]")}>{me?.role === "maker" ? PEOPLE.team : PEOPLE.title}</h1>
         {visitor && <p className={cn(css.soft, "mt-1")}>{PEOPLE.why}</p>}
@@ -82,9 +83,12 @@ function PersonRow({ world, record, filter }: { world: World; record: PersonReco
   const partner = nickOf(world, project?.partnerId);
   return (
     <Link href={`/next/people/${person.id}`} className={css.person}>
-      <span className={css.h2}>{person.nick}</span>
+      <span className="flex items-center gap-3">
+        <Avatar look={person.look} size={40} />
+        <span className={css.h2}>{person.nick}</span>
+      </span>
       {best && project && (
-        <span className="mt-1 grid grid-cols-[26px_minmax(0,1fr)] gap-2.5">
+        <span className="mt-3 grid grid-cols-[26px_minmax(0,1fr)] gap-2.5">
           <TrustMark trust={best.trust} />
           <span>
             <What line={best} />

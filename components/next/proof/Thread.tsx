@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 
 import { SketchPair, Tally } from "./Artifacts";
 import { HandCircle, ThreadStroke, TrustMark } from "./Marks";
+import { OpenThing } from "./OpenThing";
 import css from "./proof.module.css";
 
 type Item =
@@ -93,6 +94,8 @@ interface LineBodyProps {
 function LineBody({ line, world, viewerId, project, fresh, big, after }: LineBodyProps) {
   const partner = nickOf(world, line.partnerSaid?.byId);
   const said = readable(line.partnerSaid?.words, world, viewerId);
+  const version = line.artifact?.type === "handover" ? line.artifact.version : null;
+  const handover = project.handovers.find((h) => h.version === version);
   const learned = readable(line.learned, world, viewerId);
   const who = namesWords(line.by.map((id) => nickOf(world, id)));
   const how = [
@@ -122,6 +125,7 @@ function LineBody({ line, world, viewerId, project, fresh, big, after }: LineBod
       {line.artifact?.type === "sketches" && (
         <SketchPair sketches={project.sketches} crossedId={project.sketchAnswer?.cannotUseId} why={project.sketchAnswer?.why} />
       )}
+      {handover && <OpenThing handover={handover} now={world.now} />}
       {said && <Quote>{said}</Quote>}
       {learned && <p className={css.own}>{learned}</p>}
       {line.reflections.map((r) => (

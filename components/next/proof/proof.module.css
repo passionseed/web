@@ -541,7 +541,7 @@
   animation: appear 420ms var(--nx-out, ease-out) 2300ms both;
 }
 .momentGate {
-  padding: 22px 12px 26px;
+  padding: 22px 20px 26px;
   animation: appear 620ms var(--nx-out, ease-out) 3100ms both;
 }
 .momentGateLine {
@@ -556,4 +556,67 @@
   .momentGate {
     animation: none;
   }
+}
+
+/* A picture of the place on top: it breaks up into the first sheet, which then has no edge of its own. */
+.withPlace {
+  max-width: 585px;
+  padding-inline: 0;
+}
+.place {
+  position: relative;
+}
+.dissolve {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  pointer-events: none;
+}
+.place > .back {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: rgb(20, 18, 16);
+  color: var(--nx-text);
+  font-size: 15px;
+  text-decoration: none;
+  transition: transform 160ms var(--nx-out, ease-out);
+}
+.place > .back:active {
+  transform: scale(0.96);
+}
+.withPlace .paper {
+  border-radius: 0;
+}
+.withPlace .pile > :first-child,
+.withPlace .pile > :first-child .momentPaper {
+  margin-top: -1px;
+}
+.withPlace .pile > .sheet:first-child {
+  padding-top: 8px;
+}
+
+/* The thing itself, on a phone as its owner holds it. */
+.phone {
+  margin: 6px 0 14px;
+  padding: 12px 8px 10px;
+  border-radius: 18px;
+  background: var(--nx-ground, #141210);
+}
+.phoneScreen {
+  padding: 16px 14px;
+  border-radius: 10px;
+  background: #f7f0df;
+  overflow: hidden;
+}
+.phoneNote {
+  padding: 8px 8px 0;
+  color: var(--nx-soft, #b8aea1);
+  font-size: 14px;
+  text-align: center;
 }

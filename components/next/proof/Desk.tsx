@@ -4,7 +4,9 @@ import type { ReactNode } from "react";
 import { PlaceView } from "@/components/next/ui/PlaceView";
 import { BACK } from "@/lib/next/proof/copy";
 import type { Role } from "@/lib/next/types";
+import { cn } from "@/lib/utils";
 
+import { Dissolve } from "./Dissolve";
 import { Closed } from "./Paper";
 import css from "./proof.module.css";
 
@@ -31,20 +33,33 @@ interface DeskProps {
   children: ReactNode;
 }
 
-/** Where the paper lies: the building it's about on top, if there is one, then a way back. */
+/**
+ * Where the paper lies. With a place, its picture breaks up into the first sheet, the
+ * house style for things people keep; without one, the sheet lies on the dark ground.
+ */
 export function Desk({ placeId, back, children }: DeskProps) {
-  return (
-    <>
-      {placeId && <PlaceView placeId={placeId} />}
+  const way = back && (
+    <Link href={back.href} className={css.back}>
+      {back.label}
+    </Link>
+  );
+  if (!placeId) {
+    return (
       <div className={css.desk}>
-        {back && (
-          <Link href={back.href} className={css.back}>
-            {back.label}
-          </Link>
-        )}
+        {way}
         <div className={css.pile}>{children}</div>
       </div>
-    </>
+    );
+  }
+  return (
+    <div className={cn(css.desk, css.withPlace)}>
+      <div className={css.place}>
+        <PlaceView placeId={placeId} height={276} />
+        <Dissolve className={css.dissolve} />
+        {way}
+      </div>
+      <div className={css.pile}>{children}</div>
+    </div>
   );
 }
 

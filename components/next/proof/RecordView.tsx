@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
+import { Avatar } from "@/components/next/ui/Avatar";
 import { canSee, recordOf, type PersonProject } from "@/lib/next/proof";
 import { DID_WORDS, outcomeWords, RECORD, shortDay, unknownWords } from "@/lib/next/proof/copy";
 import type { World } from "@/lib/next/types";
@@ -40,12 +41,15 @@ export function RecordView({ personId }: { personId: string }) {
   const mainPartner = projects[0] ? nickOf(world, projects.find((p) => p.outcome.stale)?.partnerId ?? projects[0].partnerId) : "";
 
   return (
-    <Desk back={backFor(me.role)}>
+    <Desk placeId={projects[0]?.problem.placeId ?? person.placeId} back={backFor(me.role)}>
       {fresh.verdict && mine && <Moment key={fresh.verdict.id} world={world} decision={fresh.verdict} />}
       <Paper>
-        <header>
-          <h1 className={css.title}>{person.nick}</h1>
-          {team && <p className={css.soft}>{team.name}</p>}
+        <header className="flex items-center gap-4">
+          <Avatar look={person.look} size={64} />
+          <div>
+            <h1 className={css.title}>{person.nick}</h1>
+            {team && <p className={css.soft}>{team.name}</p>}
+          </div>
         </header>
 
         {!projects.length && <p className={cn(css.lead, css.said, "mt-8")}>{RECORD.empty(person.nick)}</p>}
