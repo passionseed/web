@@ -41,14 +41,14 @@ const DRAFT = {
   often: (p: Problem) =>
     [
       `เกิดสัปดาห์ละ ${p.days.length} วัน`,
-      `วันละราว ${p.timesPerDay} ครั้ง`,
-      `ครั้งละราว ${p.minutesEach} นาที`,
-      p.bahtEach ? `ครั้งละราว ${p.bahtEach} บาท` : null,
+      `วันละประมาณ ${p.timesPerDay} ครั้ง`,
+      `ครั้งละ ${p.minutesEach} นาที`,
+      p.bahtEach ? `เสียครั้งละ ${p.bahtEach} บาท` : null,
     ]
       .filter(Boolean)
       .join(" "),
   guess: (partner: string) => `ตัวเลขนี้${partner}ประมาณเอง`,
-  today: "ตอนนี้ใช้วิธี",
+  today: "ก่อนหน้านี้ใช้วิธี",
   nothingConfirmedHere: "ในงานนี้ยังไม่มีคนนอกทีมยืนยันเรื่องไหนเลย",
 };
 

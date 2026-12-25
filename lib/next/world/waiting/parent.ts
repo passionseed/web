@@ -9,7 +9,7 @@ export function waitingForParent(world: World, me: Person): Waiting[] {
   const base = { href: "/next/parent", placeId: me.placeId };
   for (const child of world.people.filter((person) => person.parentId === me.id)) {
     if (child.sharing === "asked") {
-      list.push({ id: `share-${child.id}`, line: `${child.nick}ขอเปิดผลงานให้มหาลัยดู`, button: "อ่านก่อน", ...base, fromId: child.id, since: world.now });
+      list.push({ id: `share-${child.id}`, line: `${child.nick}ขอเปิดผลงานให้มหาวิทยาลัยดู`, button: "อ่านก่อน", ...base, fromId: child.id, since: world.now });
     }
     const verdict = newVerdictFor(world, me.id, child.id);
     if (verdict) {
