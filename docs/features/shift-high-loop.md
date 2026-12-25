@@ -36,7 +36,12 @@ Rules live in `lib/shift-high/loop.ts`:
 - **One safety rule.** `lib/content/shift-high/safety.ts` holds who students may meet and what to do when one
   student turns up. Stops, the coach prompt, booking and the mentor's page all read it. It changes only when
   Big names the adult who checks places.
-- **Nobody tried it yet.** From stop 3 on (`FIRST_TRY`) the form asks how people took it. If nobody has tried
+- **The record says only what was written down.** `stopRecord` tells sent, tried and seen apart, in words. A
+  mentor looking does not mean anyone tried it, and there are no progress dots: the ship moving is not progress.
+- **Could not is not did not want to.** `Reaction` "cant" points at the product, never at the roots, and the page
+  repeats the team's own words about what people did (`resultLine`).
+- **Nobody tried it yet.** From stop 3 on (`FIRST_TRY`) the form asks how people took it. If someone did, one question
+  covers what they did and what the team had not expected. If nobody has tried
   it, it asks what the team will test, with whom and when (`Send.plan`), never what changed its mind. At stops
   1 and 2 there is nothing to try, so it does not ask.
 - **Nothing typed is lost.** Half-written forms are kept with the story (`useDraft`). An empty send shows every

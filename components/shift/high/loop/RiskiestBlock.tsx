@@ -1,8 +1,8 @@
 import Link from "next/link";
 
-import { type Block, FOUNDATION_COPY, LEVEL_COPY } from "@/lib/content/shift-high/blocks";
+import { type Block, FOUNDATION_COPY, LEVEL_COPY, REACTION_COPY } from "@/lib/content/shift-high/blocks";
 import type { BlockState } from "@/lib/shift-high/foundation";
-import { type LoopTeam, weakPoint } from "@/lib/shift-high/loop";
+import { lastSend, type LoopTeam, weakPoint } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import f from "./foundation.module.css";
@@ -12,6 +12,13 @@ import s from "./loop.module.css";
 export function levelLine({ level, verdict }: BlockState): string {
   const { label } = LEVEL_COPY[level];
   return verdict?.kind === "questioned" ? `${label} · ${FOUNDATION_COPY.questioned}` : label;
+}
+
+/** What people did the last time they tried it, in the team's own words. Null when it went well, or nobody tried it. */
+export function resultLine(team: LoopTeam): string | null {
+  const send = lastSend(team);
+  if (!send || send.reaction === "good" || send.reaction === "none") return null;
+  return `คนลองแล้ว ${REACTION_COPY[send.reaction]}: ${send.happened}`;
 }
 
 /** From the product down to the roots, with the block to look at marked. */
@@ -35,6 +42,9 @@ export function RiskiestBlock({ team }: { team: LoopTeam }) {
   const { block, path } = weakPoint(team);
   const state = team.foundation[block.id];
   const agreed = team.focus?.block === block.id;
+  const result = resultLine(team);
+  // A team that has not sent or shown anything yet has nothing to weigh.
+  if (!state.evidence && team.sends.length === 0) return null;
   return (
     <section className={f.risk} aria-label={FOUNDATION_COPY.title}>
       <p className={f.label}>{agreed ? FOUNDATION_COPY.why : FOUNDATION_COPY.riskiest}</p>
@@ -47,11 +57,12 @@ export function RiskiestBlock({ team }: { team: LoopTeam }) {
           <b>{state.verdict.mentor}</b> {state.verdict.why}
         </p>
       )}
-      {path && (
+      {result && (
         <details className={s.fold}>
           <summary>รู้ได้ยังไงว่าเป็นเรื่องนี้</summary>
-          <p>{FOUNDATION_COPY.trace}</p>
-          <TracePath path={path} at={block} />
+          <p>{result}</p>
+          <p>{path ? FOUNDATION_COPY.trace : FOUNDATION_COPY.cant}</p>
+          {path && <TracePath path={path} at={block} />}
           <p className={s.soft}>{FOUNDATION_COPY.back}</p>
         </details>
       )}

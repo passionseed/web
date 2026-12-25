@@ -73,23 +73,25 @@ export function StopLesson({ n }: { n: number }) {
               <li key={step}>{step}</li>
             ))}
           </ol>
+          {stop.how.more && (
+            <details className={s.fold}>
+              <summary>{stop.how.more.label}</summary>
+              <ol className={s.list}>
+                {stop.how.more.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+              <Lessons lessons={lessons} />
+            </details>
+          )}
         </section>
       )}
 
-      {lessons.length > 0 && (
+      {!stop.how?.more && lessons.length > 0 && (
         <section className={s.step}>
           <h2>บทเรียนสั้น</h2>
           {lesson && <p>{lesson.why}</p>}
-          <ul className={s.links}>
-            {lessons.map(({ id, label, name }) => (
-              <li key={id}>
-                <a className={s.link} href={lessonHref(id)} target="_blank" rel="noreferrer">
-                  {label}
-                </a>
-                {name && <small>{name}</small>}
-              </li>
-            ))}
-          </ul>
+          <Lessons lessons={lessons} />
         </section>
       )}
 
@@ -123,5 +125,20 @@ function OwnTask({ n }: { n: number }) {
         </ol>
       </section>
     </>
+  );
+}
+
+function Lessons({ lessons }: { lessons: { id: string; label: string; name?: string }[] }) {
+  return (
+    <ul className={s.links}>
+      {lessons.map(({ id, label, name }) => (
+        <li key={id}>
+          <a className={s.link} href={lessonHref(id)} target="_blank" rel="noreferrer">
+            {label}
+          </a>
+          {name && <small>{name}</small>}
+        </li>
+      ))}
+    </ul>
   );
 }
