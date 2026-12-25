@@ -1,3 +1,4 @@
+import { getLesson } from "@/lib/elemental/web/lessons";
 import { SKILLS, STATIONS } from "../index";
 import { BONUS_STATIONS, HABIT_STATION, STOPS, STOPS_COPY } from "../stops";
 
@@ -26,5 +27,9 @@ describe("the 7-stop map", () => {
     const care = (STOPS[0].care ?? []).join(" ");
     expect(care).toContain("ขอเขาก่อน");
     expect(care).toContain("ไม่ใส่ชื่อจริง");
+  });
+
+  it("links only to lessons we really have", () => {
+    for (const lesson of STOPS.flatMap((s) => s.lessons ?? [])) expect(getLesson(lesson.id)).toBeDefined();
   });
 });

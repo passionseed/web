@@ -18,6 +18,10 @@ export type Stop = {
   seed: { now: string; next: string };
   /** What to look after in other people while doing this stop: permission, names, money, going in pairs. */
   care?: string[];
+  /** Existing PassionSeed lessons that teach this stop's first step (lib/elemental/web/lessons.ts). */
+  lessons?: { id: string; label: string }[];
+  /** For a stop whose first step needs a skill the team may not have: how, one step at a time. */
+  how?: { label: string; steps: string[] };
   /** Said beside the checks when a result that looks like a failure still passes. */
   honest?: string;
   /** Stations of the 12-station map (./stations.ts) this stop takes over. Empty: the stop is new. */
@@ -33,9 +37,10 @@ export const STOPS: Stop[] = [
       "เขียนได้ในประโยคเดียวว่าใครเจอปัญหาอะไรหนักสุด โดยไม่มีวิธีแก้ปนอยู่", // DRAFT: Big rewrites
     ],
     seed: {
-      now: "ลิสต์คนที่ไปคุยได้จริง 5 คน แล้วเปิดบทเรียน Mom Test ก่อนเริ่มถาม", // DRAFT: Big rewrites
+      now: "ลิสต์คนที่ไปคุยได้จริง 5 คน แล้วดูบทเรียนวิธีถามให้ได้เรื่องจริง ก่อนไปคุย", // DRAFT: Big rewrites
       next: "รอบคุยทีมครั้งหน้า เอาคำพูดที่ได้มาด้วย เดี๋ยวพี่ช่วยเกลาปัญหาให้เหลือประโยคเดียว", // DRAFT: Big rewrites
     },
+    lessons: [{ id: "mom-test", label: "ดูวิธีถามให้ได้เรื่องจริง (Mom Test)" }], // DRAFT: Big rewrites
     care: [
       "ก่อนจด ขอเขาก่อนว่าเอาคำพูดไปใช้ในงานทีมได้ไหม ถ้าเขาไม่โอเคก็ไม่ต้องจด", // DRAFT: Big rewrites
       "บนบอร์ดไม่ใส่ชื่อจริง รูป หรือช่องทางติดต่อของใคร", // DRAFT: Big rewrites
@@ -77,9 +82,25 @@ export const STOPS: Stop[] = [
       "คนนอกทีมที่เพิ่งเคยเห็น ใช้งานหลักได้จนจบ และได้ผลตรงกับของจริง", // DRAFT: Big rewrites
     ],
     seed: {
-      now: "สั่ง AI สร้างแค่งานหลักอย่างเดียวก่อน แล้วส่งลิงก์ให้คนนอกทีมลองกด 1 คน", // DRAFT: Big rewrites
+      now: "สั่ง AI ทำแค่งานหลัก 1 อย่างให้ใช้ได้จนจบ แล้วส่งลิงก์ให้คนนอกทีมลอง 1 คน", // DRAFT: Big rewrites
       next: "รอบคุยทีมครั้งหน้า พี่จะเปิดลิงก์จากมือถือให้ดูสดๆ แล้วช่วยดูว่าติดตรงไหน", // DRAFT: Big rewrites
     },
+    // The tools are ones our lessons and SeedStack already use. DRAFT: Big rewrites
+    how: {
+      label: "จากของที่ยังพัง ไปเป็นลิงก์ที่คนอื่นเปิดได้",
+      steps: [
+        "เขียนงานหลักเป็น 1 ประโยค เช่น “พิมพ์วิชาที่สอบ แล้วเห็นว่าคืนนี้อ่านอะไรก่อน” อย่างอื่นยังไม่ต้องทำ",
+        "สั่ง AI ทำแค่ประโยคนี้ มีคอมใช้ SeedStack มีแค่แท็บเล็ตใช้ AI Studio หรือ v0",
+        "ถ้าพัง บอก AI ว่ากดอะไร อยากให้เกิดอะไร แล้วเกิดอะไรขึ้นแทน แก้ทีละอย่าง",
+        "ถ้าที่อยู่ขึ้นว่า localhost คนอื่นจะยังเปิดไม่ได้ ใน SeedStack พิมพ์ /seedstack-live แล้วทำตามจนได้ลิงก์",
+        "เปิดลิงก์จากมือถือของตัวเองก่อน ใช้ได้แล้วค่อยส่งให้คนลอง",
+      ],
+    },
+    lessons: [
+      { id: "install-seedstack", label: "ติดตั้ง SeedStack" }, // DRAFT: Big rewrites
+      { id: "tablet-storyboard", label: "มีแค่แท็บเล็ต เริ่มยังไง" }, // DRAFT: Big rewrites
+      { id: "make-it-yours", label: "บอก AI ให้แก้ยังไง และลิงก์ที่แชร์ได้" }, // DRAFT: Big rewrites
+    ],
     from: [9],
   },
   {
@@ -128,6 +149,9 @@ export const STOPS: Stop[] = [
   },
 ];
 
+/** The live site's address on purpose: the lessons are switched off on previews. */
+export const lessonHref = (id: string): string => `https://www.passionseed.org/hackathon/island/learn/${id}`;
+
 /** The stop where a team can earn the green mark. */
 export const GREEN_STOP = 6;
 
@@ -141,8 +165,20 @@ export const HABIT_STATION = 10;
 export const STOPS_COPY = {
   title: "แผนที่ SHIFT High",
   lead: "เริ่มสร้างได้ตั้งแต่วันแรก แต่ละสถานีไว้เช็กว่าทีมคิดถูกทางหรือยัง",
-  /** The one sticky note that goes with every answer. */
-  note: { label: "แปะโน้ตไปกับคำตอบ 1 ใบ", ask: "ตอนแรกคิดว่าอะไร แล้วอะไรทำให้เปลี่ยนใจ" },
+  /** Each member's own note beside the team's answer. The whole team sees every one. \u2060 keeps a phone from breaking the word. */
+  note: { ask: "ตอนแรกคิดว่าอะไร แล้วอะไรทำให้เปลี่ยน\u2060ใจ", same: "ยังคิดเหมือนเดิม", none: "เขียนได้คนละใบบนบอร์ด" },
+  /** The panel is the door to the team's board: the answer is made there, in any form. */
+  board: {
+    open: { empty: "เริ่มบนบอร์ดของทีม", working: "ทำต่อบนบอร์ดของทีม", sent: "ดูบนบอร์ดของทีม" },
+    forms: "โน้ต ภาพวาด รูป หรือลิงก์ แบบไหนก็ได้",
+    canvas: "วางแผ่นช่วยคิดบนบอร์ด",
+    canvasOptional: "ไม่ใช้ก็ได้",
+    canvasOff: "เอาแผ่นช่วยคิดออก",
+    sent: "ส่งแล้ว",
+    trail: "ที่ทีมส่งมาแล้ว",
+    /** Names of the three sample states, for whoever reviews the preview. */
+    works: { empty: "ยังว่าง", working: "กำลังทำ", sent: "ส่งแล้ว" },
+  },
   green: {
     label: "เครื่องหมายสีเขียว",
     how: "ถ้ามีคนกลับมาใช้เองโดยที่ทีมไม่ได้ตาม ทีมจะได้เครื่องหมายนี้ แปลว่าเรื่องนี้อาจโตเป็น startup ได้",

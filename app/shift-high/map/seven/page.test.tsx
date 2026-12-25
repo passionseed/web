@@ -1,7 +1,9 @@
+import BoardPage from "./board/page";
 import Page from "./page";
 
 jest.mock("@/components/shift/high/fonts", () => ({ highAnuphan: { variable: "" } }));
 jest.mock("@/components/shift/high/stops/StopsMap", () => ({ StopsMap: () => null }));
+jest.mock("@/components/shift/high/stops/StopBoard", () => ({ StopBoard: () => null }));
 jest.mock("@/components/site/SiteChrome", () => ({ SiteChrome: () => null }));
 jest.mock("next/navigation", () => ({
   notFound: () => {
@@ -9,9 +11,11 @@ jest.mock("next/navigation", () => ({
   },
 }));
 
-const open = () => Page({ searchParams: Promise.resolve({}) });
-
-describe("/shift-high/map/seven", () => {
+describe.each([
+  ["/shift-high/map/seven", Page],
+  ["/shift-high/map/seven/board", BoardPage],
+])("%s", (_path, page) => {
+  const open = () => page({ searchParams: Promise.resolve({}) });
   const env = process.env;
   afterEach(() => {
     process.env = env;
