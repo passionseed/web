@@ -25,8 +25,8 @@ const ask = (maker = "mind") =>
 
 /** From an accepted request to a thing in the owner's hands. */
 function toHandover(projectId: string) {
-  act("mind", "logTalk", { projectId, who: ["mind"], asked: ["last"], heard: ["มือเปียก"] });
-  act("mind", "logVisit", { projectId, who: ["mind"], label: "เดินกลับ", count: 3, minutes: 20 });
+  act("mind", "logTalk", { projectId, who: ["mind", "te"], asked: ["last"], heard: ["มือเปียก"] });
+  act("mind", "logVisit", { projectId, who: ["mind", "te"], label: "เดินกลับ", count: 3, minutes: 20 });
   expect(turn()).toBe("drawing");
   act("mind", "shareSketches", { projectId, two: [{ label: "ก", strokes: [box(10, 10, 50, 50)] }, { label: "ข", strokes: [box(10, 10, 90, 50)] }] });
   expect(turn()).toBe("sketches");

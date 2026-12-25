@@ -8,6 +8,7 @@ import { Refused } from "./define";
 import { dayOf, daysBetween, weekdayOf } from "./dates";
 import { lastHandover, liveProjectOf, openRequestOf, personOf, placeOf, stageOf, trialIsOver } from "./select";
 import { SAMPLE_SKETCHES } from "./sketch-shapes";
+import { startingTool } from "./tools";
 
 /**
  * The rest of the town lives on. Each new day, every team you aren't playing takes its next
@@ -64,11 +65,11 @@ function teamDay(world: World, team: Team, act: Act): void {
       break;
     case "choosing": {
       const why = pick(SKETCH_WHY, chance);
-      act(problem.ownerId, "answerSketch", { ...id, cannotUseId: project.sketches[1].id, whyId: why.id, why: why.text });
+      act(problem.ownerId, "answerSketch", { ...id, cannotUseId: project.sketches[chance < 0.65 ? 1 : 0].id, whyId: why.id, why: why.text });
       break;
     }
     case "build":
-      act(first, "saveDraft", { ...id, tool: project.draft ?? guide.tool });
+      act(first, "saveDraft", { ...id, tool: startingTool(project, guide.tool) });
       act(first, "handOver", { ...id, who: team.memberIds, whatToTry: guide.tryThis[0] });
       break;
     case "agree":
@@ -97,7 +98,8 @@ function tryIt(world: World, project: Project, problem: Problem, chance: number,
     const taps = result === "used" ? 3 + Math.floor(chance * 6) : result === "stuck" ? 1 : 0;
     for (let tap = 0; tap < taps; tap += 1) {
       const at = (tap + chance) % 1;
-      if (tool.kind === "board") act(problem.ownerId, "toolTap", { ...id, tap: { do: "add", who: pick(tool.who, at), what: [pick(tool.what, at)] } });
+      if (tool.paper) act(problem.ownerId, "toolTap", { ...id, tap: { do: "sheet" } });
+      else if (tool.kind === "board") act(problem.ownerId, "toolTap", { ...id, tap: { do: "add", who: pick(tool.who, at), what: [pick(tool.what, at)] } });
       else if (tool.kind === "answers") act(problem.ownerId, "toolTap", { ...id, tap: { do: "open", q: pick(tool.pairs, at).q } });
       else if (tool.kind === "counter") act(problem.ownerId, "toolTap", { ...id, tap: { do: "count", item: pick(tool.items, at), by: 1 } });
       else act(problem.ownerId, "toolTap", { ...id, tap: { do: "tick", item: tool.items[tap % tool.items.length] } });

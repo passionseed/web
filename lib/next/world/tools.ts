@@ -1,4 +1,4 @@
-import type { Tool, ToolState } from "../types";
+import type { Project, Sketch, Tool, ToolState } from "../types";
 import { cleanText, whyNotText } from "./text";
 
 export const emptyToolState = (): ToolState => ({ tickets: [], counts: {}, done: {}, opened: {}, uses: {} });
@@ -11,7 +11,7 @@ const words = (list: unknown, max: number, length: number): string[] =>
 
 /** A tool as it may be shown to someone else: known kinds only, short labels, no links or contacts. */
 export function cleanTool(tool: Tool): Tool {
-  const base = { title: words([tool.title], 1, 40)[0] ?? "ของที่ทำเอง", big: Boolean(tool.big) };
+  const base = { title: words([tool.title], 1, 40)[0] ?? "ของที่ทำเอง", big: Boolean(tool.big), ...(tool.paper ? { paper: true } : {}) };
   switch (tool.kind) {
     case "board":
       return { kind: "board", ...base, who: words(tool.who, 12, 16), what: words(tool.what, 12, 24) };
@@ -28,4 +28,14 @@ export function cleanTool(tool: Tool): Tool {
     default:
       return { kind: "rounds", ...base, items: words(tool.items, 10, 30) };
   }
+}
+
+/** The sketch the owner didn't cross out. */
+export function keptSketch(project: Project): Sketch | undefined {
+  return project.sketchAnswer && project.sketches.find((sketch) => sketch.id !== project.sketchAnswer!.cannotUseId);
+}
+
+/** What building starts from: the team's own draft, or the guide's thing in the form the owner chose. */
+export function startingTool(project: Project, tool: Tool): Tool {
+  return project.draft ?? (keptSketch(project)?.form === "paper" ? { ...tool, paper: true } : tool);
 }

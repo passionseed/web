@@ -8,7 +8,7 @@ import { box, circle, line, scribble } from "./sketch-shapes";
  * What already happened is played through the same actions the screens use, so the seed
  * can never hold something the app itself would refuse.
  */
-export const WORLD_VERSION = 5;
+export const WORLD_VERSION = 6;
 export const START: Moment = "2027-01-18T16:40"; // a Monday
 
 // บูม and แก๊ป asked, and their parents said yes, before the preview opens: the visitor has someone to read on day one.
@@ -126,7 +126,7 @@ export function createWorld(): World {
   const office = begin("boom", "jiw", papers, "น่าจะเพราะไม่มีที่ให้ดูว่าต้องใช้อะไรบ้าง", "talk10");
   at("2027-01-06T10:30");
   act("boom", "logTalk", { projectId: office, who: ["boom", "nam"], asked: ["last-time"], heard: ["คนถามซ้ำสามเรื่องเดิม", "ช่วงเช้าโทรศัพท์ไม่หยุด"] });
-  act("boom", "logVisit", { projectId: office, who: ["boom"], label: "มีคนเดินมาถามที่โต๊ะ", count: 11, minutes: 30 });
+  act("boom", "logVisit", { projectId: office, who: ["boom", "nam"], label: "มีคนเดินมาถามที่โต๊ะ", count: 11, minutes: 30 });
   act("boom", "shareSketches", { projectId: office, two: [
     { label: "กดคำถามแล้วเห็นคำตอบ", strokes: [box(70, 24, 160, 40), scribble(88, 46, 116), box(70, 78, 160, 40), scribble(88, 100, 96), box(70, 132, 160, 60), scribble(88, 154, 120), scribble(88, 174, 90)] },
     { label: "แผ่นพับวางหน้าห้อง", strokes: [line(60, 40, 150, 60, 240, 40), line(60, 40, 60, 180, 150, 200, 240, 180, 240, 40), line(150, 60, 150, 200), scribble(76, 90, 56), scribble(168, 90, 56)] },

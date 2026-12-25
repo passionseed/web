@@ -13,7 +13,9 @@ export type ToolTap =
   | { do: "finish"; ticketId: string }
   | { do: "count"; item: string; by: 1 | -1 }
   | { do: "tick"; item: string }
-  | { do: "open"; q: string };
+  | { do: "open"; q: string }
+  /** One more sheet of the paper version used. */
+  | { do: "sheet" };
 
 export interface PartnerActions {
   postProblem: {
@@ -286,6 +288,8 @@ export const partnerHandlers: Handlers<PartnerActions> = {
       const day = (state.done[today] ??= {});
       if (day[tap.item]) delete day[tap.item];
       else day[tap.item] = world.now;
+    } else if (tap.do === "sheet" && tool.paper) {
+      // Paper can't count itself, so the owner says when one is used.
     } else if (tap.do === "open" && tool.kind === "answers" && tool.pairs.some((pair) => pair.q === tap.q)) {
       state.opened[tap.q] = (state.opened[tap.q] ?? 0) + 1;
     } else {

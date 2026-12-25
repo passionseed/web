@@ -25,9 +25,10 @@ export function scribble(x: number, y: number, w: number): Stroke {
 }
 
 /** Two ready drawings for the "fill in a sample" button: one screen with a list, one paper by the till. */
-export const SAMPLE_SKETCHES: { label: string; strokes: Stroke[] }[] = [
+export const SAMPLE_SKETCHES: { label: string; strokes: Stroke[]; form: "screen" | "paper" }[] = [
   {
     label: "จอเดียว เรียงตามคิว",
+    form: "screen",
     strokes: [
       box(70, 18, 160, 184), scribble(92, 42, 110),
       box(86, 62, 128, 32), circle(104, 78, 8), scribble(122, 79, 74),
@@ -37,6 +38,7 @@ export const SAMPLE_SKETCHES: { label: string; strokes: Stroke[] }[] = [
   },
   {
     label: "กระดาษหนีบ แยกตามโต๊ะ",
+    form: "paper",
     strokes: [
       line(20, 50, 90, 44, 160, 50, 230, 44, 282, 50),
       box(40, 58, 56, 90), scribble(48, 80, 38), scribble(48, 100, 30),

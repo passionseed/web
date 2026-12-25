@@ -4,6 +4,7 @@ import { reduce, type ActionName, type Actions } from "../reduce";
 import { createWorld } from "../seed";
 import { SAMPLE_SKETCHES } from "../sketch-shapes";
 import { liveProjectOf, projectOf, stageOf } from "../select";
+import { startingTool } from "../tools";
 import { canRead, cleanText, whyNotText } from "../text";
 import { turnOf, waitingFor } from "../waiting";
 
@@ -26,6 +27,8 @@ class Player {
 
 const ALL_CHECKED = { place: true, time: true, together: true, parents: true };
 const BOARD = { kind: "board", title: "ออเดอร์โต๊ะไหน", big: true, who: ["โต๊ะ 1", "โต๊ะ 2"], what: ["เส้นเล็ก", "เส้นใหญ่"] } as const;
+
+const BOARD_TOOL = { ...BOARD, who: [...BOARD.who], what: [...BOARD.what] };
 
 function toHandover(player: Player): { problemId: string; projectId: string } {
   const problemId = player.do("nuan", "postProblem", {
@@ -163,6 +166,25 @@ describe("what the town refuses", () => {
     player.refused("boom", "logTalk", { projectId, who: ["boom"], asked: [], heard: ["x"] });
     player.refused("nuan", "decide", { projectId, choice: "keep", whyId: "x", why: "ยังไม่ได้ลองเลย" });
     player.refused("mind", "askForProblem", { problemId: player.world.problems.find((p) => p.placeId === "market")!.id, guess: "g", whyId: "w", whyLine: "w", ask: "talk10", meet: { date: "2027-01-19", time: "09:30" } });
+  });
+
+  it("never sends one maker alone to meet an adult", () => {
+    const player = new Player();
+    const problemId = player.do("nuan", "postProblem", { kindId: "wrong-table", title: "ส่งผิดโต๊ะ", days: [1], timesPerDay: 1, minutesEach: 1, bahtEach: 0, today: "", freeTimes: ["afternoon"] });
+    const requestId = player.do("mind", "askForProblem", { problemId, guess: "เดาไว้ก่อน", whyId: "a", whyLine: "อยากลอง", ask: "talk10", meet: { date: "2027-01-19", time: "14:30" } });
+    player.do("nan", "checkRequest", { requestId, items: ALL_CHECKED, answer: "pass" });
+    const projectId = player.do("nuan", "answerRequest", { requestId, answer: "yes" });
+    expect(player.refused("mind", "logTalk", { projectId, who: ["mind"], asked: [], heard: ["x"] })).toContain("สองคน");
+    player.do("mind", "logTalk", { projectId, who: ["mind", "te"], asked: [], heard: ["x"] });
+  });
+
+  it("builds in the form the owner chose", () => {
+    const player = new Player();
+    const { projectId } = toHandover(player);
+    const project = projectOf(player.world, projectId)!;
+    expect(startingTool({ ...project, draft: undefined }, BOARD_TOOL).paper).toBeUndefined();
+    const other = { ...project, draft: undefined, sketchAnswer: { ...project.sketchAnswer!, cannotUseId: project.sketches[0].id } };
+    expect(startingTool(other, BOARD_TOOL).paper).toBe(true);
   });
 
   it("counts only the owner's taps as use", () => {

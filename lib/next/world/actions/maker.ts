@@ -13,11 +13,17 @@ export interface MakerActions {
   logTalk: { projectId: string; who: string[]; asked: string[]; heard: string[]; learned?: string; sample?: boolean };
   logVisit: { projectId: string; who: string[]; label: string; count: number; minutes: number; learned?: string; sample?: boolean };
   setPromise: { projectId: string; promise: string };
-  shareSketches: { projectId: string; two: { label: string; strokes: Stroke[] }[]; sample?: boolean };
+  shareSketches: { projectId: string; two: { label: string; strokes: Stroke[]; form?: "screen" | "paper" }[]; sample?: boolean };
   saveDraft: { projectId: string; tool: Tool };
   handOver: { projectId: string; who: string[]; whatToTry: string; changed?: string };
   addNote: { teamId: string; text: string };
   answerMentor: { questionId: string; text: string; changedPlan: boolean };
+}
+
+/** Nobody goes to meet an adult alone. */
+function together(world: Parameters<Handlers<MakerActions>["logTalk"]>[0], teamId: string, who: string[], by: string): string[] {
+  const went = whoDid(world, teamId, who, by);
+  return went.length >= 2 ? went : refuse("ต้องไปอย่างน้อยสองคนนะ เลือกเพื่อนไปด้วย");
 }
 
 /** Only people who are really in the team can be written down as having done something. */
@@ -71,7 +77,7 @@ export const makerHandlers: Handlers<MakerActions> = {
     const heard = input.heard.map((line) => cleanText(line, 80)).filter(Boolean).slice(0, 4);
     if (!heard.length) refuse("เลือกอย่างน้อยหนึ่งอย่างที่ได้ยิน");
     const problem = find(world.problems, project.problemId);
-    const who = whoDid(world, project.teamId, input.who, by);
+    const who = together(world, project.teamId, input.who, by);
     const id = addEvidence(world, {
       projectId: project.id, kind: "talk", by: who, sample: input.sample,
       what: `คุยกับ${personOf(world, problem.ownerId)?.nick ?? "เจ้าของเรื่อง"} เขาเล่าว่า ${heard.join(" · ")}`,
@@ -91,7 +97,7 @@ export const makerHandlers: Handlers<MakerActions> = {
     const label = cleanText(input.label, 40) || "ครั้ง";
     const problem = find(world.problems, project.problemId);
     const team = find(world.teams, project.teamId);
-    const who = whoDid(world, project.teamId, input.who, by);
+    const who = together(world, project.teamId, input.who, by);
     const id = addEvidence(world, {
       projectId: project.id, kind: "visit", by: who, adultId: team.mentorId, sample: input.sample,
       what: `ไปยืนดู ${minutes} นาที นับได้ ${count} ครั้ง: ${label}`,
@@ -114,7 +120,7 @@ export const makerHandlers: Handlers<MakerActions> = {
     mustBeMaker(world, project, by);
     if (stageOf(world, project) !== "sketch") refuse("ส่งแบบไปแล้ว");
     const two = input.two.slice(0, 2).map((sketch): Sketch => ({
-      id: newId(world, "sk"), label: plain(sketch.label, 40), strokes: cleanStrokes(sketch.strokes), byId: by,
+      id: newId(world, "sk"), label: plain(sketch.label, 40), strokes: cleanStrokes(sketch.strokes), byId: by, form: sketch.form === "paper" ? "paper" : "screen",
     }));
     if (two.length < 2 || two.some((sketch) => !sketch.strokes.length)) refuse("ต้องมีสองแบบ เขาจะได้เลือก");
     project.sketches = two;

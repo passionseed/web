@@ -182,14 +182,23 @@ export interface Sketch {
   label: string;
   strokes: Stroke[];
   byId: string;
+  /** What it would be made as. The kept sketch decides what the team builds. */
+  form?: "screen" | "paper";
 }
 
 /** The four things a team can put together tonight. Each one really works (components/next/tools). */
-export type Tool =
-  | { kind: "board"; title: string; big: boolean; who: string[]; what: string[] }
-  | { kind: "answers"; title: string; big: boolean; pairs: { q: string; a: string }[] }
-  | { kind: "counter"; title: string; big: boolean; items: string[] }
-  | { kind: "rounds"; title: string; big: boolean; items: string[] };
+export type Tool = ToolContent & {
+  title: string;
+  /** Larger words and buttons. */
+  big: boolean;
+  /** The same thing printed on paper instead of on a screen: the owner's choice between two sketches decides. */
+  paper?: boolean;
+};
+type ToolContent =
+  | { kind: "board"; who: string[]; what: string[] }
+  | { kind: "answers"; pairs: { q: string; a: string }[] }
+  | { kind: "counter"; items: string[] }
+  | { kind: "rounds"; items: string[] };
 export type ToolKind = Tool["kind"];
 
 /** What the handed-over thing remembers while people use it. */

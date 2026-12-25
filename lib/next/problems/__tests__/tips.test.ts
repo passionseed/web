@@ -26,7 +26,7 @@ function begin(owner: string, problemId: string): string {
   return act(owner, "answerRequest", { requestId, answer: "yes" });
 }
 function learn(projectId: string) {
-  act("mind", "logTalk", { projectId, who: ["mind"], asked: ["last"], heard: ["มือเปียก"] });
+  act("mind", "logTalk", { projectId, who: ["mind", "te"], asked: ["last"], heard: ["มือเปียก"] });
   act("mind", "logVisit", { projectId, who: ["mind", "te"], label: "เดินกลับ", count: 3, minutes: 20 });
 }
 function tryAndKeep(owner: string, projectId: string) {
