@@ -9,6 +9,7 @@ import { type LoopTeam, sendWork, weakPoint } from "@/lib/shift-high/loop";
 import { SAMPLE_BOARDS, SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
 
 import { changesBlock, draftOf, lacksEvidence } from "./BlockFields";
+import { BookTalk } from "./BookTalk";
 import { FoundationCheck } from "./FoundationCheck";
 import { LOOP_KEY, LoopProvider } from "./LoopProvider";
 import { resultLine, RiskiestBlock } from "./RiskiestBlock";
@@ -138,7 +139,7 @@ describe("loop team side", () => {
 
   it("keeps a team at its stop, and says so, until it says the day", () => {
     const [idea] = SAMPLE_TEAMS.filter((team) => team.id === "h");
-    const sent = sendWork(idea, { work: [], board: [], changed: "x", help: "หาคนไม่ได้", answer: null, reaction: "none", happened: null, forWho: "x", done: "yes", plan: null, proof: null }, "2027-01-04T21:01:00+07:00");
+    const sent = sendWork(idea, { work: [], board: [], changed: "เดาว่ารีบ", help: "หาคนไม่ได้", answer: null, reaction: "none", happened: null, forWho: "เพื่อนเวรรดน้ำ", done: "yes", plan: null, proof: null }, "2027-01-04T21:01:00+07:00");
     window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ mineId: "h", teams: SAMPLE_TEAMS.map((team) => (team.id === "h" ? sent : team)) }));
     const { unmount } = render(
       <LoopProvider>
@@ -152,6 +153,8 @@ describe("loop team side", () => {
     const { unmount: close } = form();
     expect(screen.getByLabelText(/^คุยครบ 3 คนวันไหน/)).toBeTruthy();
     expect(screen.getByDisplayValue("หาคนไม่ได้")).toBeTruthy();
+    expect(screen.getByDisplayValue("เพื่อนเวรรดน้ำ")).toBeTruthy();
+    expect(screen.getByDisplayValue("เดาว่ารีบ")).toBeTruthy();
     close();
     render(
       <LoopProvider>
@@ -160,5 +163,18 @@ describe("loop team side", () => {
     );
     expect(screen.getByText("ดูล่วงหน้า ทีมยังอยู่สถานี 1")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "เปิดบอร์ดของทีม" })).toBeNull();
+  });
+
+  it("says a booked talk still stands, with a way back, and does not offer the same time again", () => {
+    const talk = { at: "2027-01-22T19:00:00+07:00", kind: "evening" as const, mentorId: "big" };
+    window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ teams: SAMPLE_TEAMS.map((team) => (team.id === teamA.id ? { ...teamA, talk } : team)) }));
+    render(
+      <LoopProvider>
+        <BookTalk />
+      </LoopProvider>,
+    );
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("นัดเดิมยังอยู่");
+    expect(screen.getByRole("link", { name: "กลับหน้าทีม" }).getAttribute("href")).toBe("/shift-high/loop");
+    expect(screen.queryByRole("button", { name: /22 ม\.ค\./ })).toBeNull();
   });
 });

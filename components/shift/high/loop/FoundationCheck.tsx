@@ -6,7 +6,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import m from "@/components/shift/high/map/map.module.css";
 import { type Block, type BlockId, FOUNDATION_COPY } from "@/lib/content/shift-high/blocks";
 import { type BlockState, reached, setBlock, strength } from "@/lib/shift-high/foundation";
-import { type LoopTeam, weakPoint } from "@/lib/shift-high/loop";
+import { type LoopTeam, toldAbout, weakPoint } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import { type BlockDraft, BlockFields, changesBlock, draftOf, evidenceOf, lacksEvidence, NEEDS_EVIDENCE } from "./BlockFields";
@@ -14,7 +14,7 @@ import f from "./foundation.module.css";
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
 import { Back } from "./LoopShell";
-import { levelLine, resultLine } from "./RiskiestBlock";
+import { levelLine, resultLine, weakLabel } from "./RiskiestBlock";
 
 /** The one block to work on with all there is to say about it, then the rest, roots first. A weak block never blocks anything. */
 export function FoundationCheck({ open }: { open: BlockId | null }) {
@@ -49,10 +49,11 @@ function Target({ team, block }: { team: LoopTeam; block: Block }) {
   const { update } = useLoop();
   // The mentor may have worded the test for this team already; then it is theirs, not the general one.
   const chosen = team.focus?.block === block.id;
+  const label = weakLabel(team.foundation[block.id]);
   const choose = () => update(team.id, (old) => ({ ...old, focus: { text: block.test, when: null, by: "team", block: block.id } }));
   return (
-    <section className={s.step} aria-label={FOUNDATION_COPY.riskiest}>
-      <p className={f.label}>{FOUNDATION_COPY.riskiest}</p>
+    <section className={s.step} aria-label={label}>
+      <p className={f.label}>{label}</p>
       <h2>{block.name}</h2>
       <div className={f.body}>
         <BlockDetails team={team} block={block} />
@@ -83,10 +84,10 @@ function BlockDetails({ team, block }: { team: LoopTeam; block: Block }) {
   const state = team.foundation[block.id];
   return (
     <>
-      <p className={s.soft}>{levelLine(state)}</p>
-      <p>{block.ask}</p>
-      <Evidence state={state} />
+      <Evidence team={team} block={block} />
+      <p className={s.soft}>{`${FOUNDATION_COPY.sure}: ${levelLine(state)}`}</p>
       <Verdict state={state} />
+      <p>{block.ask}</p>
       {/* DRAFT */}
       <p className={s.soft}>แบบนี้คือยังเดาอยู่: {block.weak}</p>
       {editing ? (
@@ -122,9 +123,10 @@ function BlockRow({ team, block, open }: { team: LoopTeam; block: Block; open: b
 }
 
 /** DRAFT */
-function Evidence({ state }: { state: BlockState }) {
+function Evidence({ team, block }: { team: LoopTeam; block: Block }) {
   const { board } = useLoop();
-  if (!state.evidence) return <p>ยังไม่มีหลักฐาน</p>;
+  const state = team.foundation[block.id];
+  if (!state.evidence) return <p>{toldAbout(team, block) ?? FOUNDATION_COPY.nothing}</p>;
   const piece = board.find((item) => item.id === state.evidence?.item);
   return (
     <>

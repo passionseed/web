@@ -10,7 +10,7 @@ import t from "@/components/shift/high/team/team.module.css";
 import type { Block } from "@/lib/content/shift-high/blocks";
 import { PartnerTrail } from "@/components/shift/high/stops/PartnerTrail";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
-import { focusOf, hasNewWork, lastNote, lastSend, LAST_STOP, LINE_MAX, type LoopTeam, nextStep, provenStops, repairOf, slotLabel, stopRecord, waitingFor, workStop } from "@/lib/shift-high/loop";
+import { dayLine, focusOf, hasNewWork, lastNote, lastSend, LAST_STOP, LINE_MAX, type LoopTeam, nextStep, provenStops, repairOf, slotLabel, stopRecord, waitingFor, workStop } from "@/lib/shift-high/loop";
 import { rocketColors } from "@/lib/shift-high/rocket";
 import { cleanLine } from "@/lib/shift-high/teams";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
@@ -32,7 +32,7 @@ export function TeamHome() {
       <div className={s.lead}>
         <NowCard key={`${team.stop}-${team.sends.length}-${team.notes.length}`} team={team} />
         <div className={s.why}>
-          <PartnerTrail stop={team.stop} place={team.place} proven={provenStops(team)} />
+          <PartnerTrail stop={team.stop} place={team.place} proven={provenStops(team)} confirmed={team.confirmed} />
           <RiskiestBlock team={team} />
         </div>
       </div>
@@ -224,6 +224,8 @@ function Progress({ team }: { team: LoopTeam }) {
               <i aria-hidden="true" />
               {record.words}
             </p>
+            {/* One day per stop, so it goes with the last work sent for it. */}
+            {dayLine(team, send.stop) && !team.sends.some((item) => item.stop === send.stop && item.at > send.at) && <p>{dayLine(team, send.stop)}</p>}
             {/* The latest note is in full above. */}
             {note && note !== lastNote(team) && (
               <p>

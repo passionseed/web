@@ -211,6 +211,8 @@ export const HABIT_STATION = 10;
 
 /** Everything else the 7-stop map says. DRAFT: Big rewrites. */
 export const STOPS_COPY = {
+  /** Who says so. The team's word stays the team's word until a mentor has marked it. */
+  says: { team: "ทีมบอกว่า", mentor: "พี่ยืนยันแล้วว่า", waits: "รอพี่ยืนยัน" },
   title: "แผนที่ SHIFT High",
   lead: "หาที่จริง 1 ที่ที่เจอเรื่องนี้ แล้วทำของที่เขาได้ใช้จริงไปด้วยกัน",
   /** Each member's own note beside the team's answer. The whole team sees every one. */
@@ -275,24 +277,30 @@ export type Place = { name: string; checked: boolean };
 
 /**
  * The steps towards a partner, each earned at a stop. A step counts only when the team says when it
- * happened (`ask`), never because it sent work or moved on. `next` is what the team does to get there.
+ * happened (MAIN_DAYS), never because it sent work or moved on. `next` is what the team does to get there.
  */
-export type PartnerStep = { stop: number; label: string; next: string; ask: string };
+export type PartnerStep = { stop: number; label: string; next: string };
 export const PARTNER_STEPS: readonly PartnerStep[] = [
-  { stop: 1, label: "คุย", next: "คุยกับ 3 คน แล้วเลือก 1 ที่ให้ทีมงานตรวจ", ask: "คุยครบ 3 คนวันไหน" },
-  { stop: 2, label: "ไปดู", next: "ดูเขาทำงานนี้จริง 1 ครั้ง", ask: "ได้ดูเขาทำจริงวันไหน" },
-  { stop: 3, label: "พาร์ตเนอร์", next: "ให้เขาแก้ภาพร่าง แล้วให้เขาเลือกวันลอง", ask: "เขาเลือกเองว่าจะลองวันไหน" },
-  { stop: 5, label: "ลองใช้", next: "ให้เขาใช้กับงานจริง 1 วัน", ask: "เขาใช้กับงานจริงวันไหน" },
-  { stop: 6, label: "ตัดสินใจ", next: "ให้เขาบอกเองว่าจะใช้ต่อไหม", ask: "เขาตอบว่ายังไง วันไหน" },
+  { stop: 1, label: "คุย", next: "คุยกับ 3 คน แล้วเลือก 1 ที่ให้ทีมงานตรวจ" },
+  { stop: 2, label: "ไปดู", next: "ดูเขาทำงานนี้จริง 1 ครั้ง" },
+  { stop: 3, label: "พาร์ตเนอร์", next: "ให้เขาแก้ภาพร่าง แล้วให้เขาเลือกวันลอง" },
+  { stop: 5, label: "ลองใช้", next: "ให้เขาใช้กับงานจริง 1 วัน" },
+  { stop: 6, label: "ตัดสินใจ", next: "ให้เขาบอกเองว่าจะใช้ต่อไหม" },
 ];
 
 /**
- * What a stop asks before the ship leaves it: when its main thing happened. A team without a partner answers
- * the same questions about the people it talks to. Null at stop 7, which a mentor passes. DRAFT
+ * The main thing of each stop: what it asks before the ship leaves, and the same thing as a fact ("ทีมบอกว่า…",
+ * or "พี่ยืนยันแล้วว่า…" once a mentor has marked it). A team without a partner answers about the people it talks
+ * to. Stop 7 has none: a mentor passes it. DRAFT
  */
-export function dayAskAt(stop: number): string | null {
-  if (stop === FINISH_STOP) return "คนนอกทีมทำงานหลักจนจบวันไหน";
-  return PARTNER_STEPS.find((step) => step.stop === stop)?.ask ?? null;
-}
+export const MAIN_DAYS: Partial<Record<number, { ask: string; fact: string }>> = {
+  1: { ask: "คุยครบ 3 คนวันไหน", fact: "คุยครบ 3 คน" },
+  2: { ask: "ได้ดูเขาทำจริงวันไหน", fact: "ได้ดูเขาทำจริง" },
+  3: { ask: "เขาเลือกเองว่าจะลองวันไหน", fact: "เขาเลือกวันลองเอง" },
+  4: { ask: "คนนอกทีมทำงานหลักจนจบวันไหน", fact: "คนนอกทีมทำงานหลักจนจบ" },
+  5: { ask: "เขาใช้กับงานจริงวันไหน", fact: "เขาใช้กับงานจริง" },
+  6: { ask: "เขาตอบว่ายังไง วันไหน", fact: "เขาตอบแล้วว่าจะใช้ต่อไหม" },
+};
+export const dayAskAt = (stop: number): string | null => MAIN_DAYS[stop]?.ask ?? null;
 /** The stop whose main thing is that someone got to the end. */
 export const FINISH_STOP = 4;

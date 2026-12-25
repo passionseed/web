@@ -26,6 +26,9 @@ export function strength(state: BlockState): number {
   return LEVELS.indexOf(state.level);
 }
 
+/** The team has not said how it knows this. Nothing sent, or sent without saying: never call that a guess. */
+export const isUntold = ({ level, evidence }: BlockState): boolean => level === "guess" && !evidence;
+
 /** The blocks a team at `stop` already stands on, roots first. Later ones are not weak, only not reached. */
 export function reached(stop: number): readonly Block[] {
   return BLOCKS.filter((block) => block.stop <= stop);

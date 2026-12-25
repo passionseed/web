@@ -91,7 +91,7 @@ describe("the mentor's brief", () => {
   it("shows how sure the team is and how it went as two things", () => {
     open("e");
     const block = screen.getAllByText("คนใช้แล้วได้ผล").map((el) => el.closest("li")).find(Boolean)!;
-    expect(block.textContent).toContain("รู้จากเห็นคนทำจริง");
+    expect(block.textContent).toContain("รู้จากไหนเห็นคนทำจริง");
     expect(block.textContent).toContain("ผลที่ออกมาเฉยๆ");
   });
 

@@ -3,8 +3,8 @@ import { STOP_GUIDES } from "@/lib/content/shift-high/stop-guide";
 import { dayAskAt, STOPS } from "@/lib/content/shift-high/stops";
 import { LESSONS } from "@/lib/elemental/web/lessons";
 
-import { foundation } from "../foundation";
-import { APPROVAL_STOPS, FIRST_TRY, focusOf, hasNewWork, type LoopTeam, mentorQueue, nextStep, openSlots, outcomeOf, plusMinutes, provenStops, sendWork, type Slot, saidDay, stopRecord, TALK_MINUTES, waitingFor, workStop, weakPoint, writeNote } from "../loop";
+import { foundation, isUntold } from "../foundation";
+import { APPROVAL_STOPS, dayLine, FIRST_TRY, focusOf, hasNewWork, type LoopTeam, mentorQueue, nextStep, openSlots, outcomeOf, plusMinutes, provenStops, sendWork, type Slot, saidDay, stopRecord, TALK_MINUTES, toldAbout, unconfirmed, waitingFor, workStop, weakPoint, writeNote } from "../loop";
 import { clockOf, MY_TEAMS, newNote, SAMPLE_BOARDS, SAMPLE_NOW, SAMPLE_TEAMS } from "../loopSample";
 import { stopCoachPrompt } from "../stopCoach";
 
@@ -12,7 +12,7 @@ const at = "2027-01-21T17:00:00+07:00";
 const later = "2027-01-22T20:00:00+07:00";
 const [sample] = SAMPLE_TEAMS;
 const work = { work: ["ภาพร่าง"], board: [], changed: "x", plan: null, help: null, answer: null, reaction: "none" as const, happened: null, forWho: "x", done: "yes" as const, proof: null };
-const lines = { mentor: "พี่", saw: "a", unseen: "b", question: "c", oneThing: "d", when: "วันเสาร์", block: null, seen: null, green: false, verdicts: {} };
+const lines = { mentor: "พี่", saw: "a", unseen: "b", question: "c", oneThing: "d", when: "วันเสาร์", block: null, seen: null, green: false, confirmed: [], verdicts: {} };
 /** Went back from stop 6 to a block a mentor questioned. */
 const repairing: LoopTeam = {
   ...sample,
@@ -85,8 +85,19 @@ describe("a partner step", () => {
     expect(["", " ", "-", "ยังไม่ได้คุย", "ยัง", "ไม่แน่ใจ"].map(saidDay)).toEqual([null, null, null, null, null, null]);
     expect(["วันอังคาร 5 ม.ค.", "เมื่อวาน", "ไม่กี่วันก่อน"].map(saidDay)).toEqual(["วันอังคาร 5 ม.ค.", "เมื่อวาน", "ไม่กี่วันก่อน"]);
   });
+  it("stays the team's word until a mentor marks it", () => {
+    const sent = sendWork(team({ stop: 2, proofs: { 1: "วันจันทร์" }, confirmed: [1] }), { ...work, proof: "วันอังคาร" }, at);
+    expect(dayLine(sent, 1)).toBe("พี่ยืนยันแล้วว่าคุยครบ 3 คน: วันจันทร์");
+    expect(dayLine(sent, 2)).toBe("ทีมบอกว่าได้ดูเขาทำจริง: วันอังคาร");
+    expect(unconfirmed(sent)).toEqual([2]);
+    // A note alone marks nothing: only the mentor's own tick does.
+    expect(unconfirmed(writeNote(sent, lines, later))).toEqual([2]);
+    expect(unconfirmed(writeNote(sent, { ...lines, confirmed: [2] }, later))).toEqual([]);
+    expect(dayLine(sent, 3)).toBeNull();
+  });
   it("has a day in the samples for every stop a ship has left", () => {
     for (const one of SAMPLE_TEAMS) expect(provenStops(one)).toEqual(STOPS.map((stop) => stop.n).filter((n) => n < one.stop));
+    for (const one of SAMPLE_TEAMS) for (const n of one.confirmed) expect(provenStops(one)).toContain(n);
   });
 });
 
@@ -130,6 +141,15 @@ it("records only what happened: sent, tried and seen are never mixed up", () => 
   const tried = sendWork(team({}), { ...work, reaction: "cant", happened: "x" }, at);
   expect(states(tried, 3)).toEqual({ state: "tried", words: "มีคนลองแล้ว พี่ยังไม่ดู" });
   expect(states(writeNote(tried, lines, later), 3)).toEqual({ state: "seen", words: "มีคนลองแล้ว พี่ดูแล้ว" });
+});
+
+it("shows what a team sent for a block it has not said how it knows", () => {
+  const who = blockById("who");
+  const sent = sendWork(team({ stop: 1 }), { ...work, work: ["a", "b", "c"], changed: "คุยแล้ว 3 คน" }, at);
+  expect(toldAbout(team({ stop: 1 }), who)).toBeNull();
+  expect(toldAbout(sent, who)).toBe("ส่งแล้ว 3 ชิ้น: คุยแล้ว 3 คน");
+  expect(isUntold(sent.foundation.who)).toBe(true);
+  expect(isUntold(sample.foundation.who)).toBe(false);
 });
 
 it("keeps how it went apart from how sure the team is", () => {

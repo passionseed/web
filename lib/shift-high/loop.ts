@@ -4,7 +4,7 @@
  * docs/features/shift-high-loop.md.
  */
 import { type Block, blockById, type BlockId } from "@/lib/content/shift-high/blocks";
-import { dayAskAt, type Place, STOPS } from "@/lib/content/shift-high/stops";
+import { dayAskAt, MAIN_DAYS, type Place, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 
 import { type Foundation, judgeBlock, riskiest, traceBack, type Verdict } from "./foundation";
 import { cleanLine, type LassoElement } from "./teams";
@@ -103,6 +103,8 @@ export type LoopTeam = {
   place: Place | null;
   /** When each stop's main thing happened, in the team's words. A step without one never shows as made. */
   proofs: Partial<Record<number, string>>;
+  /** The stops whose main thing a mentor has marked as confirmed. Until then it is only what the team says. */
+  confirmed: number[];
   /** Null until there is something to open. */
   product: Product | null;
   /** First names only: students are minors. */
@@ -182,11 +184,30 @@ export function waitingFor(team: LoopTeam): string | null {
   return dayAskAt(team.stop);
 }
 
+/** The team's own words about a block: what it wrote for it, or else the work it sent for that stop. Null: nothing yet. */
+export function toldAbout(team: LoopTeam, block: Block): string | null {
+  const { evidence } = team.foundation[block.id];
+  if (evidence) return evidence.text;
+  const send = last(team.sends.filter((item) => item.stop === block.stop));
+  return send ? `ส่งแล้ว ${send.work.length} ชิ้น: ${send.happened ?? send.changed ?? send.work.join(" และ ")}` : null;
+}
+
 /** From this stop on there is something to try. Before it a team only talks and watches. */
 export const FIRST_TRY = 3;
 
 /** The stops whose main thing the team has said happened. */
 export const provenStops = (team: LoopTeam): number[] => Object.keys(team.proofs).map(Number);
+
+/** The day the team gave for a stop, and who says so. Null: no day yet. */
+export function dayLine(team: LoopTeam, stop: number): string | null {
+  const day = team.proofs[stop];
+  const main = MAIN_DAYS[stop];
+  if (!day || !main) return null;
+  return `${team.confirmed.includes(stop) ? STOPS_COPY.says.mentor : STOPS_COPY.says.team}${main.fact}: ${day}`;
+}
+
+/** The days a mentor has not marked yet, the latest first. */
+export const unconfirmed = (team: LoopTeam): number[] => provenStops(team).filter((stop) => !team.confirmed.includes(stop)).reverse();
 
 /** How far a stop's work has come, from what was recorded and nothing else. */
 export type StopRecord = { state: "none" | "sent" | "tried" | "seen"; /** The same in words, for anyone who cannot see the colours. */ words: string };
@@ -245,13 +266,15 @@ export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "board" | "c
 
 export type NoteInput = Omit<Note, "stop" | "at"> & {
   green: boolean;
+  /** The stops whose main thing the mentor has now seen proof of. */
+  confirmed: number[];
   /** What the mentor thinks of each block looked at in the talk. */
   verdicts: Partial<Record<BlockId, Pick<Verdict, "kind" | "why">>>;
 };
 
 /** A mentor's note closes the talk and sets the one thing. It also answers a send that waits for a yes. It is written after the talk, so never dated before it. */
 export function writeNote(team: LoopTeam, input: NoteInput, now: string): LoopTeam {
-  const { green, verdicts, ...lines } = input;
+  const { green, confirmed, verdicts, ...lines } = input;
   const talked = team.talk && plusMinutes(team.talk.at, TALK_MINUTES);
   const at = talked && talked > now ? talked : now;
   const send = lastSend(team);
@@ -268,6 +291,7 @@ export function writeNote(team: LoopTeam, input: NoteInput, now: string): LoopTe
     talk: null,
     stuck: false,
     green: team.green || green,
+    confirmed: [...team.confirmed, ...confirmed],
   };
   if (send?.status !== "waiting") return next;
   const approved = lines.seen?.every(Boolean) ?? false;

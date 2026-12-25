@@ -118,7 +118,7 @@ export function StopsMap({ view }: { view: StopView }) {
       </section>
 
       <div className={s.partner}>
-        <PartnerTrail stop={station} place={view.place} proven={view.proven} />
+        <PartnerTrail stop={station} place={view.place} proven={view.proven} confirmed={view.confirmed} />
       </div>
 
       {/* The weekly loop sits with what to do now, not under the map: it runs from week 1. */}
@@ -133,7 +133,7 @@ export function StopsMap({ view }: { view: StopView }) {
       <div className={`${sky.stage} ${s.stage}`}>
         <SkySpace sky={STOPS_SKY} light={LIGHT} className={s.space} />
         <svg ref={svgRef} className={sky.sky} viewBox={`0 0 ${STOPS_SKY.w} ${STOPS_SKY.h}`} role="group" aria-label={`แผนที่ SHIFT High ${STOPS.length} สถานี`}>
-          <StopsScene station={station} record={view.record} green={green} proven={view.proven} team={SAMPLE_TEAM} selected={open && stop ? stop.n : null} onSelect={(n) => show({ kind: "stop", n })} />
+          <StopsScene station={station} record={view.record} green={green} proven={view.proven} confirmed={view.confirmed} team={SAMPLE_TEAM} selected={open && stop ? stop.n : null} onSelect={(n) => show({ kind: "stop", n })} />
         </svg>
       </div>
       {/* In the page, not floating over it: a floating button covers the stops' names on a phone. */}

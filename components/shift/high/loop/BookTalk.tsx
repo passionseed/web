@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import m from "@/components/shift/high/map/map.module.css";
@@ -27,15 +28,38 @@ export function BookTalk() {
     router.push(LOOP_ROUTES.team);
   };
 
+  const { talk } = team;
+  const about = `คุยครั้งละ ${TALK_MINUTES} นาที พี่คุยกับทั้งทีมในห้องของทีมบน Discord ไม่คุยตัวต่อตัว`;
+
+  // A team that has a talk came back after sending more, or to change it: what it has comes first. DRAFT
+  if (talk) {
+    const rest = (kind: Slot["kind"]) => slots.filter((slot) => slot.kind === kind && slot.at !== talk.at);
+    return (
+      <div className={s.form}>
+        <Back href={LOOP_ROUTES.team}>หน้าทีม</Back>
+        <h1 className={m.title}>นัดเดิมยังอยู่</h1>
+        <p className={s.strong}>{`คุยกับพี่ ${slotLabel(talk)}`}</p>
+        <p className={s.goal}>ไม่ต้องจองใหม่ {about}</p>
+        <Link className={s.main} href={LOOP_ROUTES.team}>
+          กลับหน้าทีม
+        </Link>
+        <SlotList title="อยากเปลี่ยนไปคุยในคาบ" slots={rest("session")} onPick={book} />
+        <SlotList title="อยากเปลี่ยนเป็น 19:00 วันอื่น" slots={rest("evening")} onPick={book} />
+        <button type="button" className={s.quiet} onClick={() => book(null)}>
+          ยกเลิกนัดนี้
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className={s.form}>
       <Back href={LOOP_ROUTES.team}>หน้าทีม</Back>
       <h1 className={m.title}>เลือกเวลาคุยกับพี่</h1>
       <p className={s.goal}>
-        {unanswered(team) && "ส่งงานแล้ว "}คุยครั้งละ {TALK_MINUTES} นาที พี่คุยกับทั้งทีมในห้องของทีมบน Discord ไม่คุยตัวต่อตัว
+        {unanswered(team) && "ส่งงานแล้ว "}
+        {about}
       </p>
-      {team.talk && <p className={s.strong}>{`ตอนนี้จองไว้ ${slotLabel(team.talk)}`}</p>}
-
       {first && (
         <section className={s.step}>
           <h2>ว่างเร็วสุด</h2>
@@ -47,11 +71,6 @@ export function BookTalk() {
       <SlotList title="คุยในคาบ" note="พี่เข้ามาหาทีมในห้องของทีมระหว่างคาบ" slots={sessions} onPick={book} />
       <SlotList title="19:00 วันอื่น" slots={evenings} onPick={book} />
       <p>{ONE_STUDENT.student}</p>
-      {team.talk && (
-        <button type="button" className={s.quiet} onClick={() => book(null)}>
-          ยกเลิกนัดนี้
-        </button>
-      )}
     </div>
   );
 }

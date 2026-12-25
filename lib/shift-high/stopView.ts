@@ -23,12 +23,12 @@ const GREEN_RECORD: Partial<Record<number, StopRecord>> = { 1: "seen", 2: "seen"
 export type Team = "base" | "green" | "solo" | "wait" | "idea";
 const TEAMS: readonly Team[] = ["base", "green", "solo", "wait", "idea"];
 const PLACE = "ห้องสมุดโรงเรียนสมมติ";
-const SAMPLES: Record<Team, { station: number; place: Place | null; proven: readonly number[]; record: StopView["record"] }> = {
-  base: { station: 3, place: { name: PLACE, checked: true }, proven: [1, 2], record: BASE_RECORD },
-  green: { station: 7, place: { name: PLACE, checked: true }, proven: [1, 2, 3, 5, 6], record: GREEN_RECORD },
-  solo: { station: 4, place: null, proven: [1, 2], record: { 1: "seen", 2: "seen", 3: "tried" } },
-  wait: { station: 2, place: { name: PLACE, checked: false }, proven: [1], record: { 1: "seen" } },
-  idea: { station: 1, place: null, proven: [], record: {} },
+const SAMPLES: Record<Team, { station: number; place: Place | null; proven: readonly number[]; confirmed: readonly number[]; record: StopView["record"] }> = {
+  base: { station: 3, place: { name: PLACE, checked: true }, proven: [1, 2], confirmed: [1], record: BASE_RECORD },
+  green: { station: 7, place: { name: PLACE, checked: true }, proven: [1, 2, 3, 5, 6], confirmed: [1, 2, 3, 5, 6], record: GREEN_RECORD },
+  solo: { station: 4, place: null, proven: [1, 2], confirmed: [1, 2], record: { 1: "seen", 2: "seen", 3: "tried" } },
+  wait: { station: 2, place: { name: PLACE, checked: false }, proven: [1], confirmed: [1], record: { 1: "seen" } },
+  idea: { station: 1, place: null, proven: [], confirmed: [], record: {} },
 };
 
 export type StopView = {
@@ -42,6 +42,8 @@ export type StopView = {
   place: Place | null;
   /** The stops whose partner step has happened. */
   proven: readonly number[];
+  /** Those a mentor has marked too. The rest is only what the team says. */
+  confirmed: readonly number[];
   /** Which made-up team, as the address names it. */
   team: Team;
   work: Work;
@@ -62,13 +64,14 @@ function readStop(value: Params[string]): number | null {
 
 export function readView(params: Params): StopView {
   const team = TEAMS.find((one) => one === params.team) ?? "base";
-  const { station, place, proven, record } = SAMPLES[team];
+  const { station, place, proven, confirmed, record } = SAMPLES[team];
   const green = team === "green";
   return {
     team,
     station,
     place,
     proven,
+    confirmed,
     record,
     green,
     work: WORKS.find((work) => work === params.work) ?? (team === "base" ? "working" : "empty"),

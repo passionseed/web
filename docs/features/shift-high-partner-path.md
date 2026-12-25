@@ -46,7 +46,10 @@ stop 1 ends when the team sends one place to be checked, and the date comes afte
 ## What the page may say about people (26 Dec, fourth round)
 
 - Sent, someone tried it, and a mentor has looked are three records, written in words. The map ticks a stop only
-  when its partner step happened or a mentor has looked.
+  when a mentor has confirmed its day, or has looked where there is no day.
+- A day is the team's word ("ทีมบอกว่า") until a mentor ticks it in the note (`LoopTeam.confirmed`,
+  "พี่ยืนยันแล้วว่า"). The ship moves either way. The page never tries to catch a lie, it only says who says so.
+- What a team sent shows first. How it knows is a separate line, and saying nothing is not called a guess.
 - "Could not finish it" and "did it, but would not use it again" are two answers. They lead to different next steps.
 - A try is described in the team's own words. A stop with nothing to try never shows a result.
 

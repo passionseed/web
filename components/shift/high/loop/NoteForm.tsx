@@ -7,7 +7,7 @@ import { type Block, blockById, type BlockId } from "@/lib/content/shift-high/bl
 import { NOTE_LINES } from "@/lib/content/shift-high/stop-guide";
 import { GREEN_STOP, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { reached } from "@/lib/shift-high/foundation";
-import { lastSend, LINE_MAX, type LoopTeam, type NoteInput, writeNote } from "@/lib/shift-high/loop";
+import { dayLine, lastSend, LINE_MAX, type LoopTeam, type NoteInput, unconfirmed, writeNote } from "@/lib/shift-high/loop";
 import { SAMPLE_MENTOR } from "@/lib/shift-high/loopSample";
 import { cleanLine } from "@/lib/shift-high/teams";
 
@@ -28,8 +28,10 @@ type NoteDraft = {
   drafts: Drafts;
   seen: [boolean, boolean];
   green: boolean;
+  /** The stops whose main thing the mentor marked as confirmed. */
+  confirmed: number[];
 };
-const EMPTY_NOTE: NoteDraft = { lines: EMPTY, tied: undefined, drafts: {}, seen: [false, false], green: false };
+const EMPTY_NOTE: NoteDraft = { lines: EMPTY, tied: undefined, drafts: {}, seen: [false, false], green: false, confirmed: [] };
 
 /** The verdicts the mentor chose, or the first one that questions a block without saying why. */
 function readVerdicts(blocks: readonly Block[], drafts: Drafts): { verdicts: NoteInput["verdicts"] } | { missing: Block } {
@@ -47,7 +49,7 @@ function readVerdicts(blocks: readonly Block[], drafts: Drafts): { verdicts: Not
 /** After the talk: which block the mentor thinks is riskiest, then the lines the whole team reads. */
 export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number; onSaved: () => void }) {
   const { update } = useLoop();
-  const [{ lines, tied, drafts, seen, green }, setDraft] = useDraft<NoteDraft>(`note:${team.id}:${team.notes.length}`, EMPTY_NOTE);
+  const [{ lines, tied, drafts, seen, green, confirmed }, setDraft] = useDraft<NoteDraft>(`note:${team.id}:${team.notes.length}`, EMPTY_NOTE);
   const [error, setError] = useState<string | null>(null);
   const waiting = lastSend(team)?.status === "waiting";
   const blocks = reached(team.stop);
@@ -65,11 +67,14 @@ export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number
     const read = readVerdicts(blocks, drafts);
     if ("missing" in read) return setError(`บอกเหตุผลสั้นๆ ว่าทำไมยังไม่แน่ใจเรื่อง "${read.missing.name}"`);
     const { verdicts } = read;
-    update(team.id, (old, at) => writeNote(old, { ...clean, mentor: SAMPLE_MENTOR, block: tied, seen: waiting ? seen : null, green, verdicts }, at));
+    update(team.id, (old, at) => writeNote(old, { ...clean, mentor: SAMPLE_MENTOR, block: tied, seen: waiting ? seen : null, green, confirmed, verdicts }, at));
     onSaved();
     window.scrollTo({ top: 0 });
   };
   const check = (i: 0 | 1) => setDraft({ seen: i === 0 ? [!seen[0], seen[1]] : [seen[0], !seen[1]] });
+
+  const days = unconfirmed(team);
+  const confirm = (n: number) => setDraft({ confirmed: confirmed.includes(n) ? confirmed.filter((item) => item !== n) : [...confirmed, n] });
 
   return (
     <form className={s.step} onSubmit={submit}>
@@ -99,6 +104,19 @@ export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number
             </details>
           ))}
         </details>
+      )}
+      {days.length > 0 && (
+        <fieldset className={s.seen}>
+          {/* DRAFT */}
+          <legend>ยืนยันเฉพาะข้อที่พี่เห็นหลักฐานแล้ว</legend>
+          {days.map((n) => (
+            <label key={n}>
+              <input type="checkbox" checked={confirmed.includes(n)} onChange={() => confirm(n)} />
+              {dayLine(team, n)}
+            </label>
+          ))}
+          <p className={s.soft}>ข้อที่ไม่ติ๊ก ทีมยังไปต่อได้ แต่หน้าทีมจะเขียนว่า “ทีมบอกว่า”</p>
+        </fieldset>
       )}
       {waiting && (
         <fieldset className={s.seen}>

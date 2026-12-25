@@ -5,9 +5,10 @@ import Link from "next/link";
 import m from "@/components/shift/high/map/map.module.css";
 import { Asking, Ways } from "@/components/shift/high/stops/Meeting";
 import { SafetyRules } from "@/components/shift/high/stops/SafetyRules";
+import { FOUNDATION_COPY } from "@/lib/content/shift-high/blocks";
 import { STOP_GUIDES } from "@/lib/content/shift-high/stop-guide";
 import { lessonHref, SAFETY_FIRST, STOPS, STOPS_COPY, VISIT_STOPS } from "@/lib/content/shift-high/stops";
-import { focusOf, repairOf, workStop } from "@/lib/shift-high/loop";
+import { focusOf, repairOf, toldAbout, workStop } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import s from "./loop.module.css";
@@ -66,7 +67,7 @@ export function StopLesson({ n }: { n: number }) {
             <dl className={s.look}>
               <div>
                 <dt>มีแล้ว</dt>
-                <dd>{team.foundation[repair.id].evidence?.text ?? "ยังไม่มีหลักฐาน"}</dd>
+                <dd>{toldAbout(team, repair) ?? FOUNDATION_COPY.nothing}</dd>
               </div>
               <div>
                 <dt>เพิ่มรอบนี้</dt>

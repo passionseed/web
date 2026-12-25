@@ -29,11 +29,12 @@ export function stopState(n: number, station: number): StopState {
   return n === station ? "here" : "ahead";
 }
 
-/** What the map says about a stop. A partner step says it happened only when the team said when; any other stop says only what was recorded there. */
-export function stopLabel(stop: Stop, { station, record, proven }: Pick<StopView, "station" | "record" | "proven">): string {
+/** What the map says about a stop. A stop whose day the team gave says who says so; any other says only what was recorded there. */
+export function stopLabel(stop: Stop, { station, record, proven, confirmed }: Pick<StopView, "station" | "record" | "proven" | "confirmed">): string {
   if (stop.n === station) return "ทีมอยู่ตรงนี้";
   if (stop.n > station) return stop.ahead ?? "ยังไม่ถึง";
-  return proven.includes(stop.n) ? stop.done : RECORD_LABEL[record[stop.n] ?? "sent"];
+  if (!proven.includes(stop.n)) return RECORD_LABEL[record[stop.n] ?? "sent"];
+  return confirmed.includes(stop.n) ? `${stop.done} พี่ยืนยัน` : `${STOPS_COPY.says.team}${stop.done}`;
 }
 
 type Props = {
@@ -42,13 +43,15 @@ type Props = {
   green: boolean;
   /** The stops whose partner step has happened. */
   proven: readonly number[];
+  /** Those a mentor has marked too. */
+  confirmed: readonly number[];
   team: string;
   selected: number | null;
   onSelect: (n: number) => void;
 };
 
 /** The way through the 7 stops: each planet, its question, what is recorded there, and the team's ship. */
-export function StopsScene({ station, record, green, proven, team, selected, onSelect }: Props) {
+export function StopsScene({ station, record, green, proven, confirmed, team, selected, onSelect }: Props) {
   const onKey = (n: number) => (e: KeyboardEvent) => {
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
@@ -63,7 +66,7 @@ export function StopsScene({ station, record, green, proven, team, selected, onS
         const body = bodyOf(p.n);
         const state = stopState(p.n, station);
         const earned = green && p.n === GREEN_STOP;
-        const status = earned ? STOPS_COPY.green.earned : stopLabel(stop, { station, record, proven });
+        const status = earned ? STOPS_COPY.green.earned : stopLabel(stop, { station, record, proven, confirmed });
         const lines = wrapText(stop.question, LINE_MAX);
         const top = p.label.y - 8 - ((lines.length - 1) * LINE_H) / 2;
         const badge = { x: p.x - p.r * 0.72 - 5, y: p.y + p.r * 0.72 + 5 };
@@ -87,8 +90,8 @@ export function StopsScene({ station, record, green, proven, team, selected, onS
             <circle className={sky.ring} cx={p.x} cy={p.y} r={p.r + 7} />
             <g className={sky.globe}>{body && <Body id={body.id} x={p.x} y={p.y} r={p.r} />}</g>
             <circle className={`${sky.node} ${s.node}`} cx={badge.x} cy={badge.y} r={12} />
-            {/* The tick means the partner step happened, or a mentor has looked. Work that was only sent keeps its number, and the words say so. */}
-            {state === "passed" && (record[p.n] === "seen" || proven.includes(p.n)) ? (
+            {/* The tick is a mentor's: the day is confirmed, or the work was looked at where there is no day. What only the team says keeps its number. */}
+            {state === "passed" && (proven.includes(p.n) ? confirmed.includes(p.n) : record[p.n] === "seen") ? (
               <path className={s.tick} d={`M${badge.x - 5} ${badge.y + 0.5}l3.6 3.600 6.400-7`} />
             ) : (
               <text className={sky.stationNum} x={badge.x} y={badge.y + 5} textAnchor="middle">

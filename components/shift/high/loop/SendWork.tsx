@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
-import { type Block, blockById, LEVEL_COPY, REACTION_COPY } from "@/lib/content/shift-high/blocks";
+import { type Block, blockById, FOUNDATION_COPY, LEVEL_COPY, REACTION_COPY } from "@/lib/content/shift-high/blocks";
 import { PLAN_ASK, RESULT_ASK } from "@/lib/content/shift-high/stop-guide";
 import { dayAskAt, FINISH_STOP, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { setBlock } from "@/lib/shift-high/foundation";
-import { type Done, FIRST_TRY, LINE_MAX, lastNote, type LoopTeam, NEEDS_DAY, nextStep, type Reaction, saidDay, sendWork, unanswered, waitingFor, workStop } from "@/lib/shift-high/loop";
+import { type Done, FIRST_TRY, LINE_MAX, lastNote, type LoopTeam, NEEDS_DAY, nextStep, type Reaction, saidDay, sendWork, toldAbout, unanswered, waitingFor, workStop } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 import { cleanLine } from "@/lib/shift-high/teams";
 
@@ -61,6 +61,22 @@ const wasTried = (draft: Draft) => draft.reaction !== null && draft.reaction !==
 /** Something to try, and nobody has: the team says what it will test instead of what changed its mind. */
 const isUntried = (team: LoopTeam, draft: Draft) => hasTry(team) && draft.reaction === "none";
 
+/** Sending again to say the day starts from what was sent, so nothing is typed twice. "Nobody tried it" is asked again: that may be what changed. */
+function lastTime(team: LoopTeam): Partial<Draft> {
+  const send = waitingFor(team) && unanswered(team);
+  if (!send) return {};
+  const { forWho, reaction, happened, board, changed, answer, help } = send;
+  return {
+    forWho,
+    reaction: reaction === "none" ? null : reaction,
+    happened: happened ?? "",
+    picked: board.map((item) => item.id),
+    changed: changed ?? "",
+    answer: answer ?? "",
+    help: help ?? "",
+  };
+}
+
 /** The question about the day, when this work could answer it. Null when nobody has tried it or got to the end, or the team already said. */
 function dayAsk(team: LoopTeam, draft: Draft): string | null {
   const stop = workStop(team);
@@ -87,7 +103,7 @@ function missingIn(team: LoopTeam, draft: Draft): Missing {
 export function SendWork() {
   const { mine: team, board, update } = useLoop();
   const router = useRouter();
-  const [draft, setDraft] = useDraft<Draft>(`send:${team.id}:${team.sends.length}`, { ...EMPTY, help: unanswered(team)?.help ?? "" });
+  const [draft, setDraft] = useDraft<Draft>(`send:${team.id}:${team.sends.length}`, { ...EMPTY, ...lastTime(team) });
   const [checking, setChecking] = useState(false);
   const block = team.focus?.block ? blockById(team.focus.block) : null;
 
@@ -151,7 +167,7 @@ function LastLook({ team, block, draft, onBack, onSend }: { team: LoopTeam; bloc
     ...(hasTry(team) ? [["คนลองแล้วเป็นยังไง", [REACTION_COPY[draft.reaction!], wasTried(draft) && draft.happened].filter(Boolean).join(": ")] as [string, string]] : [[STOPS_COPY.note.ask, draft.changed] as [string, string]]),
     ...(isUntried(team, draft) ? [[PLAN_ASK, draft.plan] as [string, string]] : []),
     ...(ask ? [[ask, saidDay(draft.proof) ?? "ทีมยังไม่ได้บอกวัน ยานจะรออยู่สถานีนี้"] as [string, string]] : []),
-    ...(block ? [[`${block.name}: ${LEVEL_COPY[(draft.block ?? draftOf(team.foundation[block.id])).level].label}`, evidence?.text ?? "ยังไม่มีหลักฐาน"] as [string, string]] : []),
+    ...(block ? [[evidence ? `${block.name}: ${LEVEL_COPY[(draft.block ?? draftOf(team.foundation[block.id])).level].label}` : block.name, evidence?.text ?? toldAbout(team, block) ?? FOUNDATION_COPY.nothing] as [string, string]] : []),
     ...(question ? [[`พี่ถามไว้: ${question}`, draft.answer.trim() || "ยังไม่ได้ตอบ"] as [string, string]] : []),
   ];
   return (
@@ -245,7 +261,7 @@ function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
         </details>
       </section>
 
-      {/* Asked afresh each time and never filled in for them: the mentor reads the answers side by side. DRAFT */}
+      {/* Asked afresh for each piece of work, because the mentor reads the answers side by side. Only sending the same work again keeps it. DRAFT */}
       <label className={s.step} data-missing={missing.forWho && ""}>
         <span className={s.stepTitle}>งานนี้ทำให้ใคร</span>
         <span className={s.soft}>เช่น แม่ค้าในโรงเรียนที่ขายคนเดียว ตอบแชตลูกค้าไม่ทันตอนเที่ยง</span>
