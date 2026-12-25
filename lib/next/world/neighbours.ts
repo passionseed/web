@@ -7,8 +7,8 @@ import type { ActionName, Actions } from "./reduce";
 import { Refused } from "./define";
 import { dayOf, daysBetween, weekdayOf } from "./dates";
 import { lastHandover, liveProjectOf, openRequestOf, personOf, placeOf, stageOf, trialIsOver } from "./select";
-import { SAMPLE_SKETCHES } from "./sketch-shapes";
-import { CHANGED, PAPER_TRY } from "./ours";
+import { sampleSketches } from "./sketch-shapes";
+import { PAPER_TRY } from "./ours";
 import { startingTool } from "./tools";
 
 /**
@@ -62,7 +62,7 @@ function teamDay(world: World, team: Team, act: Act): void {
       act(first, "logVisit", { ...id, who: team.memberIds, label: guide.count, count: 2 + Math.floor(chance * 8), minutes: 20 });
       break;
     case "sketch":
-      act(second ?? first, "shareSketches", { ...id, two: SAMPLE_SKETCHES });
+      act(second ?? first, "shareSketches", { ...id, two: sampleSketches(guide) });
       break;
     case "choosing": {
       const why = pick(SKETCH_WHY, chance);
@@ -81,8 +81,8 @@ function teamDay(world: World, team: Team, act: Act): void {
       break;
     case "fixing": {
       const last = lastHandover(project)!;
-      act(first, "saveDraft", { ...id, tool: { ...last.tool, big: true } });
-      act(first, "handOver", { ...id, who: team.memberIds, whatToTry: last.whatToTry, changed: CHANGED[0] });
+      act(first, "saveDraft", { ...id, tool: { ...last.tool, big: !last.tool.big } });
+      act(first, "handOver", { ...id, who: team.memberIds, whatToTry: last.whatToTry });
       break;
     }
     default:

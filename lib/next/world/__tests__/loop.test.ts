@@ -108,7 +108,12 @@ describe("the whole loop", () => {
     oneDayTrial(player, projectId, "stuck");
     player.do("nuan", "decide", { projectId, choice: "fix", whyId: "small", why: "ตัวหนังสือเล็กไป" });
     expect(waitingFor(player.world, "mind")?.id).toContain("fix-");
-    player.do("te", "handOver", { projectId, who: ["te"], whatToTry: "ส่งครบแล้วค่อยกดเสร็จ", changed: "ทำตัวหนังสือใหญ่ขึ้น" });
+    // Saying it's fixed isn't fixing it.
+    expect(player.refused("te", "handOver", { projectId, who: ["te"], whatToTry: "ส่งครบแล้วค่อยกดเสร็จ" })).toContain("ยังไม่ได้เปลี่ยน");
+    player.do("te", "saveDraft", { projectId, tool: { ...BOARD_TOOL, big: false, who: [...BOARD_TOOL.who, "โต๊ะ 3"] } });
+    player.do("te", "handOver", { projectId, who: ["te"], whatToTry: "ส่งครบแล้วค่อยกดเสร็จ" });
+    const fix = player.world.evidence.filter((line) => line.projectId === projectId && line.kind === "fix").at(-1)!;
+    expect(fix.what).toBe("แก้แล้วส่งใหม่: ทำตัวหนังสือเล็กลง ให้เห็นครบในหน้าเดียว · เพิ่ม โต๊ะ 3");
     expect(stageOf(player.world, projectOf(player.world, projectId)!)).toBe("agree");
     oneDayTrial(player, projectId, "used");
     player.do("nuan", "decide", { projectId, choice: "keep", whyId: "less-wrong", why: "ใช้ทันแล้ว" });
@@ -155,7 +160,8 @@ describe("what the town refuses", () => {
     player.do("nuan", "decide", { projectId, choice: "fix", whyId: "small", why: "ตัวหนังสือเล็กไป" });
     const count = () => player.world.evidence.filter((line) => line.projectId === projectId).length;
     const lines = count();
-    player.do("te", "handOver", { projectId, who: ["te"], whatToTry: "ลองตอนเที่ยงครึ่งพรุ่งนี้นะ", changed: "ทำตัวหนังสือใหญ่ขึ้น" });
+    player.do("te", "saveDraft", { projectId, tool: { ...BOARD_TOOL, big: false } });
+    player.do("te", "handOver", { projectId, who: ["te"], whatToTry: "ลองตอนเที่ยงครึ่งพรุ่งนี้นะ" });
     const project = () => projectOf(player.world, projectId)!;
     // It hasn't arrived: no line on the record, and the owner still has the first version.
     expect(stageOf(player.world, project())).toBe("checking");

@@ -352,3 +352,18 @@
 .notes li + li {
   border-top: 1px solid var(--nx-ink-line);
 }
+
+/* What is really different this time */
+.changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.changes li {
+  padding: 10px 0;
+  font-size: 19px;
+  line-height: 1.5;
+}
+.changes li + li {
+  border-top: 1px solid var(--nx-line);
+}

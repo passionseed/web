@@ -10,9 +10,10 @@ import type { Tool } from "@/lib/next/types";
 import { makerGuide } from "@/lib/next/problems/guide";
 import { lastHandover, nickOf, placeOf, problemOf, projectOf, teamOf } from "@/lib/next/world/select";
 import { useWorld } from "@/lib/next/world/store";
-import { emptyToolState, startingTool } from "@/lib/next/world/tools";
+import { cleanTool, emptyToolState, startingTool } from "@/lib/next/world/tools";
 import { OwnerPick } from "./OwnerPick";
-import { CHANGED, PAPER_TRY } from "@/lib/next/world/ours";
+import { changesBetween } from "@/lib/next/world/changes";
+import { PAPER_TRY } from "@/lib/next/world/ours";
 import { SampleButton } from "./SampleButton";
 import { draftKey, isRecord, type StepProps } from "./step";
 import { useStored } from "./useStored";
@@ -23,7 +24,6 @@ import styles from "./maker.module.css";
 interface Build {
   tool: Tool;
   whatToTry: string;
-  changed: string;
   who: string[];
   /** Filled in with the sample button. */
   sample?: boolean;
@@ -44,7 +44,7 @@ export function BuildStep({ project, problem, finish, fixing }: StepProps & { fi
   const reason = project.decisions.at(-1);
   const [build, setBuild, drop] = useStored<Build>(
     draftKey(`build-${project.handovers.length}`, project),
-    () => ({ tool: startingTool(project, last?.tool ?? guide.tool), whatToTry: last?.whatToTry ?? "", changed: "", who: me ? [me.id] : [] }),
+    () => ({ tool: startingTool(project, last?.tool ?? guide.tool), whatToTry: last?.whatToTry ?? "", who: me ? [me.id] : [] }),
     fits
   );
   const [sending, setSending] = useState(false);
@@ -52,11 +52,12 @@ export function BuildStep({ project, problem, finish, fixing }: StepProps & { fi
   // A second customer gets something another shop already uses, so there's no drawing to show.
   const fromId = project.fromProjectId;
   const usedAt = placeOf(world, problemOf(world, projectOf(world, fromId)?.problemId)?.placeId)?.name;
+  const changes = fixing && last ? changesBetween(last.tool, cleanTool(build.tool)) : [];
   const change = (part: Partial<Build>) => setBuild((now) => ({ ...now, ...part }));
 
   const sample = () => {
-    const tool = fixing ? { ...build.tool, big: true } : startingTool({ ...project, draft: undefined }, guide.tool);
-    change({ tool, whatToTry: (tool.paper ? PAPER_TRY : guide.tryThis)[0] ?? "ลองใช้ตอนที่ยุ่งที่สุด", changed: fixing ? CHANGED[0] : "", who: teamOf(world, project.teamId)?.memberIds ?? [], sample: true });
+    const tool = fixing ? { ...build.tool, big: !last?.tool.big } : startingTool({ ...project, draft: undefined }, guide.tool);
+    change({ tool, whatToTry: (tool.paper ? PAPER_TRY : guide.tryThis)[0] ?? "ลองใช้ตอนที่ยุ่งที่สุด", who: teamOf(world, project.teamId)?.memberIds ?? [], sample: true });
   };
   const tryIt = (tap: ToolTap) => {
     const result = tryTap(build.tool, tried, tap, world.now);
@@ -68,7 +69,7 @@ export function BuildStep({ project, problem, finish, fixing }: StepProps & { fi
   };
   const send = () => {
     if (!act("saveDraft", { projectId: project.id, tool: build.tool }).ok) return;
-    const input = { projectId: project.id, who: build.who, whatToTry: build.whatToTry, changed: fixing ? build.changed : undefined, sample: build.sample || undefined };
+    const input = { projectId: project.id, who: build.who, whatToTry: build.whatToTry, sample: build.sample || undefined };
     if (finish("handOver", input, fixing ? `แก้แล้วส่งให้${owner}อีกรอบ` : `ส่งถึง${owner}แล้ว`, "town")) drop();
   };
 
@@ -90,7 +91,8 @@ export function BuildStep({ project, problem, finish, fixing }: StepProps & { fi
         <ToolEditor tool={build.tool} onChange={(tool: Tool) => change({ tool })} />
         <SampleButton onClick={sample} />
         <div className={styles.foot}>
-          <button type="button" className="nx-btn nx-btn--wide" onClick={next}>
+          {fixing && !changes.length && <p className={styles.missing}>ยังไม่ได้เปลี่ยนอะไรจากรอบก่อนเลย</p>}
+          <button type="button" className="nx-btn nx-btn--wide" disabled={fixing && !changes.length} onClick={next}>
             {fixing ? "แก้เสร็จแล้ว" : "ทำเสร็จแล้ว"}
           </button>
         </div>
@@ -99,21 +101,15 @@ export function BuildStep({ project, problem, finish, fixing }: StepProps & { fi
   }
   const tries: readonly string[] = build.tool.paper ? PAPER_TRY : guide.tryThis;
   const missing =
-    fixing && !build.changed.trim() ? "บอกก่อนว่าแก้อะไรไป"
-    : !build.whatToTry.trim() ? `เลือกก่อนว่าให้${owner}ลองอะไร`
+    !build.whatToTry.trim() ? `เลือกก่อนว่าให้${owner}ลองอะไร`
     : !build.who.length ? "เลือกว่าใครช่วยทำ" : "";
   return (
     <div className={`${styles.step} nx-rise`} key="send">
       {fixing && (
-        <fieldset className={styles.group}>
-          <legend>แก้อะไรไป</legend>
-          {CHANGED.map((line) => (
-            <button key={line} type="button" className="nx-choice" aria-pressed={build.changed === line} onClick={() => change({ changed: line })}>
-              {line}
-            </button>
-          ))}
-          <input className="nx-input" value={(CHANGED as readonly string[]).includes(build.changed) ? "" : build.changed} maxLength={100} aria-label="พิมพ์สิ่งที่แก้เอง" placeholder="หรือพิมพ์เอง" onChange={(event) => change({ changed: event.target.value })} />
-        </fieldset>
+        <section className={styles.group}>
+          <h2>รอบนี้ต่างจากเดิมตรงไหน</h2>
+          <ul className={styles.changes}>{changes.map((line) => <li key={line}>{line}</li>)}</ul>
+        </section>
       )}
       <fieldset className={styles.group}>
         <legend>ให้{owner}ลองอะไรก่อน</legend>

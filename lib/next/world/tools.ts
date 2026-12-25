@@ -37,5 +37,6 @@ export function keptSketch(project: Project): Sketch | undefined {
 
 /** What building starts from: the team's own draft, or the guide's thing in the form the owner chose. */
 export function startingTool(project: Project, tool: Tool): Tool {
-  return project.draft ?? (keptSketch(project)?.form === "paper" ? { ...tool, paper: true } : tool);
+  // Starts at the ordinary size, so "too small" is something a team can really fix.
+  return project.draft ?? { ...tool, big: false, ...(keptSketch(project)?.form === "paper" ? { paper: true } : {}) };
 }

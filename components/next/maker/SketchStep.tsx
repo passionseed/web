@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { nickOf } from "@/lib/next/world/select";
-import { SAMPLE_SKETCHES } from "@/lib/next/world/sketch-shapes";
+import { makerGuide } from "@/lib/next/problems/guide";
+import { sampleSketches } from "@/lib/next/world/sketch-shapes";
 import { useWorld } from "@/lib/next/world/store";
 import { addStroke, nameOf, stillToDraw } from "./logic";
 import { SampleButton } from "./SampleButton";
@@ -11,7 +12,7 @@ import { draftKey, isRecord, type StepProps } from "./step";
 import { useStored } from "./useStored";
 import styles from "./maker.module.css";
 
-type Drawn = (typeof SAMPLE_SKETCHES)[number];
+type Drawn = ReturnType<typeof sampleSketches>[number];
 interface Drawing {
   two: Drawn[];
   sample: boolean;
@@ -92,7 +93,7 @@ export function SketchStep({ project, problem, finish }: StepProps) {
           </>
         )}
       </div>
-      <SampleButton onClick={() => setDrawing({ two: SAMPLE_SKETCHES.map((item) => ({ ...item })), sample: true })} />
+      <SampleButton onClick={() => setDrawing({ two: sampleSketches(makerGuide(problem)), sample: true })} />
     </div>
   );
 }

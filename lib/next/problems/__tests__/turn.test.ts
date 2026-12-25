@@ -69,7 +69,8 @@ describe("the owner's one thing", () => {
     act("nuan", "decide", { projectId, choice: "fix", whyId: "small", why: "ตัวเล็ก" });
     expect(turn()).toBe("fixing");
 
-    act("mind", "handOver", { projectId, who: ["mind"], whatToTry: "รับออเดอร์แล้วกดเลขโต๊ะก่อน", changed: "ทำตัวหนังสือใหญ่ขึ้น" });
+    act("mind", "saveDraft", { projectId, tool: { ...makerGuide(problem()).tool, big: !makerGuide(problem()).tool.big } });
+    act("mind", "handOver", { projectId, who: ["mind"], whatToTry: "รับออเดอร์แล้วกดเลขโต๊ะก่อน" });
     expect(turn()).toBe("agree");
     act("nuan", "agreeTrial", { projectId, task: "ลอง", startDate: dayOf(world.now), days: 1, line: "ครึ่งหนึ่ง" });
     expect(turn()).toBe("tryToday");

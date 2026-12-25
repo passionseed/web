@@ -8,7 +8,7 @@ import { box, circle, line, scribble } from "./sketch-shapes";
  * What already happened is played through the same actions the screens use, so the seed
  * can never hold something the app itself would refuse.
  */
-export const WORLD_VERSION = 9;
+export const WORLD_VERSION = 10;
 export const START: Moment = "2027-01-18T16:40"; // a Monday
 
 // บูม and แก๊ป asked, and their parents said yes, before the preview opens: the visitor has someone to read on day one.
@@ -156,7 +156,7 @@ export function createWorld(): World {
   act("jiw", "decide", { projectId: office, choice: "fix", whyId: "missing", why: "ขาดเรื่องที่คนถามบ่อยสุด" });
   at("2027-01-10T17:00");
   act("boom", "saveDraft", { projectId: office, tool: { ...ANSWERS, big: true } });
-  act("boom", "handOver", { projectId: office, who: ["boom", "nam"], whatToTry: "ลองดูว่าข้อใหม่ตอบแทนได้ไหม", changed: "เพิ่มเรื่องลืมสำเนา และทำตัวหนังสือใหญ่ขึ้น" });
+  act("boom", "handOver", { projectId: office, who: ["boom", "nam"], whatToTry: "ลองดูว่าข้อใหม่ตอบแทนได้ไหม" });
   act("jiw", "agreeTrial", { projectId: office, task: "เปิดให้ผู้ปกครองดูก่อนตอบเอง", startDate: "2027-01-11", days: 5, line: "ถ้าใช้ได้สามวันขึ้นไป จะใช้ต่อ" });
   for (const [day, uses] of [["2027-01-11", 7], ["2027-01-12", 9], ["2027-01-13", 6], ["2027-01-14", 8]] as const) {
     at(`${day}T15:30`);

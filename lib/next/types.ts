@@ -222,7 +222,7 @@ export interface Handover {
   tool: Tool;
   whatToTry: string;
   sample?: boolean;
-  /** What changed since the last version, in the team's words. */
+  /** What is really different from the last version, worked out by changesBetween(). */
   changed?: string;
   /** What the team typed itself. Until พี่แนน has read it, this version hasn't arrived. */
   words?: Words;

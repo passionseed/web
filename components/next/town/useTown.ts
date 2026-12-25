@@ -40,7 +40,16 @@ function glideTo(top: number, ms: number): () => void {
   const from = window.scrollY;
   const start = performance.now();
   let frame = 0;
-  const stop = () => {
+  // The town is moving under the finger: the first touch only stops it, so nobody opens the wrong door.
+  const swallow = (event: Event) => {
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  const stop = (event?: Event) => {
+    if (event?.type === "pointerdown" && (event.target as Element | null)?.closest?.("[data-town]")) {
+      window.addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 500);
+    }
     cancelAnimationFrame(frame);
     for (const name of ["touchstart", "wheel", "pointerdown", "keydown"]) window.removeEventListener(name, stop);
   };

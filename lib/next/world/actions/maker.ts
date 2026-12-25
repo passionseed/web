@@ -2,9 +2,10 @@ import type { Meet, Project, Sketch, Stroke, Tool, Words, World } from "../../ty
 import { isUp } from "../../problems/hold";
 import { opensFor } from "../../proof";
 import { addEvidence, emit, find, mustBeMaker, newId, plain, refuse, spend, typed, type Handlers } from "../define";
+import { changesBetween } from "../changes";
 import { typedOnly, wordsOf } from "../ours";
 import { cleanTool } from "../tools";
-import { liveProjectOf, openRequestOf, personOf, placeOf, stageOf } from "../select";
+import { lastHandover, liveProjectOf, openRequestOf, personOf, placeOf, stageOf } from "../select";
 import { cleanText } from "../text";
 
 export interface MakerActions {
@@ -17,7 +18,7 @@ export interface MakerActions {
   setPromise: { projectId: string; promise: string };
   shareSketches: { projectId: string; two: { label: string; strokes: Stroke[]; form?: "screen" | "paper" }[]; sample?: boolean };
   saveDraft: { projectId: string; tool: Tool };
-  handOver: { projectId: string; who: string[]; whatToTry: string; changed?: string; sample?: boolean };
+  handOver: { projectId: string; who: string[]; whatToTry: string; sample?: boolean };
   addNote: { teamId: string; text: string };
   answerMentor: { questionId: string; text: string; changedPlan: boolean };
 }
@@ -180,9 +181,12 @@ export const makerHandlers: Handlers<MakerActions> = {
     const whatToTry = plain(input.whatToTry, 100) || refuse("บอกเขาหน่อยว่าให้ลองทำอะไร");
     const version = project.handovers.length + 1;
     const who = whoDid(world, project.teamId, input.who, by);
-    const changed = stage === "fixing" ? plain(input.changed, 100) : "";
     const clean = cleanTool(tool);
-    const words = readFirst(by, [...wordsOf(clean), whatToTry, changed]);
+    // A fix is what's really different, never what someone says they changed.
+    const changes = stage === "fixing" ? changesBetween(lastHandover(project)!.tool, clean) : [];
+    if (stage === "fixing" && !changes.length) refuse("ยังไม่ได้เปลี่ยนอะไรจากรอบก่อนเลย");
+    const changed = changes.join(" · ");
+    const words = readFirst(by, [...wordsOf(clean), whatToTry]);
     project.handovers.push({ version, at: world.now, byId: by, who, tool: clean, whatToTry, ...(changed ? { changed } : {}), ...(words ? { words } : {}), ...(input.sample ? { sample: true } : {}) });
     if (!words) handoverArrives(world, project);
     spend(world, 20);

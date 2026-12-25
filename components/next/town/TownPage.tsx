@@ -62,7 +62,7 @@ export function TownPage() {
         </div>
       </header>
 
-      <div className={css.town} style={{ height: TOWN_H * town.zoom }}>
+      <div className={css.town} data-town style={{ height: TOWN_H * town.zoom }}>
         <canvas ref={canvas} className={css.canvas} width={town.width} height={TOWN_H} style={{ width: town.width * town.zoom, height: TOWN_H * town.zoom }} aria-hidden />
         {town.scene.places.map(({ place }) => {
           if (place.behindGate && !town.scene.gateOpen) return null;
@@ -95,7 +95,7 @@ export function TownPage() {
           <h2>ข่าวในย่าน</h2>
           <ul>
             {town.news.map((item) => (
-              <li key={item.id}><button type="button" onClick={() => town.look(item.placeId)}>{item.line}</button></li>
+              <li key={item.id}><button type="button" onClick={() => { town.look(item.placeId); setOpenPlace(item.placeId); }}>{item.line}</button></li>
             ))}
           </ul>
           <button type="button" className={css.fold} onClick={town.closeNews}>พับเก็บ</button>
