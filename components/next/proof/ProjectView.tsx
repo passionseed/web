@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 
 import { canSee, canSeeProject, projectRecordOf } from "@/lib/next/proof";
 import { outcomeWords, PROJECT, RECORD } from "@/lib/next/proof/copy";
@@ -19,6 +20,10 @@ import css from "./proof.module.css";
 /** What happened in one project, from the problem to what it opened. The same page for everyone allowed to read it. */
 export function ProjectView({ projectId }: { projectId: string }) {
   const { world, me, ready } = useWorld();
+  useEffect(() => {
+    // The page is empty until the saved town is read, so the browser's own jump to #line comes too early.
+    if (ready && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: "center" });
+  }, [ready]);
   const record = projectRecordOf(world, projectId);
   if (!ready) return null;
   if (!record) return <ClosedDesk title={RECORD.missing} why={RECORD.missingWhy} />;
