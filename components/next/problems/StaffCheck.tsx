@@ -8,7 +8,7 @@ import { nickOf, nicksOf, placeOf, problemOf, teamOf } from "@/lib/next/world/se
 import { unreadWords } from "@/lib/next/world/actions/staff";
 import { settingOf } from "@/lib/next/problems/content";
 import { HOLD_WHY, checkItemsFor, textOf } from "@/lib/next/problems/reasons";
-import { Choices, Frame, Lead, Part, Primary, Quiet, Title, Trouble } from "../partner/parts";
+import { Choices, Frame, Lead, Missing, Part, Primary, Quiet, Title, Trouble } from "../partner/parts";
 import parts from "../partner/parts.module.css";
 import styles from "./problems.module.css";
 
@@ -62,6 +62,7 @@ function RequestCheck({ request }: { request: Request }) {
         </div>
       </fieldset>
       <Trouble>{trouble}</Trouble>
+      <Missing>{!all && `เหลืออีก ${checks.filter((item) => !ticked[item.id]).length} ข้อ`}</Missing>
       <Primary disabled={!all} onClick={() => answer("pass")}>{request.ownerOk ? "ผ่าน นัดได้เลย" : `ผ่าน ส่งไปถาม${owner}`}</Primary>
       <Quiet aria-expanded={holding} onClick={() => setHolding(!holding)}>ยังไม่ผ่าน</Quiet>
       {holding && <Choices legend="บอกทีมว่าต้องแก้อะไร" value={null} options={HOLD_WHY} onChange={(id) => answer("hold", textOf(HOLD_WHY, id))} />}

@@ -144,12 +144,13 @@ export function UseToday({ annoyance, tone: startTone = "soft" }: UseTodayProps)
         </div>
       )}
 
-      <Sheet open={showPicture !== null} onOpenChange={(open) => !open && setShowPicture(null)} title="กดค้างที่รูป แล้วเลือกบันทึก">
+      <Sheet open={showPicture !== null} onOpenChange={(open) => !open && setShowPicture(null)} title="กดค้างที่รูปเพื่อบันทึก">
         {/* A data URL on purpose: chat apps' own browsers can save it with a long press. */}
         {showPicture && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={showPicture} alt={lines.join(" ")} className={styles.picture} data-vaul-no-drag />
         )}
+        {showPicture && <a href={showPicture} download={`${tool.name}.png`} className="nx-btn nx-btn--wide">ดาวน์โหลดรูป</a>}
       </Sheet>
     </div>
   );

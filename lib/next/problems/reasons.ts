@@ -40,12 +40,17 @@ export const DECIDE_WHY: Record<"keep" | "fix" | "stop", Reason[]> = {
   ],
 };
 
-/** Said before day 1, so nobody moves the line afterwards. */
+/** Said before day 1, so nobody moves the line afterwards. Halving can only be seen over several counted days. */
 export const TRIAL_LINES: Reason[] = [
-  { id: "half", text: "ถ้าเจอน้อยลงครึ่งหนึ่ง จะใช้ต่อ" },
   { id: "busy", text: "ถ้าตอนยุ่งยังหยิบมาใช้ จะใช้ต่อ" },
   { id: "others", text: "ถ้าคนอื่นที่นี่ใช้ได้ด้วย จะใช้ต่อ" },
+  { id: "faster", text: "ถ้าใช้แล้วไม่ช้ากว่าเดิม จะใช้ต่อ" },
 ];
+const HALF: Reason = { id: "half", text: "ถ้าเจอน้อยลงครึ่งหนึ่ง จะใช้ต่อ" };
+
+export function trialLines(days: number): Reason[] {
+  return days >= 5 ? [HALF, ...TRIAL_LINES] : TRIAL_LINES;
+}
 
 export const DECLINE_WHY: Reason[] = [
   { id: "busy", text: "ช่วงนี้ยุ่งมาก" },

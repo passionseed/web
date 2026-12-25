@@ -77,14 +77,16 @@ function drawList(context: Context, title: string, lines: string[], fonts: Paper
   const step = Math.min(330, (PAPER_HEIGHT - 520) / lines.length);
   lines.forEach((line, index) => {
     const y = 480 + step * index;
-    context.strokeStyle = PEN;
-    context.lineWidth = 9;
-    context.strokeRect(left, y - 66, 78, 78);
-    const rows = fitSize(context, line, fonts.text, 600, PAPER_WIDTH - left * 2 - 120, 78) < 60 ? splitLine(line) : [line];
-    const size = Math.min(...rows.map((row) => fitSize(context, row, fonts.text, 600, PAPER_WIDTH - left * 2 - 120, 78)));
+    // A dot, not a box: a box on a phone looks like something to tap.
+    context.fillStyle = PEN;
+    context.beginPath();
+    context.arc(left + 26, y - 26, 20, 0, Math.PI * 2);
+    context.fill();
+    const rows = fitSize(context, line, fonts.text, 600, PAPER_WIDTH - left * 2 - 90, 78) < 60 ? splitLine(line) : [line];
+    const size = Math.min(...rows.map((row) => fitSize(context, row, fonts.text, 600, PAPER_WIDTH - left * 2 - 90, 78)));
     context.font = `600 ${size}px ${fonts.text}`;
     context.fillStyle = INK;
-    rows.forEach((row, at) => context.fillText(row, left + 120, y + at * size * 1.45));
+    rows.forEach((row, at) => context.fillText(row, left + 90, y + at * size * 1.45));
   });
 }
 

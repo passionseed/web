@@ -13,7 +13,7 @@ import {
   type ProblemDraft, type Step,
 } from "@/lib/next/problems/draft";
 import { DAY_LETTERS, thaiDays } from "@/lib/next/problems/count";
-import { QUIET, Choices, Frame, Lead, Part, Primary, Quiet, Title, Trouble, WordsField } from "./parts";
+import { QUIET, Choices, Frame, Lead, Missing, Part, Primary, Quiet, Title, Trouble, WordsField } from "./parts";
 import { PostedProblem } from "./PostedProblem";
 import { UseToday } from "./UseToday";
 import parts from "./parts.module.css";
@@ -70,9 +70,9 @@ function ToolStep({ draft, go }: StepProps) {
       <UseToday key={item.id} annoyance={item} />
       <Part title="อยากแก้เรื่องนี้ให้จบไหม">
         <Lead>ตอบอีก 3 ข้อ แล้วเรื่องนี้จะไปอยู่ในย่าน ให้ทีมนักเรียนที่อยากช่วยมาเห็น</Lead>
-        <Primary onClick={() => go("often")}>ให้ทีมมาช่วยเรื่องนี้</Primary>
         <Link href="/next/partner" className={QUIET}>เอาแค่นี้ก่อน</Link>
       </Part>
+      <div className={styles.foot}><Primary onClick={() => go("often")}>ให้ทีมมาช่วยเรื่องนี้</Primary></div>
     </>
   );
 }
@@ -80,6 +80,7 @@ function ToolStep({ draft, go }: StepProps) {
 function OftenStep({ draft, change, go }: StepProps) {
   const toggle = (day: number) => change({ days: draft.days.includes(day) ? draft.days.filter((item) => item !== day) : [...draft.days, day] });
   const everyDay = draft.days.length === 7;
+  const oftenMissing = !draft.days.length ? "เลือกวันก่อน" : !draft.timesPerDay && "เหลือเลือกว่าวันละกี่ครั้ง";
   return (
     <>
       <Title>เจอวันไหนบ้าง</Title>
@@ -89,12 +90,12 @@ function OftenStep({ draft, change, go }: StepProps) {
             {DAY_LETTERS[day]}
           </button>
         ))}
+        <button type="button" aria-pressed={everyDay} onClick={() => change({ days: everyDay ? [] : [0, 1, 2, 3, 4, 5, 6] })}>ทุกวัน</button>
       </div>
-      <Quiet onClick={() => change({ days: everyDay ? [] : [0, 1, 2, 3, 4, 5, 6] })}>{everyDay ? "เลือกใหม่" : "ทุกวันเลย"}</Quiet>
       <Choices legend="วันหนึ่งเจอกี่ครั้ง" as="chips" value={draft.timesPerDay === null ? null : String(draft.timesPerDay)}
         onChange={(id) => change({ timesPerDay: Number(id) })} options={asOptions([1, 2, 3, 5, 10, 20], "ครั้ง", "")} />
       <Lead>กะเอาก็ได้ เดี๋ยวค่อยนับจริง</Lead>
-      <Primary disabled={!stepDone(draft, "often")} onClick={() => go("cost")}>ต่อไป</Primary>
+      <div className={styles.foot}><Missing>{oftenMissing}</Missing><Primary disabled={!stepDone(draft, "often")} onClick={() => go("cost")}>ต่อไป</Primary></div>
     </>
   );
 }
@@ -107,7 +108,7 @@ function CostStep({ draft, change, go }: StepProps) {
         onChange={(id) => change({ minutesEach: Number(id) })} options={asOptions([0, 5, 10, 15, 30, 60], "นาที", "ไม่เสียเวลา")} />
       <Choices legend="เสียเงิน" as="chips" value={draft.bahtEach === null ? null : String(draft.bahtEach)}
         onChange={(id) => change({ bahtEach: Number(id) })} options={asOptions([0, 20, 50, 100, 300, 500], "บาท", "ไม่เสียเงิน")} />
-      <Primary disabled={!stepDone(draft, "cost")} onClick={() => go("today")}>ต่อไป</Primary>
+      <div className={styles.foot}><Missing>{!stepDone(draft, "cost") && "เลือกทั้งเวลากับเงิน หรือข้ามไปก่อนก็ได้"}</Missing><Primary disabled={!stepDone(draft, "cost")} onClick={() => go("today")}>ต่อไป</Primary></div>
       <Quiet onClick={() => { change({ minutesEach: draft.minutesEach ?? 0, bahtEach: draft.bahtEach ?? 0 }); go("today"); }}>ไม่แน่ใจ ข้ามไปก่อน</Quiet>
     </>
   );
@@ -126,7 +127,7 @@ function TodayStep({ draft, change, go }: StepProps) {
       <WordsField label="ครั้งล่าสุดเกิดอะไรขึ้น (ไม่ใส่ก็ได้)" placeholder="เมื่อวานเที่ยง โต๊ะ 4 ได้ก๋วยเตี๋ยวของโต๊ะ 7"
         hint="ไม่ต้องใส่ชื่อหรือเบอร์ใคร ทีมงานอ่านก่อนส่งต่อ" value={draft.ownWords} max={160} rows={3} problem={whyNotText(draft.ownWords)}
         onChange={(ownWords) => change({ ownWords })} />
-      <Primary disabled={!stepDone(draft, "today") || whyNotText(draft.ownWords) !== null} onClick={() => go("check")}>ต่อไป</Primary>
+      <div className={styles.foot}><Missing>{!stepDone(draft, "today") && "เลือกสักข้อที่ใกล้ที่สุด"}</Missing><Primary disabled={!stepDone(draft, "today") || whyNotText(draft.ownWords) !== null} onClick={() => go("check")}>ต่อไป</Primary></div>
     </>
   );
 }
@@ -144,7 +145,7 @@ function CheckStep({ draft, change, go, onPost, trouble }: StepProps & { onPost:
         {row("often", oftenWords({ days: draft.days, timesPerDay: draft.timesPerDay ?? 0 }), "เจอ")}
         {row("cost", costWords({ minutesEach: draft.minutesEach ?? 0, bahtEach: draft.bahtEach ?? 0 }), "แต่ละครั้ง")}
         {row("today", todayOf(draft), "ตอนนี้")}
-        {draft.ownWords.trim() && <blockquote>{draft.ownWords.trim()}</blockquote>}
+        {draft.ownWords.trim() && <blockquote><button type="button" onClick={() => go("today")} aria-label={`แก้: ${draft.ownWords.trim()}`}>{draft.ownWords.trim()}</button></blockquote>}
       </div>
       <Lead>ตรงไหนไม่ใช่ แตะที่คำนั้นได้เลย</Lead>
       <fieldset className={parts.choices}>
@@ -159,7 +160,7 @@ function CheckStep({ draft, change, go, onPost, trouble }: StepProps & { onPost:
         </div>
       </fieldset>
       <Trouble>{trouble}</Trouble>
-      <Primary disabled={!stepDone(draft, "check")} onClick={onPost}>ใช่ ลงเรื่องนี้เลย</Primary>
+      <div className={styles.foot}><Missing>{!stepDone(draft, "check") && "เลือกช่วงที่สะดวกก่อน"}</Missing><Primary disabled={!stepDone(draft, "check")} onClick={onPost}>ใช่ ลงเรื่องนี้เลย</Primary></div>
       <Lead>ทีมงานคุยกับทีมนักเรียนก่อนทุกครั้ง ไม่มีใครมาหาโดยที่คุณยังไม่ตกลง</Lead>
     </>
   );

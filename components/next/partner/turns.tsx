@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { Meet, Problem, Project, Sketch } from "@/lib/next/types";
+import type { Meet, Problem, Project, Sketch, Tool } from "@/lib/next/types";
 import { useWorld } from "@/lib/next/world/store";
 import { addDays, dayOf, thaiAgo, thaiDay } from "@/lib/next/world/dates";
 import { nicksOf, personOf, teamOf } from "@/lib/next/world/select";
-import { readable } from "@/lib/next/world/text";
+import { readable, whyNotText } from "@/lib/next/world/text";
 import { meetChoices } from "@/lib/next/world/actions/partner";
 import { annoyance } from "@/lib/next/problems/content";
 import { DAYS_NEEDED, beforeAfter, markOn } from "@/lib/next/problems/count";
-import { DECIDE_WHY, DECLINE_WHY, SKETCH_WHY, TRIAL_LINES, textOf } from "@/lib/next/problems/reasons";
+import { DECIDE_WHY, DECLINE_WHY, SKETCH_WHY, textOf, trialLines } from "@/lib/next/problems/reasons";
 import type { Turn } from "@/lib/next/problems/turn";
 import { cn } from "@/lib/utils";
 import { ringPath } from "../calendar/ring";
@@ -19,7 +19,7 @@ import { NewLine } from "../proof/NewLine";
 import { CountDay } from "./CountDay";
 import { TellOwner } from "./Tips";
 import { UseToday } from "./UseToday";
-import { PRIMARY, QUIET, Choices, Lead, Primary, Quiet, Title, Trouble, WordsField } from "./parts";
+import { PRIMARY, QUIET, Choices, Lead, Missing, Primary, Quiet, Title, Trouble, WordsField } from "./parts";
 import styles from "./owner.module.css";
 
 type Of<Kind extends Turn["kind"]> = Extract<Turn, { kind: Kind }>;
@@ -38,6 +38,8 @@ function useAct() {
 
 const meetWords = (meet: Meet) => `วัน${thaiDay(meet.date)} ${meet.time}\u00a0น.`;
 export const thingHref = (project: Project) => `/next/tool/${project.id}`;
+/** The owner may have picked the paper idea: then it's looked at, not opened. */
+const openWords = (tool: Tool) => `${tool.paper ? "ดูใบ" : "เปิดใช้"} ${tool.title}`;
 
 /** What a team has finished before, in the words their partners confirmed. */
 function PastWork({ teamId }: { teamId: string }) {
@@ -118,31 +120,34 @@ export function SketchPaper({ sketch, crossed }: { sketch: Sketch; crossed?: boo
   );
 }
 
+/** The owner taps the one they'd use; the pen crosses out the other. Why not is what the team learns from. */
 export function SketchTurn({ turn }: { turn: Of<"sketches"> }) {
   const { world } = useWorld();
   const { run, trouble } = useAct();
   const { project } = turn;
-  const [cannotUseId, setCannotUse] = useState<string | null>(null);
+  const [wantId, setWant] = useState<string | null>(null);
   const [whyId, setWhy] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const other = wantId ? project.sketches.find((sketch) => sketch.id !== wantId) : undefined;
   return (
     <>
-      <Title>แบบไหน|ใช้ที่นี่ไม่ได้</Title>
-      <Lead>{teamOf(world, project.teamId)?.name}วาดมาสองแบบ แตะแบบที่ใช้ไม่ได้ อีกแบบเขาจะเอาไปทำต่อ</Lead>
-      <div className={styles.sketches} role="radiogroup" aria-label="แบบที่ใช้ไม่ได้">
+      <Title>แบบไหน|ใช้ที่นี่ได้จริง</Title>
+      <Lead>{teamOf(world, project.teamId)?.name}วาดมาสองแบบ แตะแบบที่อยากใช้ เขาจะทำแบบนั้นมาให้</Lead>
+      <div className={styles.sketches} role="radiogroup" aria-label="แบบที่อยากใช้">
         {project.sketches.map((sketch) => (
-          <button key={sketch.id} type="button" role="radio" aria-checked={cannotUseId === sketch.id} onClick={() => setCannotUse(sketch.id)}>
-            <SketchPaper sketch={sketch} crossed={cannotUseId === sketch.id} />
+          <button key={sketch.id} type="button" role="radio" aria-checked={wantId === sketch.id} onClick={() => setWant(sketch.id)}>
+            <SketchPaper sketch={sketch} crossed={other?.id === sketch.id} />
           </button>
         ))}
       </div>
-      {cannotUseId && (
+      {other && (
         <div className={styles.reveal}>
-          <Choices legend="เพราะอะไร" value={whyId} options={SKETCH_WHY} onChange={setWhy} />
-          <WordsField label="อยากบอกอะไรอีกไหม (ไม่ใส่ก็ได้)" value={note} onChange={setNote} hint="ทีมงานอ่านก่อนส่งต่อ" />
+          <Choices legend="อีกแบบใช้ไม่ได้เพราะอะไร" value={whyId} options={SKETCH_WHY} onChange={setWhy} />
+          <WordsField label="อยากบอกอะไรอีกไหม (ไม่ใส่ก็ได้)" value={note} onChange={setNote} hint="ทีมงานอ่านก่อนส่งต่อ" problem={whyNotText(note)} />
           <Trouble>{trouble}</Trouble>
-          <Primary disabled={!whyId} onClick={() => run("answerSketch", { projectId: project.id, cannotUseId, whyId: whyId!, why: textOf(SKETCH_WHY, whyId!), note })}>
-            ส่งคำตอบให้ทีม
+          <Missing>{!whyId && "เลือกเหตุผลสักข้อก่อน"}</Missing>
+          <Primary disabled={!whyId} onClick={() => run("answerSketch", { projectId: project.id, cannotUseId: other.id, whyId: whyId!, why: textOf(SKETCH_WHY, whyId!), note })}>
+            เอาแบบนี้
           </Primary>
         </div>
       )}
@@ -158,6 +163,7 @@ export function AgreeTurn({ turn }: { turn: Of<"agree"> }) {
   const [start, setStart] = useState<string | null>(null);
   const [days, setDays] = useState("1");
   const [lineId, setLine] = useState<string | null>(null);
+  const agreeMissing = start ? !lineId && "เหลือบอกว่าเห็นอะไรถึงจะใช้ต่อ" : "เลือกวันที่จะลองก่อน";
   const today = dayOf(world.now);
   const starts = [0, 1, 2, 3].map((ahead) => {
     const day = addDays(today, ahead);
@@ -169,13 +175,15 @@ export function AgreeTurn({ turn }: { turn: Of<"agree"> }) {
       <Lead>{handover.whatToTry}</Lead>
       <Link href={thingHref(project)} className={QUIET}>เปิดดูก่อน: {handover.tool.title}</Link>
       <Choices legend="ลองวันไหนดี" as="chips" value={start} options={starts} onChange={setStart} />
-      <Choices legend="ลองกี่วัน" as="chips" value={days} options={[{ id: "1", text: "วันเดียวพอ" }, { id: "5", text: "5 วัน" }]} onChange={setDays} />
-      <Choices legend="เห็นอะไรถึงจะใช้ต่อ" value={lineId} options={TRIAL_LINES} onChange={setLine} />
+      <Choices legend="ลองกี่วัน" as="chips" value={days} options={[{ id: "1", text: "วันเดียวพอ" }, { id: "5", text: "5 วัน" }]} onChange={(id) => { setDays(id); setLine(null); }} />
+      <Lead>วันเดียวก็รู้ว่าใช้ได้ไหม ถ้าอยากเทียบตัวเลขก่อนกับหลังด้วย เลือก 5 วัน</Lead>
+      <Choices legend="เห็นอะไรถึงจะใช้ต่อ" value={lineId} options={trialLines(Number(days))} onChange={setLine} />
       <Lead>ไม่ดีก็เลิกได้เลย ไม่มีค่าใช้จ่าย</Lead>
       <Trouble>{trouble}</Trouble>
+      <Missing>{agreeMissing}</Missing>
       <Primary
         disabled={!start || !lineId}
-        onClick={() => run("agreeTrial", { projectId: project.id, task: handover.whatToTry, startDate: start!, days: days === "5" ? 5 : 1, line: textOf(TRIAL_LINES, lineId!) })}
+        onClick={() => run("agreeTrial", { projectId: project.id, task: handover.whatToTry, startDate: start!, days: days === "5" ? 5 : 1, line: textOf(trialLines(Number(days)), lineId!) })}
       >
         ตกลง ลองดู
       </Primary>
@@ -204,7 +212,7 @@ export function TryTurn({ turn, problem }: { turn: Of<"tryToday">; problem: Prob
   return (
     <>
       <Title>{`ลองใช้วันที่ ${day} |จาก ${project.trial?.days} วัน`}</Title>
-      <Link href={thingHref(project)} className={PRIMARY}>เปิดใช้ {handover.tool.title}</Link>
+      <Link href={thingHref(project)} className={PRIMARY}>{openWords(handover.tool)}</Link>
       <Choices legend="วันนี้เป็นยังไง" value={result} options={RESULTS} onChange={setResult} />
       {result === "stuck" && <WordsField label="ติดตรงไหน" value={note} onChange={setNote} hint="ทีมงานอ่านก่อนส่งต่อ" />}
       {result && (
@@ -291,6 +299,7 @@ export function DecideTurn({ turn, problem }: { turn: Of<"decide">; problem: Pro
           <Choices legend={choice === "fix" ? "แก้ตรงไหนก่อน" : "เพราะอะไร"} value={whyId} options={DECIDE_WHY[choice]} onChange={setWhy} />
           <WordsField label="เล่าเพิ่มได้ (ไม่ใส่ก็ได้)" value={note} onChange={setNote} hint="ทีมงานอ่านก่อนส่งต่อ" />
           <Trouble>{trouble}</Trouble>
+          <Missing>{!whyId && "เลือกเหตุผลสักข้อก่อน"}</Missing>
           <Primary disabled={!whyId}
             onClick={() => run("decide", { projectId: project.id, choice, whyId: whyId!, why: textOf(DECIDE_WHY[choice], whyId!), note })}>
             {DECIDE_BUTTON[choice]}
@@ -316,6 +325,29 @@ export function StopHere({ project }: { project: Project }) {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * What brings a busy owner back: one message, when it's their turn. Nothing is sent from
+ * the sample town, and the page says so.
+ */
+function NextMessage({ turn, problem, team }: { turn: Turn; problem: Problem; team: string }) {
+  const messages: Partial<Record<Turn["kind"], string>> = {
+    open: `มีทีมอยากมาช่วยเรื่อง “${problem.title}” เลือกวันที่สะดวกได้เลย`,
+    interest: `มีทีมอยากมาช่วยเรื่อง “${problem.title}” เลือกวันที่สะดวกได้เลย`,
+    meet: `${team}วาดมาให้เลือกสองแบบ แตะแบบที่อยากใช้ได้เลย`,
+    drawing: `${team}วาดมาให้เลือกสองแบบ แตะแบบที่อยากใช้ได้เลย`,
+    making: `ของที่คุณเลือกไว้เสร็จแล้ว ลองวันไหนดี`,
+    fixing: `แก้ตามที่คุณบอกแล้ว ลองอีกทีวันไหนดี`,
+  };
+  const message = messages[turn.kind];
+  if (!message) return null;
+  return (
+    <figure className={styles.message}>
+      <figcaption>ไม่ต้องคอยเปิดดู พอถึงตาคุณ ทีมงานจะส่งไลน์ไปแบบนี้ (ในโลกตัวอย่างยังไม่ส่งจริง)</figcaption>
+      <p>{message}</p>
+    </figure>
   );
 }
 
@@ -351,7 +383,7 @@ export function WaitTurn({ turn, problem }: { turn: Turn; problem: Problem }) {
       <Title>{title}</Title>
       <Lead>{lead}</Lead>
       {["open", "interest", "meet"].includes(turn.kind) && <Meanwhile kindId={problem.kindId} />}
-      {project && ["drawing", "making"].includes(turn.kind) && <ConfirmLines projectId={project.id} />}
+      <NextMessage turn={turn} problem={problem} team={team} />
       {turn.kind === "open" && problem.marks.length > 0 && <p className={styles.small}>นับไปแล้ว {problem.marks.length} วัน</p>}
     </>
   );
@@ -365,7 +397,7 @@ export function LaterTurn({ turn }: { turn: Of<"tryLater"> }) {
     <>
       <Title>{day < 1 ? `เริ่มลอง${thaiAgo(trial.startDate, world.now)}` : "บันทึกของวันนี้แล้ว"}</Title>
       <Lead>{day < 1 ? `ลอง ${trial.days} วัน เปิดดูก่อนได้` : `เหลืออีก ${trial.days - day} วัน พรุ่งนี้มาบอกอีกทีว่าเป็นยังไง`}</Lead>
-      <Link href={thingHref(project)} className={QUIET}>เปิด {handover.tool.title}</Link>
+      <Link href={thingHref(project)} className={QUIET}>{openWords(handover.tool)}</Link>
       {/* Preview only: a trial takes days, and here a day is one tap. */}
       <Primary onClick={() => act("passDay", {})}>ข้ามไปพรุ่งนี้</Primary>
     </>
@@ -378,12 +410,13 @@ export function DoneTurn({ turn }: { turn: Of<"kept"> | Of<"stopped"> }) {
   const decision = project.decisions.at(-1);
   const line = world.evidence.find((item) => item.artifact?.type === "decision" && item.artifact.decisionId === decision?.id);
   const kept = turn.kind === "kept";
+  const thing = project.handovers.at(-1)?.tool;
   return (
     <>
       <Title>{kept ? "ตกลงใช้ต่อแล้ว" : "หยุดเรื่องนี้แล้ว"}</Title>
       {line && <NewLine evidenceId={line.id} />}
       {!kept && <Lead>ขอบคุณที่บอกตรงๆ ทีมจะได้เก็บไว้ดูว่าลองแล้วติดอะไร</Lead>}
-      {kept && <Link href={thingHref(project)} className={QUIET}>เปิดใช้ {project.handovers.at(-1)?.tool.title}</Link>}
+      {kept && thing && <Link href={thingHref(project)} className={QUIET}>{openWords(thing)}</Link>}
       {kept && <TellOwner project={project} />}
       <ConfirmLines projectId={project.id} />
     </>

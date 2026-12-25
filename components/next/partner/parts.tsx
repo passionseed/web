@@ -132,6 +132,11 @@ export function WordsField({ label, hint, value, onChange, placeholder, max = 14
   );
 }
 
+/** What a grey button is still waiting for, right above it. */
+export function Missing({ children }: { children: ReactNode }) {
+  return children ? <p role="status" className={styles.missing}>{children}</p> : null;
+}
+
 /** Why something didn't go through, read out as it appears. */
 export function Trouble({ children }: { children: ReactNode }) {
   return children ? <p role="alert" className={styles.problem}>{children}</p> : null;

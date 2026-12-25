@@ -9,9 +9,18 @@
   animation: next 320ms var(--nx-out) both;
 }
 
+/* The next button stays above the bar while the questions scroll under it. */
+.foot {
+  position: sticky;
+  bottom: calc(var(--nx-dock) + env(safe-area-inset-bottom));
+  z-index: 5;
+  padding: 12px 0;
+  background: var(--nx-ground);
+}
+
 .count {
   margin-bottom: -16px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--nx-soft);
 }
 
@@ -66,13 +75,13 @@
 
 .week {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .week button {
   position: relative;
-  aspect-ratio: 1 / 1.2;
+  min-height: 54px;
   border-radius: 10px;
   background: var(--nx-raised-2);
   font-size: 17px;

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Problem, TownEventKind } from "@/lib/next/types";
 import { useWorld } from "@/lib/next/world/store";
 import { dayOf, thaiAgo } from "@/lib/next/world/dates";
@@ -89,6 +89,7 @@ function History({ problem }: { problem: Problem }) {
 function Tools({ problem, turn }: { problem: Problem; turn: Turn }) {
   const { act } = useWorld();
   const [open, setOpen] = useState(false);
+  const [sure, setSure] = useState(false);
   const item = annoyance(problem.kindId);
   return (
     <Part>
@@ -98,7 +99,7 @@ function Tools({ problem, turn }: { problem: Problem; turn: Turn }) {
       {"project" in turn && !["kept", "stopped", "decide"].includes(turn.kind) && <StopHere project={turn.project} />}
       {!("project" in turn) && turn.kind !== "down" && (
         <div className={styles.stop}>
-          <button type="button" onClick={() => act("takeDown", { problemId: problem.id })}>เอาป้ายเรื่องนี้ลง</button>
+          <button type="button" onClick={() => (sure ? act("takeDown", { problemId: problem.id }) : setSure(true))}>{sure ? "แน่ใจนะ แตะอีกทีเพื่อเอาลง" : "เอาป้ายเรื่องนี้ลง"}</button>
         </div>
       )}
     </Part>
@@ -161,15 +162,28 @@ export function OwnerProblem({ problemId }: { problemId?: string }) {
       </Frame>
     );
   }
+  return <Current key={problem.id} problem={problem} others={problems.filter((item) => item.id !== problem.id)} />;
+}
+
+function Current({ problem, others }: { problem: Problem; others: Problem[] }) {
+  const { world } = useWorld();
   const turn = turnFor(world, problem);
+  const key = turnKey(turn);
+  // An answer given at the bottom changes the top of the page, so go there and see it.
+  const shown = useRef(key);
+  useEffect(() => {
+    if (shown.current === key) return;
+    shown.current = key;
+    window.scrollTo({ top: 0 });
+  }, [key]);
   return (
     <Frame placeId={problem.placeId}>
-      <section className={styles.turn} key={turnKey(turn)} aria-live="polite">
+      <section className={styles.turn} key={key} aria-live="polite">
         <TurnView turn={turn} problem={problem} />
       </section>
       <CalendarPart problem={problem} turn={turn} />
       <History problem={problem} />
-      <OtherProblems problems={problems.filter((item) => item.id !== problem.id)} />
+      <OtherProblems problems={others} />
       <Tools problem={problem} turn={turn} />
     </Frame>
   );
