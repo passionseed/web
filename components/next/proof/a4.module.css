@@ -21,10 +21,14 @@
   flex: 1 1 240px;
   min-width: 0;
   min-height: 52px;
-  padding: 0 14px;
+  padding: 0 44px 0 16px;
   border: 0;
   border-radius: var(--nx-radius, 12px);
-  background: var(--nx-raised, #1f1c19);
+  /* Safari ignores a select's height until its own look is off, so the arrow is ours. */
+  appearance: none;
+  background: var(--nx-raised, #1f1c19)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23f5f0e7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E")
+    no-repeat right 14px center;
   color: var(--nx-text, #f5f0e7);
   font: 600 16px/1.5 var(--font-bai-jamjuree), sans-serif;
   cursor: pointer;

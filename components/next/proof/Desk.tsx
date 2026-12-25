@@ -56,7 +56,7 @@ export function Desk({ placeId, low, back, children }: DeskProps) {
   return (
     <div className={cn(css.desk, css.withPlace)}>
       <div className={css.place}>
-        <PlaceView placeId={placeId} height={low ? 204 : 276} />
+        <PlaceView placeId={placeId} height={low ? 176 : 276} />
         <Dissolve className={css.dissolve} />
         {way}
       </div>
