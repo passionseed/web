@@ -29,6 +29,8 @@ export function backFor(role: Role): WayBack {
 
 interface DeskProps {
   placeId?: string;
+  /** A lower picture, when what comes under it has to fit on the first screen. */
+  low?: boolean;
   back?: WayBack;
   children: ReactNode;
 }
@@ -37,7 +39,7 @@ interface DeskProps {
  * Where the paper lies. With a place, its picture breaks up into the first sheet, the
  * house style for things people keep; without one, the sheet lies on the dark ground.
  */
-export function Desk({ placeId, back, children }: DeskProps) {
+export function Desk({ placeId, low, back, children }: DeskProps) {
   const way = back && (
     <Link href={back.href} className={css.back}>
       {back.label}
@@ -54,7 +56,7 @@ export function Desk({ placeId, back, children }: DeskProps) {
   return (
     <div className={cn(css.desk, css.withPlace)}>
       <div className={css.place}>
-        <PlaceView placeId={placeId} height={276} />
+        <PlaceView placeId={placeId} height={low ? 204 : 276} />
         <Dissolve className={css.dissolve} />
         {way}
       </div>

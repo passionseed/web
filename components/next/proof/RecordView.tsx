@@ -37,12 +37,13 @@ export function RecordView({ personId }: { personId: string }) {
 
   const { person, projects, did, unknowns } = record;
   const mine = me.id === personId;
+  const moment = mine ? fresh.verdict : undefined;
   const team = teamOf(world, person.teamId);
   const mainPartner = projects[0] ? nickOf(world, projects.find((p) => p.outcome.stale)?.partnerId ?? projects[0].partnerId) : "";
 
   return (
-    <Desk placeId={projects[0]?.problem.placeId ?? person.placeId} back={backFor(me.role)}>
-      {fresh.verdict && mine && <Moment key={fresh.verdict.id} world={world} decision={fresh.verdict} />}
+    <Desk placeId={projects[0]?.problem.placeId ?? person.placeId} low={Boolean(moment)} back={backFor(me.role)}>
+      {moment && <Moment key={moment.id} world={world} decision={moment} />}
       <Paper>
         <header className="flex items-center gap-4">
           <Avatar look={person.look} size={64} />

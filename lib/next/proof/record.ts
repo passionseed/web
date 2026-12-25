@@ -29,6 +29,8 @@ export interface Line {
   trust: Trust;
   /** The partner's latest word on this line, when they said something. */
   partnerSaid?: { byId: string; at: string; words?: Words };
+  /** The partner never said so, but used the version this line handed over. */
+  partnerUsedAt?: string;
   /** Teammates or mentors who back up who did it. Says nothing about whether it worked. */
   whoBackedBy: string[];
   reflections: Evidence["reflections"];
@@ -102,10 +104,21 @@ export function partnerOf(world: World, projectId: string): string | undefined {
   return problemOf(world, projectOf(world, projectId)?.problemId)?.ownerId;
 }
 
-/** Only the project's own partner can turn a line to ink, or take it away. */
+/** The day the partner first used the very version this line handed over. Using it proves it arrived. */
+function usedOn(world: World, evidence: Evidence): string | undefined {
+  const version = evidence.artifact?.type === "handover" ? evidence.artifact.version : undefined;
+  if (version === undefined) return undefined;
+  return projectOf(world, evidence.projectId)?.tryDays.find((day) => day.version === version && day.result !== "notUsed")?.date;
+}
+
+/**
+ * Only the project's own partner can turn a line to ink, or take it away: by saying so,
+ * or by using what was handed over. Neither says who made it.
+ */
 export function trustOf(world: World, evidence: Evidence): Trust {
   const said = latestBy(evidence, partnerOf(world, evidence.projectId));
   if (said) return said.agrees ? "confirmed" : "disputed";
+  if (usedOn(world, evidence)) return "confirmed";
   return evidence.artifact ? "shown" : "said";
 }
 
@@ -128,6 +141,7 @@ function lineOf(world: World, evidence: Evidence, partnerId: string): Line {
     sample: Boolean(evidence.sample),
     trust: trustOf(world, evidence),
     partnerSaid: said && { byId: said.byId, at: said.at, words: said.words },
+    partnerUsedAt: said ? undefined : usedOn(world, evidence),
     whoBackedBy: [...new Set(evidence.confirmations.map((c) => c.byId))].filter(
       (who) => who !== partnerId && !by.includes(who) && latestBy(evidence, who)?.agrees,
     ),

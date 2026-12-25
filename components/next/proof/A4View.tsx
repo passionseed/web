@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { Wordmark } from "@/components/brand/Wordmark";
-import { canSee, recordOf, type Line, type PersonProject, type Unknown } from "@/lib/next/proof";
+import { canSee, partnerOf, recordOf, type Line, type PersonProject, type Unknown } from "@/lib/next/proof";
 import {
   A4,
   KIND_WORD,
@@ -361,7 +361,7 @@ interface OwnLineProps {
 
 function OwnLine({ world, viewerId, line, lead, rank }: OwnLineProps) {
   const who = namesWords(line.by.map((id) => nickOf(world, id)));
-  const partner = nickOf(world, line.partnerSaid?.byId);
+  const partner = nickOf(world, partnerOf(world, line.projectId));
   const said = readable(line.partnerSaid?.words, world, viewerId);
   const count = line.artifact?.type === "count" ? line.artifact.count : 0;
   return (
@@ -391,6 +391,7 @@ function OwnLine({ world, viewerId, line, lead, rank }: OwnLineProps) {
             {whoWords(
               line.whoBackedBy.map((id) => nickOf(world, id)),
               who,
+              line.kind,
             )}
           </p>
         )}

@@ -62,6 +62,19 @@ describe("trust", () => {
     expect(trustOf(w, { ...e, confirmations: [yes("shop", day(2)), no("shop", day(3))] })).toBe("disputed");
     expect(trustOf(w, { ...e, confirmations: [no("shop", day(4)), yes("shop", day(5))] })).toBe("confirmed");
   });
+  it("using what was handed over proves it arrived, unless the partner says otherwise", () => {
+    const made = line("b", "build", day(1), ["mind"], { artifact: { type: "handover", version: 1 } });
+    const used = (result: "stuck" | "notUsed", version = 1): World => {
+      const town = world([made]);
+      town.projects[0].tryDays = [{ date: "2026-12-02", version, result }];
+      return town;
+    };
+    expect(trustOf(world([made]), made)).toBe("shown");
+    expect(trustOf(used("stuck"), made)).toBe("confirmed");
+    expect(trustOf(used("notUsed"), made)).toBe("shown");
+    expect(trustOf(used("stuck", 2), made)).toBe("shown");
+    expect(trustOf(used("stuck"), { ...made, confirmations: [no("shop")] })).toBe("disputed");
+  });
   it("keeps who did it apart from whether it happened", () => {
     const backed = world([line("x", "build", day(1), ["mind"], { confirmations: [yes("te"), yes("mind"), yes("shop")] })]);
     expect(projectRecordOf(backed, "p1")!.lines[0].whoBackedBy).toEqual(["te"]);

@@ -24,20 +24,22 @@ export const KIND_WORD: Record<EvidenceKind, string> = {
 };
 
 /** How we know a line, in words, so the difference never rests on colour alone. */
-export function trustWords(line: Pick<Line, "trust" | "partnerSaid">, partner: string): string {
+export function trustWords(line: Pick<Line, "trust" | "partnerSaid" | "partnerUsedAt">, partner: string): string {
+  if (line.trust === "confirmed" && line.partnerUsedAt) return `${partner}หยิบไปใช้ ${shortDay(line.partnerUsedAt)}`;
   if (line.trust === "confirmed" && line.partnerSaid) return `${partner}ยืนยัน ${shortDay(line.partnerSaid.at)}`;
   if (line.trust === "disputed") return `${partner}บอกว่าไม่ใช่แบบนี้`;
   return line.trust === "shown" ? "ทีมบอกเอง มีของให้ดู" : "ทีมบอกเอง";
 }
 
-/** "มายด์ กับ เต้", "มายด์ เต้ และพลอย" */
+/** "มายด์กับเต้", "มายด์ เต้ และพลอย" */
 export function namesWords(names: string[]): string {
-  if (names.length < 3) return names.join(" กับ ");
+  if (names.length < 3) return names.join("กับ");
   return `${names.slice(0, -1).join(" ")} และ${names.at(-1)}`;
 }
 
-export function whoWords(names: string[], doers: string): string {
-  return `${namesWords(names)}ยืนยันว่า${doers}เป็นคนทำ`;
+/** A teammate or mentor backing up who it was. */
+export function whoWords(names: string[], doers: string, kind: EvidenceKind): string {
+  return `${namesWords(names)}ยืนยันว่า${doers}เป็นคน${kind === "talk" || kind === "visit" ? "ไป" : "ทำ"}`;
 }
 
 /** The project's result in one or two plain sentences. */

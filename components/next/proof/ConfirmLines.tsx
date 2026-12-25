@@ -16,7 +16,7 @@ import css from "./proof.module.css";
 /** What the team wrote that its partner hasn't answered yet. Tries and choices are the partner's own, so never asked. */
 export function linesToConfirm(world: World, projectId: string): Line[] {
   const lines = projectRecordOf(world, projectId)?.lines ?? [];
-  return lines.filter((l) => l.kind !== "try" && l.kind !== "sketch" && !l.partnerSaid);
+  return lines.filter((l) => l.kind !== "try" && l.kind !== "sketch" && l.trust !== "confirmed" && !l.partnerSaid);
 }
 
 /**

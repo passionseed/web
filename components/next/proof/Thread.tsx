@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import type { Line, Trust } from "@/lib/next/proof";
+import { partnerOf, type Line, type Trust } from "@/lib/next/proof";
 import { CHOICES, namesWords, PROJECT, RECORD, SAMPLE_LINE, shortDay, TRY_WORDS, trustWords, whoWords } from "@/lib/next/proof/copy";
 import type { Decision, Project, World } from "@/lib/next/types";
 import { nickOf } from "@/lib/next/world/select";
@@ -92,7 +92,7 @@ interface LineBodyProps {
 }
 
 function LineBody({ line, world, viewerId, project, fresh, big, after }: LineBodyProps) {
-  const partner = nickOf(world, line.partnerSaid?.byId);
+  const partner = nickOf(world, partnerOf(world, line.projectId));
   const said = readable(line.partnerSaid?.words, world, viewerId);
   const version = line.artifact?.type === "handover" ? line.artifact.version : null;
   const handover = project.handovers.find((h) => h.version === version);
@@ -114,6 +114,7 @@ function LineBody({ line, world, viewerId, project, fresh, big, after }: LineBod
           {whoWords(
             line.whoBackedBy.map((id) => nickOf(world, id)),
             who,
+            line.kind,
           )}
         </p>
       )}
