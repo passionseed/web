@@ -3,12 +3,10 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import type { BoardItem, LoopTeam } from "@/lib/shift-high/loop";
-import { newNote, SAMPLE_BOARDS, SAMPLE_NOW, SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
-
-import { boardHeight } from "./BoardPieces";
+import { clockOf, newNote, SAMPLE_BOARDS, SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
 
 /** Kept for the browser tab only, so the student and mentor sides show the same made-up story. Sent nowhere. */
-export const LOOP_KEY = "shift-high:partner-preview:4";
+export const LOOP_KEY = "shift-high:partner-preview:5";
 
 type Loop = {
   teams: LoopTeam[];
@@ -21,7 +19,7 @@ type Loop = {
   /** Only the notes added in this preview. */
   added: BoardItem[];
   addNote: (text: string) => void;
-  /** Changes one team. The change gets the preview's clock, which moves on a minute each time. */
+  /** Changes one team. The change gets that team's own clock. */
   update: (id: string, change: (team: LoopTeam, at: string) => LoopTeam) => void;
   /** Half-written forms, by name, so a reload or Back loses nothing. */
   drafts: Record<string, object>;
@@ -43,14 +41,13 @@ export function useDraft<T extends object>(key: string, empty: T): [T, (patch: P
   return [{ ...empty, ...drafts[key] }, (patch) => setDraft(key, patch)];
 }
 
-type State = { teams: LoopTeam[]; mineId: string; minutes: number; added: Record<string, BoardItem[]>; drafts: Record<string, object> };
-const START: State = { teams: SAMPLE_TEAMS, mineId: "a", minutes: 0, added: {}, drafts: {} };
+type State = { teams: LoopTeam[]; mineId: string; added: Record<string, BoardItem[]>; drafts: Record<string, object> };
+const START: State = { teams: SAMPLE_TEAMS, mineId: "a", added: {}, drafts: {} };
 
-function change(state: State, id: string, fn: (team: LoopTeam, at: string) => LoopTeam): State {
-  const minutes = state.minutes + 1;
-  const at = new Date(new Date(SAMPLE_NOW).getTime() + (minutes + 7 * 60) * 60_000).toISOString().replace("Z", "+07:00");
-  return { ...state, minutes, teams: state.teams.map((team) => (team.id === id ? fn(team, at) : team)) };
-}
+const change = (state: State, id: string, fn: (team: LoopTeam, at: string) => LoopTeam): State => ({
+  ...state,
+  teams: state.teams.map((team) => (team.id === id ? fn(team, clockOf(team)) : team)),
+});
 
 export function LoopProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(START);
@@ -84,7 +81,7 @@ export function LoopProvider({ children }: { children: ReactNode }) {
       switchTeam: (id) => save((old) => ({ ...old, mineId: id })),
       board: [...drawn, ...added],
       added,
-      addNote: (text) => save((old) => ({ ...old, added: { ...old.added, [mineId]: [...added, newNote(text, added.length, drawn.length > 0 ? boardHeight(drawn) + 2 : 14)] } })),
+      addNote: (text) => save((old) => ({ ...old, added: { ...old.added, [mineId]: [...added, newNote(text, added.length, [...drawn, ...added])] } })),
       update: (id, fn) => save((old) => change(old, id, fn)),
       drafts: state.drafts,
       setDraft: (key, patch) => save((old) => ({ ...old, drafts: { ...old.drafts, [key]: { ...old.drafts[key], ...patch } } })),

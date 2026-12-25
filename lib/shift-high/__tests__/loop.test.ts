@@ -1,11 +1,11 @@
 import { blockById, BLOCKS } from "@/lib/content/shift-high/blocks";
 import { STOP_GUIDES } from "@/lib/content/shift-high/stop-guide";
-import { STOPS } from "@/lib/content/shift-high/stops";
+import { dayAskAt, STOPS } from "@/lib/content/shift-high/stops";
 import { LESSONS } from "@/lib/elemental/web/lessons";
 
 import { foundation } from "../foundation";
-import { APPROVAL_STOPS, FIRST_TRY, focusOf, hasNewWork, type LoopTeam, mentorQueue, nextStep, openSlots, outcomeOf, provenStops, sendWork, type Slot, stopRecord, workStop, weakPoint, writeNote } from "../loop";
-import { MY_TEAMS, SAMPLE_BOARDS, SAMPLE_NOW, SAMPLE_TEAMS } from "../loopSample";
+import { APPROVAL_STOPS, FIRST_TRY, focusOf, hasNewWork, type LoopTeam, mentorQueue, nextStep, openSlots, outcomeOf, plusMinutes, provenStops, sendWork, type Slot, saidDay, stopRecord, TALK_MINUTES, waitingFor, workStop, weakPoint, writeNote } from "../loop";
+import { clockOf, MY_TEAMS, newNote, SAMPLE_BOARDS, SAMPLE_NOW, SAMPLE_TEAMS } from "../loopSample";
 import { stopCoachPrompt } from "../stopCoach";
 
 const at = "2027-01-21T17:00:00+07:00";
@@ -72,10 +72,21 @@ describe("a partner step", () => {
     expect(sent.stop).toBe(6);
     expect(sent.proofs).toEqual({ 5: "วันจันทร์ 25 ม.ค." });
   });
-  it("stays open at the other stops, but holds nobody back", () => {
-    const sent = sendWork(team({ stop: 3, proofs: { 1: "x" } }), work, at);
-    expect(sent.stop).toBe(4);
-    expect(provenStops(sent)).toEqual([1]);
+  it("holds the ship at every stop but the last until the team says the day, with work sent or not", () => {
+    for (const { n } of STOPS.slice(0, 6)) {
+      const sent = sendWork(team({ stop: n, proofs: {} }), work, at);
+      expect(sent.stop).toBe(n);
+      expect(waitingFor(sent)).toBe(dayAskAt(n));
+      expect(sendWork(sent, { ...work, proof: "วันอังคาร" }, later).stop).toBe(n + 1);
+    }
+    expect(waitingFor(sendWork(team({ stop: 7 }), work, at))).toBeNull();
+  });
+  it("does not take a note that it has not happened yet for a day", () => {
+    expect(["", " ", "-", "ยังไม่ได้คุย", "ยัง", "ไม่แน่ใจ"].map(saidDay)).toEqual([null, null, null, null, null, null]);
+    expect(["วันอังคาร 5 ม.ค.", "เมื่อวาน", "ไม่กี่วันก่อน"].map(saidDay)).toEqual(["วันอังคาร 5 ม.ค.", "เมื่อวาน", "ไม่กี่วันก่อน"]);
+  });
+  it("has a day in the samples for every stop a ship has left", () => {
+    for (const one of SAMPLE_TEAMS) expect(provenStops(one)).toEqual(STOPS.map((stop) => stop.n).filter((n) => n < one.stop));
   });
 });
 
@@ -83,9 +94,11 @@ describe("a mentor's note", () => {
   it("sets the one thing and its block, records verdicts, and closes the talk", () => {
     const talked = { ...sendWork(team({}), work, at), talk: { at: later, kind: "evening" as const, mentorId: "big" } };
     expect(nextStep(talked)).toBe("talk");
-    const noted = writeNote(talked, { ...lines, block: "who", verdicts: { who: { kind: "questioned", why: "กว้างไป" } } }, later);
+    const noted = writeNote(talked, { ...lines, block: "who", verdicts: { who: { kind: "questioned", why: "กว้างไป" } } }, at);
+    const after = plusMinutes(later, TALK_MINUTES);
+    expect(noted.notes.at(-1)?.at).toBe(after);
     expect(noted).toMatchObject({ stop: 4, talk: null, focus: { text: "d", when: "วันเสาร์", by: "note", block: "who" } });
-    expect(noted.foundation.who.verdict).toEqual({ kind: "questioned", why: "กว้างไป", mentor: "พี่", at: later });
+    expect(noted.foundation.who.verdict).toEqual({ kind: "questioned", why: "กว้างไป", mentor: "พี่", at: after });
     expect(nextStep(noted)).toBe("send");
   });
 
@@ -126,6 +139,18 @@ it("keeps how it went apart from how sure the team is", () => {
   expect(outcomeOf(full, blockById("who"))).toBeNull();
 });
 
+it("keeps every word of a long note, on a card that grows and covers nothing", () => {
+  const long = "ครูเกษตร เพื่อนเวรรดน้ำ รุ่นพี่ชมรมสวน เริ่มถามครูเกษตรก่อนว่าครั้งล่าสุดที่ลืมรดน้ำเกิดอะไรขึ้น".repeat(2);
+  const board = [...SAMPLE_BOARDS.a];
+  for (let i = 0; i < 4; i++) board.push(newNote(i % 2 ? "สั้น" : long, i, board));
+  const made = board.slice(SAMPLE_BOARDS.a.length);
+  expect(made[0].text).toBe(long);
+  expect(made[0].height).toBeGreaterThan(made[1].height);
+  for (const one of made)
+    for (const other of board.filter((item) => item !== one))
+      expect(one.x < other.x + other.width && other.x < one.x + one.width && one.y < other.y + other.height && other.y < one.y + one.height).toBe(false);
+});
+
 describe("booking", () => {
   const thursday = (mentorId: string): Slot => ({ at: "2027-01-21T19:00:00+07:00", kind: "evening", mentorId });
   const show = (slots: Slot[]) => slots.map((s) => `${s.at.slice(5, 10)} ${s.kind}`);
@@ -159,6 +184,11 @@ it("starts a team with only an idea at stop 1, with one thing to do and nothing 
   expect(focusOf(idea)).toBe(STOPS[0].seed.now);
   expect(provenStops(idea)).toEqual([]);
   expect(stopRecord(idea, 1).state).toBe("none");
+  // Its story is in its first week, and every new thing comes after the last one.
+  expect(clockOf(idea)).toContain("2027-01-04T21:01");
+  expect(openSlots(clockOf(idea), [], idea.people.length)[0].at).toBe("2027-01-05T19:00:00+07:00");
+  const sent = sendWork(idea, work, clockOf(idea));
+  expect(clockOf(sent) > sent.sends[0].at).toBe(true);
 });
 
 it("never gives a result to a sample sent before there was anything to try", () => {

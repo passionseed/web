@@ -4,6 +4,7 @@ import { type BoardItem, LINE_MAX } from "@/lib/shift-high/loop";
 import { cleanLine } from "@/lib/shift-high/teams";
 
 import f from "./foundation.module.css";
+import { LineBox } from "./LineBox";
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
 
@@ -52,7 +53,7 @@ export function BlockFields({ legend, draft, onChange }: { legend: string; draft
       <p className={s.soft}>{LEVEL_COPY[draft.level].means}</p>
       <label>
         หลักฐาน: ได้ยินหรือเห็นอะไร
-        <textarea value={draft.text} rows={3} maxLength={LINE_MAX} onChange={(e) => onChange({ ...draft, text: e.target.value })} />
+        <LineBox value={draft.text} rows={3} onChange={(e) => onChange({ ...draft, text: e.target.value })} />
       </label>
       <label>
         ชิ้นบนบอร์ดที่ใช้ยืนยัน (ไม่เลือกก็ได้)

@@ -11,6 +11,7 @@ import { lastSend, LINE_MAX, type LoopTeam, type NoteInput, writeNote } from "@/
 import { SAMPLE_MENTOR } from "@/lib/shift-high/loopSample";
 import { cleanLine } from "@/lib/shift-high/teams";
 
+import { LineBox } from "./LineBox";
 import s from "./loop.module.css";
 import { useDraft, useLoop } from "./LoopProvider";
 import c from "./mentor/mentor.module.css";
@@ -123,7 +124,7 @@ export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number
         <label key={key} className={s.line}>
           <span className={s.stepTitle}>{NOTE_LINES[key].label}</span>
           <span className={s.soft}>{NOTE_LINES[key].hint}</span>
-          <textarea rows={key === "when" ? 1 : 2} maxLength={LINE_MAX} value={lines[key]} onChange={(e) => setDraft({ lines: { ...lines, [key]: e.target.value } })} />
+          <LineBox rows={key === "when" ? 1 : 2} value={lines[key]} onChange={(e) => setDraft({ lines: { ...lines, [key]: e.target.value } })} />
           {/* Beside the field, never in it: the team chooses. */}
           {key === "oneThing" && tied && <span className={`${s.soft} ${c.hint}`}>{`ถ้าทีมนึกไม่ออก เสนอได้: ${blockById(tied).test}`}</span>}
         </label>

@@ -7,15 +7,16 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "rea
 import m from "@/components/shift/high/map/map.module.css";
 import { type Block, blockById, LEVEL_COPY, REACTION_COPY } from "@/lib/content/shift-high/blocks";
 import { PLAN_ASK, RESULT_ASK } from "@/lib/content/shift-high/stop-guide";
-import { partnerStepAt, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
+import { dayAskAt, FINISH_STOP, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { setBlock } from "@/lib/shift-high/foundation";
-import { type Done, FIRST_TRY, LINE_MAX, lastNote, type LoopTeam, NEEDS_PROOF, nextStep, type Reaction, sendWork, workStop } from "@/lib/shift-high/loop";
+import { type Done, FIRST_TRY, LINE_MAX, lastNote, type LoopTeam, NEEDS_DAY, nextStep, type Reaction, saidDay, sendWork, unanswered, waitingFor, workStop } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 import { cleanLine } from "@/lib/shift-high/teams";
 
 import { type BlockDraft, BlockFields, changesBlock, draftOf, evidenceOf, lacksEvidence, NEEDS_EVIDENCE } from "./BlockFields";
 import { SentBoard } from "./BoardPieces";
 import { LassoBoard } from "./LassoBoard";
+import { LineBox } from "./LineBox";
 import s from "./loop.module.css";
 import { useDraft, useLoop } from "./LoopProvider";
 import { Back } from "./LoopShell";
@@ -44,7 +45,7 @@ type Draft = {
   picked: string[];
   changed: string;
   plan: string;
-  /** When the stop's partner step happened. Empty: not yet. */
+  /** When the stop's main thing happened. Empty: not yet. */
   proof: string;
   answer: string;
   help: string;
@@ -60,8 +61,12 @@ const wasTried = (draft: Draft) => draft.reaction !== null && draft.reaction !==
 /** Something to try, and nobody has: the team says what it will test instead of what changed its mind. */
 const isUntried = (team: LoopTeam, draft: Draft) => hasTry(team) && draft.reaction === "none";
 
-/** The partner step this work could finish. None when nobody has tried it, or it already happened. */
-const openStep = (team: LoopTeam, draft: Draft) => (isUntried(team, draft) || team.proofs[workStop(team)] ? undefined : partnerStepAt(workStop(team)));
+/** The question about the day, when this work could answer it. Null when nobody has tried it or got to the end, or the team already said. */
+function dayAsk(team: LoopTeam, draft: Draft): string | null {
+  const stop = workStop(team);
+  const notYet = isUntried(team, draft) || (stop === FINISH_STOP && draft.reaction === "cant");
+  return notYet || team.proofs[stop] || !NEEDS_DAY.includes(stop) ? null : dayAskAt(stop);
+}
 
 /** Everything still missing, each with what to do about it. DRAFT. */
 function missingIn(team: LoopTeam, draft: Draft): Missing {
@@ -82,12 +87,13 @@ function missingIn(team: LoopTeam, draft: Draft): Missing {
 export function SendWork() {
   const { mine: team, board, update } = useLoop();
   const router = useRouter();
-  const [draft, setDraft] = useDraft<Draft>(`send:${team.id}:${team.sends.length}`, EMPTY);
+  const [draft, setDraft] = useDraft<Draft>(`send:${team.id}:${team.sends.length}`, { ...EMPTY, help: unanswered(team)?.help ?? "" });
   const [checking, setChecking] = useState(false);
   const block = team.focus?.block ? blockById(team.focus.block) : null;
 
-  // One piece of work waits for a mentor at a time, so nothing a team sends goes unread.
-  if (nextStep(team) !== "send") {
+  // One piece of work waits for a mentor at a time, so nothing a team sends goes unread. A team whose ship is
+  // waiting may send again, to say the main thing has happened.
+  if (nextStep(team) !== "send" && !waitingFor(team)) {
     return (
       <div className={s.form}>
         <Back href={LOOP_ROUTES.team}>หน้าทีม</Back>
@@ -114,7 +120,7 @@ export function SendWork() {
       happened: wasTried(draft) ? cleanLine(draft.happened, LINE_MAX) : null,
       forWho: cleanLine(draft.forWho, LINE_MAX)!,
       done: draft.done ?? "yes",
-      proof: openStep(team, draft) ? cleanLine(draft.proof, LINE_MAX) : null,
+      proof: dayAsk(team, draft) && saidDay(draft.proof),
     };
     update(team.id, (old, at) => {
       const next = sendWork(old, input, at);
@@ -137,14 +143,14 @@ function LastLook({ team, block, draft, onBack, onSend }: { team: LoopTeam; bloc
   const { board } = useLoop();
   const evidence = block && (draft.block ? evidenceOf(draft.block, board) : team.foundation[block.id].evidence);
   const question = lastNote(team)?.question;
-  const step = openStep(team, draft);
+  const ask = dayAsk(team, draft);
   const lines: [string, string][] = [
     ["อยากให้พี่ช่วย", draft.help.trim() || "ไม่ได้ขออะไร"],
     ...(team.focus ? [[`สิ่งที่ตกลงกันไว้: ${doneLabel(draft.done)}`, team.focus.text] as [string, string]] : []),
     ["งานนี้ทำให้ใคร", draft.forWho],
     ...(hasTry(team) ? [["คนลองแล้วเป็นยังไง", [REACTION_COPY[draft.reaction!], wasTried(draft) && draft.happened].filter(Boolean).join(": ")] as [string, string]] : [[STOPS_COPY.note.ask, draft.changed] as [string, string]]),
     ...(isUntried(team, draft) ? [[PLAN_ASK, draft.plan] as [string, string]] : []),
-    ...(step ? [[step.ask, draft.proof.trim() || "ทีมยังไม่ได้บอกวัน"] as [string, string]] : []),
+    ...(ask ? [[ask, saidDay(draft.proof) ?? "ทีมยังไม่ได้บอกวัน ยานจะรออยู่สถานีนี้"] as [string, string]] : []),
     ...(block ? [[`${block.name}: ${LEVEL_COPY[(draft.block ?? draftOf(team.foundation[block.id])).level].label}`, evidence?.text ?? "ยังไม่มีหลักฐาน"] as [string, string]] : []),
     ...(question ? [[`พี่ถามไว้: ${question}`, draft.answer.trim() || "ยังไม่ได้ตอบ"] as [string, string]] : []),
   ];
@@ -185,7 +191,7 @@ function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
   const stop = STOPS[workStop(team) - 1];
   const question = lastNote(team)?.question;
   const gaps = missingIn(team, draft);
-  const step = openStep(team, draft);
+  const ask = dayAsk(team, draft);
   const missing: Missing = tries > 0 ? gaps : {};
   const count = Object.keys(missing).length;
 
@@ -243,7 +249,7 @@ function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
       <label className={s.step} data-missing={missing.forWho && ""}>
         <span className={s.stepTitle}>งานนี้ทำให้ใคร</span>
         <span className={s.soft}>เช่น แม่ค้าในโรงเรียนที่ขายคนเดียว ตอบแชตลูกค้าไม่ทันตอนเที่ยง</span>
-        <textarea value={draft.forWho} rows={2} maxLength={LINE_MAX} onChange={(e) => setDraft({ forWho: e.target.value })} />
+        <LineBox value={draft.forWho} rows={2} onChange={(e) => setDraft({ forWho: e.target.value })} />
         <Gap>{missing.forWho}</Gap>
       </label>
 
@@ -263,7 +269,7 @@ function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
           {wasTried(draft) && (
             <label className={s.line}>
               <span>{RESULT_ASK}</span>
-              <textarea value={draft.happened} rows={2} maxLength={LINE_MAX} onChange={(e) => setDraft({ happened: e.target.value })} />
+              <LineBox value={draft.happened} rows={2} onChange={(e) => setDraft({ happened: e.target.value })} />
               <Gap>{missing.happened}</Gap>
             </label>
           )}
@@ -273,25 +279,25 @@ function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
       {isUntried(team, draft) ? (
         <label className={s.step} data-missing={missing.plan && ""}>
           <span className={s.stepTitle}>{PLAN_ASK}</span>
-          <textarea value={draft.plan} rows={2} maxLength={LINE_MAX} onChange={(e) => setDraft({ plan: e.target.value })} />
+          <LineBox value={draft.plan} rows={2} onChange={(e) => setDraft({ plan: e.target.value })} />
           <Gap>{missing.plan}</Gap>
         </label>
       ) : (
         !hasTry(team) && (
           <label className={s.step} data-missing={missing.changed && ""}>
             <span className={s.stepTitle}>{STOPS_COPY.note.ask}</span>
-            <textarea value={draft.changed} rows={3} maxLength={LINE_MAX} onChange={(e) => setDraft({ changed: e.target.value })} />
+            <LineBox value={draft.changed} rows={3} onChange={(e) => setDraft({ changed: e.target.value })} />
             <Gap>{missing.changed}</Gap>
           </label>
         )
       )}
 
-      {/* Never ticked by sending: the step counts only when the team says when it happened. DRAFT */}
-      {step && (
+      {/* Never ticked by sending: the ship leaves only when the team says when it happened. DRAFT */}
+      {ask && (
         <label className={s.step}>
-          <span className={s.stepTitle}>{step.ask}</span>
-          <span className={s.soft}>{NEEDS_PROOF.includes(step.stop) ? "ถ้ายังไม่ได้ลอง เว้นไว้แล้วส่งได้ ยานจะรออยู่ที่นี่" : "ถ้ายังไม่เกิดขึ้น เว้นไว้แล้วส่งได้เลย"}</span>
-          <textarea value={draft.proof} rows={1} maxLength={LINE_MAX} onChange={(e) => setDraft({ proof: e.target.value })} />
+          <span className={s.stepTitle}>{ask}</span>
+          <span className={s.soft}>ถ้ายังไม่เกิดขึ้น เว้นไว้แล้วส่งได้ ยานจะรออยู่สถานีนี้</span>
+          <LineBox value={draft.proof} rows={1} onChange={(e) => setDraft({ proof: e.target.value })} />
         </label>
       )}
 
@@ -299,7 +305,7 @@ function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
       <Extra label="อยากให้พี่ช่วยเรื่องอะไร" filled={draft.help.trim() !== ""}>
         <label>
           <span className="sr-only">อยากให้พี่ช่วยเรื่องอะไร</span>
-          <textarea value={draft.help} rows={2} maxLength={LINE_MAX} onChange={(e) => setDraft({ help: e.target.value })} />
+          <LineBox value={draft.help} rows={2} onChange={(e) => setDraft({ help: e.target.value })} />
         </label>
         <div className={s.chips}>
           {HELP.map((text) => (
@@ -314,7 +320,7 @@ function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
           <label>
             {/* DRAFT */}
             <span>{question}</span>
-            <textarea value={draft.answer} rows={2} maxLength={LINE_MAX} onChange={(e) => setDraft({ answer: e.target.value })} />
+            <LineBox value={draft.answer} rows={2} onChange={(e) => setDraft({ answer: e.target.value })} />
           </label>
         </Extra>
       )}

@@ -3,6 +3,7 @@
 .summary { display: grid; gap: 12px; margin: 0 0 14px; padding: 18px; border-radius: 20px; background: #fff; color: #06166a; }
 .summary dt { color: #33428f; font-size: 14px; }
 .summary dd { margin: 0; }
+.summary small { display: block; margin-top: 2px; color: #33428f; font-size: 15px; }
 
 .blocks { margin: 8px 0 0; padding: 0; list-style: none; }
 .blocks li { padding: 10px 0; }

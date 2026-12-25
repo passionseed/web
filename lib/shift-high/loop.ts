@@ -4,22 +4,22 @@
  * docs/features/shift-high-loop.md.
  */
 import { type Block, blockById, type BlockId } from "@/lib/content/shift-high/blocks";
-import { type Place, STOPS } from "@/lib/content/shift-high/stops";
+import { dayAskAt, type Place, STOPS } from "@/lib/content/shift-high/stops";
 
 import { type Foundation, judgeBlock, riskiest, traceBack, type Verdict } from "./foundation";
-import type { LassoElement } from "./teams";
+import { cleanLine, type LassoElement } from "./teams";
 
 /**
- * Stops where the ship waits for a mentor's yes. Everywhere else the team moves on the moment it
- * sends (Big hasn't decided yet, 22 Dec). To make every stop wait, list all seven here.
+ * Stops where the ship waits for a mentor's yes. To make every stop wait, list all seven here.
  */
 export const APPROVAL_STOPS: readonly number[] = [7];
 
 /**
- * Stops the ship leaves only once their partner step has happened. Work can still be sent, to get help.
- * At the others a team moves on without the step, and the step simply stays open.
+ * Stops the ship leaves only once the team has said when the main thing happened (dayAskAt). Work can
+ * still be sent before that, to get help. A question for Big: with this list empty, a team moves on the
+ * moment it sends.
  */
-export const NEEDS_PROOF: readonly number[] = [5];
+export const NEEDS_DAY: readonly number[] = [1, 2, 3, 4, 5, 6];
 
 export const LAST_STOP = STOPS.length;
 export const LINE_MAX = 280;
@@ -101,7 +101,7 @@ export type LoopTeam = {
   goal: string;
   /** The real place that works with the team. Null: not found yet, which never stops a team. */
   place: Place | null;
-  /** When each partner step happened, in the team's words, by stop. A step without one never shows as made. */
+  /** When each stop's main thing happened, in the team's words. A step without one never shows as made. */
   proofs: Partial<Record<number, string>>;
   /** Null until there is something to open. */
   product: Product | null;
@@ -169,10 +169,23 @@ export function outcomeOf(team: LoopTeam, block: Block): Reaction | null {
   return team.sends.filter((send) => send.stop === block.stop && send.reaction !== "none").at(-1)?.reaction ?? null;
 }
 
+/** The day the team wrote, or null when it left it empty or wrote that it has not happened yet. */
+export function saidDay(text: string): string | null {
+  const line = cleanLine(text, LINE_MAX);
+  return line && /[\p{L}\p{N}]/u.test(line) && !/^(ยัง|ไม่(?!กี่))/.test(line) ? line : null;
+}
+
+/** What the ship is waiting to hear: the team sent work for its stop, but the main thing has not happened. Null: nothing. */
+export function waitingFor(team: LoopTeam): string | null {
+  const send = unanswered(team);
+  if (!send || send.block || send.stop !== team.stop || !NEEDS_DAY.includes(team.stop) || team.proofs[team.stop]) return null;
+  return dayAskAt(team.stop);
+}
+
 /** From this stop on there is something to try. Before it a team only talks and watches. */
 export const FIRST_TRY = 3;
 
-/** The stops whose partner step the team has said happened. */
+/** The stops whose main thing the team has said happened. */
 export const provenStops = (team: LoopTeam): number[] => Object.keys(team.proofs).map(Number);
 
 /** How far a stop's work has come, from what was recorded and nothing else. */
@@ -223,8 +236,7 @@ export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "board" | "c
     lastThing: team.focus && { text: team.focus.text, done },
     status: waits ? "waiting" : "sent",
   };
-  // The next stop compares before and after, so there has to be an after.
-  const unproven = NEEDS_PROOF.includes(stop) && !proof && !team.proofs[stop];
+  const unproven = NEEDS_DAY.includes(stop) && !proof && !team.proofs[stop];
   const moves = !wentBack && !waits && !unproven;
   // An agreed repair stays the team's one thing until a mentor has seen it or the team swaps it.
   const focus = wentBack ? team.focus : null;
@@ -237,9 +249,11 @@ export type NoteInput = Omit<Note, "stop" | "at"> & {
   verdicts: Partial<Record<BlockId, Pick<Verdict, "kind" | "why">>>;
 };
 
-/** A mentor's note closes the talk and sets the one thing. It also answers a send that waits for a yes. */
-export function writeNote(team: LoopTeam, input: NoteInput, at: string): LoopTeam {
+/** A mentor's note closes the talk and sets the one thing. It also answers a send that waits for a yes. It is written after the talk, so never dated before it. */
+export function writeNote(team: LoopTeam, input: NoteInput, now: string): LoopTeam {
   const { green, verdicts, ...lines } = input;
+  const talked = team.talk && plusMinutes(team.talk.at, TALK_MINUTES);
+  const at = talked && talked > now ? talked : now;
   const send = lastSend(team);
   const note: Note = { ...lines, stop: send?.stop ?? team.stop, at };
   const judged = Object.entries(verdicts).reduce(
@@ -281,6 +295,9 @@ export const BREAKS: readonly { from: string; to: string }[] = [
 const DAY_MS = 86_400_000;
 /** Monday, Wednesday, Saturday. */
 const SESSION_DAYS = [1, 3, 6];
+
+/** The same Bangkok wall clock, some minutes on. */
+export const plusMinutes = (at: string, minutes: number): string => bangkok(new Date(new Date(at).getTime() + minutes * 60_000)).toISOString().replace("Z", "+07:00");
 
 /** Bangkok has no summer time, so its wall clock is always UTC+7. */
 const bangkok = (at: Date) => new Date(at.getTime() + 7 * 3_600_000);

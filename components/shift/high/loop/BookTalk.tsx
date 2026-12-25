@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import m from "@/components/shift/high/map/map.module.css";
 import { ONE_STUDENT } from "@/lib/content/shift-high/safety";
 import { openSlots, type Slot, slotLabel, TALK_MINUTES, unanswered } from "@/lib/shift-high/loop";
-import { SAMPLE_NOW } from "@/lib/shift-high/loopSample";
+import { clockOf } from "@/lib/shift-high/loopSample";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import s from "./loop.module.css";
@@ -17,7 +17,7 @@ export function BookTalk() {
   const { teams, mine: team, update } = useLoop();
   const router = useRouter();
   const taken = teams.flatMap((other) => (other.id !== team.id && other.talk ? [other.talk] : []));
-  const slots = openSlots(SAMPLE_NOW, taken, team.people.length);
+  const slots = openSlots(clockOf(team), taken, team.people.length);
   const first = slots.find((slot) => slot.kind === "evening");
   const evenings = slots.filter((slot) => slot.kind === "evening" && slot !== first);
   const sessions = slots.filter((slot) => slot.kind === "session");

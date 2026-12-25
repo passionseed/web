@@ -7,8 +7,8 @@ import m from "@/components/shift/high/map/map.module.css";
 import { REACTION_COPY } from "@/lib/content/shift-high/blocks";
 import { ONE_STUDENT } from "@/lib/content/shift-high/safety";
 import { PLAN_ASK, TALK_GUIDE } from "@/lib/content/shift-high/stop-guide";
-import { PARTNER_STEPS, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
-import { dayLabel, type Done, FIRST_TRY, lastNote, lastSend, LAST_STOP, type LoopTeam, type Note, type Send, slotLabel, stopRecord } from "@/lib/shift-high/loop";
+import { dayAskAt, PARTNER_STEPS, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
+import { dayLabel, type Done, FIRST_TRY, lastNote, lastSend, LAST_STOP, type LoopTeam, type Note, type Send, slotLabel, stopRecord, waitingFor } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import { SentBoard } from "./BoardPieces";
@@ -129,6 +129,8 @@ function Summary({ team, send }: { team: LoopTeam; send?: Send }) {
         <dd>
           {`สถานี ${team.stop} จาก ${LAST_STOP} · ${STOPS[team.stop - 1].question}`}
           {send && send.stop !== team.stop && ` (งานที่ส่งเป็นของสถานี ${send.stop})`}
+          {waitingFor(team) && <small>{`ทีมยังไม่ได้บอกว่า${waitingFor(team)}`}</small>}
+          {send && team.proofs[send.stop] && <small>{`${dayAskAt(send.stop)}: ${team.proofs[send.stop]}`}</small>}
         </dd>
       </div>
       <div>

@@ -13,6 +13,8 @@ import { FoundationCheck } from "./FoundationCheck";
 import { LOOP_KEY, LoopProvider } from "./LoopProvider";
 import { resultLine, RiskiestBlock } from "./RiskiestBlock";
 import { SendWork } from "./SendWork";
+import { StopLesson } from "./StopLesson";
+import { TeamHome } from "./TeamHome";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn() }), usePathname: () => "/shift-high/loop" }));
 
@@ -132,5 +134,31 @@ describe("loop team side", () => {
     expect(screen.getByText("สิ่งที่ตกลงกันไว้: ทำแล้ว")).toBeTruthy();
     expect(screen.getByText("ครูห้องสมุดเจอทุกวัน อีก 2 คนที่คุยเจอเดือนละครั้ง")).toBeTruthy();
     expect(screen.getByRole("button", { name: "ส่งเลย" })).toBeTruthy();
+  });
+
+  it("keeps a team at its stop, and says so, until it says the day", () => {
+    const [idea] = SAMPLE_TEAMS.filter((team) => team.id === "h");
+    const sent = sendWork(idea, { work: [], board: [], changed: "x", help: "หาคนไม่ได้", answer: null, reaction: "none", happened: null, forWho: "x", done: "yes", plan: null, proof: null }, "2027-01-04T21:01:00+07:00");
+    window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ mineId: "h", teams: SAMPLE_TEAMS.map((team) => (team.id === "h" ? sent : team)) }));
+    const { unmount } = render(
+      <LoopProvider>
+        <TeamHome />
+      </LoopProvider>,
+    );
+    expect(screen.getByText("ยานรออยู่สถานี 1 จนกว่าทีมจะบอกว่าคุยครบ 3 คนวันไหน")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "เกิดขึ้นแล้ว ส่งพร้อมบอกวัน" }).getAttribute("href")).toBe("/shift-high/loop/send");
+    unmount();
+    // It may send again to say the day, and what it asked help with is not lost.
+    const { unmount: close } = form();
+    expect(screen.getByLabelText(/^คุยครบ 3 คนวันไหน/)).toBeTruthy();
+    expect(screen.getByDisplayValue("หาคนไม่ได้")).toBeTruthy();
+    close();
+    render(
+      <LoopProvider>
+        <StopLesson n={2} />
+      </LoopProvider>,
+    );
+    expect(screen.getByText("ดูล่วงหน้า ทีมยังอยู่สถานี 1")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "เปิดบอร์ดของทีม" })).toBeNull();
   });
 });

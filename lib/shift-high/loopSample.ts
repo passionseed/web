@@ -1,5 +1,5 @@
 import { foundation } from "./foundation";
-import { type BoardItem, type LoopTeam, type Note, type Product, type Send } from "./loop";
+import { type BoardItem, type LoopTeam, type Note, plusMinutes, type Product, type Send } from "./loop";
 import { LOOP_ROUTES } from "./loopRoutes";
 
 /**
@@ -7,6 +7,14 @@ import { LOOP_ROUTES } from "./loopRoutes";
  * notes describe work rather than quote anyone. The clock is fixed so every visit looks the same.
  */
 export const SAMPLE_NOW = "2027-01-21T16:00:00+07:00"; // a Thursday
+/** The team with only an idea is seen in its first week, right after the class on Monday 4 January. */
+const OWN_START: Record<string, string> = { h: "2027-01-04T21:00:00+07:00" };
+
+/** What time it is for a team: a minute after the last thing that happened to it, so its story runs forward. */
+export function clockOf(team: LoopTeam): string {
+  const times = [OWN_START[team.id] ?? SAMPLE_NOW, ...team.sends.map((send) => send.at), ...team.notes.map((note) => note.at)];
+  return plusMinutes(times.sort().at(-1)!, 1);
+}
 
 /** The teams the student side can look through: with only an idea, with a partner, without one, and waiting for its place to be checked. */
 export const MY_TEAMS: readonly { id: string; label: string }[] = [
@@ -52,7 +60,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     name: "ทีมสมมติ ก",
     goal: "ช่วยครูห้องสมุดที่ต้องเขียนใบทวงหนังสือทุกวัน ให้เสร็จเร็วขึ้น",
     place: { name: "ห้องสมุดโรงเรียนสมมติ", checked: true },
-    proofs: { 1: "วันศุกร์ 8 ม.ค.", 2: "วันพุธ 13 ม.ค.", 3: "ครูเลือกวันจันทร์ 25 ม.ค." },
+    proofs: { 1: "วันศุกร์ 8 ม.ค.", 2: "วันพุธ 13 ม.ค.", 3: "ครูเลือกวันจันทร์ 25 ม.ค.", 4: "วันอังคาร 19 ม.ค." },
     product: product("a", "ใบทวงวันนี้", { title: "ใบทวงของวันนี้", rows: ["ม.4/2 · 3 เล่ม", "ม.5/1 · 1 เล่ม", "ม.6/3 · 2 เล่ม"], button: "พิมพ์ใบทวง" }),
     people: ["เอ", "บี", "ซี"],
     stop: 5,
@@ -198,7 +206,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     name: "ทีมสมมติ ง",
     goal: "ช่วยวงดนตรีโรงเรียน ให้รู้ว่าแต่ละคนควรซ้อมท่อนไหนก่อน",
     place: { name: "ห้องดนตรีโรงเรียนสมมติ", checked: true },
-    proofs: { 1: "วันพุธ 6 ม.ค.", 2: "วันศุกร์ 8 ม.ค.", 3: "ครูเลือกวันอังคาร 12 ม.ค.", 5: "วันอังคาร 12 ม.ค.", 6: "วันจันทร์ 18 ม.ค. ครูบอกว่าใช้ต่อ" },
+    proofs: { 1: "วันพุธ 6 ม.ค.", 2: "วันศุกร์ 8 ม.ค.", 3: "ครูเลือกวันอังคาร 12 ม.ค.", 4: "วันจันทร์ 11 ม.ค.", 5: "วันอังคาร 12 ม.ค.", 6: "วันจันทร์ 18 ม.ค. ครูบอกว่าใช้ต่อ" },
     product: product("d", "ซ้อมท่อนนี้", { title: "ท่อนที่ควรซ้อมวันนี้", rows: ["ห้องที่ 9 ถึง 12", "พลาดจังหวะ 3 ครั้ง", "เมื่อวานพลาด 5 ครั้ง"], button: "อัดอีกรอบ" }),
     people: ["เจ", "เค", "แอล"],
     stop: 7,
@@ -247,7 +255,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     name: "ทีมสมมติ จ",
     goal: "ช่วยคนที่หาที่นั่งอ่านหนังสือในห้องสมุดช่วงสอบ ให้รู้ก่อนเดินไปว่าชั้นไหนว่าง",
     place: { name: "ห้องสมุดประชาชนสมมติ", checked: true },
-    proofs: { 1: "วันพุธ 6 ม.ค.", 2: "วันอังคาร 12 ม.ค.", 3: "เลือกวันพุธ 20 ม.ค.", 5: "วันพุธ 20 ม.ค." },
+    proofs: { 1: "วันพุธ 6 ม.ค.", 2: "วันอังคาร 12 ม.ค.", 3: "เลือกวันพุธ 20 ม.ค.", 4: "วันเสาร์ 16 ม.ค.", 5: "วันพุธ 20 ม.ค." },
     product: product("e", "ที่นั่งว่าง", { title: "ห้องสมุดตอนนี้", rows: ["ชั้น 2 ว่าง 14 ที่", "ชั้น 3 ว่าง 6 ที่", "อัปเดตเมื่อ 40 นาทีก่อน"], button: "ดูแผนผังชั้น 2" }),
     people: ["เอ็ม", "เอ็น", "โอ"],
     stop: 6,
@@ -297,10 +305,10 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     name: "ทีมสมมติ ฉ",
     goal: "ช่วยให้ต้นไม้ที่ปลูกบนระเบียงไม่ตาย",
     place: null,
-    proofs: { 1: "วันเสาร์ 9 ม.ค." },
+    proofs: { 1: "วันเสาร์ 9 ม.ค.", 2: "วันพฤหัสบดี 14 ม.ค." },
     product: null,
     people: ["พี", "คิว", "อาร์"],
-    stop: 4,
+    stop: 3,
     finished: false,
     stuck: false,
     green: false,
@@ -370,5 +378,19 @@ export const SAMPLE_BOARDS: Record<string, BoardItem[]> = {
   ],
 };
 
-/** A note added in the preview: two to a row, under what is already there. */
-export const newNote = (text: string, i: number, top: number): BoardItem => ({ id: `new-${i}`, x: 12 + (i % 2) * 174, y: top + Math.floor(i / 2) * 140, width: 162, height: 128, tone: "note", text });
+/** The two columns of notes on a sample board, in board units. */
+const COLUMNS = [12, 186];
+const NOTE_W = 162;
+/** Fewer letters than a note's line really takes, so the words always fit. Thai marks above and below take no width. */
+const NOTE_LINE = 13;
+
+/** A note added in the preview: as tall as its words need, in the column with the most room, under what is there. */
+export function newNote(text: string, i: number, board: readonly BoardItem[]): BoardItem {
+  const spots = COLUMNS.map((x) => {
+    const above = board.filter((item) => item.x < x + NOTE_W && x < item.x + item.width);
+    return { x, y: Math.max(14, ...above.map((item) => item.y + item.height + 14)) };
+  });
+  const lines = Math.ceil(text.replace(/\p{M}/gu, "").length / NOTE_LINE);
+  const [left, right] = spots;
+  return { id: `new-${i}`, ...(right.y < left.y ? right : left), width: NOTE_W, height: Math.max(104, lines * 24 + 40), tone: "note", text };
+}

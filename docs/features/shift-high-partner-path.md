@@ -21,8 +21,11 @@ agrees to a bit more each time:
 
 - The seven blocks (`blocks.ts`) still map to the same stops.
 - Students and partners read "ลอง 1 วัน" or "ลองใช้ 5 วัน", never "pilot".
-- **A step is never made by sending work.** The team says when it happened (`LoopTeam.proofs`), or the step stays
-  open. The ship moves on without it, except at stop 5 (`NEEDS_PROOF`): stop 6 compares before and after.
+- **A step is never made by sending work, and neither is a move.** At stops 1 to 6 the ship waits until the team
+  has written when the main thing happened (`LoopTeam.proofs`, `NEEDS_DAY`, `dayAskAt`). It can send work before
+  that to get help, send again to say the day, and read the next stop early, marked as looking ahead. Stop 7
+  waits for a mentor. **A question for Big:** before 26 Dec a team moved on the moment it sent. An empty
+  `NEEDS_DAY` brings that back.
 - **They named the day, or it is not agreed.** No answer means no, and nobody chases.
 - **Three ways to watch real work, all counted the same** (`VISIT_WAYS`): with a teammate, with a parent or teacher
   while teammates listen by phone, or on a group video call with our adult in it.
@@ -51,7 +54,7 @@ stop 1 ends when the team sends one place to be checked, and the date comes afte
 
 | Team | Shows | Map | Loop |
 |---|---|---|---|
-| Only an idea | Station 1, nothing sent, two teammates, one thing to do in 10 minutes | `?team=idea` | มีแค่ไอเดีย |
+| Only an idea | Station 1, nothing sent, two teammates, one thing to do in 10 minutes, seen on Monday 4 January | `?team=idea` | มีแค่ไอเดีย |
 | School library | About to win its partner; later at stop 5 | `/shift-high/map/seven` | มีพาร์ตเนอร์ |
 | Exam plan | No partner, and doing fine | `?team=solo` | ยังไม่มี |
 | Lost and found | Its place is not checked yet | `?team=wait` | รอตรวจที่ |

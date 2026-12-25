@@ -25,20 +25,31 @@ export function StopLesson({ n }: { n: number }) {
   const own = team.focus !== null && n === workStop(team);
   // A visit waits until staff have checked the place.
   const locked = n === 2 && team.place !== null && !team.place.checked;
+  // Any stop may be read early. The ship stays where it is, so the way on from here leads back to it.
+  const ahead = n > team.stop;
   const lessons = stop.lessons ?? (lesson ? [lesson] : []);
   return (
     <div className={s.form}>
       <Back href={LOOP_ROUTES.team}>หน้าทีม</Back>
       <p className={s.soft}>{`สถานี ${n} จาก ${STOPS.length}`}</p>
+      {ahead && <p className={s.strong}>{`ดูล่วงหน้า ทีมยังอยู่สถานี ${team.stop}`}</p>}
       <h1 className={m.title}>{stop.question}</h1>
       <p className={s.doNow}>
         <small>{own ? "ทำสิ่งนี้ก่อน" : STOPS_COPY.first}</small>
         {own ? focusOf(team) : stop.seed.now}
       </p>
-      <Link className={s.main} href={LOOP_ROUTES.board(n)}>
-        เปิดบอร์ดของทีม
-      </Link>
-      <p className={s.under}>{STOPS_COPY.board.forms}</p>
+      {ahead ? (
+        <Link className={s.main} href={LOOP_ROUTES.stop(team.stop)}>
+          {`กลับไปสถานี ${team.stop}`}
+        </Link>
+      ) : (
+        <>
+          <Link className={s.main} href={LOOP_ROUTES.board(n)}>
+            เปิดบอร์ดของทีม
+          </Link>
+          <p className={s.under}>{STOPS_COPY.board.forms}</p>
+        </>
+      )}
 
       {stop.care && (
         <details className={s.fold} open={SAFETY_FIRST.includes(n)}>
@@ -127,7 +138,12 @@ export function StopLesson({ n }: { n: number }) {
         </section>
       )}
 
-      <StopHelp n={n} hint={stop.stuck} goal={team.goal} />
+      {!ahead && <StopHelp n={n} hint={stop.stuck} goal={team.goal} />}
+      {n === team.stop && n < STOPS.length && (
+        <Link className={s.link} href={LOOP_ROUTES.stop(n + 1)}>
+          {`ดูสถานี ${n + 1} ล่วงหน้า`}
+        </Link>
+      )}
     </div>
   );
 }

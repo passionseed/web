@@ -10,11 +10,12 @@ import t from "@/components/shift/high/team/team.module.css";
 import type { Block } from "@/lib/content/shift-high/blocks";
 import { PartnerTrail } from "@/components/shift/high/stops/PartnerTrail";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
-import { focusOf, hasNewWork, lastNote, lastSend, LAST_STOP, LINE_MAX, type LoopTeam, nextStep, provenStops, repairOf, slotLabel, stopRecord, workStop } from "@/lib/shift-high/loop";
+import { focusOf, hasNewWork, lastNote, lastSend, LAST_STOP, LINE_MAX, type LoopTeam, nextStep, provenStops, repairOf, slotLabel, stopRecord, waitingFor, workStop } from "@/lib/shift-high/loop";
 import { rocketColors } from "@/lib/shift-high/rocket";
 import { cleanLine } from "@/lib/shift-high/teams";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
+import { LineBox } from "./LineBox";
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
 import { NoteView } from "./NoteView";
@@ -97,6 +98,7 @@ function NowCard({ team }: { team: LoopTeam }) {
   // Fixing an earlier block: say so and why, or the task looks like it belongs to the stop the ship is at.
   const sentRepair = team.focus !== null && lastSend(team)?.lastThing?.text === team.focus.text;
   const wentBack = repairOf(team);
+  const waiting = waitingFor(team);
   return (
     <section className={s.now} aria-label="สิ่งที่ต้องทำตอนนี้">
       <p className={s.nowWhere}>
@@ -122,6 +124,7 @@ function NowCard({ team }: { team: LoopTeam }) {
               <Link href={LOOP_ROUTES.book}>เปลี่ยนเวลา</Link>
             </p>
           )}
+          {step === "talk" && waiting && <p className={s.nowWhy}>{afterSend(team)}</p>}
           {step === "send" ? (
             // Nothing new on the board yet means there is nothing to send: the board comes first.
             <Link className={s.nowBtn} href={hasNewWork(team, added) ? LOOP_ROUTES.send : LOOP_ROUTES.board(workStop(team))}>
@@ -134,7 +137,12 @@ function NowCard({ team }: { team: LoopTeam }) {
           )}
         </>
       )}
-      {step === "send" && (
+      {waiting && (
+        <Link className={s.nowLink} href={LOOP_ROUTES.send}>
+          เกิดขึ้นแล้ว ส่งพร้อมบอกวัน
+        </Link>
+      )}
+      {(step === "send" || (step === "book" && waiting)) && (
         <Link className={s.nowLink} href={LOOP_ROUTES.stop(workStop(team))}>
           ดูวิธีทำสถานีนี้
         </Link>
@@ -154,7 +162,8 @@ function whyBack(team: LoopTeam, block: Block): string {
 function afterSend(team: LoopTeam): string {
   const send = lastSend(team);
   if (send?.status === "waiting") return "สถานีสุดท้ายต้องให้พี่ดูก่อนถึงจะผ่าน";
-  if (send && !send.block && send.stop === team.stop) return `ยานรออยู่สถานี ${team.stop} จนกว่าทีมจะบอกว่าเขาใช้จริงวันไหน`;
+  const waiting = waitingFor(team);
+  if (waiting) return `ยานรออยู่สถานี ${team.stop} จนกว่าทีมจะบอกว่า${waiting}`;
   // Work on an earlier block leaves the ship where it is.
   const ship = send?.block ? `ยานยังอยู่สถานี ${team.stop}` : `ยานไปสถานี ${team.stop} แล้ว`;
   return `${ship} ทำต่อได้เลยระหว่างรอคุย`;
@@ -181,7 +190,7 @@ function Focus({ team }: { team: LoopTeam }) {
       <div className={s.focusEdit}>
         <label>
           ทีมจะทำอะไรก่อน 1 อย่าง
-          <textarea value={text} maxLength={LINE_MAX} rows={3} onChange={(e) => setText(e.target.value)} />
+          <LineBox value={text} rows={3} onChange={(e) => setText(e.target.value)} />
         </label>
         <button type="button" className={s.nowLink} onClick={save}>
           ใช้อันนี้

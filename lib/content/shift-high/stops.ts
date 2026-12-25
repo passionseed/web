@@ -281,9 +281,18 @@ export type PartnerStep = { stop: number; label: string; next: string; ask: stri
 export const PARTNER_STEPS: readonly PartnerStep[] = [
   { stop: 1, label: "คุย", next: "คุยกับ 3 คน แล้วเลือก 1 ที่ให้ทีมงานตรวจ", ask: "คุยครบ 3 คนวันไหน" },
   { stop: 2, label: "ไปดู", next: "ดูเขาทำงานนี้จริง 1 ครั้ง", ask: "ได้ดูเขาทำจริงวันไหน" },
-  { stop: 3, label: "พาร์ตเนอร์", next: "ให้เขาแก้ภาพร่าง แล้วให้เขาเลือกวันลอง", ask: "เขาบอกเองว่าจะลองวันไหน" },
+  { stop: 3, label: "พาร์ตเนอร์", next: "ให้เขาแก้ภาพร่าง แล้วให้เขาเลือกวันลอง", ask: "เขาเลือกเองว่าจะลองวันไหน" },
   { stop: 5, label: "ลองใช้", next: "ให้เขาใช้กับงานจริง 1 วัน", ask: "เขาใช้กับงานจริงวันไหน" },
   { stop: 6, label: "ตัดสินใจ", next: "ให้เขาบอกเองว่าจะใช้ต่อไหม", ask: "เขาตอบว่ายังไง วันไหน" },
 ];
 
-export const partnerStepAt = (stop: number): PartnerStep | undefined => PARTNER_STEPS.find((step) => step.stop === stop);
+/**
+ * What a stop asks before the ship leaves it: when its main thing happened. A team without a partner answers
+ * the same questions about the people it talks to. Null at stop 7, which a mentor passes. DRAFT
+ */
+export function dayAskAt(stop: number): string | null {
+  if (stop === FINISH_STOP) return "คนนอกทีมทำงานหลักจนจบวันไหน";
+  return PARTNER_STEPS.find((step) => step.stop === stop)?.ask ?? null;
+}
+/** The stop whose main thing is that someone got to the end. */
+export const FINISH_STOP = 4;
