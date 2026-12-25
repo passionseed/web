@@ -16,7 +16,7 @@ const FLAP_MS = 150;
  * what a mentor will do with the team at the next session. It talks for a moment when the station
  * opens, then listens. Readers who ask for less motion get it still.
  */
-export function SeedSays({ station }: { station: Station }) {
+export function SeedSays({ station }: { station: Pick<Station, "n" | "seed"> }) {
   const [frame, setFrame] = useState<PseedFrame>("idle");
 
   useEffect(() => {

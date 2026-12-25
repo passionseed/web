@@ -1,0 +1,79 @@
+/* The made-up team board of the 7-stop preview: the area drawn in the map's panel, and the board page. */
+
+/* ---- one stop's area, as a picture */
+.area { display: block; width: 100%; height: auto; font-family: var(--font-high-anuphan), sans-serif; }
+.piece rect { fill: #fdf0b4; }
+.piece[data-kind="sketch"] > rect:first-child, .piece[data-kind="link"] > rect:first-child, .piece[data-kind="photo"] > rect:first-child { fill: #fff; stroke: #d3d1ca; }
+.piece p { margin: 0; padding: 6px 12px 0 9px; color: #22242b; font-size: 15.8px; line-height: 1.45; }
+.piece[data-kind="link"] p { padding: 7px 12px 0 6px; text-decoration: underline; text-underline-offset: 3px; }
+.piece .photo { fill: #cfd5d3; }
+.pencil { fill: none; stroke: #5d6069; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.photoLines { fill: none; stroke: #7d8785; stroke-width: 2.4; stroke-linecap: round; }
+.owner { fill: #2c3040; }
+.ownerLetter { fill: #fff; font-size: 15.8px; font-weight: 600; }
+/* The same loop the team draws on the board to send. On the board page it goes round the member notes too (.frame::after). */
+.ring { fill: none; stroke: #047857; stroke-width: 2; stroke-dasharray: 6 5; }
+.nothing { fill: #55565c; font-size: 16px; }
+
+/* ---- the optional canvas */
+.canvas { fill: #fff; }
+.cell { fill: #fbeaa0; }
+.cell[data-tone="pink"] { fill: #f7cccb; }
+.cell[data-tone="blue"] { fill: #bcd9f2; }
+.cell[data-tone="green"] { fill: #c3e8c8; }
+.cell[data-tone="paper"] { fill: #fff; stroke: #5d6069; stroke-width: 1.6; }
+.canvasHead { fill: #22242b; font-size: 15.8px; font-weight: 600; }
+.canvasText { fill: #22242b; font-size: 15.8px; }
+.canvasLine { fill: none; stroke: #5d6069; stroke-width: 1.4; }
+
+/* ---- the board page */
+.board { display: flex; flex-direction: column; min-height: 100dvh; overflow-x: clip; background: #f7f7f5; color: #22242b; font-family: var(--font-high-anuphan), sans-serif; line-height: 1.55; }
+.top { position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 12px 10px; background: #f7f7f5; }
+.back { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; color: #22242b; font-size: 15px; text-decoration: underline; text-decoration-color: #b9b8b2; text-underline-offset: 5px; }
+.bar { display: flex; align-items: center; gap: 8px; max-width: 100%; min-height: 52px; padding: 4px 6px 4px 14px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(20, 22, 30, 0.1), 0 6px 20px rgba(20, 22, 30, 0.1); font-size: 14px; }
+.bar > svg { flex: none; }
+.barText:last-child { padding-right: 12px; }
+.barText { min-width: 0; overflow: hidden; padding-block: 2px; text-overflow: ellipsis; white-space: nowrap; }
+.barSend { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: #047857; color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; transition: transform 0.1s; }
+.barSend:active { transform: scale(0.96); }
+.barClose { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.barDone { flex: none; padding: 0 12px 0 4px; color: #047857; font-weight: 600; }
+
+.row { display: flex; flex: 1; justify-content: center; align-items: flex-start; gap: 28px; padding: 10px 0 24px; }
+.here { flex: none; width: min(560px, calc(100vw - 40px)); }
+.areaName { display: block; margin: 0 0 8px; font-size: 17px; font-weight: 600; line-height: 1.4; }
+.frame { position: relative; padding: 0 0 14px; border-radius: 10px; background: #ecebe7; }
+.frame::after { content: ""; position: absolute; inset: -9px; border: 2.5px dashed #047857; border-radius: 34px; opacity: 0; transform: scale(1.03); transition: opacity 0.2s, transform 0.2s; pointer-events: none; }
+.frame[data-looped="true"]::after { opacity: 1; transform: none; }
+.frame .ring { display: none; }
+.neighbour { flex: none; width: 560px; color: inherit; text-decoration: none; opacity: 0.55; transition: opacity 0.15s; }
+.neighbour:hover { opacity: 0.8; }
+.neighbour .area { border-radius: 10px; background: #ecebe7; }
+
+.minds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 8px 14px 0; }
+.minds h3 { grid-column: 1 / -1; margin: 0; font-size: 15px; font-weight: 600; }
+.mind, .blank, .mine { display: block; margin: 0; padding: 9px 12px 12px; border-radius: 4px; background: #dcebdc; font-size: 14px; line-height: 1.5; }
+.mind b, .blank b, .mine b { display: block; font-size: 14px; font-weight: 600; }
+.blank { background: none; box-shadow: inset 0 0 0 1.5px #c9c7bf; color: #5f6066; }
+.mine { background: #fff; box-shadow: inset 0 0 0 1.5px #8c8b85; }
+.mine textarea { display: block; width: 100%; padding: 4px 0 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-size: 16px; resize: none; }
+.mine textarea::placeholder { color: #67686e; font-size: 14px; }
+.mine:focus-within { box-shadow: inset 0 0 0 2px #22242b; }
+
+.canvasToggle { display: inline-flex; align-items: center; min-height: 48px; margin-top: 4px; color: inherit; font-size: 15px; font-weight: 500; text-decoration: underline; text-decoration-color: #b9b8b2; text-underline-offset: 5px; }
+.sample { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 18px; padding: 6px 20px 18px; color: #5f6066; font-size: 14px; }
+.sample p { margin: 0; }
+.sample nav { display: flex; gap: 16px; }
+.sample a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; text-decoration-color: #b9b8b2; text-underline-offset: 5px; }
+.sample a[aria-current="page"] { color: #22242b; font-weight: 600; text-decoration-color: currentColor; }
+.board a:focus-visible, .board button:focus-visible { outline: 2px solid #22242b; outline-offset: 2px; }
+
+@media (max-width: 599px) {
+  /* Notes read at their own size on a phone, one under the other. */
+  .minds { grid-template-columns: minmax(0, 1fr); }
+  .row { gap: 16px; }
+  .neighbour { width: calc(100vw - 40px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .barSend, .frame::after, .neighbour { transition: none; }
+}

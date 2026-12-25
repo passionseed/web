@@ -1,0 +1,42 @@
+import { getLesson } from "@/lib/elemental/web/lessons";
+import { SKILLS, STATIONS } from "../index";
+import { SAFETY_GROUPS, SAFETY_TOP } from "../safety";
+import { BONUS_STATIONS, HABIT_STATION, STOPS, STOPS_COPY } from "../stops";
+
+const strings = (value: unknown): string[] => {
+  if (typeof value === "string") return [value];
+  return value && typeof value === "object" ? Object.values(value).flatMap(strings) : [];
+};
+
+describe("the 7-stop map", () => {
+  it("has 7 stops numbered in order, with 14 checks", () => {
+    expect(STOPS.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(STOPS.flatMap((s) => s.checks)).toHaveLength(14);
+  });
+
+  it("gives every old station a place, and every skill with it", () => {
+    const placed = new Set([...STOPS.flatMap((s) => s.from), ...BONUS_STATIONS, HABIT_STATION]);
+    expect([...placed].sort((a, b) => a - b)).toEqual(STATIONS.map((s) => s.n));
+    for (const skill of SKILLS) expect(skill.stations.some((n) => placed.has(n))).toBe(true);
+  });
+
+  it("uses no em or en dashes", () => {
+    for (const text of strings([STOPS, STOPS_COPY])) expect(text).not.toMatch(/[\u2013\u2014]/);
+  });
+
+  it("shows the safety rules wherever a team meets someone, and never sends anyone to a stranger", () => {
+    for (const stop of STOPS.slice(0, 6)) expect(stop.care).toBeDefined();
+    expect(strings([STOPS, STOPS_COPY]).join(" ")).not.toMatch(/คนที่ไม่รู้จัก|คนแปลกหน้า/);
+  });
+
+  it("keeps the safety rules short: three that matter most, then groups of at most four", () => {
+    expect(SAFETY_TOP).toHaveLength(3);
+    for (const { lines } of SAFETY_GROUPS) expect(lines.length).toBeLessThanOrEqual(4);
+    const all = strings([SAFETY_TOP, SAFETY_GROUPS]).join(" ");
+    for (const rule of ["ตรวจก่อน", "ไม่ไปคนเดียว", "ออกมาได้เลย", "บอกที่บ้าน", "จดคำพูด", "ไม่เซ็น", "ชื่อจริง"]) expect(all).toContain(rule);
+  });
+
+  it("links only to lessons we really have", () => {
+    for (const lesson of STOPS.flatMap((s) => s.lessons ?? [])) expect(getLesson(lesson.id)).toBeDefined();
+  });
+});

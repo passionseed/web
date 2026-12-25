@@ -52,13 +52,13 @@ const round1 = (v: number) => Math.round(v * 10) / 10;
  * or "ยานของเรา"). It is the brand rocket and it never moves, so it lives in the sky's own SVG;
  * the craft that follows the scroll is a small probe, so the docked ship reads as home.
  */
-export function SkyDock({ sky, station, name, danger = false }: { sky: Sky; station: number | null; name: string; danger?: boolean }) {
+export function SkyDock({ sky, station, name, danger = false, letter = 7.4 }: { sky: Sky; station: number | null; name: string; danger?: boolean; /** How wide one letter of the tag is, for a map that sets it larger. */ letter?: number }) {
   const home = sky.planets.find((p) => p.n === station);
   if (!home) return null;
   if (danger) return <BlackHoleDock sky={sky} home={home} name={name} />;
   const at = dockPoint(home);
   const text = width(name) > TAG_MAX ? `${[...name].slice(0, TAG_MAX).join("")}…` : name;
-  const tagW = Math.round(width(text) * 7.4 + 20);
+  const tagW = Math.round(width(text) * letter + 20);
   const tagX = Math.max(6, at.x - tagW / 2);
   return (
     <g data-dock="" aria-label={`${name} จอดอยู่ที่สถานี ${home.n}`} role="img">
