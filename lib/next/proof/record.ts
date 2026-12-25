@@ -1,4 +1,5 @@
 import type { Artifact, Decision, Evidence, EvidenceKind, Need, NeedKind, Person, Problem, Project, Team, Words, World } from "../types";
+import { beforeAfter, type BeforeAfter } from "../problems/count";
 import { daysBetween } from "../world/dates";
 import { personOf, problemOf, projectOf, teamOf } from "../world/select";
 
@@ -29,7 +30,7 @@ export interface Line {
   trust: Trust;
   /** The partner's latest word on this line, when they said something. */
   partnerSaid?: { byId: string; at: string; words?: Words };
-  /** The partner never said so, but used the version this line handed over. */
+  /** The day the partner first used the version this line handed over. */
   partnerUsedAt?: string;
   /** Teammates or mentors who back up who did it. Says nothing about whether it worked. */
   whoBackedBy: string[];
@@ -62,23 +63,25 @@ export interface ProjectRecord {
   disputed: Line[];
   decisions: Decision[];
   outcome: Outcome;
+  /** What the partner counted before and during the trial, when both sides have enough days. */
+  measured: Extract<BeforeAfter, { ready: true }> | null;
 }
 
 export interface PersonProject extends ProjectRecord {
   /** Lines with this person's name on them. */
   own: Line[];
   others: Line[];
-  /** The line that says most about this person: confirmed beats shown beats said, making beats talking. */
+  /** The line that says most about this person: confirmed first, then done alone, then making over talking. */
   best: Line | null;
 }
 
-export type DidKind = NeedKind | "stopped-with-reason";
 export interface Did {
-  kind: DidKind;
+  kind: NeedKind;
   because: { projectId: string; ids: string[] }[];
 }
 
-export type Unknown = "nothing-confirmed" | "not-tried-yet" | "one-partner-only" | "not-asked-lately" | "who-did-it-not-backed";
+export type Unknown =
+  "nothing-confirmed" | "not-tried-yet" | "one-partner-only" | "not-asked-lately" | "who-did-it-not-backed" | "not-counted";
 
 export interface PersonRecord {
   person: Person;
@@ -141,7 +144,7 @@ function lineOf(world: World, evidence: Evidence, partnerId: string): Line {
     sample: Boolean(evidence.sample),
     trust: trustOf(world, evidence),
     partnerSaid: said && { byId: said.byId, at: said.at, words: said.words },
-    partnerUsedAt: said ? undefined : usedOn(world, evidence),
+    partnerUsedAt: usedOn(world, evidence),
     whoBackedBy: [...new Set(evidence.confirmations.map((c) => c.byId))].filter(
       (who) => who !== partnerId && !by.includes(who) && latestBy(evidence, who)?.agrees,
     ),
@@ -183,6 +186,7 @@ export function projectRecordOf(world: World, projectId: string): ProjectRecord 
   const lines = all.filter((l) => l.trust !== "disputed");
   // Only the partner of this project can decide on it.
   const decisions = project.decisions.filter((d) => d.byId === problem.ownerId).sort(byTime);
+  const counted = beforeAfter(problem, project);
   return {
     project,
     problem,
@@ -192,6 +196,7 @@ export function projectRecordOf(world: World, projectId: string): ProjectRecord 
     disputed: all.filter((l) => l.trust === "disputed"),
     decisions,
     outcome: outcomeOf(project, lines, decisions, world.now),
+    measured: counted.ready ? counted : null,
   };
 }
 
@@ -200,13 +205,17 @@ const KIND_WEIGHT: Record<EvidenceKind, number> = { fix: 5, build: 4, try: 3, sk
 
 function bestLine(own: Line[]): Line | null {
   const ranked = [...own].sort(
-    (a, b) => TRUST_WEIGHT[b.trust] - TRUST_WEIGHT[a.trust] || KIND_WEIGHT[b.kind] - KIND_WEIGHT[a.kind] || byTime(b, a),
+    (a, b) =>
+      TRUST_WEIGHT[b.trust] - TRUST_WEIGHT[a.trust] ||
+      Number(b.by.length === 1) - Number(a.by.length === 1) ||
+      KIND_WEIGHT[b.kind] - KIND_WEIGHT[a.kind] ||
+      byTime(b, a),
   );
   return ranked[0] ?? null;
 }
 
 /** Which lines or decisions in one project meet a need, or null when it isn't met. */
-function meets(kind: DidKind, record: ProjectRecord, world: World): string[] | null {
+function meets(kind: NeedKind, record: ProjectRecord, world: World): string[] | null {
   const { lines, decisions } = record;
   const ids = (items: { id: string }[]) => (items.length ? items.map((item) => item.id) : null);
   switch (kind) {
@@ -238,23 +247,18 @@ function meets(kind: DidKind, record: ProjectRecord, world: World): string[] | n
       return ids(decisions.filter((d) => d.choice !== "fix" && d.why.trim()));
     case "kept":
       return ids(decisions.filter((d) => d.choice === "keep"));
-    case "stopped-with-reason": {
-      const last = decisions.at(-1);
-      return last?.choice === "stop" && last.why.trim() ? [last.id] : null;
-    }
   }
 }
 
-const DID_ORDER: DidKind[] = ["kept", "fixed-after-feedback", "stopped-with-reason", "handed-over", "talked-first"];
+const DID_ORDER: NeedKind[] = ["kept", "fixed-after-feedback", "handed-over", "talked-first"];
 
 /** What this person must have done themselves before a team's result is said about them. */
-const OWN_PART: Record<DidKind, EvidenceKind[]> = {
+const OWN_PART: Record<NeedKind, EvidenceKind[]> = {
   "talked-first": ["talk", "visit"],
   "handed-over": ["build", "fix"],
   "fixed-after-feedback": ["fix"],
   "partner-decided": ["build", "fix", "sketch"],
   kept: ["build", "fix", "sketch"],
-  "stopped-with-reason": ["talk", "visit", "sketch", "build", "fix"],
 };
 
 function didOf(projects: PersonProject[], world: World): Did[] {
@@ -275,6 +279,7 @@ function unknownsOf(projects: PersonProject[]): Unknown[] {
   if (!projects.some((p) => p.decisions.length) && !own.some((l) => l.trust === "confirmed")) out.push("nothing-confirmed");
   if (!tried.length) out.push("not-tried-yet");
   else if (new Set(tried.map((p) => p.partnerId)).size === 1) out.push("one-partner-only");
+  if (tried.length && !tried.some((p) => p.measured)) out.push("not-counted");
   if (projects.some((p) => p.outcome.stale)) out.push("not-asked-lately");
   if (own.length && !own.some((l) => l.whoBackedBy.length)) out.push("who-did-it-not-backed");
   return out;

@@ -7,12 +7,14 @@ import { Wordmark } from "@/components/brand/Wordmark";
 import { canSee, namesFor, partnerOf, recordOf, type Line, type PersonProject, type Unknown } from "@/lib/next/proof";
 import {
   A4,
+  COUNTED,
   KIND_WORD,
   outcomeWords,
   PAPER,
   PROJECT,
   RECORD,
   SAMPLE_LINE,
+  shareWords,
   shortDay,
   TRY_WORDS,
   trustWords,
@@ -47,7 +49,7 @@ const DRAFT = {
       .filter(Boolean)
       .join(" "),
   guess: (partner: string) => `ตัวเลขนี้${partner}ประมาณเอง`,
-  today: "ก่อนหน้านี้ใช้วิธี",
+  today: "ก่อนหน้านี้:",
   nothingConfirmedHere: "ในงานนี้ยังไม่มีคนนอกทีมยืนยันเรื่องไหนเลย",
 };
 
@@ -82,6 +84,7 @@ export function A4View({ personId, projectId }: { personId: string; projectId?: 
         <Page
           world={world}
           viewerId={me.id}
+          personId={person.id}
           nick={person.nick}
           chosen={chosen}
           rest={projects.filter((p) => p !== chosen)}
@@ -224,20 +227,23 @@ const drop = (tier: number, place: number) => tier * 100 + (99 - place);
 interface PageProps {
   world: World;
   viewerId: string;
+  personId: string;
   nick: string;
   chosen: PersonProject;
   rest: PersonProject[];
   unknowns: Unknown[];
 }
 
-function Page({ world, viewerId, nick, chosen, rest, unknowns }: PageProps) {
+function Page({ world, viewerId, personId, nick, chosen, rest, unknowns }: PageProps) {
   const { project, problem, team, own, others, best, partnerId } = chosen;
   const partner = nickOf(world, partnerId);
 
   const byStrength = own
     .filter((l) => l !== best)
     .sort((a, b) => TRUST_WEIGHT[b.trust] - TRUST_WEIGHT[a.trust] || KIND_WEIGHT[b.kind] - KIND_WEIGHT[a.kind]);
-  const ownShown = best ? [best, ...own.filter((l) => l !== best)] : [];
+  // What they did alone comes before what they did with others, so the two never blur on paper.
+  const alone = (line: Line) => Number(line.by.length === 1);
+  const ownShown = best ? [best, ...own.filter((l) => l !== best).sort((a, b) => alone(b) - alone(a))] : [];
   const ownDrop = (line: Line) => {
     if (line === best) return undefined;
     const place = byStrength.indexOf(line);
@@ -267,7 +273,15 @@ function Page({ world, viewerId, nick, chosen, rest, unknowns }: PageProps) {
           {ownShown.length ? (
             <ul className={css.list}>
               {ownShown.map((line) => (
-                <OwnLine key={line.id} world={world} viewerId={viewerId} line={line} lead={line === best} rank={ownDrop(line)} />
+                <OwnLine
+                  key={line.id}
+                  world={world}
+                  viewerId={viewerId}
+                  subjectId={personId}
+                  line={line}
+                  lead={line === best}
+                  rank={ownDrop(line)}
+                />
               ))}
             </ul>
           ) : (
@@ -353,12 +367,13 @@ function Parts({ parts }: { parts: (string | null)[] }) {
 interface OwnLineProps {
   world: World;
   viewerId: string;
+  subjectId: string;
   line: Line;
   lead: boolean;
   rank?: number;
 }
 
-function OwnLine({ world, viewerId, line, lead, rank }: OwnLineProps) {
+function OwnLine({ world, viewerId, subjectId, line, lead, rank }: OwnLineProps) {
   const who = namesFor(world, viewerId, line.by);
   const partner = nickOf(world, partnerOf(world, line.projectId));
   const said = readable(line.partnerSaid?.words, world, viewerId);
@@ -370,10 +385,20 @@ function OwnLine({ world, viewerId, line, lead, rank }: OwnLineProps) {
         <p className={css[line.trust]}>{line.what}</p>
         {said && <p className={css.confirmed}>“{said}”</p>}
         <p className={css.meta}>
+          <span className={css.strong}>
+            {shareWords(
+              line.kind,
+              namesFor(
+                world,
+                viewerId,
+                line.by.filter((id) => id !== subjectId),
+              ),
+            )}
+          </span>
+          {" · "}
           <Parts
             parts={[
               shortDay(line.at),
-              who,
               trustWords(line, partner),
               line.adultId ? PROJECT.responsible(nickOf(world, line.adultId)) : null,
               line.sample ? SAMPLE_LINE : null,
@@ -393,7 +418,7 @@ function OwnLine({ world, viewerId, line, lead, rank }: OwnLineProps) {
 
 /** What came of it. A stop or a fix always carries its reason and what the team did next. */
 function Result({ world, viewerId, chosen }: { world: World; viewerId: string; chosen: PersonProject }) {
-  const { outcome, decisions, lines, partnerId } = chosen;
+  const { outcome, decisions, lines, partnerId, measured } = chosen;
   const partner = nickOf(world, partnerId);
   const { head, detail } = outcomeWords(outcome, partner);
   const decision = outcome.decision;
@@ -423,6 +448,14 @@ function Result({ world, viewerId, chosen }: { world: World; viewerId: string; c
           </span>
         )}
       </p>
+      {measured && (
+        <p>
+          {COUNTED.before} <b className={css.confirmed}>{COUNTED.perDay(measured.before.perDay)}</b> ({COUNTED.days(measured.before.days)})
+          {" · "}
+          {COUNTED.after} <b className={css.confirmed}>{COUNTED.perDay(measured.after.perDay)}</b> ({COUNTED.days(measured.after.days)}){" "}
+          <span className={css.meta}>{COUNTED.by(partner)}</span>
+        </p>
+      )}
       {tries.length > 0 && (
         <p data-drop={drop(4, 0)}>
           {PROJECT.triedDays(tries.length)}:{" "}

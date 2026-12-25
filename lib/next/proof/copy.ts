@@ -5,7 +5,7 @@
  * stop is never shown without its reason.
  */
 import type { EvidenceKind, Moment, Need, NeedKind } from "../types";
-import type { DidKind, Line, Outcome, Unknown, WaitingOn } from "./record";
+import type { Line, Outcome, Unknown, WaitingOn } from "./record";
 
 const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 /** "12 ธ.ค." */
@@ -23,12 +23,23 @@ export const KIND_WORD: Record<EvidenceKind, string> = {
   decision: "ตัดสินใจ",
 };
 
-/** How we know a line, in words, so the difference never rests on colour alone. */
-export function trustWords(line: Pick<Line, "trust" | "partnerSaid" | "partnerUsedAt">, partner: string): string {
-  if (line.trust === "confirmed" && line.partnerUsedAt) return `${partner}หยิบไปใช้ ${shortDay(line.partnerUsedAt)}`;
-  if (line.trust === "confirmed" && line.partnerSaid) return `${partner}ยืนยัน ${shortDay(line.partnerSaid.at)}`;
+/**
+ * How we know a line, in words that say what the partner really did: used it, chose it,
+ * or answered yes when asked whether it happened. Never a bare "confirmed".
+ */
+export function trustWords(line: Pick<Line, "kind" | "trust" | "partnerSaid" | "partnerUsedAt">, partner: string): string {
   if (line.trust === "disputed") return `${partner}บอกว่าไม่ใช่แบบนี้`;
+  if (line.trust === "confirmed" && line.partnerUsedAt) return `${partner}หยิบไปใช้ ${shortDay(line.partnerUsedAt)}`;
+  if (line.trust === "confirmed" && line.partnerSaid) {
+    return `${partner}${line.kind === "sketch" ? "เป็นคนเลือกแบบ" : "ตอบว่าเกิดขึ้นจริง"} ${shortDay(line.partnerSaid.at)}`;
+  }
   return line.trust === "shown" ? "ทีมบอกเอง มีของให้ดู" : "ทีมบอกเอง";
+}
+
+/** On one person's page: alone, or with whom. The first thing a reader asks. */
+export function shareWords(kind: EvidenceKind, others: string): string {
+  const verb = kind === "talk" || kind === "visit" ? "ไป" : "ทำ";
+  return others ? `${verb}กับ${others}` : `${verb}คนเดียว`;
 }
 
 /** "มายด์กับเต้", "มายด์ เต้ และพลอย" */
@@ -66,10 +77,9 @@ export function outcomeWords(o: Outcome, partner: string): { head: string; detai
   }
 }
 
-export const DID_WORDS: Record<DidKind, string> = {
+export const DID_WORDS: Record<NeedKind, string> = {
   kept: "ทำของที่คนเอาไปใช้ต่อจริง",
   "fixed-after-feedback": "แก้ตามที่คนใช้บอก แล้วให้ลองอีกรอบ",
-  "stopped-with-reason": "ทำของที่คนเลิกใช้ และบอกได้ว่าเพราะอะไร",
   "handed-over": "เอาของไปให้คนลองใช้จริง",
   "talked-first": "คุยกับเจ้าของปัญหาก่อนลงมือทำ",
   "partner-decided": "ทำจนเจ้าของปัญหาตัดสินใจได้",
@@ -85,6 +95,8 @@ export function unknownWords(u: Unknown, partner: string): string {
       return "มีคนลองใช้แค่ที่เดียว ที่อื่นจะใช้ได้ด้วยไหมยังไม่รู้";
     case "not-asked-lately":
       return `ไม่ได้ถาม${partner}มาเกินสองสัปดาห์ ตอนนี้ยังใช้อยู่ไหมไม่แน่ใจ`;
+    case "not-counted":
+      return "ไม่มีใครนับก่อนกับหลังไว้ครบ เลยมีแต่คำบอกของคนใช้";
     case "who-did-it-not-backed":
       return "ใครทำส่วนไหน ทีมเป็นคนบอกเอง ยังไม่มีเพื่อนหรือพี่เลี้ยงยืนยัน";
   }
@@ -151,9 +163,9 @@ export function dinnerQuestion(latest: { kind: EvidenceKind | "keep" | "stop" | 
 
 export const PAPER = {
   sample: "หน้านี้เป็นตัวอย่าง คนและร้านทั้งหมดเป็นเรื่องสมมติ",
-  notChecked: "ไม่ได้ให้คะแนนหรือรับรองงานนี้ หน้านี้เรียงจากสิ่งที่เกิดขึ้นและบอกว่าใครยืนยัน เจ้าของหน้าแก้หรือลบบรรทัดเองไม่ได้",
+  notChecked: "ไม่ได้ให้คะแนนหรือรับรองงานนี้ หน้านี้เรียงจากสิ่งที่เกิดขึ้นและบอกว่าใครยืนยัน เจ้าของหน้าแก้หรือลบเองไม่ได้",
   legendPencil: "ดินสอ: ทีมบอกเอง",
-  legendInk: "ปากกาน้ำเงิน: คนที่ใช้ยืนยันแล้ว",
+  legendInk: "ปากกาน้ำเงิน: คนที่ใช้ตอบเอง หรือหยิบไปใช้แล้ว",
   asOf: (at: Moment) => `ข้อมูลถึง ${fullDay(at)}`,
 };
 
@@ -161,14 +173,13 @@ export const CHOICES = { keep: "ใช้ต่อ", fix: "ขอให้แก
 export const TRY_WORDS = { used: "ใช้ได้", stuck: "ติดขัด", notUsed: "ไม่ได้ใช้" } as const;
 
 export const RECORD = {
-  empty: (nick: string) => `ยังไม่มีบรรทัดแรก เรื่องแรกของ${nick}จะขึ้นตรงนี้หลังได้คุยกับเจ้าของปัญหา`,
-  nothingOwn: (nick: string) => `ในงานนี้ยังไม่มีบรรทัดที่เป็นของ${nick}เอง`,
+  empty: (nick: string) => `ยังไม่มีบันทึก เรื่องแรกของ${nick}จะขึ้นตรงนี้หลังได้คุยกับเจ้าของปัญหา`,
+  nothingOwn: (nick: string) => `ในงานนี้ยังไม่มีบันทึกว่า${nick}ทำส่วนไหน`,
   teamDid: (n: number) => `ทีมทำอีก ${n} เรื่อง`,
   hideTeam: "ซ่อนเรื่องของทีม",
   after: "หลังจากนั้น",
   noAfter: "หลังจากนั้นยังไม่มีอะไรเพิ่ม",
   whole: "อ่านทั้งเรื่อง",
-  did: "เคยทำมาแล้วจริง",
   unknowns: "สิ่งที่หน้านี้ยังบอกไม่ได้",
   opened: "ไปต่อเรื่องที่ยากขึ้นได้แล้ว",
   openedWhy: (why: string) => `เพราะ${why}`,
@@ -184,15 +195,15 @@ export const RECORD = {
 };
 
 export const SHARE = {
-  privateTitle: "ตอนนี้เห็นแค่เรา ทีม พี่เลี้ยง และผู้ปกครอง",
-  ask: "ขอเปิดให้มหาวิทยาลัยที่ทีมงานเชิญเข้ามาดู",
+  privateTitle: "ตอนนี้เห็นแค่เรา ทีม พี่เลี้ยง และผู้ปกครอง ถ้าผู้ปกครองอนุญาต มหาวิทยาลัยที่ทีมงานเชิญจะเห็นด้วย",
+  ask: "ขอเปิดให้มหาวิทยาลัยดู",
   asked: "ส่งคำขอให้ผู้ปกครองแล้ว รอคำตอบอยู่",
   shared: "มหาวิทยาลัยที่ทีมงานเชิญเห็นหน้านี้ได้ ผู้ปกครองปิดได้ทุกเมื่อ",
   noParent: "ต้องมีผู้ปกครองในระบบก่อน ถึงจะขอเปิดได้",
 };
 
 export const PROJECT = {
-  nothing: (partner: string) => `ยังไม่มีอะไรเกิดขึ้น บรรทัดแรกจะมาหลังทีมได้คุยกับ${partner}`,
+  nothing: (partner: string) => `ยังไม่มีอะไรเกิดขึ้น บันทึกแรกจะมาหลังทีมได้คุยกับ${partner}`,
   waitingConfirm: (n: number, partner: string) => `มี ${n} เรื่องที่${partner}ยังไม่ได้ยืนยัน`,
   disputed: (partner: string) => `เรื่องที่${partner}เล่าไม่ตรงกับทีม`,
   disputedWhy: "เห็นแค่ทีมกับพี่เลี้ยง ยังไม่นับเป็นผลงานจนกว่าจะคุยกันให้ตรง",
@@ -228,7 +239,7 @@ export const PARENT = {
   decided: (partner: string) => `${partner}ตัดสินใจแล้ว`,
   wentWith: (names: string) => (names ? `ไปกับ${names}` : null),
   outside: "ไปข้างนอกกับใคร",
-  looked: (nick: string) => `${nick}เป็นผู้ใหญ่ที่ดูแล`,
+  looked: (nick: string) => `มี${nick}ดูแลอยู่ด้วย`,
   noAdult: "ยังไม่มีชื่อผู้ใหญ่ที่ดูแล ถามทีมงานได้เลย",
   dinner: "ลองถามตอนกินข้าว",
   record: (nick: string) => `อ่านผลงานทั้งหมดของ${nick}`,
@@ -236,8 +247,8 @@ export const PARENT = {
   askTitle: (nick: string) => `${nick}ขอเปิดผลงานให้มหาวิทยาลัยที่ทีมงานเชิญเข้ามาดู`,
   askWhat: "มหาวิทยาลัยจะเห็นชื่อเล่น ชื่อทีม และงานที่ทำ ไม่เห็นนามสกุล โรงเรียน รูปถ่าย หรือช่องทางติดต่อ ถ้าอยากถามอะไรต้องถามผ่านทีมงาน",
   allow: "อนุญาต",
-  notNow: "ยังไม่ใช่ตอนนี้",
-  look: "ดูหน้าที่เขาจะเห็น",
+  notNow: "ยังไม่เปิด",
+  look: "ดูหน้าที่จะเปิดให้ดู",
   open: "มหาวิทยาลัยที่ทีมงานเชิญเห็นผลงานนี้ได้",
   close: "ปิดไม่ให้ดู",
 };
@@ -246,7 +257,7 @@ export const PEOPLE = {
   title: "คนที่ทำของให้คนใช้จริงมาแล้ว",
   why: "เลือกจากสิ่งที่เกิดขึ้น ไม่มีคะแนน เห็นเฉพาะคนที่ผู้ปกครองอนุญาต",
   all: "ทุกคน",
-  filters: { kept: "คนยังใช้อยู่", "fixed-after-feedback": "แก้ตามที่คนใช้บอก", "stopped-with-reason": "คนเลิกใช้ และรู้ว่าเพราะอะไร" } as const,
+  filters: { kept: "คนยังใช้อยู่", "fixed-after-feedback": "แก้ตามที่คนใช้บอก" } as const,
   none: "ยังไม่มีใครเปิดผลงานให้ดู",
   noneWhy: "เจ้าของผลงานต้องขอเอง และผู้ปกครองต้องอนุญาตก่อน",
   noMatch: "ยังไม่มีใครตรงกับข้อนี้",
@@ -259,7 +270,7 @@ export const PEOPLE = {
 };
 
 export const A4 = {
-  did: (nick: string) => `สิ่งที่${nick}ทำเอง`,
+  did: (nick: string) => `${nick}ทำอะไร`,
   why: "ทำเพื่ออะไร",
   how: "ทำยังไง",
   result: "ผลเป็นยังไง",
@@ -276,7 +287,7 @@ export const NEW_LINE = (names: string) => `อยู่ในผลงานข
 export const MOMENT = {
   answered: (partner: string) => `${partner}ตอบแล้ว`,
   lands: (names: string, choice: "keep" | "fix" | "stop") =>
-    choice === "stop" ? `อยู่ในผลงานของ${names}แล้ว พร้อมเหตุผล การรู้ว่าทำไมก็นับเป็นผลงาน` : `อยู่ในผลงานของ${names}แล้ว ไม่มีใครลบได้`,
+    choice === "stop" ? `อยู่ในผลงานของ${names}แล้ว พร้อมเหตุผลว่าทำไมถึงหยุด` : `อยู่ในผลงานของ${names}แล้ว ไม่มีใครลบได้`,
   gate: "ประตูน้ำปลายคลองเปิดแล้ว",
   toGate: "ไปดูที่ประตูน้ำ",
 };
@@ -291,7 +302,16 @@ export const SAMPLE_LINE = "ข้อความตัวอย่าง";
 
 /** Opening the very version that was handed over. */
 export const THING = {
-  open: (version: number) => (version > 1 ? `เปิดดูของที่แก้แล้ว รุ่นที่ ${version}` : "เปิดดูของที่ทำ"),
+  open: (version: number) => (version > 1 ? `เปิดดูของที่แก้แล้ว รอบที่ ${version}` : "เปิดดูของที่ทำ"),
   close: "ปิด",
   note: "ลองกดได้ ไม่นับเป็นการใช้จริง",
+};
+
+/** The partner's own count, before and during. */
+export const COUNTED = {
+  before: "ก่อนลอง",
+  after: "ตอนลอง",
+  perDay: (n: number) => `วันละ ${n} ครั้ง`,
+  days: (n: number) => `นับ ${n} วัน`,
+  by: (partner: string) => `${partner}นับเองว่าเจอเรื่องนี้กี่ครั้ง`,
 };

@@ -8,7 +8,7 @@ import { box, circle, line, scribble } from "./sketch-shapes";
  * What already happened is played through the same actions the screens use, so the seed
  * can never hold something the app itself would refuse.
  */
-export const WORLD_VERSION = 4;
+export const WORLD_VERSION = 5;
 export const START: Moment = "2027-01-18T16:40"; // a Monday
 
 // บูม and แก๊ป asked, and their parents said yes, before the preview opens: the visitor has someone to read on day one.
@@ -126,7 +126,7 @@ export function createWorld(): World {
   const office = begin("boom", "jiw", papers, "น่าจะเพราะไม่มีที่ให้ดูว่าต้องใช้อะไรบ้าง", "talk10");
   at("2027-01-06T10:30");
   act("boom", "logTalk", { projectId: office, who: ["boom", "nam"], asked: ["last-time"], heard: ["คนถามซ้ำสามเรื่องเดิม", "ช่วงเช้าโทรศัพท์ไม่หยุด"] });
-  act("boom", "logVisit", { projectId: office, who: ["boom"], label: "มีคนถามเรื่องเอกสาร", count: 11, minutes: 30 });
+  act("boom", "logVisit", { projectId: office, who: ["boom"], label: "มีคนเดินมาถามที่โต๊ะ", count: 11, minutes: 30 });
   act("boom", "shareSketches", { projectId: office, two: [
     { label: "กดคำถามแล้วเห็นคำตอบ", strokes: [box(70, 24, 160, 40), scribble(88, 46, 116), box(70, 78, 160, 40), scribble(88, 100, 96), box(70, 132, 160, 60), scribble(88, 154, 120), scribble(88, 174, 90)] },
     { label: "แผ่นพับวางหน้าห้อง", strokes: [line(60, 40, 150, 60, 240, 40), line(60, 40, 60, 180, 150, 200, 240, 180, 240, 40), line(150, 60, 150, 200), scribble(76, 90, 56), scribble(168, 90, 56)] },
@@ -134,6 +134,7 @@ export function createWorld(): World {
   act("jiw", "answerSketch", { projectId: office, cannotUseId: world.projects[1].sketches[1].id, whyId: "extra-work", why: "ต้องพิมพ์ใหม่ทุกครั้งที่เปลี่ยน" });
   act("boom", "saveDraft", { projectId: office, tool: { ...ANSWERS, pairs: ANSWERS.pairs.slice(0, 2) } });
   at("2027-01-07T15:00");
+  count("jiw", papers, { "05": 9, "06": 11, "07": 7 });
   act("boom", "handOver", { projectId: office, who: ["boom"], whatToTry: "มีคนถาม ให้เปิดหน้านี้ให้ดูก่อนตอบ" });
   act("jiw", "agreeTrial", { projectId: office, task: "เปิดให้ผู้ปกครองดูก่อนตอบเอง", startDate: "2027-01-08", days: 1, line: "ถ้ายังต้องตอบเองเกินครึ่ง ให้แก้" });
   at("2027-01-08T11:20");
@@ -151,6 +152,7 @@ export function createWorld(): World {
     act("jiw", "logTryDay", { projectId: office, date: day, result: "used" });
   }
   at("2027-01-16T10:00");
+  count("jiw", papers, { "08": 8, "11": 4, "12": 3, "13": 3, "14": 2 });
   confirm("jiw", office, ["talk", "visit", "build", "fix"]);
   confirm("nam", office, ["build", "sketch"]);
   confirm("nan", office, ["visit"]);

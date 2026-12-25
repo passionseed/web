@@ -1,5 +1,4 @@
 import { newInkFor, newVerdictFor } from "../../proof";
-import { CHOICES } from "../../proof/copy";
 import type { Person, Waiting, World } from "../../types";
 import { nickOf } from "../select";
 
@@ -13,7 +12,7 @@ export function waitingForParent(world: World, me: Person): Waiting[] {
     }
     const verdict = newVerdictFor(world, me.id, child.id);
     if (verdict) {
-      list.push({ id: `news-${verdict.id}`, line: `${nickOf(world, verdict.byId)}${CHOICES[verdict.choice]}แล้ว ดูสัปดาห์นี้ของ${child.nick}`, button: "ไปดู", ...base, fromId: child.id, since: verdict.at });
+      list.push({ id: `news-${verdict.id}`, line: `${nickOf(world, verdict.byId)}ให้คำตอบแล้ว ดูสัปดาห์นี้ของ${child.nick}`, button: "ไปดู", ...base, fromId: child.id, since: verdict.at });
     } else if (newInkFor(world, me.id, child.id).length) {
       // Idle on purpose: worth a look, but nobody is held up by it.
       list.push({ id: `open-news-${child.id}`, line: `มีเรื่องใหม่ในผลงานของ${child.nick}`, button: "ไปดู", ...base, fromId: child.id, since: world.now });

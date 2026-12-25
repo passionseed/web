@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 import { backFor, ClosedDesk, Desk } from "./Desk";
 import { ConfirmLines, linesToConfirm } from "./ConfirmLines";
+import { Measured } from "./Measured";
 import { OpenedList } from "./OpenedList";
 import { Foot, Paper } from "./Paper";
 import { Thread } from "./Thread";
@@ -62,6 +63,7 @@ export function ProjectView({ projectId }: { projectId: string }) {
           )}
         </div>
 
+        <Measured measured={record.measured} partner={partner} />
         {!outcome.decision && lines.length > 0 && <p className={cn(css.h3, "mt-6")}>{outcomeWords(outcome, partner).head}</p>}
         {waiting > 0 && me.id !== partnerId && <p className={cn(css.soft, "mt-4")}>{PROJECT.waitingConfirm(waiting, partner)}</p>}
 

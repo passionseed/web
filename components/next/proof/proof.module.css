@@ -620,3 +620,28 @@
   font-size: 14px;
   text-align: center;
 }
+
+/* Two counts to compare, in pen because the partner wrote them down. */
+.measured {
+  margin-top: 14px;
+}
+.measured > p:not(.how) {
+  display: grid;
+  grid-template-columns: 72px auto 1fr;
+  gap: 10px;
+  align-items: baseline;
+  line-height: 1.6;
+}
+.measured b {
+  color: var(--pen);
+  font-size: 19px;
+  font-weight: 600;
+}
+.measured small {
+  color: var(--printed-soft);
+  font-size: 14px;
+}
+.share {
+  color: var(--printed);
+  font-weight: 600;
+}

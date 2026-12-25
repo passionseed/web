@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 
 import { Avatar } from "@/components/next/ui/Avatar";
 import { canSee, recordOf, type PersonProject } from "@/lib/next/proof";
-import { DID_WORDS, outcomeWords, RECORD, shortDay, unknownWords } from "@/lib/next/proof/copy";
+import { outcomeWords, RECORD, shortDay, unknownWords } from "@/lib/next/proof/copy";
 import type { World } from "@/lib/next/types";
 import { nickOf, placeOf, teamOf } from "@/lib/next/world/select";
 import { useWorld } from "@/lib/next/world/store";
@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { AskTeam } from "./AskTeam";
 import { backFor, ClosedDesk, Desk } from "./Desk";
 import { IfAgain } from "./IfAgain";
+import { Measured } from "./Measured";
 import { Moment } from "./Moment";
 import { OpenedList } from "./OpenedList";
 import { Foot, Paper } from "./Paper";
@@ -36,7 +37,7 @@ export function RecordView({ personId }: { personId: string }) {
   // Says nothing about who it is, so an address alone never gives a name away.
   if (!me || !canSee(world, me.id, personId)) return <ClosedDesk title={RECORD.closed} why={RECORD.closedWhy} />;
 
-  const { person, projects, did, unknowns } = record;
+  const { person, projects, unknowns } = record;
   const mine = me.id === personId;
   const moment = mine ? fresh.verdict : undefined;
   const team = teamOf(world, person.teamId);
@@ -57,31 +58,17 @@ export function RecordView({ personId }: { personId: string }) {
         {!projects.length && <p className={cn(css.lead, css.said, "mt-8")}>{RECORD.empty(person.nick)}</p>}
 
         {projects.map((p) => (
-          <ProjectPart key={p.project.id} world={world} viewerId={me.id} record={p} nick={person.nick} fresh={fresh.ids} canAdd={mine} />
+          <ProjectPart
+            key={p.project.id}
+            world={world}
+            viewerId={me.id}
+            record={p}
+            personId={personId}
+            nick={person.nick}
+            fresh={fresh.ids}
+            canAdd={mine}
+          />
         ))}
-
-        {did.length > 0 && (
-          <Section title={RECORD.did}>
-            <ul className={css.plain}>
-              {did.map((d) => (
-                <li key={d.kind}>
-                  <p className={css.h3}>{DID_WORDS[d.kind]}</p>
-                  <p className={css.soft}>
-                    {d.because.map((b, i) => {
-                      const problem = projects.find((p) => p.project.id === b.projectId)?.problem;
-                      return (
-                        <span key={b.projectId}>
-                          {i > 0 && " · "}
-                          <Link href={`/next/proof/${b.projectId}#l-${b.ids[0]}`}>{placeOf(world, problem?.placeId)?.name}</Link>
-                        </span>
-                      );
-                    })}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </Section>
-        )}
 
         {team && me.role !== "visitor" && <OpenedList world={world} teamId={team.id} />}
 
@@ -125,12 +112,13 @@ interface PartProps {
   world: World;
   viewerId: string;
   record: PersonProject;
+  personId: string;
   nick: string;
   fresh: ReadonlySet<string>;
   canAdd: boolean;
 }
 
-function ProjectPart({ world, viewerId, record, nick, fresh, canAdd }: PartProps) {
+function ProjectPart({ world, viewerId, record, personId, nick, fresh, canAdd }: PartProps) {
   const [showTeam, setShowTeam] = useState(false);
   const { project, problem, own, others, outcome, partnerId } = record;
   const partner = nickOf(world, partnerId);
@@ -138,16 +126,24 @@ function ProjectPart({ world, viewerId, record, nick, fresh, canAdd }: PartProps
   const decision = outcome.decision;
   const note = readable(decision?.note, world, viewerId);
   const next = outcome.afterwards.at(-1);
+  const again = own.flatMap((l) => l.reflections).filter((r) => r.byId === personId);
   // Asked once per project, about the last thing they did, and only once there is something to look back on.
-  const askAgain =
-    canAdd && decision && !own.some((l) => l.reflections.length) ? [...own].sort((a, b) => (a.at < b.at ? 1 : -1))[0] : undefined;
+  const askAgain = canAdd && decision && !again.length ? [...own].sort((a, b) => (a.at < b.at ? 1 : -1))[0] : undefined;
   return (
     <section className={css.section}>
       <h2 className={css.h2}>{problem.title}</h2>
       <p className={cn(css.soft, "mb-5")}>{placeOf(world, problem.placeId)?.name}</p>
 
       {own.length > 0 ? (
-        <Thread world={world} viewerId={viewerId} project={project} lines={own} leadId={record.best?.id} fresh={fresh} />
+        <Thread
+          world={world}
+          viewerId={viewerId}
+          project={project}
+          lines={own}
+          subjectId={personId}
+          leadId={record.best?.id}
+          fresh={fresh}
+        />
       ) : (
         <p className={css.said}>{RECORD.nothingOwn(nick)}</p>
       )}
@@ -166,6 +162,12 @@ function ProjectPart({ world, viewerId, record, nick, fresh, canAdd }: PartProps
           ) : null)}
       </div>
 
+      <Measured measured={record.measured} partner={partner} />
+      {again.map((r) => (
+        <p key={r.at} className={cn(css.own, "!mt-4")}>
+          {RECORD.ifAgain(nick)}: {r.text}
+        </p>
+      ))}
       {askAgain && <IfAgain evidenceId={askAgain.id} />}
       <div className="mt-2 flex flex-wrap gap-x-6">
         {others.length > 0 && (

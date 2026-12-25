@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { namesFor, partnerOf, type Line, type Trust } from "@/lib/next/proof";
-import { CHOICES, PROJECT, RECORD, SAMPLE_LINE, shortDay, TRY_WORDS, trustWords, whoWords } from "@/lib/next/proof/copy";
+import { CHOICES, PROJECT, RECORD, SAMPLE_LINE, shareWords, shortDay, TRY_WORDS, trustWords, whoWords } from "@/lib/next/proof/copy";
 import type { Decision, Project, World } from "@/lib/next/types";
 import { nickOf } from "@/lib/next/world/select";
 import { readable } from "@/lib/next/world/text";
@@ -86,12 +86,13 @@ interface LineBodyProps {
   world: World;
   viewerId: string;
   project: Project;
+  subjectId?: string;
   fresh: boolean;
   big: boolean;
   after?: ReactNode;
 }
 
-function LineBody({ line, world, viewerId, project, fresh, big, after }: LineBodyProps) {
+function LineBody({ line, world, viewerId, project, subjectId, fresh, big, after }: LineBodyProps) {
   const partner = nickOf(world, partnerOf(world, line.projectId));
   const said = readable(line.partnerSaid?.words, world, viewerId);
   const version = line.artifact?.type === "handover" ? line.artifact.version : null;
@@ -99,8 +100,8 @@ function LineBody({ line, world, viewerId, project, fresh, big, after }: LineBod
   const learned = readable(line.learned, world, viewerId);
   const who = namesFor(world, viewerId, line.by);
   const how = [
+    subjectId ? null : who,
     shortDay(line.at),
-    who,
     trustWords(line, partner),
     line.adultId ? PROJECT.responsible(nickOf(world, line.adultId)) : null,
     line.sample ? SAMPLE_LINE : null,
@@ -108,6 +109,18 @@ function LineBody({ line, world, viewerId, project, fresh, big, after }: LineBod
   return (
     <>
       <What line={line} fresh={fresh} big={big} />
+      {subjectId && (
+        <p className={cn(css.how, css.share)}>
+          {shareWords(
+            line.kind,
+            namesFor(
+              world,
+              viewerId,
+              line.by.filter((id) => id !== subjectId),
+            ),
+          )}
+        </p>
+      )}
       <How parts={how} />
       {line.whoBackedBy.length > 0 && <p className={css.how}>{whoWords(namesFor(world, viewerId, line.whoBackedBy), who, line.kind)}</p>}
       {line.artifact?.type === "count" && line.artifact.count > 0 && (
@@ -121,11 +134,13 @@ function LineBody({ line, world, viewerId, project, fresh, big, after }: LineBod
       {handover && <OpenThing handover={handover} now={world.now} />}
       {said && <Quote>{said}</Quote>}
       {learned && <p className={css.own}>{learned}</p>}
-      {line.reflections.map((r) => (
-        <p key={r.at + r.byId} className={css.own}>
-          {RECORD.ifAgain(namesFor(world, viewerId, [r.byId]))}: {r.text}
-        </p>
-      ))}
+      {/* On one person's page their own view sits beside the outcome instead. */}
+      {!subjectId &&
+        line.reflections.map((r) => (
+          <p key={r.at + r.byId} className={css.own}>
+            {RECORD.ifAgain(namesFor(world, viewerId, [r.byId]))}: {r.text}
+          </p>
+        ))}
       {after}
     </>
   );
@@ -175,6 +190,8 @@ export interface ThreadProps {
   project: Project;
   lines: Line[];
   decisions?: Decision[];
+  /** On one person's page: says what they did alone and what with others, instead of listing everyone. */
+  subjectId?: string;
   /** The line that says most about this person: first and larger, whatever day it was. */
   leadId?: string;
   /** Something under one line, such as the maker's "if I did it again". */
@@ -185,7 +202,7 @@ export interface ThreadProps {
 
 const NOTHING: ReadonlySet<string> = new Set();
 
-export function Thread({ world, viewerId, project, lines, decisions = [], leadId, under, fresh = NOTHING }: ThreadProps) {
+export function Thread({ world, viewerId, project, lines, decisions = [], subjectId, leadId, under, fresh = NOTHING }: ThreadProps) {
   const items = threadItems(lines, decisions).sort((a, b) => Number(b.id === leadId) - Number(a.id === leadId));
   return (
     <ol className={css.thread}>
@@ -197,6 +214,7 @@ export function Thread({ world, viewerId, project, lines, decisions = [], leadId
             {item.type === "line" && (
               <LineBody
                 line={item.line}
+                subjectId={subjectId}
                 world={world}
                 viewerId={viewerId}
                 project={project}

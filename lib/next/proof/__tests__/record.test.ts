@@ -175,6 +175,19 @@ describe("a person's record", () => {
     const w = world([line("b", "build", day(3), ["mind"]), line("t", "talk", day(1), ["mind"], { confirmations: [yes("shop")] })]);
     expect(recordOf(w, "mind")!.projects.find((p) => p.project.id === "p1")!.best!.id).toBe("t");
   });
+  it("puts what they did alone before what they did with others", () => {
+    const w = world([line("fix", "fix", day(3), ["mind", "te"]), line("draw", "sketch", day(2), ["mind"])]);
+    expect(recordOf(w, "mind")!.projects.find((p) => p.project.id === "p1")!.best!.id).toBe("draw");
+  });
+  it("shows a before and after only when the partner counted both", () => {
+    const tried = [line("t", "try", day(5), ["mind"]), line("b", "build", day(4), ["mind"])];
+    const w = world(tried);
+    expect(recordOf(w, "mind")!.unknowns).toContain("not-counted");
+    w.projects[0].tryDays = [{ date: "2026-12-05", version: 1, result: "used" }];
+    w.problems[0].marks = [1, 2, 3, 5, 6, 7].map((n) => ({ date: `2026-12-0${n}`, times: n < 5 ? 9 : 3 }));
+    expect(projectRecordOf(w, "p1")!.measured).toMatchObject({ before: { perDay: 9 }, after: { perDay: 3 }, change: "less" });
+    expect(recordOf(w, "mind")!.unknowns).not.toContain("not-counted");
+  });
   it("says what it can't tell yet", () => {
     expect(recordOf(world([line("b", "build", day(3), ["mind"])]), "mind")!.unknowns).toEqual(["nothing-confirmed", "not-tried-yet", "who-did-it-not-backed"]);
   });
