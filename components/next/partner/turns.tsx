@@ -414,7 +414,7 @@ export function RewriteTurn({ problem }: { problem: Problem }) {
 }
 
 export function LaterTurn({ turn }: { turn: Of<"tryLater"> }) {
-  const { world, act } = useWorld();
+  const { world } = useWorld();
   const { project, handover, day } = turn;
   const trial = project.trial!;
   return (
@@ -422,8 +422,6 @@ export function LaterTurn({ turn }: { turn: Of<"tryLater"> }) {
       <Title>{day < 1 ? `เริ่มลอง${thaiAgo(trial.startDate, world.now)}` : "บันทึกของวันนี้แล้ว"}</Title>
       <Lead>{day < 1 ? `ลอง ${trial.days} วัน เปิดดูก่อนได้` : `เหลืออีก ${trial.days - day} วัน พรุ่งนี้มาบอกอีกทีว่าเป็นยังไง`}</Lead>
       <Link href={thingHref(project)} className={QUIET}>{openWords(handover.tool)}</Link>
-      {/* Preview only: a trial takes days, and here a day is one tap. */}
-      <Primary onClick={() => act("passDay", {})}>ข้ามไปพรุ่งนี้</Primary>
     </>
   );
 }
