@@ -1,3 +1,4 @@
+import { isUp } from "@/lib/next/problems/hold";
 import { opensFor } from "@/lib/next/proof";
 import { CHOICES } from "@/lib/next/proof/copy";
 import type { Problem, World } from "@/lib/next/types";
@@ -13,7 +14,7 @@ export function becauseWords(world: World, id: string): string | null {
 /** Harder problems this team's proof has opened and nobody has taken, with what opened each. */
 export function openedFor(world: World, teamId: string): { problem: Problem; because: string[] }[] {
   return world.problems.flatMap((problem) => {
-    if (!problem.needs.length || problem.state !== "open") return [];
+    if (!problem.needs.length || problem.state !== "open" || !isUp(problem)) return [];
     const opening = opensFor(world, teamId, problem);
     if (!opening.open) return [];
     return [{ problem, because: opening.because.flatMap((id) => becauseWords(world, id) ?? []).slice(0, 3) }];
