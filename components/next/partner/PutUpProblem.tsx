@@ -9,11 +9,11 @@ import { whyNotText } from "@/lib/next/world/text";
 import type { DayPart } from "@/lib/next/types";
 import { OWN_ANNOYANCE_ID, SETTINGS, annoyance, annoyancesFor, settingOf, type Setting } from "@/lib/next/problems/content";
 import {
-  EMPTY_DRAFT, FREE_TIMES, STEPS, allowedStep, costWords, loadDraft, oftenWords, saveDraft, stepDone, titleOf, todayOf,
+  EMPTY_DRAFT, FREE_TIMES, STEPS, allowedStep, loadDraft, oftenWords, saveDraft, stepDone, titleOf,
   type ProblemDraft, type Step,
 } from "@/lib/next/problems/draft";
 import { DAY_LETTERS, thaiDays } from "@/lib/next/problems/count";
-import { QUIET, Choices, Frame, Lead, Missing, Part, Primary, Quiet, Title, Trouble, WordsField } from "./parts";
+import { QUIET, Choices, Frame, Lead, Missing, Part, Primary, Title, Trouble, WordsField } from "./parts";
 import { PostedProblem } from "./PostedProblem";
 import { UseToday } from "./UseToday";
 import parts from "./parts.module.css";
@@ -35,7 +35,7 @@ function PickStep({ draft, change, go, home }: StepProps & { home: Setting }) {
   const [hadTyped] = useState(draft.kindId === OWN_ANNOYANCE_ID);
   const [typing, setTyping] = useState(hadTyped);
   const pick = (kindId: string) => {
-    change({ kindId, ...(kindId === draft.kindId ? {} : { todayId: null, todayText: "" }) });
+    change({ kindId });
     go("tool");
   };
   const own = (
@@ -73,7 +73,7 @@ function ToolStep({ draft, go }: StepProps) {
       <Title>{`${item.tool.name} |เอาไปใช้วันนี้ได้เลย`}</Title>
       <UseToday key={item.id} annoyance={item} />
       <Part title="อยากแก้เรื่องนี้ให้จบไหม">
-        <Lead>ตอบอีก 3 ข้อ แล้วเรื่องนี้จะไปอยู่ในย่าน ให้ทีมนักเรียนที่อยากช่วยมาเห็น</Lead>
+        <Lead>บอกแค่ว่าเจอบ่อยแค่ไหน แล้วป้ายจะขึ้นในย่าน ให้ทีมนักเรียนที่อยากช่วยมาเห็น</Lead>
         <Link href="/next/partner" className={QUIET}>เอาแค่นี้ก่อน</Link>
       </Part>
       <div className={styles.foot}><Primary onClick={() => go("often")}>ให้ทีมมาช่วยเรื่องนี้</Primary></div>
@@ -99,39 +99,7 @@ function OftenStep({ draft, change, go }: StepProps) {
       <Choices legend="วันหนึ่งเจอกี่ครั้ง" as="chips" value={draft.timesPerDay === null ? null : String(draft.timesPerDay)}
         onChange={(id) => change({ timesPerDay: Number(id) })} options={asOptions([1, 2, 3, 5, 10, 20], "ครั้ง", "")} />
       <Lead>กะเอาก็ได้ เดี๋ยวค่อยนับจริง</Lead>
-      <div className={styles.foot}><Missing>{oftenMissing}</Missing><Primary disabled={!stepDone(draft, "often")} onClick={() => go("cost")}>ต่อไป</Primary></div>
-    </>
-  );
-}
-
-function CostStep({ draft, change, go }: StepProps) {
-  return (
-    <>
-      <Title>แต่ละครั้ง|เสียอะไรไปบ้าง</Title>
-      <Choices legend="เสียเวลา" as="chips" value={draft.minutesEach === null ? null : String(draft.minutesEach)}
-        onChange={(id) => change({ minutesEach: Number(id) })} options={asOptions([0, 5, 10, 15, 30, 60], "นาที", "ไม่เสียเวลา")} />
-      <Choices legend="เสียเงิน" as="chips" value={draft.bahtEach === null ? null : String(draft.bahtEach)}
-        onChange={(id) => change({ bahtEach: Number(id) })} options={asOptions([0, 20, 50, 100, 300, 500], "บาท", "ไม่เสียเงิน")} />
-      <div className={styles.foot}><Missing>{!stepDone(draft, "cost") && "เลือกทั้งเวลากับเงิน หรือข้ามไปก่อนก็ได้"}</Missing><Primary disabled={!stepDone(draft, "cost")} onClick={() => go("today")}>ต่อไป</Primary></div>
-      <Quiet onClick={() => { change({ minutesEach: draft.minutesEach ?? 0, bahtEach: draft.bahtEach ?? 0 }); go("today"); }}>ไม่แน่ใจ ข้ามไปก่อน</Quiet>
-    </>
-  );
-}
-
-function TodayStep({ draft, change, go }: StepProps) {
-  const item = annoyance(draft.kindId ?? OWN_ANNOYANCE_ID);
-  return (
-    <>
-      <Title>ตอนนี้ทำยังไงอยู่</Title>
-      <Choices legend="ตอนนี้ทำยังไงอยู่" hideLegend value={draft.todayId} onChange={(todayId) => change({ todayId })}
-        options={[...item.today, { id: "typed", text: "อย่างอื่น" }]} />
-      {draft.todayId === "typed" && (
-        <WordsField label="ทำยังไง" value={draft.todayText} max={80} problem={whyNotText(draft.todayText)} onChange={(todayText) => change({ todayText })} />
-      )}
-      <WordsField label="ครั้งล่าสุดเกิดอะไรขึ้น (ไม่ใส่ก็ได้)" placeholder="เมื่อวานเที่ยง โต๊ะ 4 ได้ก๋วยเตี๋ยวของโต๊ะ 7"
-        hint="ไม่ต้องใส่ชื่อหรือเบอร์ใคร ทีมงานอ่านก่อนส่งต่อ" value={draft.ownWords} max={160} rows={3} problem={whyNotText(draft.ownWords)}
-        onChange={(ownWords) => change({ ownWords })} />
-      <div className={styles.foot}><Missing>{!stepDone(draft, "today") && "เลือกสักข้อที่ใกล้ที่สุด"}</Missing><Primary disabled={!stepDone(draft, "today") || whyNotText(draft.ownWords) !== null} onClick={() => go("check")}>ต่อไป</Primary></div>
+      <div className={styles.foot}><Missing>{oftenMissing}</Missing><Primary disabled={!stepDone(draft, "often")} onClick={() => go("check")}>ต่อไป</Primary></div>
     </>
   );
 }
@@ -147,9 +115,6 @@ function CheckStep({ draft, change, go, onPost, trouble }: StepProps & { onPost:
       <div className={styles.readBack}>
         {row("pick", draft.kindId === OWN_ANNOYANCE_ID ? titleOf(draft) : annoyance(draft.kindId ?? "").happens, "")}
         {row("often", oftenWords({ days: draft.days, timesPerDay: draft.timesPerDay ?? 0 }), "เจอ")}
-        {row("cost", costWords({ minutesEach: draft.minutesEach ?? 0, bahtEach: draft.bahtEach ?? 0 }), "แต่ละครั้ง")}
-        {row("today", todayOf(draft), "ตอนนี้")}
-        {draft.ownWords.trim() && <blockquote><button type="button" onClick={() => go("today")} aria-label={`แก้: ${draft.ownWords.trim()}`}>{draft.ownWords.trim()}</button></blockquote>}
       </div>
       <Lead>ตรงไหนไม่ใช่ แตะที่คำนั้นได้เลย</Lead>
       <fieldset className={parts.choices}>
@@ -163,17 +128,18 @@ function CheckStep({ draft, change, go, onPost, trouble }: StepProps & { onPost:
           ))}
         </div>
       </fieldset>
+      <WordsField label="ครั้งล่าสุดเกิดอะไรขึ้น (ไม่ใส่ก็ได้)" hint="ไม่ต้องใส่ชื่อหรือเบอร์ใคร ทีมงานอ่านก่อนส่งต่อ"
+        value={draft.ownWords} max={160} rows={3} problem={whyNotText(draft.ownWords)} onChange={(ownWords) => change({ ownWords })} />
       <Trouble>{trouble}</Trouble>
-      <div className={styles.foot}><Missing>{!stepDone(draft, "check") && "เลือกช่วงที่สะดวกก่อน"}</Missing><Primary disabled={!stepDone(draft, "check")} onClick={onPost}>ใช่ ลงเรื่องนี้เลย</Primary></div>
+      <div className={styles.foot}><Missing>{!draft.freeTimes.length && "เลือกช่วงที่สะดวกก่อน"}</Missing><Primary disabled={!stepDone(draft, "check")} onClick={onPost}>ใช่ ลงเรื่องนี้เลย</Primary></div>
       <Lead>ทีมงานคุยกับทีมนักเรียนก่อนทุกครั้ง ไม่มีใครมาหาโดยที่คุณยังไม่ตกลง</Lead>
     </>
   );
 }
 
 const BACK = { href: "/next", label: "กลับไปที่ย่าน" };
-const NUMBERED: Step[] = ["often", "cost", "today"];
 
-/** Telling the town about a problem: something useful first, then three questions. */
+/** Telling the town about a problem: something useful first, then how often, then when a team may come. */
 export function PutUpProblem() {
   const { world, me, act, ready } = useWorld();
   const router = useRouter();
@@ -210,7 +176,7 @@ export function PutUpProblem() {
   function post() {
     const result = act("postProblem", {
       kindId: draft.kindId ?? OWN_ANNOYANCE_ID, title: titleOf(draft), days: draft.days, timesPerDay: draft.timesPerDay ?? 1,
-      minutesEach: draft.minutesEach ?? 0, bahtEach: draft.bahtEach ?? 0, today: todayOf(draft), freeTimes: draft.freeTimes,
+      minutesEach: 0, bahtEach: 0, today: "", freeTimes: draft.freeTimes,
       ownWords: draft.ownWords.trim() || undefined, tipId: draft.tipId,
     });
     if (!result.ok) {
@@ -226,16 +192,12 @@ export function PutUpProblem() {
   if (postedId) return <Frame back={BACK}><PostedProblem problemId={postedId} /></Frame>;
 
   const props = { draft, change, go };
-  const number = NUMBERED.indexOf(step);
   return (
     <Frame back={BACK}>
-      {number >= 0 && <p className={styles.count}>ข้อ {number + 1} จาก 3</p>}
       <div className={styles.step} key={step}>
         {step === "pick" && <PickStep {...props} home={home} />}
         {step === "tool" && <ToolStep {...props} />}
         {step === "often" && <OftenStep {...props} />}
-        {step === "cost" && <CostStep {...props} />}
-        {step === "today" && <TodayStep {...props} />}
         {step === "check" && <CheckStep {...props} onPost={post} trouble={trouble} />}
       </div>
     </Frame>

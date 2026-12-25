@@ -1,4 +1,4 @@
-import type { NeedKind } from "../types";
+import type { NeedKind, Sketch, Tool } from "../types";
 import type { Setting } from "./content";
 
 /**
@@ -11,15 +11,32 @@ export interface Reason {
   text: string;
 }
 
-export const SKETCH_WHY: Reason[] = [
-  { id: "too-slow", text: "ช่วงยุ่งไม่มีเวลากด" },
-  { id: "too-small", text: "ตัวหนังสือเล็ก มองไม่เห็น" },
-  { id: "hands", text: "มือเปื้อน มือไม่ว่าง" },
-  { id: "not-how", text: "ที่นี่ไม่ได้ทำงานแบบนี้" },
-  { id: "others", text: "คนอื่นที่นี่ใช้ไม่เป็น" },
-];
+type Form = NonNullable<Sketch["form"]>;
 
-export const DECIDE_WHY: Record<"keep" | "fix" | "stop", Reason[]> = {
+const NOT_HOW: Reason = { id: "not-how", text: "ที่นี่ไม่ได้ทำงานแบบนี้" };
+
+/** Why an idea can't work here. A screen fails for other reasons than a sheet of paper. */
+const SKETCH_WHY: Record<Form, Reason[]> = {
+  screen: [
+    { id: "too-slow", text: "ช่วงยุ่งไม่มีเวลากด" },
+    { id: "too-small", text: "ตัวหนังสือเล็ก มองไม่เห็น" },
+    { id: "hands", text: "มือเปื้อน มือไม่ว่าง" },
+    NOT_HOW,
+    { id: "others", text: "คนอื่นที่นี่ใช้ไม่เป็น" },
+  ],
+  paper: [
+    { id: "wet", text: "กระดาษเปียก ขาดง่าย" },
+    { id: "lost", text: "เดี๋ยวก็หาย หาไม่เจอ" },
+    { id: "too-slow", text: "ช่วงยุ่งไม่มีเวลาหยิบมาดู" },
+    NOT_HOW,
+    { id: "others", text: "คนอื่นที่นี่ไม่อ่านกระดาษ" },
+  ],
+};
+
+export const sketchWhy = (form: Form = "screen"): Reason[] => SKETCH_WHY[form];
+
+type Choice = "keep" | "fix" | "stop";
+const DECIDE_WHY: Record<Choice, Reason[]> = {
   keep: [
     { id: "fewer", text: "เจอน้อยลงจริง" },
     { id: "faster", text: "งานเร็วขึ้น" },
@@ -39,6 +56,15 @@ export const DECIDE_WHY: Record<"keep" | "fix" | "stop", Reason[]> = {
     { id: "no-time", text: "ไม่มีเวลาลองต่อ" },
   ],
 };
+/** Nobody presses a sheet of paper. Only things a team can change are here. */
+const FIX_PAPER: Reason[] = [
+  { id: "slow", text: "ตอนยุ่งใช้ไม่ทัน" },
+  { id: "small", text: "ตัวหนังสือเล็กไป" },
+  { id: "missing", text: "ขาดไปอย่างหนึ่ง" },
+  { id: "confusing", text: "อ่านแล้วงงอยู่จุดหนึ่ง" },
+];
+
+export const decideWhy = (choice: Choice, tool?: Tool): Reason[] => (choice === "fix" && tool?.paper ? FIX_PAPER : DECIDE_WHY[choice]);
 
 /** Said before day 1, so nobody moves the line afterwards. Halving can only be seen over several counted days. */
 export const TRIAL_LINES: Reason[] = [

@@ -1,7 +1,7 @@
 import type { Problem, Project, Team, World } from "../types";
 import { annoyancesFor, settingOf } from "../problems/content";
 import { makerGuide } from "../problems/guide";
-import { CHECK_ITEMS, DECIDE_WHY, SKETCH_WHY, TRIAL_LINES, WHY_THIS } from "../problems/reasons";
+import { CHECK_ITEMS, TRIAL_LINES, WHY_THIS, decideWhy, sketchWhy } from "../problems/reasons";
 import { opensFor } from "../proof";
 import type { ActionName, Actions } from "./reduce";
 import { Refused } from "./define";
@@ -56,7 +56,7 @@ function teamDay(world: World, team: Team, act: Act): void {
   const id = { projectId: project.id };
   switch (stageOf(world, project)) {
     case "talk":
-      act(second ?? first, "logTalk", { ...id, who: team.memberIds, asked: guide.ask.slice(0, 2), heard: [pick(guide.heard, chance), pick(guide.heard, (chance + 0.5) % 1)].filter((line, at, all) => all.indexOf(line) === at) });
+      act(second ?? first, "logTalk", { ...id, who: team.memberIds, asked: guide.ask.slice(0, 2), heard: guide.heard.slice(0, 2) });
       break;
     case "visit":
       act(first, "logVisit", { ...id, who: team.memberIds, label: guide.count, count: 2 + Math.floor(chance * 8), minutes: 20 });
@@ -65,8 +65,9 @@ function teamDay(world: World, team: Team, act: Act): void {
       act(second ?? first, "shareSketches", { ...id, two: sampleSketches(guide) });
       break;
     case "choosing": {
-      const why = pick(SKETCH_WHY, chance);
-      act(problem.ownerId, "answerSketch", { ...id, cannotUseId: project.sketches[chance < 0.65 ? 1 : 0].id, whyId: why.id, why: why.text });
+      const other = project.sketches[chance < 0.65 ? 1 : 0];
+      const why = pick(sketchWhy(other.form), chance);
+      act(problem.ownerId, "answerSketch", { ...id, cannotUseId: other.id, whyId: why.id, why: why.text });
       break;
     }
     case "build":
@@ -115,7 +116,7 @@ function tryIt(world: World, project: Project, problem: Problem, chance: number,
   const days = project.tryDays.filter((day) => day.version === version);
   const good = days.filter((day) => day.result === "used").length;
   const choice = good * 2 >= days.length && good > 0 ? "keep" : version < 2 ? "fix" : "stop";
-  const why = pick(DECIDE_WHY[choice], chance);
+  const why = pick(decideWhy(choice, lastHandover(project)!.tool), chance);
   act(problem.ownerId, "decide", { ...id, choice, whyId: why.id, why: why.text });
 }
 

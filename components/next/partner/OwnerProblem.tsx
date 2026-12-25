@@ -46,13 +46,19 @@ function CalendarPart({ problem, turn }: { problem: Problem; turn: Turn }) {
   const month = monthOf(world.now);
   const used = project?.tryDays.filter((day) => day.result !== "notUsed").map((day) => day.date) ?? [];
   const closed = problem.state === "closed";
-  const line = week.days
-    ? `อาทิตย์นี้นับแล้ว ${week.days} วัน เจอ ${week.times} ครั้ง (กะไว้อาทิตย์ละ ${guessPerWeek(problem)} ครั้ง)`
-    : `วงดินสอคือที่กะไว้ อาทิตย์ละ ${guessPerWeek(problem)} ครั้ง นับจริงเมื่อไหร่จะเป็นปากกา`;
+  // Their guess was just drawn for them once. The calendar comes back when there's something real to see on it.
+  const counted = problem.marks.length > 0 || used.length > 0;
+  if (closed && !counted) return null;
+  const guess = `กะไว้อาทิตย์ละ ${guessPerWeek(problem)} ครั้ง`;
+  let line = `วงดินสอคือที่${guess}`;
+  if (week.days) line = `อาทิตย์นี้นับแล้ว ${week.days} วัน เจอ ${week.times} ครั้ง (${guess})`;
+  else if (!counted) line = `${guess} ลองนับจริงสักวัน แล้วปฏิทินของคุณจะขึ้นตรงนี้`;
   return (
     <Part title={problem.title}>
-      <CalendarPage month={month} marks={problem.marks} guessDays={closed ? [] : problem.days} guessTimes={problem.timesPerDay} used={used} today={today}
-        label={`ปฏิทิน${monthName(month)} ${line}`} />
+      {counted && (
+        <CalendarPage month={month} marks={problem.marks} guessDays={closed ? [] : problem.days} guessTimes={problem.timesPerDay} used={used} today={today}
+          label={`ปฏิทิน${monthName(month)} ${line}`} />
+      )}
       <Lead>{line}</Lead>
       {!closed && turn.kind !== "tryToday" && (
         <CountDay key={today} legend={project && !project.trial ? "ก่อนของจะมา วันนี้เจอกี่ครั้ง" : "วันนี้เจอกี่ครั้ง"} value={markOn(problem, today)}

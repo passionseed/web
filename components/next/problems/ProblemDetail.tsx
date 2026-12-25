@@ -154,6 +154,7 @@ export function ProblemDetail({ problemId }: { problemId: string }) {
   const week = countedThisWeek(problem, world.now);
   const owner = nickOf(world, problem.ownerId);
   const counted = week.days ? `อาทิตย์นี้นับจริง ${week.days} วัน เจอ ${week.times} ครั้ง` : `${owner}กะว่าอาทิตย์ละ ${guessPerWeek(problem)} ครั้ง ยังไม่มีใครนับจริง`;
+  const cost = costWords(problem);
   const showFirst = ["ask", "held", "checking", "withOwner", "look"].includes(state.kind);
   return (
     <Frame placeId={problem.placeId} back={{ href: "/next/problems", label: "เรื่องทั้งหมด" }}>
@@ -166,8 +167,9 @@ export function ProblemDetail({ problemId }: { problemId: string }) {
       <CalendarPage month={monthOf(world.now)} marks={problem.marks} guessDays={problem.state === "closed" ? [] : problem.days} guessTimes={problem.timesPerDay} today={world.now.slice(0, 10)} label={counted} />
       <dl className={styles.facts}>
         <div><dt>เจอบ่อยแค่ไหน</dt><dd>{oftenWords(problem)}</dd></div>
-        <div><dt>แต่ละครั้ง</dt><dd>{costWords(problem)}</dd></div>
-        <div><dt>ตอนนี้ทำยังไง</dt><dd>{problem.today}</dd></div>
+        {cost && <div><dt>แต่ละครั้ง</dt><dd>{cost}</dd></div>}
+        {problem.today && <div><dt>ตอนนี้ทำยังไง</dt><dd>{problem.today}</dd></div>}
+        {!cost && !problem.today && <div><dt>ยังไม่รู้</dt><dd>แต่ละครั้งเสียเวลาแค่ไหน แล้วตอนนี้ทำยังไงอยู่ ไว้ถามตอนไปคุย</dd></div>}
         <div><dt>ตัวเลขมาจากไหน</dt><dd>{counted}</dd></div>
       </dl>
       <Bringing problem={problem} />

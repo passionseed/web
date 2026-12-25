@@ -10,11 +10,7 @@ export interface ProblemDraft {
   ownTitle: string;
   days: number[];
   timesPerDay: number | null;
-  minutesEach: number | null;
-  bahtEach: number | null;
-  /** A choice id, or "typed" with the words in todayText. */
-  todayId: string | null;
-  todayText: string;
+  /** What happened last time, if they feel like telling it. */
   ownWords: string;
   freeTimes: DayPart[];
   /** The tip from another owner that started this. */
@@ -22,11 +18,11 @@ export interface ProblemDraft {
 }
 
 export const EMPTY_DRAFT: ProblemDraft = {
-  kindId: null, ownTitle: "", days: [], timesPerDay: null, minutesEach: null, bahtEach: null,
-  todayId: null, todayText: "", ownWords: "", freeTimes: [],
+  kindId: null, ownTitle: "", days: [], timesPerDay: null, ownWords: "", freeTimes: [],
 };
 
-export const STEPS = ["pick", "tool", "often", "cost", "today", "check"] as const;
+/** Only what a team needs to see the sign. What it costs and how it's done today, the team asks in person. */
+export const STEPS = ["pick", "tool", "often", "check"] as const;
 export type Step = (typeof STEPS)[number];
 
 export const FREE_TIMES: { id: DayPart; text: string }[] = [
@@ -72,21 +68,13 @@ export function saveDraft(personId: string, draft: ProblemDraft | null): void {
 export const titleOf = (draft: ProblemDraft): string =>
   draft.kindId === OWN_ANNOYANCE_ID ? draft.ownTitle.trim() : draft.kindId ? annoyance(draft.kindId).label : "";
 
-export function todayOf(draft: ProblemDraft): string {
-  if (draft.todayId === "typed") return draft.todayText.trim();
-  if (!draft.kindId || !draft.todayId) return "";
-  return annoyance(draft.kindId).today.find((choice) => choice.id === draft.todayId)?.text ?? "";
-}
-
 /** Whether a step has what it needs. */
 export function stepDone(draft: ProblemDraft, step: Step): boolean {
   switch (step) {
     case "pick": return Boolean(titleOf(draft)) && whyNotText(titleOf(draft)) === null;
     case "tool": return true;
     case "often": return draft.days.length > 0 && Boolean(draft.timesPerDay);
-    case "cost": return draft.minutesEach !== null && draft.bahtEach !== null;
-    case "today": return Boolean(todayOf(draft)) && whyNotText(todayOf(draft)) === null;
-    case "check": return draft.freeTimes.length > 0;
+    case "check": return draft.freeTimes.length > 0 && whyNotText(draft.ownWords) === null;
   }
 }
 
@@ -100,10 +88,10 @@ export function allowedStep(draft: ProblemDraft, wanted: Step): Step {
 }
 
 type Cost = Pick<Problem, "minutesEach" | "bahtEach">;
-/** Reads after "แต่ละครั้ง": "เสียราว 10 นาที กับ 20 บาท", or that they aren't sure. */
+/** Reads after "แต่ละครั้ง": "เสียราว 10 นาที กับ 20 บาท", or nothing while nobody has asked. */
 export function costWords({ minutesEach, bahtEach }: Cost): string {
   const parts = [minutesEach ? thaiMinutes(minutesEach) : "", bahtEach ? `${bahtEach.toLocaleString("en-US")} บาท` : ""].filter(Boolean);
-  return parts.length ? `เสียราว ${parts.join(" กับ ")}` : "ยังไม่แน่ใจว่าเสียเท่าไหร่";
+  return parts.length ? `เสียราว ${parts.join(" กับ ")}` : "";
 }
 
 export function oftenWords({ days, timesPerDay }: Pick<Problem, "days" | "timesPerDay">): string {

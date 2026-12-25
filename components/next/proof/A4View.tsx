@@ -44,7 +44,7 @@ const DRAFT = {
     [
       `เกิดสัปดาห์ละ ${p.days.length} วัน`,
       `วันละประมาณ ${p.timesPerDay} ครั้ง`,
-      `ครั้งละ ${p.minutesEach} นาที`,
+      p.minutesEach ? `ครั้งละ ${p.minutesEach} นาที` : null,
       p.bahtEach ? `เสียครั้งละ ${p.bahtEach} บาท` : null,
     ]
       .filter(Boolean)
@@ -295,9 +295,11 @@ function Page({ world, viewerId, personId, nick, chosen, rest, unknowns }: PageP
           <p>
             {DRAFT.often(problem)} <span className={css.meta}>({DRAFT.guess(partner)})</span>
           </p>
-          <p>
-            {DRAFT.today} {problem.today}
-          </p>
+          {problem.today && (
+            <p>
+              {DRAFT.today} {problem.today}
+            </p>
+          )}
         </Section>
 
         {(teamLines.length > 0 || drawn) && (

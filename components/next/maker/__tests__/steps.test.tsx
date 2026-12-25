@@ -51,9 +51,9 @@ it("talks: asks, hears an answer after a beat, thanks, and logs it as it happene
   const first = questions()[0].textContent!;
   fireEvent.click(questions()[0]);
   expect(screen.queryByRole("button", { name: first })).toBeNull();
-  expect(screen.getByRole("log").textContent).not.toContain("คนมาพร้อมกัน");
+  expect(screen.getByRole("log").textContent).not.toContain("เที่ยงครึ่งคนเต็มร้าน");
   act(() => { jest.advanceTimersByTime(1000); });
-  expect(screen.getByRole("log").textContent).toContain("คนมาพร้อมกัน");
+  expect(screen.getByRole("log").textContent).toContain("เที่ยงครึ่งคนเต็มร้าน");
   expect(screen.queryByRole("button", { name: "พอแล้ว ขอบคุณ" })).toBeNull();
   fireEvent.click(questions()[0]);
   act(() => { jest.advanceTimersByTime(1000); });
@@ -63,7 +63,7 @@ it("talks: asks, hears an answer after a beat, thanks, and logs it as it happene
   const line = saved().evidence.at(-1)!;
   expect(line.kind).toBe("talk");
   expect(line.sample).toBeUndefined();
-  expect(line.what).toContain("คนมาพร้อมกันตอนเที่ยงครึ่ง · จดแล้วอ่านลายมือไม่ออก");
+  expect(line.what).toContain("เที่ยงครึ่งคนเต็มร้าน ของโต๊ะ 4 ไปอยู่โต๊ะ 2 · จดเอง ทำเอง แล้วให้อีกคนยกไป");
   expect(push).toHaveBeenLastCalledWith("/next/team/t-orange");
 });
 

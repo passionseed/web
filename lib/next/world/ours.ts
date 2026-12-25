@@ -27,7 +27,7 @@ function all(): Set<string> {
   const lines: string[] = [...SAMPLE_SKETCHES.map((sketch) => sketch.label), "แบบที่ 1", "ลองใช้ตอนที่ยุ่งที่สุด", ...PAPER_TRY];
   for (const item of [...ANNOYANCES, OWN_ANNOYANCE]) {
     const guide = makerGuide({ kindId: item.id });
-    lines.push(item.label, ...item.today.map((choice) => choice.text), ...wordsOf(guide.tool), ...sampleSketches(guide).map((sketch) => sketch.label), ...guide.tryThis, ...guide.heard);
+    lines.push(item.label, ...item.today.map((choice) => choice.text), ...wordsOf(guide.tool), ...sampleSketches(guide).map((sketch) => sketch.label), ...guide.tryThis, ...guide.heard, ...guide.guesses);
   }
   known = new Set(lines.map(plain));
   return known;

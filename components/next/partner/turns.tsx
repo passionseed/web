@@ -12,7 +12,7 @@ import { meetChoices } from "@/lib/next/world/actions/partner";
 import { annoyance } from "@/lib/next/problems/content";
 import { DAYS_NEEDED, beforeAfter, markOn } from "@/lib/next/problems/count";
 import { EMPTY_DRAFT, saveDraft } from "@/lib/next/problems/draft";
-import { DECIDE_WHY, DECLINE_WHY, SKETCH_WHY, textOf, trialLines } from "@/lib/next/problems/reasons";
+import { DECLINE_WHY, decideWhy, sketchWhy, textOf, trialLines } from "@/lib/next/problems/reasons";
 import type { Turn } from "@/lib/next/problems/turn";
 import { cn } from "@/lib/utils";
 import { ringPath } from "../calendar/ring";
@@ -131,24 +131,25 @@ export function SketchTurn({ turn }: { turn: Of<"sketches"> }) {
   const [whyId, setWhy] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const other = wantId ? project.sketches.find((sketch) => sketch.id !== wantId) : undefined;
+  const reasons = sketchWhy(other?.form);
   return (
     <>
       <Title>แบบไหน|ใช้ที่นี่ได้จริง</Title>
       <Lead>{teamOf(world, project.teamId)?.name}วาดมาสองแบบ แตะแบบที่อยากใช้ เขาจะทำแบบนั้นมาให้</Lead>
       <div className={styles.sketches} role="radiogroup" aria-label="แบบที่อยากใช้">
         {project.sketches.map((sketch) => (
-          <button key={sketch.id} type="button" role="radio" aria-checked={wantId === sketch.id} onClick={() => setWant(sketch.id)}>
+          <button key={sketch.id} type="button" role="radio" aria-checked={wantId === sketch.id} onClick={() => { setWant(sketch.id); setWhy(null); }}>
             <SketchPaper sketch={sketch} crossed={other?.id === sketch.id} />
           </button>
         ))}
       </div>
       {other && (
         <div className={styles.reveal}>
-          <Choices legend="อีกแบบใช้ไม่ได้เพราะอะไร" value={whyId} options={SKETCH_WHY} onChange={setWhy} />
+          <Choices legend="อีกแบบใช้ไม่ได้เพราะอะไร" value={whyId} options={reasons} onChange={setWhy} />
           <WordsField label="อยากบอกอะไรอีกไหม (ไม่ใส่ก็ได้)" value={note} onChange={setNote} hint="ทีมงานอ่านก่อนส่งต่อ" problem={whyNotText(note)} />
           <Trouble>{trouble}</Trouble>
           <Missing>{!whyId && "เลือกเหตุผลสักข้อก่อน"}</Missing>
-          <Primary disabled={!whyId} onClick={() => run("answerSketch", { projectId: project.id, cannotUseId: other.id, whyId: whyId!, why: textOf(SKETCH_WHY, whyId!), note })}>
+          <Primary disabled={!whyId} onClick={() => run("answerSketch", { projectId: project.id, cannotUseId: other.id, whyId: whyId!, why: textOf(reasons, whyId!), note })}>
             เอาแบบนี้
           </Primary>
         </div>
@@ -289,6 +290,7 @@ export function DecideTurn({ turn, problem }: { turn: Of<"decide">; problem: Pro
   const [choice, setChoice] = useState<"keep" | "fix" | "stop" | null>(null);
   const [whyId, setWhy] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const reasons = choice ? decideWhy(choice, project.handovers.at(-1)?.tool) : [];
   return (
     <>
       <Title>ลองครบแล้ว |จะใช้ต่อไหม</Title>
@@ -298,12 +300,12 @@ export function DecideTurn({ turn, problem }: { turn: Of<"decide">; problem: Pro
         onChange={(id) => { setChoice(id as "keep"); setWhy(null); }} />
       {choice && (
         <div className={styles.reveal} key={choice}>
-          <Choices legend={choice === "fix" ? "แก้ตรงไหนก่อน" : "เพราะอะไร"} value={whyId} options={DECIDE_WHY[choice]} onChange={setWhy} />
+          <Choices legend={choice === "fix" ? "แก้ตรงไหนก่อน" : "เพราะอะไร"} value={whyId} options={reasons} onChange={setWhy} />
           <WordsField label="เล่าเพิ่มได้ (ไม่ใส่ก็ได้)" value={note} onChange={setNote} hint="ทีมงานอ่านก่อนส่งต่อ" />
           <Trouble>{trouble}</Trouble>
           <Missing>{!whyId && "เลือกเหตุผลสักข้อก่อน"}</Missing>
           <Primary disabled={!whyId}
-            onClick={() => run("decide", { projectId: project.id, choice, whyId: whyId!, why: textOf(DECIDE_WHY[choice], whyId!), note })}>
+            onClick={() => run("decide", { projectId: project.id, choice, whyId: whyId!, why: textOf(reasons, whyId!), note })}>
             {DECIDE_BUTTON[choice]}
           </Primary>
         </div>
@@ -321,8 +323,8 @@ export function StopHere({ project }: { project: Project }) {
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>ไม่ไปต่อเรื่องนี้แล้ว</button>
       {open && (
         <div className={styles.reveal}>
-          <Answers legend="เพราะอะไร" options={DECIDE_WHY.stop}
-            onAnswer={(id) => run("decide", { projectId: project.id, choice: "stop", whyId: id, why: textOf(DECIDE_WHY.stop, id) })} />
+          <Answers legend="เพราะอะไร" options={decideWhy("stop")}
+            onAnswer={(id) => run("decide", { projectId: project.id, choice: "stop", whyId: id, why: textOf(decideWhy("stop"), id) })} />
           <Trouble>{trouble}</Trouble>
         </div>
       )}
@@ -345,9 +347,10 @@ function NextMessage({ turn, problem, team }: { turn: Turn; problem: Problem; te
   };
   const message = messages[turn.kind];
   if (!message) return null;
+  const working = ["drawing", "making", "fixing"].includes(turn.kind);
   return (
     <figure className={styles.message}>
-      <figcaption>ไม่ต้องคอยเปิดดู พอถึงตาคุณ ทีมงานจะส่งไลน์ไปแบบนี้ (ในโลกตัวอย่างยังไม่ส่งจริง)</figcaption>
+      <figcaption>ไม่ต้องคอยเปิดดู {working ? "พอทำเสร็จแล้ว" : "พอถึงตาคุณ"} ทีมงานจะส่งไลน์ไปบอกแบบนี้ (ในโลกตัวอย่างยังไม่ส่งจริง)</figcaption>
       <p>{message}</p>
     </figure>
   );
@@ -399,8 +402,8 @@ export function RewriteTurn({ problem }: { problem: Problem }) {
   const router = useRouter();
   function again() {
     if (!run("takeDown", { problemId: problem.id }).ok) return;
-    const { days, timesPerDay, minutesEach, bahtEach, freeTimes } = problem;
-    saveDraft(me?.id ?? "", { ...EMPTY_DRAFT, kindId: "other", ownTitle: problem.title, days, timesPerDay, minutesEach, bahtEach, freeTimes, ownWords: problem.ownWords?.text ?? "" });
+    const { days, timesPerDay, freeTimes } = problem;
+    saveDraft(me?.id ?? "", { ...EMPTY_DRAFT, kindId: "other", ownTitle: problem.title, days, timesPerDay, freeTimes, ownWords: problem.ownWords?.text ?? "" });
     router.push("/next/partner/new");
   }
   return (
