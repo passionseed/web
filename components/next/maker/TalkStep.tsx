@@ -6,6 +6,7 @@ import { makerGuide } from "@/lib/next/problems/guide";
 import { personOf, teamOf } from "@/lib/next/world/select";
 import { useWorld } from "@/lib/next/world/store";
 import { SampleButton } from "./SampleButton";
+import { startingPair } from "./logic";
 import { draftKey, isRecord, type StepProps } from "./step";
 import { answersTo } from "./talk";
 import { TalkThread } from "./TalkThread";
@@ -25,14 +26,14 @@ interface Talk {
   sample: boolean;
 }
 
-const fits = (value: unknown) => isRecord(value) && Array.isArray(value.asked) && typeof value.answered === "number" && Array.isArray(value.who);
+const fits = (value: unknown) => isRecord(value) && Array.isArray(value.asked) && typeof value.answered === "number" && Array.isArray(value.who) && value.who.length >= 2;
 
 /** Ask, listen, say thanks. What was asked and heard is written down as it happened. */
 export function TalkStep({ project, problem, finish }: StepProps) {
   const { world, me } = useWorld();
   const guide = makerGuide(problem);
   const owner = personOf(world, problem.ownerId);
-  const [talk, setTalk, drop] = useStored<Talk>(draftKey("chat", project), () => ({ asked: [], answered: 0, ended: false, learned: "", who: me ? [me.id] : [], sample: false }), fits);
+  const [talk, setTalk, drop] = useStored<Talk>(draftKey("chat", project), () => ({ asked: [], answered: 0, ended: false, learned: "", who: startingPair(teamOf(world, project.teamId)?.memberIds ?? [], me?.id), sample: false }), fits);
   const change = (part: Partial<Talk>) => setTalk((last) => ({ ...last, ...part }));
   const pending = talk.asked.length > talk.answered;
   const left = guide.ask.filter((question) => !talk.asked.includes(question));
@@ -87,8 +88,8 @@ export function TalkStep({ project, problem, finish }: StepProps) {
       <div ref={end} className={styles.end} />
       {talk.ended ? (
         <div className={styles.foot}>
-          <WhoWent compact teamId={project.teamId} title="ใครไป" who={talk.who} onChange={(who) => change({ who })} />
-          <button type="button" className="nx-btn nx-btn--wide" disabled={!talk.who.length || !talk.answered} onClick={send}>
+          <WhoWent compact pair teamId={project.teamId} title="ใครไป" who={talk.who} onChange={(who) => change({ who })} />
+          <button type="button" className="nx-btn nx-btn--wide" onClick={send}>
             จดไว้
           </button>
         </div>

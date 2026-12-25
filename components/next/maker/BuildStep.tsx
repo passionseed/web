@@ -10,11 +10,12 @@ import type { Tool } from "@/lib/next/types";
 import { makerGuide } from "@/lib/next/problems/guide";
 import { lastHandover, nickOf, placeOf, problemOf, projectOf, teamOf } from "@/lib/next/world/select";
 import { useWorld } from "@/lib/next/world/store";
-import { emptyToolState } from "@/lib/next/world/tools";
+import { emptyToolState, startingTool } from "@/lib/next/world/tools";
 import { OwnerPick } from "./OwnerPick";
 import { SampleButton } from "./SampleButton";
 import { draftKey, isRecord, type StepProps } from "./step";
 import { useStored } from "./useStored";
+import { useTop } from "./useTop";
 import { WhoWent } from "./WhoWent";
 import styles from "./maker.module.css";
 
@@ -40,17 +41,18 @@ export function BuildStep({ project, problem, finish, fixing }: StepProps & { fi
   const reason = project.decisions.at(-1);
   const [build, setBuild, drop] = useStored<Build>(
     draftKey(`build-${project.handovers.length}`, project),
-    () => ({ tool: project.draft ?? last?.tool ?? guide.tool, whatToTry: last?.whatToTry ?? "", changed: "", who: me ? [me.id] : [] }),
+    () => ({ tool: startingTool(project, last?.tool ?? guide.tool), whatToTry: last?.whatToTry ?? "", changed: "", who: me ? [me.id] : [] }),
     fits
   );
   const [sending, setSending] = useState(false);
+  useTop(sending ? "send" : "make");
   // A second customer gets something another shop already uses, so there's no drawing to show.
   const fromId = project.fromProjectId;
   const usedAt = placeOf(world, problemOf(world, projectOf(world, fromId)?.problemId)?.placeId)?.name;
   const change = (part: Partial<Build>) => setBuild((now) => ({ ...now, ...part }));
 
   const sample = () => {
-    const tool = fixing ? { ...build.tool, big: true } : guide.tool;
+    const tool = fixing ? { ...build.tool, big: true } : startingTool({ ...project, draft: undefined }, guide.tool);
     change({ tool, whatToTry: guide.tryThis[0] ?? "ลองใช้ตอนที่ยุ่งที่สุด", changed: fixing ? "ทำตัวหนังสือให้ใหญ่ขึ้น" : "", who: teamOf(world, project.teamId)?.memberIds ?? [] });
   };
   const tryIt = (tap: ToolTap) => {
@@ -92,7 +94,10 @@ export function BuildStep({ project, problem, finish, fixing }: StepProps & { fi
       </div>
     );
   }
-  const ready = build.whatToTry.trim() && build.who.length && (!fixing || build.changed.trim());
+  const missing =
+    fixing && !build.changed.trim() ? "บอกก่อนว่าแก้อะไรไป"
+    : !build.whatToTry.trim() ? `เลือกก่อนว่าให้${owner}ลองอะไร`
+    : !build.who.length ? "เลือกว่าใครช่วยทำ" : "";
   return (
     <div className={`${styles.step} nx-rise`} key="send">
       {fixing && (
@@ -116,7 +121,8 @@ export function BuildStep({ project, problem, finish, fixing }: StepProps & { fi
       </button>
       <SampleButton onClick={sample} />
       <div className={styles.foot}>
-        <button type="button" className="nx-btn nx-btn--wide" disabled={!ready} onClick={send}>
+        {missing && <p className={styles.missing}>{missing}</p>}
+        <button type="button" className="nx-btn nx-btn--wide" disabled={Boolean(missing)} onClick={send}>
           เอาไปให้{owner}ลอง
         </button>
       </div>

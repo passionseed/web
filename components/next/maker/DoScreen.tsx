@@ -14,6 +14,7 @@ import { makerStep, theirTurn, type MakerStep } from "./logic";
 import { SketchStep } from "./SketchStep";
 import type { StepProps } from "./step";
 import { TalkStep } from "./TalkStep";
+import { useTop } from "./useTop";
 import { VisitStep } from "./VisitStep";
 import styles from "./maker.module.css";
 
@@ -50,6 +51,8 @@ export function DoScreen({ teamId }: { teamId: string }) {
   // You are somewhere: at the owner's place, at the workshop, or wherever the team is now.
   const at = mine && step && problem ? (step === "talk" || step === "visit" ? problem.placeId : "workshop") : team && whereIs(world, team);
   const placeId = !ready || (mine && step === "visit" && watching) ? undefined : at;
+
+  useTop(`${ready}-${step}`);
 
   const body = () => {
     if (!team) return <Away line="ลิงก์นี้อาจเก่าไปแล้ว" href="/next" label="กลับไปที่ย่าน" />;

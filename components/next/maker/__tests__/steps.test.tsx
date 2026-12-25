@@ -32,6 +32,7 @@ function accepted(): World {
 // The store reads storage once per page load, so this file plays one town from start to finish.
 beforeAll(() => {
   // jsdom has no matchMedia; nobody here asked for less motion.
+  window.scrollTo = () => {};
   window.matchMedia = () => ({ matches: false }) as MediaQueryList;
   localStorage.setItem("passionseed:next:world", JSON.stringify(accepted()));
   localStorage.setItem("passionseed:next:me", "mind");
@@ -69,14 +70,19 @@ it("talks: asks, hears an answer after a beat, thanks, and logs it as it happene
 it("sends what the maker counted, not what really happened", async () => {
   jest.useFakeTimers();
   await open();
+  // Two go, always: unpicking one of the two does nothing.
+  tap("มายด์");
+  expect(screen.getByRole("button", { name: "มายด์" }).getAttribute("aria-pressed")).toBe("true");
   tap("เริ่มยืนดู");
   tap("happens");
   tap("happens");
   tap("happens");
   tap(/^เห็นแล้ว/);
+  tap(/^เห็นแล้ว/); // a double tap: the same thing seen once
+  act(() => { jest.advanceTimersByTime(1000); });
   tap(/^เห็นแล้ว/);
   tap("ลบออก 1");
-  act(() => { jest.advanceTimersByTime(7000); });
+  act(() => { jest.advanceTimersByTime(6000); });
   tap("พอแล้ว");
   expect(screen.getByText("นับได้ 1 ครั้ง ใน 7 นาที")).toBeTruthy();
   expect(screen.getByText(/บ่อยกว่าที่เห็น/)).toBeTruthy();
@@ -89,7 +95,7 @@ it("sends the two sample sketches and goes to the town", async () => {
   await open();
   tap("เติมตัวอย่างให้");
   tap(/ให้เลือก|เลือก$/);
-  expect(saved().projects.at(-1)!.sketches).toHaveLength(2);
+  expect(saved().projects.at(-1)!.sketches.map((sketch) => sketch.form)).toEqual(["screen", "paper"]);
   expect(push).toHaveBeenLastCalledWith("/next");
 });
 

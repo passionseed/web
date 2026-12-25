@@ -1,5 +1,5 @@
 import { createWorld } from "@/lib/next/world/seed";
-import { addPoint, addStroke, makerStep, MAX_STROKES, MAX_VALUES, minutesFrom, strokePath, tally, theirTurn, toFrame } from "../logic";
+import { addPoint, addStroke, makerStep, MAX_STROKES, MAX_VALUES, minutesFrom, strokePath, tally, theirTurn, toFrame, nameOf, startingPair, stillToDraw } from "../logic";
 
 describe("the counter", () => {
   it("never goes below nothing or past what a visit can hold", () => {
@@ -49,4 +49,10 @@ describe("which step", () => {
     const clinic = world.projects[3];
     expect(theirTurn(world, clinic, "choosing")).toContain("สองแบบ");
   });
+});
+
+it("never makes a name or a partner the thing that blocks", () => {
+  expect(nameOf("  ", 1)).toBe("แบบที่ 2");
+  expect(stillToDraw([{ strokes: [] }, { strokes: [{ width: 4, points: [1, 1] }] }])).toBe("ยังไม่ได้วาดแบบที่ 1");
+  expect(startingPair(["mind", "te", "ploy"], "te")).toEqual(["te", "mind"]);
 });

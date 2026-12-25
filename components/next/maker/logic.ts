@@ -42,6 +42,23 @@ export function strokePath(points: number[]): string {
   return `${path}L${points[end - 2]} ${points[end - 1]}`;
 }
 
+/** A sketch nobody named is just "the first one" or "the second one". */
+export const nameOf = (label: string, index: number): string => label.trim() || `แบบที่ ${index + 1}`;
+
+/** Why two sketches can't be sent yet, or "" when they can. */
+export function stillToDraw(two: { strokes: Stroke[] }[]): string {
+  const empty = two.flatMap((item, index) => (item.strokes.length ? [] : [index + 1]));
+  return empty.length ? `ยังไม่ได้วาดแบบที่ ${empty.join(" กับ ")}` : "";
+}
+
+/** Who is picked to begin with: me and one teammate, because nobody goes alone. */
+export function startingPair(members: string[], meId?: string): string[] {
+  return [...members.filter((id) => id === meId), ...members.filter((id) => id !== meId)].slice(0, 2);
+}
+
+/** A second tap this soon is the same thing seen once. */
+export const SAME_TAP_MS = 600;
+
 /** One tap, or one undo. */
 export const tally = (count: number, by: 1 | -1): number => Math.min(500, Math.max(0, count + by));
 
