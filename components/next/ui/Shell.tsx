@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import type { Person, World } from "@/lib/next/types";
 import { personOf } from "@/lib/next/world/select";
 import { useWorld } from "@/lib/next/world/store";
-import { PLAYABLE, turnOf, waitingFor } from "@/lib/next/world/waiting";
+import { PLAYABLE, isIdle, turnOf, waitingFor } from "@/lib/next/world/waiting";
 import { Avatar } from "./Avatar";
 import { SayProvider } from "./useAct";
 import { Sheet } from "./Sheet";
@@ -66,7 +66,8 @@ function TurnBar({ world, me, path }: { world: World; me: Person; path: string }
   const router = useRouter();
   const mine = waitingFor(world, me.id);
   const turn = turnOf(world);
-  const showMine = mine && (!turn || turn.personId === me.id || !/^(open|post|words)-/.test(mine.id));
+  // Someone else's turn wins only when they're really held up and you aren't.
+  const showMine = mine && (!turn || turn.personId === me.id || !isIdle(mine) || isIdle(turn.waiting));
   if (showMine) {
     if (within(path, mine.href.split("#")[0])) return null;
     return (
@@ -86,7 +87,7 @@ function TurnBar({ world, me, path }: { world: World; me: Person; path: string }
       <div className="nx-turn__row">
         <Avatar look={next.look} size={40} />
         <p className="nx-turn__line">ถึงคิว{next.nick}: {turn.waiting.line}</p>
-        <button type="button" className="nx-btn" onClick={() => { become(next.id); router.push(turn.waiting.href); }}>
+        <button type="button" className="nx-btn" onClick={() => { become(next.id); router.push(turn.waiting.href); window.scrollTo(0, 0); }}>
           สลับไป
         </button>
       </div>

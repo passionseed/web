@@ -1,4 +1,5 @@
 import type { World } from "../../types";
+import { newsSince } from "../news";
 import { reduce } from "../reduce";
 import { createWorld } from "../seed";
 import { stageOf } from "../select";
@@ -40,5 +41,22 @@ describe("the rest of the town", () => {
     expect(count(world)).toBe(count(start));
     expect(world.problems.filter((problem) => ["nuan", "pen"].includes(problem.ownerId)).length).toBe(start.problems.filter((problem) => ["nuan", "pen"].includes(problem.ownerId)).length);
     expect(turnOf(world)?.personId).toBe("nuan");
+  });
+});
+
+describe("the town's news", () => {
+  it("tells who did what for whom, one line a place, and leaves your own team out", () => {
+    let world = createWorld();
+    const lines: string[] = [];
+    for (let day = 0; day < 14; day += 1) {
+      const before = world.now;
+      world = nextDay(world);
+      const news = newsSince(world, before);
+      expect(news.length).toBeLessThanOrEqual(3);
+      expect(new Set(news.map((item) => item.placeId)).size).toBe(news.length);
+      lines.push(...news.map((item) => item.line));
+    }
+    expect(lines.length).toBeGreaterThan(10);
+    expect(lines.every((line) => line && !line.includes("undefined") && !line.includes("เรือส้ม"))).toBe(true);
   });
 });

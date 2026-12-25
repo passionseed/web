@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { daysBetween, hourOf } from "@/lib/next/world/dates";
 import { gateTeamOf, sceneOf } from "@/lib/next/world/scene";
+import { newsSince, type TownNews } from "@/lib/next/world/news";
 import { useWorld } from "@/lib/next/world/store";
 import { TOWN_H, GATE_Y, spotOf } from "./art/layout";
 import { paintTown, type Frame } from "./art/paint";
@@ -66,6 +67,7 @@ export function useTown(canvas: React.RefObject<HTMLCanvasElement | null>, focus
   const play = useRef<{ night?: { from: number; at: number }; boats: Record<string, { from: string; at: number }>; gateAt?: number }>({ boats: {} });
   const [gateDone, setGateDone] = useState(false);
   const [opening, setOpening] = useState(false);
+  const [news, setNews] = useState<TownNews[]>([]);
   const arrived = useRef(false);
 
   // Before anyone is picked, the arrival panel covers the bottom third, so the place sits higher.
@@ -77,7 +79,10 @@ export function useTown(canvas: React.RefObject<HTMLCanvasElement | null>, focus
     if (!ready) return;
     const shown = readShown(world);
     const now = performance.now();
-    if (shown && daysBetween(shown.now, world.now) > 0) play.current.night = { from: hourOf(shown.now), at: now };
+    if (shown && daysBetween(shown.now, world.now) > 0) {
+      play.current.night = { from: hourOf(shown.now), at: now };
+      setNews(newsSince(world, shown.now));
+    }
     for (const { team, placeId } of scene.boats) {
       const from = shown?.boats[team.id];
       if (from && from !== placeId) play.current.boats[team.id] = { from, at: now };
@@ -132,5 +137,10 @@ export function useTown(canvas: React.RefObject<HTMLCanvasElement | null>, focus
     if (bottom > top) paintTown(ctx, { scene, width, whole: true, x: 0, y: top, w: width, h: bottom - top, hour, tick, gate, sailing });
   });
 
-  return { zoom, width, scene, gateMoving: opening && !gateDone, gateJustOpened: opening && gateDone && scene.gateOpen, closeGate: () => { play.current.gateAt = undefined; setOpening(false); } };
+  const look = useCallback((placeId: string) => {
+    const place = world.places.find((item) => item.id === placeId);
+    if (place) glideTo(topOf(spotOf(place, width).y - 20), 900);
+  }, [world.places, width, topOf]);
+
+  return { zoom, width, scene, news, look, closeNews: () => setNews([]), gateMoving: opening && !gateDone, gateJustOpened: opening && gateDone && scene.gateOpen, closeGate: () => { play.current.gateAt = undefined; setOpening(false); } };
 }

@@ -138,6 +138,55 @@
   animation: hang 420ms var(--nx-out) backwards;
 }
 
+/* What the others did while you were busy: a small sheet of town news */
+.paper {
+  position: fixed;
+  z-index: 31;
+  left: 50%;
+  bottom: calc(var(--nx-dock) + 82px + env(safe-area-inset-bottom));
+  width: min(366px, calc(100% - 24px));
+  padding: 14px 18px 8px;
+  border-radius: 4px;
+  background: var(--nx-paper);
+  color: var(--nx-ink);
+  transform: translateX(-50%);
+  /* After the night has passed */
+  animation: gateIn 520ms var(--nx-out) 2300ms backwards;
+}
+.paper h2 {
+  margin: 0;
+  font-size: 19px;
+}
+.paper ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.paper li + li {
+  border-top: 1px solid var(--nx-ink-line);
+}
+.paper button {
+  width: 100%;
+  min-height: 46px;
+  padding: 9px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: 500 16px/1.45 var(--font-bai-jamjuree), sans-serif;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.paper button:active {
+  opacity: 0.6;
+}
+.paper .fold {
+  color: var(--nx-ink-soft);
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 /* Arriving */
 .arrive {
   position: fixed;

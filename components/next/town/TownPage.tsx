@@ -88,6 +88,17 @@ export function TownPage() {
         {town.gateJustOpened && <GateNote world={world} top={(GATE_Y + 22) * town.zoom} onClose={town.closeGate} />}
       </div>
 
+      {ready && me && town.news.length > 0 && !town.gateMoving && !town.gateJustOpened && (
+        <section className={css.paper} aria-label="ข่าวในย่าน" key={town.news[0].id}>
+          <h2>ข่าวในย่าน</h2>
+          <ul>
+            {town.news.map((item) => (
+              <li key={item.id}><button type="button" onClick={() => town.look(item.placeId)}>{item.line}</button></li>
+            ))}
+          </ul>
+          <button type="button" className={css.fold} onClick={town.closeNews}>พับเก็บ</button>
+        </section>
+      )}
       {ready && !me && <Arrive world={world} />}
       <PlaceSheet world={world} me={me} place={placeOf(world, openPlace ?? undefined)} onClose={() => setOpenPlace(null)} />
       <GateSheet open={openPlace === "gate"} onClose={() => setOpenPlace(null)} />

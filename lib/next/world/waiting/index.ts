@@ -29,7 +29,7 @@ export function waitingFor(world: World, personId: string): Waiting | undefined 
 export const PLAYABLE = ["nuan", "mind", "nan", "mae", "prang"] as const;
 
 /** Waiting that can sit for days: nobody in a running project is held up by it. */
-const isIdle = (waiting: Waiting) => /^(open|post|words)-/.test(waiting.id);
+export const isIdle = (waiting: Waiting) => /^(open|post|words)-/.test(waiting.id);
 
 /**
  * Whose turn it is in the preview. It follows ทีมเรือส้ม's work, so the page can always say
