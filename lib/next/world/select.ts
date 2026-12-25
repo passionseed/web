@@ -32,10 +32,12 @@ export function trialEnd(project: Project): string | undefined {
   return project.trial && addDays(project.trial.startDate, project.trial.days - 1);
 }
 
-/** A trial may be decided once its last day is over, whatever was written down. */
+/** A trial may be decided once its last day is over, or as soon as that day has been written down. */
 export function trialIsOver(world: World, project: Project): boolean {
   const end = trialEnd(project);
-  return Boolean(end) && daysBetween(end!, world.now) > 0;
+  if (!end) return false;
+  const past = daysBetween(end, world.now);
+  return past > 0 || (past === 0 && project.tryDays.some((day) => day.date === end && day.version === project.trial!.version));
 }
 
 /** Which day of the trial it is: 1 on the start date. 0 before it starts. */

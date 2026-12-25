@@ -71,7 +71,7 @@ describe("the starting town", () => {
 
   it("starts with something waiting for ป้านวล, and nothing unread", () => {
     expect(turnOf(world)?.personId).toBe("nuan");
-    expect(waitingFor(world, "nuan")?.href).toBe("/next/partner/new");
+    expect(waitingFor(world, "nuan")?.href).toBe("/next/partner");
     expect(unreadWords(world).filter((item) => item.ref.in !== "request")).toEqual([]);
   });
 

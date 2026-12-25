@@ -1,0 +1,220 @@
+.heading {
+  display: grid;
+  gap: 4px;
+}
+
+.group h2,
+.check h2 {
+  font-family: var(--font-kodchasan), sans-serif;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.group li + li {
+  border-top: 1px solid var(--nx-line);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  transition: transform 160ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.row:active {
+  transform: scale(0.985);
+}
+
+.mini {
+  display: block;
+}
+
+.words {
+  display: grid;
+  gap: 4px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--nx-soft);
+}
+
+.words b {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--nx-text);
+}
+
+.words em {
+  font-style: normal;
+  color: var(--nx-text);
+}
+
+.quote,
+.reading blockquote {
+  padding: 16px 18px;
+  border-radius: 4px;
+  background: var(--nx-paper);
+  color: var(--nx-ink);
+  font-size: 18px;
+  line-height: 1.7;
+}
+
+.note {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--nx-soft);
+}
+
+.facts {
+  display: grid;
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--nx-line);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.facts > div:last-child {
+  border-bottom: 0;
+}
+
+.facts dt {
+  color: var(--nx-soft);
+}
+
+.facts dd {
+  font-weight: 600;
+}
+
+.first {
+  display: grid;
+  gap: 16px;
+}
+
+.first li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 12px;
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.first b {
+  font-family: var(--font-kodchasan), sans-serif;
+  font-weight: 700;
+}
+
+.needs {
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.ask {
+  display: grid;
+  gap: 24px;
+}
+
+.check {
+  display: grid;
+  gap: 20px;
+}
+
+.check + .check {
+  padding-top: 28px;
+  border-top: 1px solid var(--nx-line);
+}
+
+.readThese {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 4px;
+  background: var(--nx-paper);
+  color: var(--nx-ink);
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.readThese b {
+  display: block;
+  font-size: 15px;
+  color: var(--nx-ink-soft);
+}
+
+.ticks label {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--nx-line);
+  font-size: 17px;
+  line-height: 1.55;
+  cursor: pointer;
+}
+
+.ticks label:last-child {
+  border-bottom: 0;
+}
+
+.ticks label::before {
+  content: "";
+  grid-row: 1;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: var(--nx-raised-2);
+  transition: background-color 160ms linear;
+}
+
+.ticks label::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 15px;
+  height: 8px;
+  margin: -4px 0 0 7px;
+  border-bottom: 3px solid var(--nx-ink);
+  border-left: 3px solid var(--nx-ink);
+  opacity: 0;
+  transform: rotate(-45deg) scale(0.4);
+  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 120ms linear;
+}
+
+.ticks label:has(input:checked)::before {
+  background: var(--nx-text);
+}
+
+.ticks label:has(input:checked)::after {
+  opacity: 1;
+  transform: rotate(-45deg) scale(1);
+}
+
+.ticks label:has(input:focus-visible) {
+  outline: 3px solid var(--nx-text);
+  outline-offset: 2px;
+}
+
+.reading {
+  display: grid;
+  gap: 24px;
+}
+
+.reading li {
+  display: grid;
+  gap: 10px;
+}
+
+.reading li > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}

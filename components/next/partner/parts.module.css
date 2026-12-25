@@ -1,0 +1,131 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+}
+
+.frame {
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  text-wrap: wrap;
+}
+
+.title span {
+  display: inline-block;
+  white-space: pre-wrap;
+}
+
+.lead {
+  max-width: 60ch;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--nx-soft);
+}
+
+.part {
+  display: grid;
+  gap: 16px;
+  padding-top: 28px;
+  border-top: 1px solid var(--nx-line);
+}
+
+.partTitle,
+.legend {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--nx-text);
+}
+
+.choices {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.choices legend {
+  margin-bottom: 10px;
+}
+
+.rows {
+  display: grid;
+  gap: 8px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.row,
+.chip {
+  position: relative;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 160ms var(--nx-out);
+}
+
+.row:active,
+.chip:active {
+  transform: scale(0.98);
+}
+
+.row span,
+.chip span {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  border-radius: var(--nx-radius);
+  background: var(--nx-raised-2);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.5;
+  transition: background-color 160ms linear, color 160ms linear;
+}
+
+.row span {
+  padding: 12px 16px;
+}
+
+.chip span {
+  justify-content: center;
+  min-width: 52px;
+  padding: 8px 16px;
+}
+
+.row input:checked + span,
+.chip input:checked + span {
+  background: var(--nx-text);
+  color: var(--nx-ink);
+}
+
+.row input:focus-visible + span,
+.chip input:focus-visible + span {
+  outline: 3px solid var(--nx-text);
+  outline-offset: 3px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+.field small {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--nx-soft);
+}
+
+.field .problem,
+.problem {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--nx-stop);
+}

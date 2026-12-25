@@ -1,0 +1,351 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import type { Meet, Problem, Project, Request, Sketch } from "@/lib/next/types";
+import { useWorld } from "@/lib/next/world/store";
+import { addDays, dayOf, thaiAgo, thaiDay } from "@/lib/next/world/dates";
+import { nicksOf, personOf, teamOf } from "@/lib/next/world/select";
+import { readable } from "@/lib/next/world/text";
+import { meetChoices } from "@/lib/next/world/actions/partner";
+import { beforeAfter, markOn, type BeforeAfter } from "@/lib/next/problems/count";
+import { DECIDE_WHY, DECLINE_WHY, SKETCH_WHY, TRIAL_LINES, TRIAL_WHEN, textOf } from "@/lib/next/problems/reasons";
+import type { Turn } from "@/lib/next/problems/turn";
+import { cn } from "@/lib/utils";
+import { ringPath } from "../calendar/ring";
+import { CountDay } from "./CountDay";
+import { PRIMARY, QUIET, Choices, Lead, Primary, Quiet, Title, Trouble, WordsField } from "./parts";
+import styles from "./owner.module.css";
+
+type Of<Kind extends Turn["kind"]> = Extract<Turn, { kind: Kind }>;
+
+/** Runs an action and keeps the reason when it's refused. */
+function useAct() {
+  const { act } = useWorld();
+  const [trouble, setTrouble] = useState("");
+  const run: typeof act = (...args) => {
+    const result = act(...args);
+    setTrouble(result.ok ? "" : result.why);
+    return result;
+  };
+  return { run, trouble };
+}
+
+const meetWords = (meet: Meet) => `${thaiDay(meet.date)} ${meet.time}\u00a0น.`;
+export const thingHref = (project: Project) => `/next/tool/${project.id}`;
+
+/** What a team has finished before, in the words their partners confirmed. */
+function PastWork({ teamId }: { teamId: string }) {
+  const { world } = useWorld();
+  const projects = new Set(world.projects.filter((project) => project.teamId === teamId).map((project) => project.id));
+  const lines = world.evidence.filter((line) => projects.has(line.projectId) && line.kind === "decision").slice(-2).reverse();
+  if (!lines.length) return <p>ยังไม่เคยทำให้ใครมาก่อน เรื่องนี้จะเป็นงานแรก</p>;
+  return (
+    <ul className={styles.past}>
+      {lines.map((line) => <li key={line.id}>{line.what}</li>)}
+    </ul>
+  );
+}
+
+export function AskedTurn({ turn, problem }: { turn: Of<"asked">; problem: Problem }) {
+  const { world, me } = useWorld();
+  const { run, trouble } = useAct();
+  const [open, setOpen] = useState<"time" | "no" | null>(null);
+  const request: Request = turn.request;
+  const team = teamOf(world, request.teamId);
+  const staff = personOf(world, request.check?.byId);
+  const others = meetChoices(world, problem).filter((meet) => meet.date !== request.meet.date || meet.time !== request.meet.time);
+  const guess = me ? readable(request.guess, world, me.id) : "";
+  const why = me ? readable(request.why, world, me.id) : "";
+  return (
+    <>
+      <Title>{`${team?.name}|อยากมาช่วยเรื่องนี้`}</Title>
+      <div className={styles.letter}>
+        <p>
+          {request.ask === "watch20" ? "ขอมาดูตอนทำงานจริง 20 นาที" : "ขอคุยด้วย 10 นาที"} {meetWords(request.meet)}
+        </p>
+        {guess && <p>พวกเราเดาว่า {guess}</p>}
+        <p>{[request.whyLine, why].filter(Boolean).join(" ")}</p>
+        <p className={styles.signed}>{nicksOf(world, team?.memberIds ?? [])}</p>
+      </div>
+      <div className={styles.facts}>
+        <h2>ที่ทีมนี้เคยทำ</h2>
+        <PastWork teamId={request.teamId} />
+        <p>{staff ? `${staff.nick}จากทีมงานตรวจแล้ว และจะไปด้วย ` : ""}เขาจะไม่ขอเงิน ไม่ให้เซ็นอะไร และไม่ขอข้อมูลลูกค้า</p>
+      </div>
+      <Trouble>{trouble}</Trouble>
+      <Primary onClick={() => run("answerRequest", { requestId: request.id, answer: "yes" })}>ได้เลย มา{thaiDay(request.meet.date)}</Primary>
+      <div className={styles.pair}>
+        <Quiet aria-expanded={open === "time"} onClick={() => setOpen(open === "time" ? null : "time")}>ขอเป็นวันอื่น</Quiet>
+        <Quiet aria-expanded={open === "no"} onClick={() => setOpen(open === "no" ? null : "no")}>ยังไม่สะดวก</Quiet>
+      </div>
+      {open === "time" && (
+        <div className={styles.reveal}>
+          <Choices legend="วันไหนดี" value={null} options={others.map((meet, index) => ({ id: String(index), text: meetWords(meet) }))}
+            onChange={(id) => run("answerRequest", { requestId: request.id, answer: "otherTime", meet: others[Number(id)] })} />
+        </div>
+      )}
+      {open === "no" && (
+        <div className={styles.reveal}>
+          <Choices legend="บอกได้ ไม่บอกก็ได้" value={null} options={DECLINE_WHY}
+            onChange={(id) => run("answerRequest", { requestId: request.id, answer: "no", reason: textOf(DECLINE_WHY, id) })} />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** A finger drawing, as the team drew it. Crossed out by the owner's pen when it can't work here. */
+export function SketchPaper({ sketch, crossed }: { sketch: Sketch; crossed?: boolean }) {
+  return (
+    <span className={cn(styles.sketch, crossed && styles.crossed)}>
+      <svg viewBox="0 0 300 220" role="img" aria-label={`แบบ: ${sketch.label}`}>
+        {sketch.strokes.map((stroke, index) => (
+          <polyline key={index} points={stroke.points.join(" ")} strokeWidth={stroke.width} />
+        ))}
+        {crossed && <path className={styles.cross} pathLength={1} d="M28 30C110 78 190 140 274 194M270 26C196 84 106 146 30 198" />}
+      </svg>
+      <span>{sketch.label}</span>
+    </span>
+  );
+}
+
+export function SketchTurn({ turn }: { turn: Of<"sketches"> }) {
+  const { world } = useWorld();
+  const { run, trouble } = useAct();
+  const { project } = turn;
+  const [cannotUseId, setCannotUse] = useState<string | null>(null);
+  const [whyId, setWhy] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  return (
+    <>
+      <Title>แบบไหน|ใช้ที่นี่ไม่ได้</Title>
+      <Lead>{teamOf(world, project.teamId)?.name}วาดมาสองแบบ แตะแบบที่ใช้ไม่ได้ อีกแบบเขาจะเอาไปทำต่อ</Lead>
+      <div className={styles.sketches} role="radiogroup" aria-label="แบบที่ใช้ไม่ได้">
+        {project.sketches.map((sketch) => (
+          <button key={sketch.id} type="button" role="radio" aria-checked={cannotUseId === sketch.id} onClick={() => setCannotUse(sketch.id)}>
+            <SketchPaper sketch={sketch} crossed={cannotUseId === sketch.id} />
+          </button>
+        ))}
+      </div>
+      {cannotUseId && (
+        <div className={styles.reveal}>
+          <Choices legend="เพราะอะไร" value={whyId} options={SKETCH_WHY} onChange={setWhy} />
+          <WordsField label="อยากบอกอะไรอีกไหม (ไม่ใส่ก็ได้)" value={note} onChange={setNote} hint="ทีมงานอ่านก่อนส่งต่อ" />
+          <Trouble>{trouble}</Trouble>
+          <Primary disabled={!whyId} onClick={() => run("answerSketch", { projectId: project.id, cannotUseId, whyId: whyId!, why: textOf(SKETCH_WHY, whyId!), note })}>
+            ส่งคำตอบให้ทีม
+          </Primary>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function AgreeTurn({ turn }: { turn: Of<"agree"> }) {
+  const { world } = useWorld();
+  const { run, trouble } = useAct();
+  const { project, handover } = turn;
+  const [when, setWhen] = useState("busy");
+  const [days, setDays] = useState("5");
+  const [start, setStart] = useState("0");
+  const [lineId, setLine] = useState<string | null>(null);
+  const today = dayOf(world.now);
+  return (
+    <>
+      <Title>{handover.version > 1 ? "แก้มาให้แล้ว |ลองอีกทีไหม" : `${teamOf(world, project.teamId)?.name}|เอาของมาให้ลอง`}</Title>
+      <Lead>{handover.whatToTry}</Lead>
+      <Link href={thingHref(project)} className={QUIET}>เปิดดูก่อน: {handover.tool.title}</Link>
+      <Choices legend="จะลองช่วงไหน" as="chips" value={when} options={TRIAL_WHEN} onChange={setWhen} />
+      <Choices legend="กี่วัน" as="chips" value={days} options={[{ id: "1", text: "1 วัน" }, { id: "5", text: "5 วัน" }]} onChange={setDays} />
+      <Choices legend="เริ่มเมื่อไหร่" as="chips" value={start} options={[{ id: "0", text: "วันนี้" }, { id: "1", text: "พรุ่งนี้" }]} onChange={setStart} />
+      <Choices legend="เห็นอะไรถึงจะใช้ต่อ" value={lineId} options={TRIAL_LINES} onChange={setLine} />
+      <Lead>ทำวิธีเดิมคู่ไปด้วยก็ได้ เลิกวันไหนก็ได้ ไม่มีค่าใช้จ่าย</Lead>
+      <Trouble>{trouble}</Trouble>
+      <Primary
+        disabled={!lineId}
+        onClick={() => run("agreeTrial", {
+          projectId: project.id, task: `${handover.whatToTry} (${textOf(TRIAL_WHEN, when)})`,
+          startDate: addDays(today, Number(start)), days: days === "1" ? 1 : 5, line: textOf(TRIAL_LINES, lineId!),
+        })}
+      >
+        ตกลง ลองดู
+      </Primary>
+    </>
+  );
+}
+
+const RESULTS = [
+  { id: "used", text: "ใช้แล้ว ใช้ได้" },
+  { id: "stuck", text: "ใช้แล้ว แต่ติดตรงหนึ่ง" },
+  { id: "notUsed", text: "วันนี้ไม่ได้ใช้" },
+];
+
+export function TryTurn({ turn, problem }: { turn: Of<"tryToday">; problem: Problem }) {
+  const { world } = useWorld();
+  const { run, trouble } = useAct();
+  const { project, handover, day } = turn;
+  const today = dayOf(world.now);
+  const [result, setResult] = useState<string | null>(null);
+  const [times, setTimes] = useState<number | null>(markOn(problem, today));
+  const [note, setNote] = useState("");
+  function send() {
+    const logged = run("logTryDay", { projectId: project.id, date: today, result: result as "used", note });
+    if (logged.ok && times !== null) run("markDay", { problemId: problem.id, date: today, times });
+  }
+  return (
+    <>
+      <Title>{`วันนี้ลองวันที่ ${day}| จาก ${project.trial?.days}`}</Title>
+      <Link href={thingHref(project)} className={PRIMARY}>เปิดใช้ {handover.tool.title}</Link>
+      <Choices legend="วันนี้เป็นยังไง" value={result} options={RESULTS} onChange={setResult} />
+      {result === "stuck" && <WordsField label="ติดตรงไหน" value={note} onChange={setNote} hint="ทีมงานอ่านก่อนส่งต่อ" />}
+      {result && (
+        <div className={styles.reveal}>
+          <CountDay legend="แล้ววันนี้ยังเจอเรื่องเดิมกี่ครั้ง" value={times} onCount={setTimes} />
+          <Trouble>{trouble}</Trouble>
+          <Primary onClick={send}>จดของวันนี้</Primary>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Side({ title, side }: { title: string; side: BeforeAfter["before"] }) {
+  const loops = Math.round(side.perDay);
+  return (
+    <div>
+      <h3>{title}</h3>
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        {loops > 0 && <path pathLength={1} d={ringPath(title, loops)} />}
+      </svg>
+      <p><b>{side.days ? side.perDay : "?"}</b> ครั้งต่อวัน</p>
+      <small>{side.days ? `นับไว้ ${side.days} วัน` : "ยังไม่ได้นับ"}</small>
+    </div>
+  );
+}
+
+/** The same count, before and during. Says so when there isn't enough to compare. */
+export function BeforeAfterView({ problem, project }: { problem: Problem; project: Project }) {
+  const result = beforeAfter(problem, project);
+  const line = !result.ready
+    ? "นับไม่ถึงข้างละ 3 วัน ยังเทียบกันไม่ได้ ใช้ความรู้สึกของคุณตัดสินได้เลย"
+    : { less: "เจอน้อยลงในวันที่นับไว้", same: "เจอเท่าเดิมในวันที่นับไว้", more: "เจอบ่อยขึ้นในวันที่นับไว้" }[result.change];
+  return (
+    <div className={styles.beforeAfter}>
+      <div>
+        <Side title="ก่อนลอง" side={result.before} />
+        <Side title="ตอนลอง" side={result.after} />
+      </div>
+      <p>{line}</p>
+    </div>
+  );
+}
+
+const DECISIONS = [
+  { id: "keep", text: "ใช้ต่อ" },
+  { id: "fix", text: "ให้แก้ก่อน แล้วลองใหม่" },
+  { id: "stop", text: "พอแค่นี้" },
+];
+const DECIDE_BUTTON = { keep: "ใช้ต่อ", fix: "ส่งกลับให้ทีมแก้", stop: "จบเรื่องนี้" };
+
+export function DecideTurn({ turn, problem }: { turn: Of<"decide">; problem: Problem }) {
+  const { run, trouble } = useAct();
+  const { project } = turn;
+  const [choice, setChoice] = useState<"keep" | "fix" | "stop" | null>(null);
+  const [whyId, setWhy] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  return (
+    <>
+      <Title>ลองครบแล้ว |เอายังไงต่อดี</Title>
+      <BeforeAfterView problem={problem} project={project} />
+      {project.trial?.line && <Lead>ก่อนเริ่ม คุณบอกไว้ว่า {project.trial.line}</Lead>}
+      <Choices legend="ตอบตรงๆ ได้เลย" value={choice} options={DECISIONS}
+        onChange={(id) => { setChoice(id as "keep"); setWhy(null); }} />
+      {choice && (
+        <div className={styles.reveal} key={choice}>
+          <Choices legend={choice === "fix" ? "แก้ตรงไหนก่อน" : "เพราะอะไร"} value={whyId} options={DECIDE_WHY[choice]} onChange={setWhy} />
+          <WordsField label="เล่าเพิ่มได้ (ไม่ใส่ก็ได้)" value={note} onChange={setNote} hint="ทีมงานอ่านก่อนส่งต่อ" />
+          <Trouble>{trouble}</Trouble>
+          <Primary disabled={!whyId}
+            onClick={() => run("decide", { projectId: project.id, choice, whyId: whyId!, why: textOf(DECIDE_WHY[choice], whyId!), note })}>
+            {DECIDE_BUTTON[choice]}
+          </Primary>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** The owner may stop at any time, not only after the trial. */
+export function StopHere({ project }: { project: Project }) {
+  const { run, trouble } = useAct();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={styles.stop}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>ไม่ไปต่อเรื่องนี้แล้ว</button>
+      {open && (
+        <div className={styles.reveal}>
+          <Choices legend="เพราะอะไร" value={null} options={DECIDE_WHY.stop}
+            onChange={(id) => run("decide", { projectId: project.id, choice: "stop", whyId: id, why: textOf(DECIDE_WHY.stop, id) })} />
+          <Trouble>{trouble}</Trouble>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Nothing for the owner to do: what happens next, and who has it. */
+export function WaitTurn({ turn, problem }: { turn: Turn; problem: Problem }) {
+  const { world } = useWorld();
+  const project = "project" in turn ? turn.project : undefined;
+  const team = teamOf(world, project?.teamId)?.name ?? "ทีม";
+  const words: Partial<Record<Turn["kind"], [string, string]>> = {
+    open: ["ป้ายขึ้นแล้ว |รอทีมมาเห็น", "ระหว่างนี้ ลองนับดูว่าเจอจริงวันละกี่ครั้ง ทีมที่มาจะได้เริ่มจากของจริง"],
+    interest: ["มีทีมสนใจ|เรื่องนี้แล้ว", "ทีมงานกำลังดูให้ก่อน เรียบร้อยเมื่อไหร่จะมาถามคุณ"],
+    meet: [`${team}จะมา|${project?.meet ? meetWords(project.meet) : "ตามนัด"}`, "เขาอยากฟังครั้งล่าสุดที่เจอเรื่องนี้ แล้วขอดูตอนทำงานจริง ไม่ต้องเตรียมอะไร"],
+    drawing: [`${team}|กำลังวาดแบบให้เลือก`, "จะมีสองแบบ คุณแค่บอกว่าแบบไหนใช้ที่นี่ไม่ได้"],
+    making: [`${team}|กำลังทำของชิ้นแรก`, "ชิ้นแรกจะเล็กมาก ทำได้อย่างเดียว แต่ใช้กับงานจริงได้"],
+    fixing: [`${team}|กำลังแก้ตามที่คุณบอก`, "แก้เสร็จจะเอามาให้ลองอีกรอบ"],
+    down: ["เอาเรื่องนี้ลงแล้ว", "ที่นับไว้ยังอยู่ จะบอกเรื่องใหม่เมื่อไหร่ก็ได้"],
+  };
+  const [title, lead] = words[turn.kind] ?? ["", ""];
+  return (
+    <>
+      <Title>{title}</Title>
+      <Lead>{lead}</Lead>
+      {turn.kind === "open" && problem.marks.length > 0 && <p className={styles.small}>นับไปแล้ว {problem.marks.length} วัน</p>}
+    </>
+  );
+}
+
+export function LaterTurn({ turn }: { turn: Of<"tryLater"> }) {
+  const { world } = useWorld();
+  const { project, handover, day } = turn;
+  const trial = project.trial!;
+  return (
+    <>
+      <Title>{day < 1 ? `เริ่มลอง${thaiAgo(trial.startDate, world.now)}` : "ของวันนี้จดแล้ว"}</Title>
+      <Lead>{day < 1 ? `ลอง ${trial.days} วัน เปิดดูก่อนได้` : `เหลืออีก ${trial.days - day} วัน พรุ่งนี้มาบอกอีกทีว่าเป็นยังไง`}</Lead>
+      <Link href={thingHref(project)} className={QUIET}>เปิด {handover.tool.title}</Link>
+    </>
+  );
+}
+
+export function DoneTurn({ turn, problem }: { turn: Of<"kept"> | Of<"stopped">; problem: Problem }) {
+  const { world } = useWorld();
+  const { project } = turn;
+  const decision = project.decisions.at(-1);
+  const team = teamOf(world, project.teamId)?.name;
+  return (
+    <>
+      <Title>{turn.kind === "kept" ? `ใช้ต่อ |เพราะ${decision?.why}` : `พอแค่นี้ |เพราะ${decision?.why}`}</Title>
+      <Lead>
+        {turn.kind === "kept"
+          ? `คำตอบของคุณอยู่ในผลงานของ${team}แล้ว ครั้งหน้าเขาจะได้ลองเรื่องที่ยากขึ้น`
+          : `ตอบตรงๆ แบบนี้มีค่ามาก ${team}เก็บไว้ในผลงาน ว่าลองแล้วเจออะไร`}
+      </Lead>
+      {(project.tryDays.length > 0) && <BeforeAfterView problem={problem} project={project} />}
+      {turn.kind === "kept" && <Link href={thingHref(project)} className={QUIET}>เปิดใช้</Link>}
+    </>
+  );
+}

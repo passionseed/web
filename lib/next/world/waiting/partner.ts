@@ -1,31 +1,37 @@
 import type { Person, Waiting, World } from "../../types";
-import { projectForProblem, stageOf, teamOf, trialIsOver } from "../select";
+import { ownerMoves, problemsOf, turnFor, type Turn } from "../../problems/turn";
+import { dayOf } from "../dates";
+import { teamOf } from "../select";
 
-/** Owned by the partner lead after the first push. */
-export function waitingForPartner(world: World, me: Person): Waiting[] {
-  const list: Waiting[] = [];
-  const mine = world.problems.filter((problem) => problem.ownerId === me.id);
-  for (const problem of mine) {
-    const href = `/next/partner/p/${problem.id}`;
-    const base = { href, placeId: problem.placeId };
-    for (const request of world.requests) {
-      if (request.problemId === problem.id && request.state === "withPartner") {
-        list.push({ id: request.id, line: `${teamOf(world, request.teamId)?.name}ขอมาคุยด้วย`, button: "ดูว่าใครมา", ...base, since: request.check?.at ?? request.sentAt });
-      }
-    }
-    const project = projectForProblem(world, problem.id);
-    if (!project) continue;
-    const name = teamOf(world, project.teamId)?.name ?? "";
-    const stage = stageOf(world, project);
-    if (stage === "choosing") list.push({ id: `choose-${project.id}`, line: `${name}วาดมาสองแบบ`, button: "เลือกแบบ", ...base, since: world.now });
-    if (stage === "agree") list.push({ id: `agree-${project.id}-${project.handovers.length}`, line: `${name}เอาของมาส่งแล้ว`, button: "ลองดู", ...base, since: project.handovers.at(-1)!.at });
-    if (stage === "trying" && trialIsOver(world, project)) list.push({ id: `decide-${project.id}-${project.handovers.length}`, line: "ลองครบแล้ว จะใช้ต่อไหม", button: "ตัดสินใจ", ...base, since: world.now });
-    else if (stage === "trying" && project.trial!.startDate <= world.now && !project.tryDays.some((day) => day.version === project.trial!.version && day.date === world.now.slice(0, 10))) {
-      list.push({ id: `try-${project.id}-${world.now.slice(0, 10)}`, line: "วันนี้ใช้ได้ไหม", button: "ลองแล้วบอก", ...base, since: world.now });
-    }
+/** The line and the button for a turn that only the owner can answer. */
+function ask(world: World, turn: Turn): Pick<Waiting, "id" | "line" | "button" | "since"> | null {
+  if (turn.kind === "asked") {
+    const { request } = turn;
+    return { id: request.id, line: `${teamOf(world, request.teamId)?.name}ขอมาคุยด้วย`, button: "ดูว่าใครมา", since: request.check?.at ?? request.sentAt };
   }
+  if (!("project" in turn)) return null;
+  const { project } = turn;
+  const name = teamOf(world, project.teamId)?.name ?? "ทีม";
+  const round = `${project.id}-${project.handovers.length}`;
+  switch (turn.kind) {
+    case "sketches": return { id: `choose-${project.id}`, line: `${name}วาดมาสองแบบ`, button: "เลือกแบบ", since: world.now };
+    case "agree": return { id: `agree-${round}`, line: `${name}เอาของมาส่งแล้ว`, button: "ลองดู", since: turn.handover.at };
+    case "tryToday": return { id: `try-${round}-${dayOf(world.now)}`, line: `ลองวันที่ ${turn.day} เป็นยังไงบ้าง`, button: "บอกทีม", since: world.now };
+    case "decide": return { id: `decide-${round}`, line: "ลองครบแล้ว จะใช้ต่อไหม", button: "ตัดสินใจ", since: world.now };
+    default: return null;
+  }
+}
+
+/** The same turn the owner's page shows, so the bar and the page can never disagree. The first problem is their home page. */
+export function waitingForPartner(world: World, me: Person): Waiting[] {
+  const mine = problemsOf(world, me.id);
+  const list = mine.flatMap((problem, index): Waiting[] => {
+    const turn = turnFor(world, problem);
+    const asked = ownerMoves(turn) ? ask(world, turn) : null;
+    return asked ? [{ ...asked, href: index === 0 ? "/next/partner" : `/next/partner/p/${problem.id}`, placeId: problem.placeId }] : [];
+  });
   if (!mine.some((problem) => problem.state !== "closed")) {
-    list.push({ id: `post-${me.id}`, line: "มีเรื่องอะไรกวนใจอยู่ไหม", button: "เล่าให้ฟัง", href: "/next/partner/new", placeId: me.placeId, since: world.now });
+    list.push({ id: `post-${me.id}`, line: "มีเรื่องอะไรกวนใจอยู่ไหม", button: "เล่าให้ฟัง", href: mine.length ? "/next/partner/new" : "/next/partner", placeId: me.placeId, since: world.now });
   }
   return list;
 }

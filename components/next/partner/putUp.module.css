@@ -1,0 +1,129 @@
+.flow {
+  display: grid;
+  gap: 24px;
+}
+
+.step {
+  display: grid;
+  gap: 24px;
+  animation: next 320ms var(--nx-out) both;
+}
+
+.count {
+  margin-bottom: -16px;
+  font-size: 15px;
+  color: var(--nx-soft);
+}
+
+.list {
+  display: grid;
+}
+
+.list li {
+  border-bottom: 1px solid var(--nx-line);
+}
+
+.list li:last-child {
+  border-bottom: 0;
+}
+
+.list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 0;
+  text-align: left;
+  font-size: 18px;
+  line-height: 1.55;
+  transition: transform 160ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.list button::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-top: 2px solid #857c71;
+  border-right: 2px solid #857c71;
+  transform: rotate(45deg);
+}
+
+.list button[aria-expanded="true"]::after {
+  transform: rotate(135deg);
+}
+
+.list button:active {
+  transform: translateX(4px);
+}
+
+.own {
+  display: grid;
+  gap: 16px;
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.week button {
+  position: relative;
+  aspect-ratio: 1 / 1.2;
+  border-radius: 10px;
+  background: var(--nx-raised-2);
+  font-size: 17px;
+  font-weight: 600;
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 160ms, color 160ms;
+}
+
+.week button[aria-pressed="true"] {
+  background: var(--nx-text);
+  color: var(--nx-ink);
+}
+
+.week button:active {
+  transform: scale(0.93);
+}
+
+.readBack {
+  display: grid;
+  gap: 10px;
+  padding: 22px 20px;
+  border-radius: 4px;
+  background: var(--nx-paper);
+  color: var(--nx-ink);
+  font-size: 18px;
+  line-height: 1.75;
+}
+
+.readBack p:first-child {
+  font-weight: 600;
+}
+
+.readBack button {
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: #8c1f3f;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+.readBack blockquote {
+  padding-top: 10px;
+  border-top: 1px dashed var(--nx-ink-line);
+}
+
+@keyframes next {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
