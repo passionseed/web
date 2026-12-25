@@ -221,6 +221,8 @@ export const PARENT = {
   range: (from: Moment, to: Moment) => `${shortDay(from)} ถึง ${shortDay(to)}`,
   first: (nick: string, what: string) => `ครั้งแรกที่${nick}${what}`,
   quiet: "สัปดาห์นี้ยังไม่มีเรื่องใหม่",
+  between: (when: Moment) => `งานล่าสุดจบไปเมื่อ ${shortDay(when)} ทีมยังไม่ได้รับเรื่องใหม่`,
+  nextQuestion: "เรื่องต่อไป อยากทำให้ใคร",
   none: (nick: string) => `${nick}ยังไม่ได้เริ่มงานแรก`,
   onlyParents: "หน้านี้สำหรับผู้ปกครองของคนที่อยู่ในทีม",
   decided: (partner: string) => `${partner}ตัดสินใจแล้ว`,

@@ -56,6 +56,9 @@ function Child({ child }: { child: Person }) {
   const decision = week.decisions[0];
   const latest = latestOf(week);
   const partner = partnerOf(latest?.projectId ?? week.waitingOn?.projectId ?? record?.projects[0]?.project.id ?? "");
+  // Between projects: everything they were in has ended, so nobody is waiting for anything.
+  const ends = (record?.projects ?? []).map((p) => (p.outcome.state === "kept" || p.outcome.state === "stopped" ? p.outcome.at : null));
+  const finishedAt = ends.length && ends.every((at) => at !== null) ? ends.sort().at(-1) : null;
   // What was new comes first; the rest of their own lines fill up to three.
   const lines = [...week.firsts, ...week.own.filter((l) => !week.firsts.includes(l))].slice(0, MAX_THIS_WEEK);
 
@@ -73,6 +76,7 @@ function Child({ child }: { child: Person }) {
         ) : (
           <>
             {week.quiet && <p className={cn(css.lead, "mt-8")}>{PARENT.quiet}</p>}
+            {week.quiet && finishedAt && <p className={cn(css.own, "!mt-2")}>{PARENT.between(finishedAt)}</p>}
 
             {decision && (
               <div className="mt-8">
@@ -124,7 +128,7 @@ function Child({ child }: { child: Person }) {
 
             <section className={css.section}>
               <h2 className={css.h2}>{PARENT.dinner}</h2>
-              <p className={cn(css.lead, "mt-2")}>{dinnerQuestion(latest, partner)}</p>
+              <p className={cn(css.lead, "mt-2")}>{!latest && finishedAt ? PARENT.nextQuestion : dinnerQuestion(latest, partner)}</p>
             </section>
 
             {week.waitingOn && <p className={cn(css.own, "!mt-6")}>{waitingWords(week.waitingOn, partnerOf(week.waitingOn.projectId))}</p>}
