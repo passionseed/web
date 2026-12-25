@@ -8,7 +8,7 @@ import { box, circle, line, scribble } from "./sketch-shapes";
  * What already happened is played through the same actions the screens use, so the seed
  * can never hold something the app itself would refuse.
  */
-export const WORLD_VERSION = 2;
+export const WORLD_VERSION = 3;
 export const START: Moment = "2027-01-18T16:40"; // a Monday
 
 const PEOPLE: Person[] = [
@@ -107,6 +107,9 @@ export function createWorld(): World {
   at("2027-01-11T18:00");
   act("chai", "logTryDay", { projectId: farm, date: "2027-01-11", result: "notUsed" });
   confirm("chai", farm, ["talk", "visit", "build"]);
+  // ลุงชัย can say it happened. Only the people beside them can say who did it.
+  confirm("te", farm, ["talk"]);
+  confirm("nan", farm, ["visit"]);
   act("chai", "decide", { projectId: farm, choice: "stop", whyId: "no-signal", why: "ในแปลงไม่มีสัญญาณ เปิดไม่ขึ้น" });
 
   // The school office: ทีมเรือฟ้า, stuck, fixed, then kept. บูม did most of it.
@@ -141,6 +144,8 @@ export function createWorld(): World {
   }
   at("2027-01-16T10:00");
   confirm("jiw", office, ["talk", "visit", "build", "fix"]);
+  confirm("nam", office, ["build", "sketch"]);
+  confirm("nan", office, ["visit"]);
   act("jiw", "decide", { projectId: office, choice: "keep", whyId: "less-work", why: "โทรศัพท์เงียบลงจริง" });
 
   // The laundry: ทีมเรือเขียว is in the middle of a five-day trial.
@@ -186,6 +191,10 @@ export function createWorld(): World {
   at("2027-01-17T09:00");
   post("roeng", { kindId: "other", title: "คนรอเรือไม่รู้ว่าลำต่อไปมากี่โมง", days: [0, 1, 2, 3, 4, 5, 6], timesPerDay: 20, minutesEach: 4, today: "ตะโกนบอกเอา", needs: [{ kind: "partner-decided", count: 2 }] });
   post("jaew", { kindId: "other", title: "แผงว่างกับแผงเต็มไม่มีใครรู้ก่อน เถียงกันทุกเสาร์", days: [6], timesPerDay: 6, minutesEach: 15, today: "ใครมาก่อนได้ก่อน", needs: [{ kind: "kept", count: 1 }, { kind: "fixed-after-feedback", count: 1 }] });
+
+  const watched = world.evidence.find((line) => line.projectId === farm && line.kind === "visit")!;
+  at("2027-01-12T18:40");
+  act("mind", "addReflection", { evidenceId: watched.id, text: "จะเปิดมือถือในแปลงให้ดูก่อน จะได้รู้ตั้งแต่วันแรกว่าไม่มีสัญญาณ" });
 
   world.teams[0].notes.push(
     { id: "n-a", byId: "te", at: "2027-01-12T18:20", text: "เรื่องสวนพังเพราะเราไม่ได้ลองเปิดในแปลงจริงก่อนส่ง" },

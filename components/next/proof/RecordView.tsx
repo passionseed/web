@@ -11,11 +11,11 @@ import { useWorld } from "@/lib/next/world/store";
 import { readable } from "@/lib/next/world/text";
 import { cn } from "@/lib/utils";
 
-import { backFor, Desk } from "./Desk";
+import { backFor, ClosedDesk, Desk } from "./Desk";
 import { IfAgain } from "./IfAgain";
 import { Moment } from "./Moment";
 import { OpenedList } from "./OpenedList";
-import { Closed, Foot, Paper } from "./Paper";
+import { Foot, Paper } from "./Paper";
 import { ShareControl } from "./ShareControl";
 import { Choices, How, Thread, What } from "./Thread";
 import { useFreshInk } from "./useFreshInk";
@@ -30,19 +30,9 @@ export function RecordView({ personId }: { personId: string }) {
   const fresh = useFreshInk(personId);
   const record = recordOf(world, personId);
   if (!ready) return null;
-  if (!record || record.person.role !== "maker")
-    return (
-      <Desk>
-        <Closed title={RECORD.missing} why={RECORD.missingWhy} />
-      </Desk>
-    );
+  if (!record || record.person.role !== "maker") return <ClosedDesk title={RECORD.missing} why={RECORD.missingWhy} />;
   // Says nothing about who it is, so an address alone never gives a name away.
-  if (!me || !canSee(world, me.id, personId))
-    return (
-      <Desk>
-        <Closed title={RECORD.closed} why={RECORD.closedWhy} />
-      </Desk>
-    );
+  if (!me || !canSee(world, me.id, personId)) return <ClosedDesk title={RECORD.closed} why={RECORD.closedWhy} />;
 
   const { person, projects, did, unknowns } = record;
   const mine = me.id === personId;

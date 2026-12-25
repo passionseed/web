@@ -121,7 +121,7 @@ export function AskTeam({ makerId, nick }: { makerId: string; nick: string }) {
       </button>
       <div className={css.fold} data-open={open}>
         <div>
-          <p className={css.soft}>{PEOPLE.askWhy}</p>
+          <p className={css.soft}>{PEOPLE.askWhy(nick)}</p>
           <label className="sr-only" htmlFor={`ask-${makerId}`}>
             {PEOPLE.askHint}
           </label>

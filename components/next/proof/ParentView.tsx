@@ -10,9 +10,9 @@ import { nickOf, placeOf } from "@/lib/next/world/select";
 import { useWorld } from "@/lib/next/world/store";
 import { cn } from "@/lib/utils";
 
-import { Desk } from "./Desk";
+import { ClosedDesk, Desk } from "./Desk";
 import { TrustMark } from "./Marks";
-import { Closed, Foot, Paper } from "./Paper";
+import { Foot, Paper } from "./Paper";
 import { Choices, How, What } from "./Thread";
 import { useFreshInk } from "./useFreshInk";
 import css from "./proof.module.css";
@@ -22,12 +22,7 @@ export function ParentView() {
   const { world, me, ready } = useWorld();
   if (!ready) return null;
   const children = world.people.filter((p) => me && p.role === "maker" && p.parentId === me.id);
-  if (!me || !children.length)
-    return (
-      <Desk>
-        <Closed title={RECORD.closed} why={PARENT.onlyParents} />
-      </Desk>
-    );
+  if (!me || !children.length) return <ClosedDesk title={RECORD.closed} why={PARENT.onlyParents} />;
   return (
     <Desk back={BACK.town}>
       {children.map((child) => (

@@ -5,6 +5,7 @@ import { PlaceView } from "@/components/next/ui/PlaceView";
 import { BACK } from "@/lib/next/proof/copy";
 import type { Role } from "@/lib/next/types";
 
+import { Closed } from "./Paper";
 import css from "./proof.module.css";
 
 interface WayBack {
@@ -35,14 +36,23 @@ export function Desk({ placeId, back, children }: DeskProps) {
   return (
     <>
       {placeId && <PlaceView placeId={placeId} />}
-      <main className={css.desk}>
+      <div className={css.desk}>
         {back && (
           <Link href={back.href} className={css.back}>
             {back.label}
           </Link>
         )}
         <div className={css.pile}>{children}</div>
-      </main>
+      </div>
     </>
+  );
+}
+
+/** A page that isn't there, or isn't yours to read, with the way back to the town. */
+export function ClosedDesk(props: { title: string; why: string }) {
+  return (
+    <Desk back={BACK.town}>
+      <Closed {...props} />
+    </Desk>
   );
 }

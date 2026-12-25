@@ -28,9 +28,9 @@ import { readable } from "@/lib/next/world/text";
 import { cn } from "@/lib/utils";
 
 import { SketchPair, Tally } from "./Artifacts";
-import { Desk } from "./Desk";
+import { ClosedDesk, Desk } from "./Desk";
 import { TrustMark } from "./Marks";
-import { Closed, Legend, Paper } from "./Paper";
+import { Legend, Paper } from "./Paper";
 import { Choices } from "./Thread";
 import css from "./a4.module.css";
 import proof from "./proof.module.css";
@@ -59,13 +59,8 @@ export function A4View({ personId, projectId }: { personId: string; projectId?: 
   const { world, me, ready } = useWorld();
   if (!ready) return null;
   const record = recordOf(world, personId);
-  const closed = (title: string, why: string) => (
-    <Desk>
-      <Closed title={title} why={why} />
-    </Desk>
-  );
-  if (!record || record.person.role !== "maker") return closed(RECORD.missing, RECORD.missingWhy);
-  if (!me || !canSee(world, me.id, personId)) return closed(RECORD.closed, RECORD.closedWhy);
+  if (!record || record.person.role !== "maker") return <ClosedDesk title={RECORD.missing} why={RECORD.missingWhy} />;
+  if (!me || !canSee(world, me.id, personId)) return <ClosedDesk title={RECORD.closed} why={RECORD.closedWhy} />;
 
   const { person, projects, unknowns } = record;
   const back = { href: `/next/people/${person.id}`, label: DRAFT.back };
@@ -197,7 +192,11 @@ function Fitted({ children }: { children: ReactNode }) {
   return (
     <div ref={frame} className={css.frame}>
       <div className={css.hold} style={size && { width: size.width, height: size.height }}>
-        <article ref={sheet} className={css.sheet} style={{ transform: size && `scale(${size.scale})`, visibility: size ? undefined : "hidden" }}>
+        <article
+          ref={sheet}
+          className={css.sheet}
+          style={{ transform: size && `scale(${size.scale})`, visibility: size ? undefined : "hidden" }}
+        >
           {children}
         </article>
       </div>
@@ -387,7 +386,14 @@ function OwnLine({ world, viewerId, line, lead, rank }: OwnLineProps) {
             </span>
           )}
         </p>
-        {line.whoBackedBy.length > 0 && <p className={css.meta}>{whoWords(line.whoBackedBy.map((id) => nickOf(world, id)), who)}</p>}
+        {line.whoBackedBy.length > 0 && (
+          <p className={css.meta}>
+            {whoWords(
+              line.whoBackedBy.map((id) => nickOf(world, id)),
+              who,
+            )}
+          </p>
+        )}
       </div>
     </li>
   );
@@ -471,11 +477,8 @@ function Unknowns({ world, chosen, rest, unknowns }: { world: World; chosen: Per
   const partner = nickOf(world, (stale ?? chosen).partnerId);
   const untried = chosen.outcome.state === "going";
   // The list is worked out across every project, so say what is true of the one printed large too.
-  const all = untried
-    ? [...new Set<Unknown>([...unknowns.filter((u) => u !== "one-partner-only"), "not-tried-yet"])]
-    : unknowns;
-  const noInk =
-    !all.includes("nothing-confirmed") && !chosen.decisions.length && !chosen.lines.some((l) => l.trust === "confirmed");
+  const all = untried ? [...new Set<Unknown>([...unknowns.filter((u) => u !== "one-partner-only"), "not-tried-yet"])] : unknowns;
+  const noInk = !all.includes("nothing-confirmed") && !chosen.decisions.length && !chosen.lines.some((l) => l.trust === "confirmed");
   if (!all.length && !noInk) return null;
   return (
     <Section title={A4.unknown}>

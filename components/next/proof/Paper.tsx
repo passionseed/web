@@ -1,8 +1,7 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Wordmark } from "@/components/brand/Wordmark";
-import { PAPER, RECORD } from "@/lib/next/proof/copy";
+import { PAPER } from "@/lib/next/proof/copy";
 import type { Moment } from "@/lib/next/types";
 import { cn } from "@/lib/utils";
 
@@ -48,9 +47,6 @@ export function Closed({ title, why }: { title: string; why: string }) {
     <Paper>
       <h1 className={css.h2}>{title}</h1>
       <p className={css.soft}>{why}</p>
-      <Link href="/next" className={css.link}>
-        {RECORD.back}
-      </Link>
     </Paper>
   );
 }

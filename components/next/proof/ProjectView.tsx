@@ -9,10 +9,10 @@ import { useWorld } from "@/lib/next/world/store";
 import { readable } from "@/lib/next/world/text";
 import { cn } from "@/lib/utils";
 
-import { backFor, Desk } from "./Desk";
+import { backFor, ClosedDesk, Desk } from "./Desk";
 import { ConfirmLines, linesToConfirm } from "./ConfirmLines";
 import { OpenedList } from "./OpenedList";
-import { Closed, Foot, Paper } from "./Paper";
+import { Foot, Paper } from "./Paper";
 import { Thread } from "./Thread";
 import css from "./proof.module.css";
 
@@ -21,18 +21,8 @@ export function ProjectView({ projectId }: { projectId: string }) {
   const { world, me, ready } = useWorld();
   const record = projectRecordOf(world, projectId);
   if (!ready) return null;
-  if (!record)
-    return (
-      <Desk>
-        <Closed title={RECORD.missing} why={RECORD.missingWhy} />
-      </Desk>
-    );
-  if (!me || !canSeeProject(world, me.id, projectId))
-    return (
-      <Desk>
-        <Closed title={RECORD.closed} why={RECORD.closedWhy} />
-      </Desk>
-    );
+  if (!record) return <ClosedDesk title={RECORD.missing} why={RECORD.missingWhy} />;
+  if (!me || !canSeeProject(world, me.id, projectId)) return <ClosedDesk title={RECORD.closed} why={RECORD.closedWhy} />;
 
   const { project, problem, team, partnerId, lines, disputed, decisions, outcome } = record;
   const partner = nickOf(world, partnerId);

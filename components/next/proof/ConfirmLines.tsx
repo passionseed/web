@@ -48,7 +48,7 @@ export function ConfirmLines({ projectId }: { projectId: string }) {
 
   if (!line) {
     return answered ? (
-      <p className={cn(css.paper, css.slip, css.after)} role="status">
+      <p className={cn(css.paper, css.slip, css.enter)} role="status">
         {CONFIRM.done}
       </p>
     ) : null;
