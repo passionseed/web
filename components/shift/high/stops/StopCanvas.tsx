@@ -19,20 +19,21 @@ function Cell({ x, y, width, height, tone }: { x: number; y: number; width: numb
   return <rect className={s.cell} data-tone={tone} x={x} y={y} width={width} height={height} rx={5} />;
 }
 
-/** Five people down, three things to write about each. People are numbers, never names. */
-function FivePeople({ heads, tones }: { heads: [string, string, string]; tones: [Tone, Tone, Tone] }) {
+/** A few cases down, three things to write about each. People and samples are numbers, never names. */
+function Rows({ name, count, heads, tones }: { name: string; count: number; heads: [string, string, string]; tones: [Tone, Tone, Tone] }) {
+  const step = 140 / count;
   return (
     <>
       {heads.map((head, i) => (
-        <Head key={head} x={46 + i * 97} y={20}>
+        <Head key={head} x={50 + i * 96} y={20}>
           {head}
         </Head>
       ))}
-      {[1, 2, 3, 4, 5].map((person, row) => (
-        <g key={person}>
-          <text className={s.canvasText} x={8} y={45 + row * 28}>{`คน ${person}`}</text>
+      {Array.from({ length: count }, (_, row) => (
+        <g key={row}>
+          <text className={s.canvasText} x={8} y={28 + step * row + step / 2 + 3}>{`${name} ${row + 1}`}</text>
           {tones.map((tone, i) => (
-            <Cell key={heads[i]} x={46 + i * 97} y={28 + row * 28} width={92} height={24} tone={tone} />
+            <Cell key={heads[i]} x={50 + i * 96} y={28 + row * step} width={91} height={step - 5} tone={tone} />
           ))}
         </g>
       ))}
@@ -40,67 +41,40 @@ function FivePeople({ heads, tones }: { heads: [string, string, string]; tones: 
   );
 }
 
-function TodayAndChoice() {
+/** Three things side by side, in the order they are filled in. */
+function Columns({ heads, tones }: { heads: [string, string, string]; tones: [Tone, Tone, Tone] }) {
   return (
     <>
-      <Head x={8} y={20}>ตอนนี้แก้ยังไง</Head>
-      <Cell x={8} y={28} width={102} height={136} tone="yellow" />
-      <Head x={118} y={20}>เสียอะไรไป</Head>
-      <Cell x={118} y={28} width={102} height={136} tone="pink" />
-      <Head x={228} y={20}>ทีมเลือก</Head>
-      <Cell x={228} y={28} width={102} height={136} tone="green" />
-      {["ไปต่อ", "ทำให้เล็กลง", "เลิกทำ"].map((choice, i) => (
-        <g key={choice}>
-          <circle className={s.canvasLine} cx={242} cy={52 + i * 30} r={5} />
-          <text className={s.canvasText} x={253} y={57 + i * 30}>
-            {choice}
-          </text>
-        </g>
-      ))}
-    </>
-  );
-}
-
-function FirstScreen() {
-  return (
-    <>
-      <Head x={8} y={20}>หน้าจอแรก</Head>
-      <Cell x={8} y={28} width={86} height={140} tone="paper" />
-      {["ช่วยใคร", "ทำอะไร", "เขาได้อะไร"].map((head, i) => (
+      {heads.map((head, i) => (
         <g key={head}>
-          <Head x={108} y={46 + i * 33}>
+          <Head x={8 + i * 110} y={20}>
             {head}
           </Head>
-          <Cell x={180} y={28 + i * 33} width={150} height={27} tone="yellow" />
+          <Cell x={8 + i * 110} y={28} width={102} height={136} tone={tones[i]} />
         </g>
       ))}
-      <Head x={108} y={152}>เขาว่ายังไง</Head>
-      <Cell x={180} y={128} width={150} height={40} tone="blue" />
     </>
   );
 }
 
-function ThreeSteps() {
+/** Two sketches side by side, what the outside person changed, and the date they agreed to. */
+function TwoSketches() {
   return (
     <>
-      <Head x={8} y={20}>คนใช้ทำอะไรบ้าง</Head>
-      <Head x={8} y={106}>ติดตรงไหน</Head>
-      <path className={s.canvasLine} d="M100 57h20M212 57h20" />
-      {["เปิดลิงก์", "ทำงานหลัก", "ได้ผลลัพธ์"].map((step, i) => (
-        <g key={step}>
-          <Cell x={8 + i * 112} y={28} width={98} height={56} tone="blue" />
-          <text className={s.canvasText} x={57 + i * 112} y={61} textAnchor="middle">
-            {step}
-          </text>
-          <Cell x={8 + i * 112} y={114} width={98} height={52} tone="pink" />
-        </g>
-      ))}
+      <Head x={8} y={20}>แบบที่ 1</Head>
+      <Cell x={8} y={28} width={76} height={136} tone="paper" />
+      <Head x={94} y={20}>แบบที่ 2</Head>
+      <Cell x={94} y={28} width={76} height={136} tone="paper" />
+      <Head x={182} y={20}>เขาแก้ตรงไหน</Head>
+      <Cell x={182} y={28} width={148} height={50} tone="pink" />
+      <Head x={182} y={98}>ใคร งานไหน วันไหน</Head>
+      <Cell x={182} y={106} width={148} height={58} tone="green" />
     </>
   );
 }
 
 function FourParts() {
-  const parts: [string, Tone][] = [["1. ใครเจอปัญหา", "pink"], ["2. เปิดของจริง", "blue"], ["3. เคยคิดผิดเรื่องนี้", "yellow"], ["4. ขอ 1 อย่าง", "green"]];
+  const parts: [string, Tone][] = [["1. ใครเจอเรื่องนี้", "pink"], ["2. เปิดของจริง", "blue"], ["3. เคยเดาผิดเรื่อง", "yellow"], ["4. ขอ 1 อย่าง", "green"]];
   return (
     <>
       {parts.map(([part, tone], i) => {
@@ -120,12 +94,12 @@ function FourParts() {
 }
 
 const CANVASES: Record<number, ReactNode> = {
-  1: <FivePeople heads={["เขาพูดว่าอะไร", "เจอบ่อยไหม", "หนักแค่ไหน"]} tones={["yellow", "pink", "pink"]} />,
-  2: <TodayAndChoice />,
-  3: <FirstScreen />,
-  4: <ThreeSteps />,
-  5: <FivePeople heads={["เขาทำอะไร", "หยุดตรงไหน", "เราแก้อะไร"]} tones={["yellow", "pink", "green"]} />,
-  6: <FivePeople heads={["กลับมาเอง", "กี่ครั้ง", "เพราะอะไร"]} tones={["green", "green", "yellow"]} />,
+  1: <Rows name="คน" count={3} heads={["เจอที่ไหน", "ครั้งล่าสุด", "ไปดูได้ไหม"]} tones={["yellow", "yellow", "green"]} />,
+  2: <Columns heads={["เราเดาว่า", "เห็นจริง", "นับได้"]} tones={["yellow", "blue", "pink"]} />,
+  3: <TwoSketches />,
+  4: <Rows name="ชิ้น" count={3} heads={["ตัวอย่าง", "ผลที่ได้", "เหมือนไหม"]} tones={["yellow", "blue", "green"]} />,
+  5: <Columns heads={["ไปต่อ ถ้า", "แก้ก่อน ถ้า", "หยุด ถ้า"]} tones={["green", "yellow", "pink"]} />,
+  6: <Columns heads={["ก่อนใช้", "หลังใช้", "เขาบอกว่า"]} tones={["yellow", "blue", "green"]} />,
   7: <FourParts />,
 };
 

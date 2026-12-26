@@ -10,10 +10,7 @@ export function BlockList({ team }: { team: LoopTeam }) {
   const { block: suggested } = weakPoint(team);
   const picked = team.focus?.by === "note" && team.focus.block === suggested.id;
   return (
-    <section className={s.step}>
-      {/* DRAFT */}
-      <h2>แต่ละเรื่อง ทีมรู้มาจากไหน</h2>
-      <p className={s.soft}>รู้จากไหน คือหลักฐานแน่นแค่ไหน ทีมเลือกเอง ไม่ได้แปลว่าสำเร็จ</p>
+    <>
       <ol className={c.blocks}>
         {reached(team.stop).map((block) => {
           const state = team.foundation[block.id];
@@ -51,6 +48,6 @@ export function BlockList({ team }: { team: LoopTeam }) {
       <p className={s.soft}>
         {picked ? `พี่คนก่อนเลือกให้เช็ก: ${suggested.name}` : `ถ้ายังไม่รู้จะเริ่มตรงไหน ลองดู ${suggested.name} เลือกจากระดับที่ทีมให้ตัวเอง จึงผิดได้`}
       </p>
-    </section>
+    </>
   );
 }

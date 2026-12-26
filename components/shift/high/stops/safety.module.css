@@ -1,9 +1,13 @@
 /* The safety rules, on the map's panel and on a stop's page. Colours come from around them. */
-.rules { padding-bottom: 12px; line-height: 1.6; }
+.rules { padding: 16px 0 6px; line-height: 1.6; }
 .rules summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--soft); font-size: 15px; font-weight: 400; cursor: pointer; list-style: none; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.35); text-underline-offset: 5px; }
 .rules summary::-webkit-details-marker, .rules summary::after { display: none; }
 .rules summary:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.top { margin: 0; padding: 0 0 0 22px; list-style: decimal; font-weight: 600; }
-.top li + li, .rules ul li + li { margin-top: 6px; }
+.glance.glance { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; margin: 0; padding: 0; list-style: none; }
+.glance li { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 15px; font-weight: 500; line-height: 1.4; }
+.glance svg { flex: none; width: 24px; height: 24px; stroke-width: 1.75; }
+.rules details li + li { margin-top: 6px; }
 .rules h4 { margin: 10px 0 4px; color: var(--soft); font-size: 15px; font-weight: 600; }
 .rules ul { margin: 0; padding: 0 0 0 18px; list-style: disc; }
+.ways { margin: 0; padding: 0 0 16px 22px; list-style: decimal; line-height: 1.6; }
+.ways li + li { margin-top: 8px; }

@@ -1,5 +1,5 @@
 import { foundation } from "./foundation";
-import { type BoardItem, type LoopTeam, type Note, type Product, type Send } from "./loop";
+import { type BoardItem, type LoopTeam, type Note, plusMinutes, type Product, type Send } from "./loop";
 import { LOOP_ROUTES } from "./loopRoutes";
 
 /**
@@ -7,11 +7,24 @@ import { LOOP_ROUTES } from "./loopRoutes";
  * notes describe work rather than quote anyone. The clock is fixed so every visit looks the same.
  */
 export const SAMPLE_NOW = "2027-01-21T16:00:00+07:00"; // a Thursday
+/** The team with only an idea is seen in its first week, right after the class on Monday 4 January. */
+const OWN_START: Record<string, string> = { h: "2027-01-04T21:00:00+07:00" };
 
-/** The team the student side opens with. A mentor's note switches it to the team it was written for. */
-export const MY_TEAM = "a";
+/** What time it is for a team: a minute after the last thing that happened to it, so its story runs forward. */
+export function clockOf(team: LoopTeam): string {
+  const times = [OWN_START[team.id] ?? SAMPLE_NOW, ...team.sends.map((send) => send.at), ...team.notes.map((note) => note.at)];
+  return plusMinutes(times.sort().at(-1)!, 1);
+}
 
-/** Who writes notes in the preview: made up, unlike the booking list (MENTORS). */
+/** The teams the student side can look through: with only an idea, with a partner, without one, and waiting for its place to be checked. */
+export const MY_TEAMS: readonly { id: string; label: string }[] = [
+  { id: "h", label: "มีแค่ไอเดีย" },
+  { id: "a", label: "มีพาร์ตเนอร์" },
+  { id: "b", label: "ยังไม่มี" },
+  { id: "g", label: "รอตรวจที่" },
+];
+
+/** Whose eyes the mentor side looks through: made up, unlike the booking list (MENTORS). */
 export const SAMPLE_MENTOR = "พี่สมมติ 2";
 
 const send = (part: Pick<Send, "stop" | "at" | "work" | "changed" | "forWho"> & Partial<Send>): Send => ({
@@ -41,168 +54,153 @@ const notes = (texts: string[], height = 128): BoardItem[] =>
 const product = (id: string, name: string, screen: Product["screen"]): Product => ({ name, href: LOOP_ROUTES.product(id), screen });
 
 export const SAMPLE_TEAMS: LoopTeam[] = [
-  // The case to design for: built and working, people shrug, and the real weakness is who it is for.
+  // Has a partner: a school library agreed to try it on a real day, and that day is today.
   {
     id: "a",
     name: "ทีมสมมติ ก",
-    goal: "ช่วยนักเรียนที่อ่านหนังสือสอบไม่ทัน ให้รู้ว่าวันนี้ควรอ่านอะไรก่อน",
-    product: product("a", "คืนนี้อ่านอะไร", { title: "คืนนี้อ่านอะไรก่อน", rows: ["1. เคมี บทที่ 3", "2. สังคม บทที่ 1", "3. อังกฤษ คำศัพท์"], button: "เริ่มอ่าน 25 นาที" }),
+    goal: "ช่วยครูห้องสมุดที่ต้องเขียนใบทวงหนังสือทุกวัน ให้เสร็จเร็วขึ้น",
+    place: { name: "ห้องสมุดโรงเรียนสมมติ", checked: true },
+    proofs: { 1: "วันศุกร์ 8 ม.ค.", 2: "วันพุธ 13 ม.ค.", 3: "ครูเลือกวันพฤหัสบดี 21 ม.ค.", 4: "วันอังคาร 19 ม.ค." },
+    confirmed: [1, 2, 4],
+    product: product("a", "ใบทวงวันนี้", { title: "ใบทวงของวันนี้", rows: ["ม.4/2 · 3 เล่ม", "ม.5/1 · 1 เล่ม", "ม.6/3 · 2 เล่ม"], button: "พิมพ์ใบทวง" }),
     people: ["เอ", "บี", "ซี"],
-    stop: 6,
+    mentors: ["พี่สมมติ 1"],
+    stop: 5,
     finished: false,
     stuck: false,
     green: false,
-    focus: { text: "แยก 5 คนที่เคยคุยเป็น 2 กลุ่มตามสิ่งที่เขาเจอ แล้วไปคุยกับกลุ่มที่เจอหนักกว่าเพิ่ม 2 คน", when: "วันเสาร์ 23 ม.ค.", by: "note", block: "who" },
+    focus: { text: "เขียนไว้ก่อนลอง: เหลือกี่นาทีถึงจะไปต่อ", when: "วันพฤหัสบดี 21 ม.ค.", by: "note", block: null },
     foundation: foundation({
-      who: {
-        level: "heard",
-        evidence: { text: "คุยกับนักเรียน ม.ปลาย 5 คน ทุกคนบอกว่าอ่านไม่ทัน", item: null },
-        verdict: { kind: "questioned", why: "5 คนนี้อ่านไม่ทันคนละแบบ ม.4 ติดการบ้าน ม.6 สอบหลายวิชาติดกัน", mentor: "พี่สมมติ 1", at: "2027-01-20T20:20:00+07:00" },
-      },
-      problem: {
-        level: "heard",
-        evidence: { text: "4 ใน 5 คนเล่าคืนก่อนสอบครั้งล่าสุดได้", item: null },
-        verdict: { kind: "confirmed", why: null, mentor: "พี่สมมติ 1", at: "2027-01-06T20:30:00+07:00" },
-      },
-      today: {
-        level: "seen",
-        evidence: { text: "ถ่ายสมุดจดที่ใช้วางแผนอยู่มา 2 เล่ม เจ้าของอนุญาตแล้ว", item: null },
-        verdict: { kind: "confirmed", why: null, mentor: "พี่สมมติ 1", at: "2027-01-11T20:15:00+07:00" },
-      },
-      promise: { level: "heard", evidence: { text: "คนที่ดูภาพร่างเล่ากลับได้ว่าได้แผนอ่านของคืนนี้", item: null }, verdict: null },
-      works: {
-        level: "seen",
-        evidence: { text: "คนนอกทีม 3 คนเปิดลิงก์แล้วทำแผนจนจบเอง", item: "link" },
-        verdict: { kind: "confirmed", why: null, mentor: "พี่สมมติ 2", at: "2027-01-16T15:00:00+07:00" },
-      },
-      used: { level: "seen", evidence: { text: "นั่งดู 5 คนใช้ ทำจบทุกคน แต่มีคนเดียวที่ถามว่าจะใช้ต่อได้ที่ไหน", item: "watch" }, verdict: null },
+      who: { level: "seen", evidence: { text: "ครูห้องสมุดเจอทุกวัน อีก 2 คนที่คุยเจอเดือนละครั้ง", item: null }, verdict: { kind: "confirmed", why: null, mentor: "พี่สมมติ 1", at: "2027-01-09T20:20:00+07:00" } },
+      problem: { level: "seen", evidence: { text: "เห็นครูเขียนใบทวงมือ 12 ใบหลังเลิกเรียน", item: null }, verdict: null },
+      today: { level: "seen", evidence: { text: "จับเวลาแล้ว 25 นาที เริ่มนับตอนเปิดสมุดยืม", item: "time" }, verdict: { kind: "confirmed", why: null, mentor: "พี่สมมติ 1", at: "2027-01-16T15:20:00+07:00" } },
+      promise: { level: "heard", evidence: { text: "ครูตัดช่องเบอร์โทรออก แล้วบอกว่าที่เหลือใช้ได้", item: null }, verdict: null },
+      works: { level: "seen", evidence: { text: "ครูดูใบตัวอย่าง 3 ใบ บอกว่าเหมือนของจริง", item: "same" }, verdict: { kind: "confirmed", why: null, mentor: "พี่สมมติ 2", at: "2027-01-20T20:20:00+07:00" } },
     }),
     sends: [
+      send({ stop: 1, at: "2027-01-08T19:10:00+07:00", forWho: "ครูห้องสมุดที่ต้องตามหนังสือค้างส่ง", work: ["โน้ตจาก 3 คน", "เลือกห้องสมุดโรงเรียน ส่งให้ทีมงานตรวจแล้ว"], changed: "เดาว่านักเรียนที่ยืมบ่อยเจอหนักสุด แต่คนที่เจอทุกวันคือครูห้องสมุด" }),
+      send({ stop: 2, at: "2027-01-13T18:40:00+07:00", forWho: "ครูห้องสมุดที่เขียนใบทวงมือทุกวัน", work: ["25 นาที ต่อ 12 ใบ", "เลือกแล้ว: ไปต่อ แต่ทำแค่ใบทวง"], changed: "เดาว่าใช้ไม่ถึง 10 นาที แต่นับได้ 25 นาที เพราะครูเปิดสมุดยืม 2 เล่มสลับกัน" }),
+      send({ stop: 3, at: "2027-01-17T20:00:00+07:00", forWho: "ครูห้องสมุดที่เขียนใบทวงมือทุกวัน", happened: "ครูขีดช่องเบอร์โทรออก แล้วเลือกแบบที่ 1", work: ["ภาพร่างที่มีรอยแก้ของครู", "ครูเลือกเอง: ลองกับใบทวงวันพฤหัสบดี 21 ม.ค."], changed: "เดาว่าครูอยากเห็นทุกคนที่ยืม แต่ครูขอแค่คนที่ค้างวันนี้", reaction: "good" }),
       send({
-        stop: 1,
-        at: "2027-01-05T20:10:00+07:00",
-        forWho: "นักเรียน ม.ปลายที่อ่านหนังสือสอบไม่ทัน",
-        work: ["โน้ตจากคนที่คุย 5 คน", "ประโยคปัญหา: นักเรียนอ่านหนังสือสอบไม่ทัน เพราะไม่รู้ว่าจะเริ่มวิชาไหนก่อน"],
-        changed: "ตอนแรกคิดว่าเพื่อนขี้เกียจ แต่พอคุยแล้ว เขาอยากอ่าน แค่เลือกไม่ถูกว่าเริ่มตรงไหน",
-      }),
-      send({
-        stop: 2,
-        at: "2027-01-10T18:30:00+07:00",
-        forWho: "นักเรียน ม.ปลาย คืนก่อนสอบ",
-        work: ["ตารางวิธีที่ใช้อยู่: จดในสมุด ถามเพื่อน อ่านตามใจ", "เลือกแล้ว: ทำให้เล็กลง เหลือแค่คืนก่อนสอบ"],
-        changed: "ตอนแรกจะทำทั้งเทอม แต่ทุกคนที่คุยด้วยวางแผนกันแค่คืนก่อนสอบ",
-      }),
-      send({ stop: 3, at: "2027-01-12T21:00:00+07:00", forWho: "นักเรียน ม.ปลาย คืนก่อนสอบ", work: ["ภาพร่างหน้าจอแรก"], changed: "ตอนแรกจะมีปฏิทิน แต่คนที่ดูมองหาแค่ปุ่มเริ่ม" }),
-      send({ stop: 4, at: "2027-01-15T20:00:00+07:00", forWho: "นักเรียน ม.ปลาย", work: ["ลิงก์ที่ทำแผนอ่านได้จนจบ"], changed: "ตอนแรกให้กรอกทุกวิชา แต่คนกรอกไม่จบ เลยเหลือ 3 วิชา" }),
-      send({
-        stop: 5,
+        stop: 4,
         at: "2027-01-19T20:40:00+07:00",
-        forWho: "นักเรียนทุกคนที่มีสอบ",
-        happened: "ทุกคนทำแผนจนจบ แต่ 4 ใน 5 คนปิดไปโดยไม่ถามอะไรต่อ",
-        work: ["โน้ตจากการนั่งดู 5 คน", "ก่อนและหลังแก้ปุ่มเริ่ม"],
-        board: notes(["คนที่ 1 ม.4: ทำแผนจบ แล้วปิดไป บอกว่าคืนนี้ต้องทำการบ้านก่อน", "คนที่ 2 ม.4: ทำแผนจบ แล้วปิดไป", "คนที่ 3 ม.5: ทำแผนจบ บอกว่ามีสอบวิชาเดียว", "คนที่ 5 ม.6: สอบ 3 วิชาติดกัน ถามว่าจะเปิดใช้อีกได้ที่ไหน"]),
-        changed: "ตอนแรกคิดว่าถ้าใช้ง่ายแล้วคนจะชอบ แต่ทุกคนใช้จบแล้วก็เฉยๆ",
-        reaction: "lukewarm",
-        help: "คนใช้ได้หมด แต่ไม่มีใครตื่นเต้น ไม่รู้ว่าต้องเพิ่มอะไร",
+        forWho: "ครูห้องสมุดที่เขียนใบทวงมือทุกวัน",
+        happened: "คนนอกทีมทำใบทวงได้จนจบ แต่ถามว่าเลือกห้องเรียนตรงไหน",
+        work: ["ลิงก์ที่เปิดใช้ได้", "ใบตัวอย่าง 3 ใบที่ครูดูแล้ว"],
+        board: notes(["ใบตัวอย่างที่ 1 ครูบอกว่าเหมือนของจริง", "ใบที่ 2 วันที่ผิดไป 1 วัน แก้แล้ว", "ใบตัวอย่างที่ 3 ครูบอกว่าเหมือนของจริง", "คนนอกทีมทำจบ แต่ถามว่าเลือกห้องเรียนตรงไหน"]),
+        changed: "เดาว่าจะถูกทั้ง 3 ใบ แต่ใบที่ 2 วันที่ผิด",
+        reaction: "good",
       }),
     ],
     notes: [
-      note({
-        stop: 1,
-        at: "2027-01-06T20:30:00+07:00",
-        saw: "มีโน้ตครบ 5 คน และ 4 คนเล่าครั้งล่าสุดได้",
-        unseen: "ตอนนี้เขาแก้กันยังไง",
-        question: "คืนก่อนสอบ เขาเปิดอะไรเป็นอย่างแรก",
-        oneThing: "ดูว่าตอนนี้แต่ละคนวางแผนอ่านยังไง",
-        block: "today",
-      }),
-      note({
-        stop: 2,
-        at: "2027-01-11T20:15:00+07:00",
-        saw: "มีสมุดจดจริง 2 เล่ม และทีมเลือกทำให้เล็กลงพร้อมเหตุผล",
-        unseen: "คนนอกทีมเข้าใจไอเดียนี้ไหม",
-        question: "ถ้าเขามีเวลาแค่ 1 นาที หน้าจอแรกควรบอกอะไร",
-        oneThing: "วาดหน้าจอแรกลงกระดาษ แล้วเอาไปให้คนที่เคยคุยด้วยดู 1 คน",
-        block: "promise",
-      }),
-      note({
-        stop: 4,
-        at: "2027-01-16T15:00:00+07:00",
-        mentor: "พี่สมมติ 2",
-        saw: "คนนอกทีม 3 คนทำแผนจนจบโดยทีมไม่ได้ช่วย",
-        unseen: "ได้แผนแล้ว เขาอ่านตามไหม",
-        question: "หลังได้แผนแล้ว เขาเอาไปทำอะไรต่อ",
-        oneThing: "นั่งดู 5 คนใช้ แล้วจดว่าหลังใช้เสร็จเขาทำอะไรต่อ",
-        block: "used",
-      }),
-      note({
-        stop: 5,
-        at: "2027-01-20T20:20:00+07:00",
-        saw: "ทุกคนใช้จบ แต่ 4 ใน 5 คนปิดไปเฉยๆ คนที่อยากใช้ต่อเป็น ม.6 ที่มีสอบ 3 วิชาติดกัน",
-        unseen: "5 คนนี้เป็นคนกลุ่มเดียวกัน",
-        question: "ถ้าทำให้คนแบบคนที่ 5 คนเดียว จะเปลี่ยนอะไร",
-        oneThing: "แยก 5 คนที่เคยคุยเป็น 2 กลุ่มตามสิ่งที่เขาเจอ แล้วไปคุยกับกลุ่มที่เจอหนักกว่าเพิ่ม 2 คน",
-        when: "วันเสาร์ 23 ม.ค.",
-        block: "who",
-      }),
+      note({ stop: 1, at: "2027-01-09T20:20:00+07:00", saw: "3 คนเล่าครั้งล่าสุดได้ และทีมงานตรวจห้องสมุดให้แล้ว", unseen: "ใบทวงใช้เวลาเท่าไหร่จริงๆ", question: "ถ้าใช้แค่ 5 นาที ทีมจะยังทำเรื่องนี้ไหม", oneThing: "เขียนให้จบก่อนวันอังคาร: ถ้าเห็นว่า… เราจะเปลี่ยนเรื่อง" }),
+      note({ stop: 2, at: "2027-01-16T15:20:00+07:00", saw: "จับเวลาเองได้ 25 นาที และตัดสินใจตามประโยคที่เขียนไว้ก่อนไป", unseen: "ครูอยากให้ช่วยตรงไหนก่อน", question: "ใน 25 นาทีนั้น ตรงไหนที่ครูทำซ้ำ", oneThing: "วาด 2 แบบ แล้วให้ครูขีดแก้" }),
+      note({ stop: 4, at: "2027-01-20T20:20:00+07:00", mentor: "พี่สมมติ 2", saw: "เปิดลิงก์จากมือถือพี่ได้ และครูบอกว่าใบตัวอย่าง 3 ใบเหมือนของจริง", unseen: "เห็นอะไรถึงจะไปต่อ แก้ก่อน หรือหยุด", question: "ถ้าครูไม่ได้ใช้เลยสักวัน จะรู้ได้ยังไง", oneThing: "เขียนไว้ก่อนลอง: เหลือกี่นาทีถึงจะไปต่อ", when: "วันพฤหัสบดี 21 ม.ค." }),
     ],
     talk: null,
   },
-  // The same weakness before any mentor has named it: what a brief must make obvious in 3 minutes.
+  // No partner yet, and doing fine: three people who have the problem use it while the team watches.
   {
     id: "b",
     name: "ทีมสมมติ ข",
-    goal: "ช่วยร้านอาหารให้รู้ว่าพรุ่งนี้ควรเตรียมของเท่าไหร่",
-    product: product("b", "พรุ่งนี้กี่จาน", { title: "วันนี้ขายไปกี่จาน", rows: ["ข้าวกะเพรา 32", "ข้าวผัด 18", "พรุ่งนี้น่าจะเตรียม 54 จาน"], button: "บันทึก" }),
+    goal: "ช่วยนักเรียนที่สอบหลายวิชาติดกัน ให้รู้ว่าคืนนี้ควรอ่านอะไรก่อน",
+    place: null,
+    proofs: { 1: "วันอังคาร 12 ม.ค.", 2: "วันเสาร์ 16 ม.ค.", 3: "3 คนเลือกคืนวันจันทร์ 25 ม.ค." },
+    confirmed: [1, 2, 3],
+    product: product("b", "คืนนี้อ่านอะไร", { title: "คืนนี้อ่านอะไรก่อน", rows: ["1. เคมี บทที่ 3", "2. สังคม บทที่ 1", "3. อังกฤษ คำศัพท์"], button: "เริ่มอ่าน 25 นาที" }),
     people: ["ดี", "อี", "เอฟ", "จี"],
-    stop: 6,
+    mentors: ["พี่สมมติ 1", "พี่สมมติ 2"],
+    stop: 4,
+    finished: false,
+    stuck: false,
+    green: false,
+    focus: { text: "ให้คนนอกทีม 1 คนลองจากมือถือเขา", when: "วันเสาร์ 23 ม.ค.", by: "note", block: null },
+    foundation: foundation({
+      who: { level: "heard", evidence: { text: "คุยกับ ม.6 3 คนที่สอบ 3 วิชาติดกัน", item: null }, verdict: { kind: "confirmed", why: null, mentor: "พี่สมมติ 2", at: "2027-01-13T20:30:00+07:00" } },
+      problem: { level: "heard", evidence: { text: "ทั้ง 3 คนเล่าคืนก่อนสอบครั้งล่าสุดได้", item: null }, verdict: null },
+      today: { level: "seen", evidence: { text: "ให้ 1 คนทำให้ดู ใช้ 18 นาทีกว่าจะเริ่มอ่าน", item: "plan" }, verdict: null },
+      promise: { level: "heard", evidence: { text: "คนที่ดูภาพร่างตัดปฏิทินออก เหลือแค่คืนนี้", item: null }, verdict: null },
+    }),
+    sends: [
+      send({ stop: 1, at: "2027-01-12T20:10:00+07:00", forWho: "ม.6 ที่สอบหลายวิชาติดกัน", work: ["โน้ตจาก 3 คน", "จะให้ 1 คนทำให้ดูในห้องเรียน"], changed: "เดาว่าเพื่อนขี้เกียจ แต่เขาอยากอ่าน แค่เลือกไม่ถูกว่าเริ่มตรงไหน" }),
+      send({ stop: 2, at: "2027-01-16T18:30:00+07:00", forWho: "ม.6 ที่สอบหลายวิชาติดกัน", work: ["18 นาทีก่อนเริ่มอ่าน", "เลือกแล้ว: ทำให้เล็กลง เหลือแค่คืนก่อนสอบ"], changed: "เดาว่าใช้ 5 นาทีเลือก แต่นับได้ 18 นาที เพราะเปิดหนังสือ 4 เล่มสลับกัน" }),
+      send({
+        stop: 3,
+        at: "2027-01-20T18:50:00+07:00",
+        forWho: "ม.6 ที่สอบ 3 วิชาติดกัน",
+        happened: "ตัดปฏิทินออก แล้วถามว่าลองคืนไหนได้",
+        work: ["ภาพร่าง 2 แบบที่มีรอยแก้", "3 คนจะลองคืนวันจันทร์ 25 ม.ค."],
+        board: notes(["แบบที่ 1: เลือก 3 วิชา แล้วบอกว่าเริ่มวิชาไหน", "แบบที่ 2: ปฏิทินทั้งเดือน โดนตัดออก", "3 คนจะลองคืนวันจันทร์ 25 ม.ค."]),
+        changed: "เดาว่าคนจะชอบปฏิทิน แต่เขามองหาแค่ปุ่มเริ่ม",
+        reaction: "good",
+        lastThing: { text: "ถามครูแนะแนว 1 คนว่าให้ลองในห้องได้ไหม", done: "partly" },
+      }),
+    ],
+    notes: [
+      note({ stop: 2, at: "2027-01-18T20:30:00+07:00", mentor: "พี่สมมติ 2", saw: "นับเองได้ 18 นาที และเลือกทำให้เล็กลงตามที่เขียนไว้", unseen: "ที่ที่เจอเรื่องนี้ซ้ำๆ แต่ยังไม่มีก็ไม่เป็นไร", question: "นอกจากเพื่อน มีใครเห็นเรื่องนี้ทุกเทอม", oneThing: "ถามครูแนะแนว 1 คนว่าให้ลองในห้องได้ไหม" }),
+      note({ stop: 3, at: "2027-01-20T20:40:00+07:00", saw: "3 คนขีดแก้ภาพร่าง และมีวันที่จะลองแล้ว", unseen: "คนอื่นเปิดจากเครื่องของเขาเอง", question: "ถ้าได้ลำดับวิชาที่ผิด เขาจะรู้ได้ยังไง", oneThing: "ให้คนนอกทีม 1 คนลองจากมือถือเขา" }),
+    ],
+    talk: null,
+  },
+  // Only an idea: nothing sent, nobody asked, two teammates online. Probably closest to who joins on 4 January.
+  {
+    id: "h",
+    name: "ทีมสมมติ ซ",
+    goal: "มีแค่ไอเดีย: อยากช่วยคนที่ลืมรดน้ำแปลงผักของโรงเรียน",
+    place: null,
+    proofs: {},
+    confirmed: [],
+    product: null,
+    people: ["วี", "ดับเบิลยู"],
+    mentors: ["พี่สมมติ 2"],
+    stop: 1,
     finished: false,
     stuck: false,
     green: false,
     focus: null,
+    foundation: foundation(),
+    sends: [],
+    notes: [],
+    talk: null,
+  },
+  // Picked a place that staff have not checked yet, so its visit is locked and the rest of its work is not.
+  {
+    id: "g",
+    name: "ทีมสมมติ ช",
+    goal: "ช่วยคนที่ทำของหายในโรงเรียน ให้ได้ของคืนเร็วขึ้น",
+    place: { name: "ห้องปกครองโรงเรียนสมมติ", checked: false, knownBy: "ครูประจำชั้น" },
+    proofs: { 1: "วันอังคาร 19 ม.ค." },
+    confirmed: [1],
+    product: null,
+    people: ["เอส", "ที", "ยู"],
+    mentors: ["พี่สมมติ 2"],
+    stop: 2,
+    finished: false,
+    stuck: false,
+    green: false,
+    focus: { text: "เขียนให้จบ: ถ้าเห็นว่า… เราจะเปลี่ยนเรื่อง", when: "วันเสาร์ 23 ม.ค.", by: "note", block: null },
     foundation: foundation({
-      who: { level: "guess", evidence: { text: "ร้านอาหารทุกร้านน่าจะเจอเหมือนกัน", item: null }, verdict: null },
-      problem: { level: "heard", evidence: { text: "ร้านข้าวในโรงเรียน 2 ร้านเล่าว่าของเหลือทิ้ง", item: null }, verdict: { kind: "confirmed", why: null, mentor: "พี่สมมติ 2", at: "2027-01-09T15:00:00+07:00" } },
-      today: { level: "heard", evidence: { text: "ร้านกะจากเมื่อวาน", item: null }, verdict: null },
-      promise: { level: "heard", evidence: { text: "คนขายอ่านประโยคแล้วเข้าใจ", item: null }, verdict: null },
-      works: { level: "seen", evidence: { text: "คนนอกทีมกรอกจำนวนจานได้จนจบ", item: null }, verdict: null },
-      used: { level: "seen", evidence: { text: "ให้ 5 ร้านที่ที่บ้านรู้จักลอง 3 ร้านเป็นร้านกาแฟที่ไม่มีของเหลือ", item: null }, verdict: null },
+      who: { level: "heard", evidence: { text: "3 คนเล่าครั้งล่าสุดที่ของหายได้", item: null }, verdict: null },
+      problem: { level: "heard", evidence: { text: "2 ใน 3 คนไม่ได้ของคืน เพราะไม่รู้ว่าต้องถามที่ไหน", item: null }, verdict: null },
     }),
     sends: [
-      send({
-        stop: 5,
-        at: "2027-01-20T21:00:00+07:00",
-        forWho: "ร้านอาหารทุกร้าน",
-        happened: "ร้านบอกว่าดี แต่ 3 ร้านกรอกวันเดียวแล้วหยุด",
-        work: ["โน้ตจาก 5 ร้านที่ลอง", "ก่อนและหลังแก้ปุ่มบันทึก"],
-        board: notes(["ร้านข้าวแกงในโรงเรียน: ของเหลือทุกวัน กรอกครบ 5 วัน", "ร้านข้าวหน้าโรงเรียน: ของเหลือบางวัน กรอก 3 วัน", "ร้านกาแฟ 1: แทบไม่มีของเหลือ กรอกวันเดียว", "ร้านกาแฟ 2: ทำตามสั่ง กรอกวันเดียว", "ร้านกาแฟ 3: ทำตามสั่ง กรอกวันเดียว", "แก้แล้ว: ย้ายปุ่มบันทึกมาไว้ล่างสุด กดง่ายขึ้น"]),
-        changed: "ตอนแรกคิดว่าร้านจะใช้ทุกวัน แต่ส่วนใหญ่กรอกวันเดียวแล้วหยุด",
-        reaction: "lukewarm",
-        help: "ร้านบอกว่าดี แต่ไม่กรอกต่อ ควรเพิ่มฟีเจอร์อะไร",
-        answer: "ยังไม่ได้แยกว่าร้านแบบไหน เห็นแค่ว่าร้านข้าวมีของเหลือ ร้านกาแฟแทบไม่มี",
-        lastThing: { text: "ให้ 5 ร้านลองใช้ แล้วจดว่าหยุดกรอกวันไหน", done: "yes" },
-      }),
+      send({ stop: 1, at: "2027-01-19T19:20:00+07:00", forWho: "คนที่ทำของหายในโรงเรียน", work: ["โน้ตจาก 3 คน", "เลือกห้องปกครอง ส่งให้ทีมงานตรวจแล้ว"], changed: "เดาว่าคนไม่สนใจของหาย แต่ 2 คนเดินถามอยู่ 3 วัน" }),
     ],
     notes: [
-      note({
-        stop: 3,
-        at: "2027-01-09T15:00:00+07:00",
-        mentor: "พี่สมมติ 2",
-        saw: "มีภาพร่าง 2 แบบ และมีคนขายดูแล้ว 1 คน",
-        unseen: "ร้านแบบไหนเจอบ่อยสุด",
-        question: "ร้านแบบไหนที่ของเหลือเยอะสุด",
-        oneThing: "ให้ 5 ร้านลองใช้ แล้วจดว่าหยุดกรอกวันไหน",
-        block: "used",
-      }),
+      note({ stop: 1, at: "2027-01-20T19:30:00+07:00", saw: "3 คนเล่าครั้งล่าสุดได้ และครูประจำชั้นแนะนำให้แล้ว", unseen: "ของที่หายไปอยู่ที่ไหนบ้าง", question: "ถ้าไปดูแล้วเห็นอะไร ทีมจะเปลี่ยนเรื่อง", oneThing: "เขียนให้จบ: ถ้าเห็นว่า… เราจะเปลี่ยนเรื่อง", when: "วันเสาร์ 23 ม.ค." }),
     ],
-    talk: { at: "2027-01-21T19:00:00+07:00", kind: "evening", mentorId: "big" },
+    talk: null,
   },
   {
     id: "c",
     name: "ทีมสมมติ ค",
     goal: "ช่วยคนที่ย้ายมาโรงเรียนใหม่ ให้หาห้องเรียนเจอในสัปดาห์แรก",
+    place: null,
+    proofs: {},
+    confirmed: [],
     product: null,
     people: ["เอช", "ไอ"],
+    mentors: [],
     stop: 1,
     finished: false,
     stuck: true,
@@ -216,32 +214,36 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
   {
     id: "d",
     name: "ทีมสมมติ ง",
-    goal: "ช่วยคนที่ซ้อมดนตรีที่บ้าน ให้รู้ว่าควรซ้อมท่อนไหนก่อน",
+    goal: "ช่วยวงดนตรีโรงเรียน ให้รู้ว่าแต่ละคนควรซ้อมท่อนไหนก่อน",
+    place: { name: "ห้องดนตรีโรงเรียนสมมติ", checked: true },
+    proofs: { 1: "วันพุธ 6 ม.ค.", 2: "วันศุกร์ 8 ม.ค.", 3: "ครูเลือกวันอังคาร 12 ม.ค.", 4: "วันจันทร์ 11 ม.ค.", 5: "วันอังคาร 12 ม.ค.", 6: "วันจันทร์ 18 ม.ค. ครูบอกว่าใช้ต่อ" },
+    confirmed: [6],
     product: product("d", "ซ้อมท่อนนี้", { title: "ท่อนที่ควรซ้อมวันนี้", rows: ["ห้องที่ 9 ถึง 12", "พลาดจังหวะ 3 ครั้ง", "เมื่อวานพลาด 5 ครั้ง"], button: "อัดอีกรอบ" }),
     people: ["เจ", "เค", "แอล"],
+    mentors: ["พี่สมมติ 1"],
     stop: 7,
     finished: false,
     stuck: false,
     green: true,
     focus: null,
     foundation: foundation({
-      who: { level: "seen", evidence: { text: "ไปดูคนในชมรมดนตรีของโรงเรียนซ้อมคนเดียว 2 คน", item: null }, verdict: null },
-      problem: { level: "seen", evidence: { text: "เห็นเขาซ้อมท่อนที่เล่นได้แล้วซ้ำๆ", item: null }, verdict: null },
+      who: { level: "seen", evidence: { text: "ไปดูวงซ้อมในห้องดนตรี 1 ครั้ง", item: null }, verdict: null },
+      problem: { level: "seen", evidence: { text: "เห็น 4 คนซ้อมท่อนที่เล่นได้แล้วซ้ำๆ", item: null }, verdict: null },
       today: { level: "heard", evidence: { text: "ครูจดให้ในสมุด สัปดาห์ละครั้ง", item: null }, verdict: null },
       promise: { level: "seen", evidence: { text: "คนลองบอกได้เองว่าจะซ้อมท่อนไหนต่อ", item: null }, verdict: null },
       works: { level: "seen", evidence: { text: "อัดเสียงแล้วได้ท่อนที่พลาดทุกคน", item: null }, verdict: null },
       used: { level: "seen", evidence: { text: "5 คนซ้อมท่อนที่บอกจริง", item: null }, verdict: null },
-      back: { level: "seen", evidence: { text: "2 คนกลับมาเปิดเองโดยไม่ได้ทักไป", item: null }, verdict: null },
+      back: { level: "seen", evidence: { text: "ครูดนตรีเปิดเอง 3 วันโดยไม่ได้เตือน", item: null }, verdict: null },
     }),
     sends: [
       send({
         stop: 7,
         at: "2027-01-20T19:40:00+07:00",
-        forWho: "มือใหม่ที่ซ้อมดนตรีคนเดียวที่บ้าน",
-        happened: "2 คนกลับมาเปิดเอง แล้วดูแค่ท่อนที่ยังพลาด",
-        work: ["คลิปซ้อมเล่า 3 นาที เปิดของจริงให้ดู", "คำขอ: ขอลองใช้กับวงของโรงเรียน 1 วง"],
-        board: notes(["นาทีที่ 1: เปิดแอป อัดเสียงสด แล้วขึ้นท่อนที่พลาด", "คำขอ: ขอลองใช้กับวงของโรงเรียน 1 วง เป็นเวลา 2 สัปดาห์", "ตอนแรกให้คะแนนเต็ม 100 คนที่กลับมาไม่ดูคะแนนเลย"]),
-        changed: "ตอนแรกคิดว่าคนอยากได้คะแนน แต่คนที่กลับมาใช้ กลับมาดูแค่ท่อนที่ยังพลาด",
+        forWho: "ครูดนตรีที่ดูแลวงโรงเรียนคนเดียว",
+        happened: "ครูดนตรีบอกว่าใช้ต่อ แล้วให้ดูแค่ท่อนที่ยังพลาด",
+        work: ["คลิปซ้อมเล่า 3 นาที เปิดของจริงให้ดู", "คำขอ: ขอไปดูวงของอีก 1 โรงเรียน"],
+        board: notes(["นาทีที่ 1: เปิดแอป อัดเสียงสด แล้วขึ้นท่อนที่พลาด", "คำขอ: ขอไปดูวงของอีก 1 โรงเรียน", "ตอนแรกให้คะแนนเต็ม 100 ครูไม่ดูคะแนนเลย"]),
+        changed: "เดาว่าครูอยากได้คะแนน แต่ครูดูแค่ท่อนที่ยังพลาด",
         reaction: "good",
         lastThing: { text: "ซ้อมเล่าให้คนที่ไม่รู้จักโปรเจกต์ฟัง 1 คน", done: "yes" },
         status: "waiting",
@@ -251,8 +253,8 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
       note({
         stop: 6,
         at: "2027-01-19T20:00:00+07:00",
-        saw: "กลับไปถามครบ 5 คน มี 2 คนเปิดใช้เองโดยไม่ได้ทักไป",
-        unseen: "ทีมเล่าเรื่องนี้ให้คนนอกฟังได้ไหม",
+        saw: "พลาดจาก 9 เหลือ 4 ครั้งต่อเพลง นับวิธีเดิม และครูบอกเองว่าใช้ต่อ",
+        unseen: "ใช้กับวงอื่นได้ไหม",
         question: "อยากให้คนฟังจำอะไรได้ 1 อย่าง",
         oneThing: "ซ้อมเล่าให้คนที่ไม่รู้จักโปรเจกต์ฟัง 1 คน",
       }),
@@ -264,15 +266,19 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     id: "e",
     name: "ทีมสมมติ จ",
     goal: "ช่วยคนที่หาที่นั่งอ่านหนังสือในห้องสมุดช่วงสอบ ให้รู้ก่อนเดินไปว่าชั้นไหนว่าง",
+    place: { name: "ห้องสมุดประชาชนสมมติ", checked: true },
+    proofs: { 1: "วันพุธ 6 ม.ค.", 2: "วันอังคาร 12 ม.ค.", 3: "เลือกวันพุธ 20 ม.ค.", 4: "วันเสาร์ 16 ม.ค.", 5: "วันพุธ 20 ม.ค." },
+    confirmed: [1, 4],
     product: product("e", "ที่นั่งว่าง", { title: "ห้องสมุดตอนนี้", rows: ["ชั้น 2 ว่าง 14 ที่", "ชั้น 3 ว่าง 6 ที่", "อัปเดตเมื่อ 40 นาทีก่อน"], button: "ดูแผนผังชั้น 2" }),
     people: ["เอ็ม", "เอ็น", "โอ"],
+    mentors: ["พี่สมมติ 2"],
     stop: 6,
     finished: false,
     stuck: false,
     green: false,
     focus: null,
     foundation: foundation({
-      who: { level: "seen", evidence: { text: "ไปนั่งดูหน้าห้องสมุดโรงเรียนสัปดาห์สอบ 2 เย็น เห็น 12 คนเดินวนหาที่นั่ง", item: null }, verdict: { kind: "confirmed", why: null, mentor: "พี่สมมติ 1", at: "2027-01-12T20:00:00+07:00" } },
+      who: { level: "seen", evidence: { text: "ไปนั่งดูหน้าห้องสมุดในสัปดาห์สอบ 2 เย็น เห็น 12 คนเดินวนหาที่นั่ง", item: null }, verdict: { kind: "confirmed", why: null, mentor: "พี่สมมติ 1", at: "2027-01-12T20:00:00+07:00" } },
       problem: { level: "seen", evidence: { text: "9 ใน 12 คนเดินวนเกิน 10 นาที แล้วกลับบ้านหรือไปร้านกาแฟ", item: null }, verdict: { kind: "confirmed", why: null, mentor: "พี่สมมติ 1", at: "2027-01-12T20:00:00+07:00" } },
       today: { level: "guess", evidence: { text: "น่าจะเดินหาเอง ยังไม่ได้ถามเป็นเรื่องเป็นราว", item: null }, verdict: null },
       promise: { level: "heard", evidence: { text: "4 คนอ่านประโยคแล้วบอกว่าอยากรู้ก่อนเดินขึ้นไป", item: null }, verdict: null },
@@ -312,9 +318,13 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     id: "f",
     name: "ทีมสมมติ ฉ",
     goal: "ช่วยให้ต้นไม้ที่ปลูกบนระเบียงไม่ตาย",
+    place: null,
+    proofs: { 1: "วันเสาร์ 9 ม.ค.", 2: "วันพฤหัสบดี 14 ม.ค." },
+    confirmed: [1],
     product: null,
     people: ["พี", "คิว", "อาร์"],
-    stop: 4,
+    mentors: ["พี่สมมติ 1"],
+    stop: 3,
     finished: false,
     stuck: false,
     green: false,
@@ -358,7 +368,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
         at: "2027-01-13T20:00:00+07:00",
         mentor: "พี่สมมติ 2",
         saw: "มีโน้ตครบ 6 คน และทุกคนเล่าครั้งล่าสุดที่ต้นไม้ตายได้",
-        unseen: "ใครเสียต้นไม้เยอะสุด",
+        unseen: "ไปดูที่ไหนได้",
         question: "ใน 6 คนนี้ ใครเสียเยอะสุด",
         oneThing: "เทียบ 6 คนว่าใครเสียต้นไม้บ่อยและเยอะกว่า",
         block: "who",
@@ -368,13 +378,21 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
   },
 ];
 
-/** What lies on the made-up team's board now. A block's evidence may point at one by id. */
-export const SAMPLE_BOARD: BoardItem[] = [
-  { id: "watch", x: 12, y: 14, width: 164, height: 80, tone: "note", text: "โน้ตจากการนั่งดู 5 คน" },
-  { id: "fifth", x: 186, y: 14, width: 162, height: 104, tone: "note", text: "คนที่ 5: ม.6 สอบ 3 วิชาติดกัน อยากใช้อีก" },
-  { id: "start", x: 12, y: 108, width: 164, height: 80, tone: "note", text: "แก้ปุ่มเริ่มแล้ว เห็นง่ายขึ้น" },
-  { id: "link", x: 186, y: 132, width: 126, height: 160, tone: "sketch", text: "ภาพหน้าจอที่ใช้ได้แล้ว" },
-];
+/** What lies on each of those teams' boards now. A block's evidence may point at a piece by id. */
+export const SAMPLE_BOARDS: Record<string, BoardItem[]> = {
+  a: [
+    { id: "time", x: 12, y: 14, width: 164, height: 104, tone: "note", text: "ก่อนใช้: 25 นาที ต่อ 12 ใบ" },
+    { id: "same", x: 186, y: 14, width: 162, height: 104, tone: "note", text: "ครูบอกว่าใบตัวอย่าง 3 ใบ เหมือนของจริง" },
+    { id: "guess", x: 12, y: 132, width: 164, height: 104, tone: "note", text: "เดาว่าครูจะหยุดตรงเลือกห้องเรียน" },
+    { id: "link", x: 186, y: 132, width: 126, height: 160, tone: "sketch", text: "ภาพหน้าจอที่ครูจะใช้" },
+  ],
+  b: [
+    { id: "plan", x: 12, y: 14, width: 164, height: 104, tone: "note", text: "18 นาทีกว่าจะเริ่มอ่าน" },
+    { id: "try", x: 186, y: 14, width: 162, height: 104, tone: "note", text: "3 คนจะลองคืนวันจันทร์ 25 ม.ค." },
+    { id: "job", x: 12, y: 132, width: 164, height: 128, tone: "note", text: "งานหลัก: เลือก 3 วิชา แล้วรู้ว่าเริ่มวิชาไหน" },
+    { id: "link", x: 186, y: 132, width: 126, height: 160, tone: "sketch", text: "หน้าจอแรก" },
+  ],
+};
 
 /** The two columns of notes on a sample board, in board units. */
 const COLUMNS = [12, 186];

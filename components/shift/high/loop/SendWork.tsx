@@ -2,17 +2,19 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
 import { type Block, blockById, FOUNDATION_COPY, LEVEL_COPY, REACTION_COPY } from "@/lib/content/shift-high/blocks";
 import { PLAN_ASK, RESULT_ASK } from "@/lib/content/shift-high/stop-guide";
-import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
+import { dayAskAt, FINISH_STOP, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { setBlock } from "@/lib/shift-high/foundation";
-import { type Done, FIRST_TRY, LINE_MAX, lastNote, type LoopTeam, nextStep, type Reaction, sendWork, toldAbout, workStop } from "@/lib/shift-high/loop";
+import { type Done, FIRST_TRY, LINE_MAX, lastNote, lastSend, type LoopTeam, NEEDS_DAY, nextStep, type Reaction, saidDay, sendWork, toldAbout, unanswered, waitingFor, workStop } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 import { cleanLine } from "@/lib/shift-high/teams";
 
+import { AskScreen, LookRow, Picks, Starters } from "./Ask";
+import { askFlow, LOOK } from "./askFlow";
 import { type BlockDraft, BlockFields, changesBlock, draftOf, evidenceOf, lacksEvidence, NEEDS_EVIDENCE } from "./BlockFields";
 import { SentBoard } from "./BoardPieces";
 import { LassoBoard } from "./LassoBoard";
@@ -20,6 +22,7 @@ import { LineBox } from "./LineBox";
 import s from "./loop.module.css";
 import { useDraft, useLoop } from "./LoopProvider";
 import { Back } from "./LoopShell";
+import w from "./send.module.css";
 
 const DONE: { value: Done; label: string }[] = [
   { value: "yes", label: "ทำแล้ว" },
@@ -30,12 +33,19 @@ const DONE: { value: Done; label: string }[] = [
 const doneLabel = (done: Done | null) => DONE.find((item) => item.value === done)?.label ?? "";
 
 /** In the order a team reads them. */
-const REACTIONS: readonly Reaction[] = ["good", "lukewarm", "bad", "cant", "none"];
+const REACTIONS = (["good", "lukewarm", "bad", "cant", "none"] as const satisfies readonly Reaction[]).map((value) => ({ value, label: REACTION_COPY[value] }));
 
 /** Starters for the help line. The team can change the words. DRAFT. */
 const HELP = ["ช่วยดูว่าเราคิดข้ามอะไรไปไหม", "เลือกไม่ได้ว่าจะทำอะไรก่อน", "หาคนมาลองไม่ได้", "ติดเรื่องเครื่องมือ"];
 
+/** The questions a piece of work must answer, one a screen, and three a team may add from the last look. */
+type Ask = "done" | "picked" | "forWho" | "reaction" | "happened" | "plan" | "changed" | "day";
+type Extra = "help" | "answer" | "block";
+type Screen = Ask | Extra;
+const EXTRAS: readonly Screen[] = ["help", "answer", "block"];
+
 type Draft = {
+  at: Screen | typeof LOOK | null;
   done: Done | null;
   forWho: string;
   reaction: Reaction | null;
@@ -45,13 +55,12 @@ type Draft = {
   picked: string[];
   changed: string;
   plan: string;
+  /** When the stop's main thing happened. Null: not asked yet. Empty: not yet. */
+  proof: string | null;
   answer: string;
   help: string;
 };
-const EMPTY: Draft = { done: null, forWho: "", reaction: null, happened: "", block: null, picked: [], changed: "", plan: "", answer: "", help: "" };
-
-type Field = "done" | "forWho" | "reaction" | "happened" | "block" | "picked" | "changed" | "plan";
-type Missing = Partial<Record<Field, string>>;
+const EMPTY: Draft = { at: null, done: null, forWho: "", reaction: null, happened: "", block: null, picked: [], changed: "", plan: "", proof: null, answer: "", help: "" };
 
 /** Whether there is anything to try yet: at the first stops a team only talks and watches. */
 const hasTry = (team: LoopTeam) => workStop(team) >= FIRST_TRY;
@@ -59,38 +68,102 @@ const wasTried = (draft: Draft) => draft.reaction !== null && draft.reaction !==
 /** Something to try, and nobody has: the team says what it will test instead of what changed its mind. */
 const isUntried = (team: LoopTeam, draft: Draft) => hasTry(team) && draft.reaction === "none";
 
-/** Everything still missing, each with what to do about it. DRAFT. */
-function missingIn(team: LoopTeam, draft: Draft): Missing {
-  const missing: Missing = {};
-  if (team.focus && !draft.done) missing.done = "เลือก 1 ข้อ ยังไม่ได้ทำก็ส่งได้";
-  if (!cleanLine(draft.forWho, LINE_MAX)) missing.forWho = "เขียนว่างานนี้ทำให้ใคร";
-  if (hasTry(team) && !draft.reaction) missing.reaction = "เลือก 1 ข้อ ถ้ายังไม่มีใครลอง เลือกข้อนั้นได้";
-  if (wasTried(draft) && !cleanLine(draft.happened, LINE_MAX)) missing.happened = "เล่าสั้นๆ ว่าเขาทำหรือพูดอะไร ถ้าตรงกับที่คิดไว้ ก็บอกว่าตรง";
-  if (draft.block && lacksEvidence(draft.block)) missing.block = NEEDS_EVIDENCE;
-  if (draft.picked.length === 0) missing.picked = "เลือกงานบนบอร์ดอย่างน้อย 1 ชิ้น";
-  if (isUntried(team, draft)) {
-    if (!cleanLine(draft.plan, LINE_MAX)) missing.plan = "เขียนสั้นๆ ว่าลองอะไร กับใคร วันไหน";
-  } else if (!hasTry(team) && !cleanLine(draft.changed, LINE_MAX)) missing.changed = "ถ้าไม่ได้เปลี่ยนใจ เขียนว่าอะไรยืนยันความคิดเดิม";
-  return missing;
+/**
+ * What the team need not type twice. Who the work is for stays until the team changes it on the last look.
+ * Sending again to say the day keeps the rest too, except "nobody tried it": that may be what changed.
+ */
+function lastTime(team: LoopTeam): Partial<Draft> {
+  const forWho = lastSend(team)?.forWho ?? "";
+  const send = waitingFor(team) && unanswered(team);
+  if (!send) return { forWho };
+  const { reaction, happened, board, changed, answer, help } = send;
+  return {
+    forWho,
+    reaction: reaction === "none" ? null : reaction,
+    happened: happened ?? "",
+    picked: board.map((item) => item.id),
+    changed: changed ?? "",
+    answer: answer ?? "",
+    help: help ?? "",
+  };
 }
 
-/** Send work: fill it in, read it once more, send. What is typed stays until it is sent. */
+/** The question about the day, when this work could answer it. Null when nobody has tried it or got to the end, or the team already said. */
+function dayAsk(team: LoopTeam, draft: Draft): string | null {
+  const stop = workStop(team);
+  const notYet = isUntried(team, draft) || (stop === FINISH_STOP && draft.reaction === "cant");
+  return notYet || team.proofs[stop] || !NEEDS_DAY.includes(stop) ? null : dayAskAt(stop);
+}
+
+/** Only the questions this team must answer, in order. */
+function asksFor(team: LoopTeam, draft: Draft): Ask[] {
+  const asks: (Ask | false)[] = [
+    team.focus !== null && "done",
+    "picked",
+    "forWho",
+    hasTry(team) && "reaction",
+    wasTried(draft) && "happened",
+    isUntried(team, draft) && "plan",
+    !hasTry(team) && "changed",
+    dayAsk(team, draft) !== null && "day",
+  ];
+  return asks.filter((ask) => ask !== false);
+}
+
+/** What is still missing on one screen, with what to do about it. Null: nothing. DRAFT. */
+function gapAt(draft: Draft, at: Screen): string | null {
+  const blank = (text: string) => !cleanLine(text, LINE_MAX);
+  switch (at) {
+    case "done":
+      return draft.done ? null : "เลือก 1 ข้อ ยังไม่ได้ทำก็ส่งได้";
+    case "picked":
+      return draft.picked.length > 0 ? null : "เลือกอย่างน้อย 1 ชิ้น";
+    case "forWho":
+      return blank(draft.forWho) ? "เขียนสั้นๆ ว่าใคร" : null;
+    case "reaction":
+      return draft.reaction ? null : "เลือก 1 ข้อ";
+    case "happened":
+      return blank(draft.happened) ? "เล่าสั้นๆ ถ้าตรงกับที่เดา ก็บอกว่าตรง" : null;
+    case "plan":
+      return blank(draft.plan) ? "เขียนสั้นๆ ว่าลองอะไร กับใคร วันไหน" : null;
+    case "changed":
+      return blank(draft.changed) ? "ถ้าตรงกับที่เดา เขียนว่าเห็นอะไรถึงรู้" : null;
+    case "day":
+      return draft.proof === null ? "บอกวัน หรือกดว่ายังไม่เกิดขึ้น" : null;
+    case "block":
+      return draft.block && lacksEvidence(draft.block) ? NEEDS_EVIDENCE : null;
+    default:
+      return null;
+  }
+}
+
+/** Send work: one question a screen, then one look at it all, then send. What is typed stays until it is sent. */
 export function SendWork() {
   const { mine: team, board, update } = useLoop();
   const router = useRouter();
-  const [draft, setDraft] = useDraft<Draft>(`send:${team.sends.length}`, EMPTY);
-  const [checking, setChecking] = useState(false);
+  const [draft, setDraft] = useDraft<Draft>(`send:${team.id}:${team.sends.length}`, { ...EMPTY, ...lastTime(team) });
   const block = team.focus?.block ? blockById(team.focus.block) : null;
 
-  // One piece of work waits for a mentor at a time, so nothing a team sends goes unread.
-  if (nextStep(team) !== "send") {
+  // One piece of work waits for a mentor at a time, so nothing a team sends goes unread. A team whose ship is
+  // waiting may send again, to say the main thing has happened.
+  if (nextStep(team) !== "send" && !waitingFor(team)) {
     return (
       <div className={s.form}>
         <Back href={LOOP_ROUTES.team}>หน้าทีม</Back>
-        <h1 className={m.title}>ส่งงานแล้ว</h1>
-        <p className={s.goal}>พี่ยังไม่ได้ตอบงานล่าสุด คุยกันก่อน แล้วค่อยส่งรอบต่อไป</p>
+        <h1 className={m.title}>ส่งแล้ว คุยกับพี่ก่อนนะ</h1>
         <Link className={s.main} href={LOOP_ROUTES.book}>
           เวลาคุยกับพี่
+        </Link>
+      </div>
+    );
+  }
+  if (board.length === 0) {
+    return (
+      <div className={s.form}>
+        <Back href={LOOP_ROUTES.team}>หน้าทีม</Back>
+        <h1 className={m.title}>บอร์ดยังว่างอยู่</h1>
+        <Link className={s.main} href={LOOP_ROUTES.board(workStop(team))}>
+          เปิดบอร์ดของทีม
         </Link>
       </div>
     );
@@ -98,18 +171,18 @@ export function SendWork() {
 
   const send = () => {
     const pieces = board.filter((item) => draft.picked.includes(item.id));
-    const untried = isUntried(team, draft);
     const input = {
       work: pieces.map((item) => item.text),
       board: pieces,
       changed: hasTry(team) ? null : cleanLine(draft.changed, LINE_MAX),
-      plan: untried ? cleanLine(draft.plan, LINE_MAX) : null,
+      plan: isUntried(team, draft) ? cleanLine(draft.plan, LINE_MAX) : null,
       help: cleanLine(draft.help, LINE_MAX),
       answer: cleanLine(draft.answer, LINE_MAX),
       reaction: hasTry(team) ? draft.reaction! : "none",
       happened: wasTried(draft) ? cleanLine(draft.happened, LINE_MAX) : null,
       forWho: cleanLine(draft.forWho, LINE_MAX)!,
       done: draft.done ?? "yes",
+      proof: dayAsk(team, draft) && saidDay(draft.proof ?? ""),
     };
     update(team.id, (old, at) => {
       const next = sendWork(old, input, at);
@@ -118,226 +191,116 @@ export function SendWork() {
     });
     router.push(LOOP_ROUTES.book);
   };
-  const show = (on: boolean) => {
-    setChecking(on);
-    window.scrollTo({ top: 0 });
-  };
 
-  if (checking) return <LastLook team={team} block={block} draft={draft} onBack={() => show(false)} onSend={send} />;
-  return <SendForm team={team} block={block} draft={draft} setDraft={setDraft} onReady={() => show(true)} />;
+  const asks = asksFor(team, draft);
+  const { at, go, answer } = askFlow<Draft, Screen>({ draft, setDraft, asksFor: (now) => asksFor(team, now), gapAt, extras: EXTRAS });
+  if (at === LOOK) return <LastLook team={team} block={block} draft={draft} asks={asks} onEdit={go} onSend={send} />;
+  return <OneAsk key={at} team={team} block={block} draft={draft} at={at} asks={asks} setDraft={(patch) => setDraft({ ...patch, at })} go={go} answer={answer} />;
 }
 
-/** What the mentor will read, before the last tap: a request typed in the wrong box shows here. DRAFT. */
-function LastLook({ team, block, draft, onBack, onSend }: { team: LoopTeam; block: Block | null; draft: Draft; onBack: () => void; onSend: () => void }) {
+type AskProps = {
+  team: LoopTeam;
+  block: Block | null;
+  draft: Draft;
+  at: Screen;
+  asks: Ask[];
+  setDraft: (patch: Partial<Draft>) => void;
+  go: (screen: Screen | typeof LOOK) => void;
+  answer: (patch: Partial<Draft>) => void;
+};
+
+/** One question on its own screen. Picking an answer goes on by itself; writing one has a button. */
+function OneAsk({ team, block, draft, at, asks, setDraft, go, answer }: AskProps) {
+  const place = asks.indexOf(at as Ask);
+  const gap = gapAt(draft, at);
+  const back = () => {
+    if (place > 0) go(asks[place - 1]);
+    // An unfinished extra is dropped, never sent half filled.
+    else if (gap) answer({ block: null });
+    else go(LOOK);
+  };
+  const box = (key: "forWho" | "happened" | "plan" | "changed" | "help" | "answer", rows = 3, placeholder?: string) => (
+    <LineBox value={draft[key]} rows={rows} placeholder={placeholder} aria-labelledby="ask" onChange={(e) => setDraft({ [key]: e.target.value })} />
+  );
+
+  // DRAFT
+  const screens: Record<Screen, { ask: string; under?: string; body: ReactNode }> = {
+    done: { ask: "ทำแล้วหรือยัง", under: team.focus?.text, body: <Picks options={DONE} chosen={draft.done} onPick={(done) => answer({ done })} /> },
+    picked: { ask: "วงงานที่อยากให้พี่ดู", body: <LassoBoard picked={new Set(draft.picked)} onPick={(ids) => setDraft({ picked: [...ids] })} /> },
+    forWho: { ask: "ทำให้ใคร", body: box("forWho", 2, "เช่น แม่ค้าที่ขายคนเดียว") },
+    reaction: { ask: "คนลองแล้วเป็นยังไง", body: <Picks options={REACTIONS} chosen={draft.reaction} onPick={(reaction) => answer({ reaction })} /> },
+    happened: { ask: RESULT_ASK, body: box("happened") },
+    plan: { ask: PLAN_ASK, body: box("plan") },
+    changed: { ask: STOPS_COPY.note.ask, body: box("changed", 4, "เดาว่า… แต่เห็นว่า…") },
+    day: {
+      ask: dayAsk(team, draft) ?? "",
+      body: (
+        <>
+          <LineBox value={draft.proof ?? ""} rows={1} placeholder="เช่น วันเสาร์ 9 ม.ค." aria-labelledby="ask" onChange={(e) => setDraft({ proof: e.target.value || null })} />
+          <button type="button" className={s.quiet} onClick={() => answer({ proof: "" })}>
+            ยังไม่เกิดขึ้น
+          </button>
+        </>
+      ),
+    },
+    help: {
+      ask: "อยากให้พี่ช่วยอะไร",
+      body: (
+        <>
+          {box("help", 2)}
+          <Starters lines={HELP} onPick={(help) => setDraft({ help })} />
+        </>
+      ),
+    },
+    answer: { ask: lastNote(team)?.question ?? "", body: box("answer") },
+    block: {
+      ask: "ตอนนี้รู้จากไหน",
+      body: block && <BlockFields legend={block.name} draft={draft.block ?? draftOf(team.foundation[block.id])} onChange={(next) => setDraft({ block: next })} />,
+    },
+  };
+  const { ask, under, body } = screens[at];
+  const picks = at === "done" || at === "reaction";
+  return (
+    <AskScreen ask={ask} under={under} place={place} count={asks.length} home={{ href: LOOP_ROUTES.team, label: "หน้าทีม" }} onBack={back} gap={gap} onNext={() => answer({})} next={picks ? null : undefined}>
+      {body}
+    </AskScreen>
+  );
+}
+
+type LookProps = { team: LoopTeam; block: Block | null; draft: Draft; asks: Ask[]; onEdit: (screen: Screen) => void; onSend: () => void };
+
+/** What the mentor will read, before the last tap. Every line opens its own question again. DRAFT. */
+function LastLook({ team, block, draft, asks, onEdit, onSend }: LookProps) {
   const { board } = useLoop();
-  const evidence = block && (draft.block ? evidenceOf(draft.block, board) : team.foundation[block.id].evidence);
   const question = lastNote(team)?.question;
-  const lines: [string, string][] = [
-    ["อยากให้พี่ช่วย", draft.help.trim() || "ไม่ได้ขออะไร"],
-    ...(team.focus ? [[`สิ่งที่ตกลงกันไว้: ${doneLabel(draft.done)}`, team.focus.text] as [string, string]] : []),
-    ["งานนี้ทำให้ใคร", draft.forWho],
-    ...(hasTry(team) ? [["คนลองแล้วเป็นยังไง", [REACTION_COPY[draft.reaction!], wasTried(draft) && draft.happened].filter(Boolean).join(": ")] as [string, string]] : [[STOPS_COPY.note.ask, draft.changed] as [string, string]]),
-    ...(isUntried(team, draft) ? [[PLAN_ASK, draft.plan] as [string, string]] : []),
-    ...(block ? [[evidence ? `${block.name}: ${LEVEL_COPY[(draft.block ?? draftOf(team.foundation[block.id])).level].label}` : block.name, evidence?.text ?? toldAbout(team, block) ?? FOUNDATION_COPY.nothing] as [string, string]] : []),
-    ...(question ? [[`พี่ถามไว้: ${question}`, draft.answer.trim() || "ยังไม่ได้ตอบ"] as [string, string]] : []),
-  ];
+  const said: Record<Ask, [string, string]> = {
+    done: [team.focus?.text ?? "", doneLabel(draft.done)],
+    picked: ["งานที่ส่ง", `${draft.picked.length} ชิ้น`],
+    forWho: ["ทำให้ใคร", draft.forWho],
+    reaction: ["คนลองแล้ว", draft.reaction ? REACTION_COPY[draft.reaction] : ""],
+    happened: ["เขาทำหรือพูดอะไร", draft.happened],
+    plan: [PLAN_ASK, draft.plan],
+    changed: ["เดาว่าอะไร แล้วเห็นอะไร", draft.changed],
+    day: [dayAsk(team, draft) ?? "", saidDay(draft.proof ?? "") ?? "ยังไม่เกิดขึ้น ยานรออยู่ที่เดิม"],
+  };
+  const evidence = block && (draft.block ? evidenceOf(draft.block, board) : team.foundation[block.id].evidence);
+  const known = block && (evidence ? `${LEVEL_COPY[(draft.block ?? draftOf(team.foundation[block.id])).level].label}: ${evidence.text}` : (toldAbout(team, block) ?? FOUNDATION_COPY.nothing));
   return (
     <div className={s.form}>
-      <h1 className={m.title}>พี่จะอ่านแบบนี้</h1>
-      <p className={s.goal}>อ่านอีกรอบ แล้วค่อยส่ง</p>
-      <dl className={s.look}>
-        {lines.map(([label, text]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{text}</dd>
-          </div>
+      <h1 className={m.title}>พี่จะเห็นแบบนี้</h1>
+      <SentBoard items={board.filter((item) => draft.picked.includes(item.id))} />
+      <ul className={w.look}>
+        {asks.map((ask) => (
+          <LookRow key={ask} label={said[ask][0]} text={said[ask][1]} onEdit={() => onEdit(ask)} />
         ))}
-        <div>
-          <dt>งานที่ส่ง</dt>
-          <dd>
-            <SentBoard items={board.filter((item) => draft.picked.includes(item.id))} />
-          </dd>
-        </div>
-      </dl>
+        {block && <LookRow label={`${block.name} รู้จากไหน`} text={known ?? ""} onEdit={() => onEdit("block")} />}
+        {question && <LookRow label={question} text={draft.answer.trim()} add="ตอบคำถามพี่" onEdit={() => onEdit("answer")} />}
+        <LookRow label="อยากให้พี่ช่วย" text={draft.help.trim()} add="ขอให้พี่ช่วย" onEdit={() => onEdit("help")} />
+      </ul>
       <button type="button" className={s.main} onClick={onSend}>
         ส่งเลย
       </button>
-      <button type="button" className={s.quiet} onClick={onBack}>
-        กลับไปแก้
-      </button>
+      <p className={s.soft}>ทั้งทีมเห็นด้วย ไม่ใส่ชื่อจริงหรือเบอร์ของใคร</p>
     </div>
   );
-}
-
-type FormProps = { team: LoopTeam; block: Block | null; draft: Draft; setDraft: (patch: Partial<Draft>) => void; onReady: () => void };
-
-function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
-  const form = useRef<HTMLFormElement>(null);
-  // How many times the team tried to send with something missing. Each one goes to the first gap.
-  const [tries, setTries] = useState(0);
-  const stop = STOPS[workStop(team) - 1];
-  const question = lastNote(team)?.question;
-  const gaps = missingIn(team, draft);
-  const missing: Missing = tries > 0 ? gaps : {};
-  const count = Object.keys(missing).length;
-
-  useEffect(() => {
-    if (tries === 0) return;
-    const first = form.current?.querySelector("[data-missing]");
-    first?.scrollIntoView?.({ block: "start", behavior: "smooth" });
-    first?.querySelector<HTMLElement>("input, textarea")?.focus({ preventScroll: true });
-  }, [tries]);
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (Object.keys(gaps).length > 0) setTries(tries + 1);
-    else onReady();
-  };
-
-  return (
-    <form ref={form} className={s.form} onSubmit={submit} noValidate>
-      <Back href={LOOP_ROUTES.team}>หน้าทีม</Back>
-      <h1 className={m.title}>ส่งงานสถานี {stop.n}</h1>
-      <p className={s.goal}>{stop.question}</p>
-
-      {team.focus && (
-        <fieldset className={s.step} data-missing={missing.done && ""}>
-          <legend>สิ่งที่ตกลงกันไว้ ทำแล้วหรือยัง</legend>
-          <p>{team.focus.text}</p>
-          <div className={s.choices}>
-            {DONE.map((item) => (
-              <label key={item.value}>
-                <input type="radio" name="done" checked={draft.done === item.value} onChange={() => setDraft({ done: item.value })} />
-                {item.label}
-              </label>
-            ))}
-          </div>
-          <Gap>{missing.done}</Gap>
-        </fieldset>
-      )}
-
-      <section className={s.step} data-missing={missing.picked && ""}>
-        <h2>เลือกงานที่อยากให้พี่ดู</h2>
-        <p>ลากนิ้ววงรอบชิ้นงาน หรือแตะทีละชิ้น</p>
-        <LassoBoard picked={new Set(draft.picked)} onPick={(ids) => setDraft({ picked: [...ids] })} />
-        <Gap>{missing.picked}</Gap>
-        <details className={s.more}>
-          <summary>สถานีนี้พี่จะดูอะไร</summary>
-          <ul className={s.list}>
-            {stop.checks.map((check) => (
-              <li key={check}>{check}</li>
-            ))}
-          </ul>
-        </details>
-      </section>
-
-      {/* Asked afresh each time and never filled in for them: the mentor reads the answers side by side. DRAFT */}
-      <label className={s.step} data-missing={missing.forWho && ""}>
-        <span className={s.stepTitle}>งานนี้ทำให้ใคร</span>
-        <span className={s.soft}>เช่น แม่ค้าที่ขายคนเดียว ตอบแชตลูกค้าไม่ทันตอนเที่ยง</span>
-        <LineBox value={draft.forWho} rows={2} onChange={(e) => setDraft({ forWho: e.target.value })} />
-        <Gap>{missing.forWho}</Gap>
-      </label>
-
-      {/* DRAFT */}
-      {hasTry(team) && (
-        <fieldset className={s.step} data-missing={(missing.reaction ?? missing.happened) && ""}>
-          <legend>คนลองแล้วเป็นยังไง</legend>
-          <div className={s.choices}>
-            {REACTIONS.map((value) => (
-              <label key={value}>
-                <input type="radio" name="reaction" aria-required="true" checked={draft.reaction === value} onChange={() => setDraft({ reaction: value })} />
-                {REACTION_COPY[value]}
-              </label>
-            ))}
-          </div>
-          <Gap>{missing.reaction}</Gap>
-          {wasTried(draft) && (
-            <label className={s.line}>
-              <span>{RESULT_ASK}</span>
-              <LineBox value={draft.happened} rows={2} onChange={(e) => setDraft({ happened: e.target.value })} />
-              <Gap>{missing.happened}</Gap>
-            </label>
-          )}
-        </fieldset>
-      )}
-
-      {isUntried(team, draft) ? (
-        <label className={s.step} data-missing={missing.plan && ""}>
-          <span className={s.stepTitle}>{PLAN_ASK}</span>
-          <LineBox value={draft.plan} rows={2} onChange={(e) => setDraft({ plan: e.target.value })} />
-          <Gap>{missing.plan}</Gap>
-        </label>
-      ) : (
-        !hasTry(team) && (
-          <label className={s.step} data-missing={missing.changed && ""}>
-            <span className={s.stepTitle}>{STOPS_COPY.note.ask}</span>
-            <LineBox value={draft.changed} rows={3} onChange={(e) => setDraft({ changed: e.target.value })} />
-            <Gap>{missing.changed}</Gap>
-          </label>
-        )
-      )}
-
-      {/* Optional, so folded. Each opens by name, and a gap inside opens it. */}
-      <Extra label="อยากให้พี่ช่วยเรื่องอะไร" filled={draft.help.trim() !== ""}>
-        <label>
-          <span className="sr-only">อยากให้พี่ช่วยเรื่องอะไร</span>
-          <LineBox value={draft.help} rows={2} onChange={(e) => setDraft({ help: e.target.value })} />
-        </label>
-        <div className={s.chips}>
-          {HELP.map((text) => (
-            <button key={text} type="button" onClick={() => setDraft({ help: text })}>
-              {text}
-            </button>
-          ))}
-        </div>
-      </Extra>
-      {question && (
-        <Extra label="ตอบคำถามที่พี่ถามไว้" filled={draft.answer.trim() !== ""}>
-          <label>
-            {/* DRAFT */}
-            <span>{question}</span>
-            <LineBox value={draft.answer} rows={2} onChange={(e) => setDraft({ answer: e.target.value })} />
-          </label>
-        </Extra>
-      )}
-      {block && (
-        <Extra label={`อัปเดตหลักฐานเรื่อง ${block.name}`} filled={draft.block !== null} missing={missing.block !== undefined}>
-          {/* DRAFT */}
-          <BlockFields legend={`${block.name}: ตอนนี้รู้จากไหน`} draft={draft.block ?? draftOf(team.foundation[block.id])} onChange={(next) => setDraft({ block: next })} />
-          <Gap>{missing.block}</Gap>
-        </Extra>
-      )}
-
-      {count > 0 && (
-        <p className={m.error} role="alert">
-          {`ยังขาด ${count} ข้อ`}
-        </p>
-      )}
-      <button type="submit" className={s.main}>
-        ดูก่อนส่ง
-      </button>
-      <p className={s.soft}>ทั้งทีมเห็นสิ่งที่ส่ง ไม่ใส่ชื่อจริงหรือช่องทางติดต่อของใคร</p>
-    </form>
-  );
-}
-
-/** A question that may be skipped. The label says so until something is written. */
-function Extra({ label, filled, missing, children }: { label: string; filled: boolean; missing?: boolean; children: ReactNode }) {
-  return (
-    <details className={s.fold} open={missing || undefined} data-missing={missing ? "" : undefined}>
-      <summary>
-        <span>
-          {label}
-          <small>{filled ? "เขียนไว้แล้ว" : "ข้ามได้"}</small>
-        </span>
-      </summary>
-      {children}
-    </details>
-  );
-}
-
-/** What to do about one missing answer, right under it. */
-function Gap({ children }: { children?: ReactNode }) {
-  return children ? <span className={s.gap}>{children}</span> : null;
 }

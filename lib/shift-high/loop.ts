@@ -4,19 +4,27 @@
  * docs/features/shift-high-loop.md.
  */
 import { type Block, blockById, type BlockId } from "@/lib/content/shift-high/blocks";
-import { STOPS } from "@/lib/content/shift-high/stops";
+import { dayAskAt, MAIN_DAYS, type Place, STOPS, STOPS_COPY, type Way } from "@/lib/content/shift-high/stops";
 
 import { type Foundation, judgeBlock, riskiest, traceBack, type Verdict } from "./foundation";
-import type { LassoElement } from "./teams";
+import { cleanLine, type LassoElement } from "./teams";
 
 /**
- * Stops where the ship waits for a mentor's yes. Everywhere else the team moves on the moment it
- * sends (Big hasn't decided yet, 22 Dec). To make every stop wait, list all seven here.
+ * Stops where the ship waits for a mentor's yes. To make every stop wait, list all seven here.
  */
 export const APPROVAL_STOPS: readonly number[] = [7];
 
+/**
+ * Stops the ship leaves only once the team has said when the main thing happened (dayAskAt). Work can
+ * still be sent before that, to get help. A question for Big: with this list empty, a team moves on the
+ * moment it sends.
+ */
+export const NEEDS_DAY: readonly number[] = [1, 2, 3, 4, 5, 6];
+
 export const LAST_STOP = STOPS.length;
 export const LINE_MAX = 280;
+/** The one thing is the headline of the team's page, so it stays a headline. */
+export const ONE_THING_MAX = 60;
 /** How long a talk is. An assumption: Big hasn't said. */
 export const TALK_MINUTES = 20;
 /** A talk is one adult with a whole team: never with a single student. */
@@ -93,10 +101,20 @@ export type LoopTeam = {
   id: string;
   name: string;
   goal: string;
+  /** The real place that works with the team. Null: not found yet, which never stops a team. */
+  place: Place | null;
+  /** Who the team chose to start with, at a stop with two ways. Unset: not picked yet. */
+  way?: Way["id"];
+  /** When each stop's main thing happened, in the team's words. A step without one never shows as made. */
+  proofs: Partial<Record<number, string>>;
+  /** The stops whose main thing a mentor has marked as confirmed. Until then it is only what the team says. */
+  confirmed: number[];
   /** Null until there is something to open. */
   product: Product | null;
   /** First names only: students are minors. */
   people: string[];
+  /** Who looks after the team and hears when it needs something. Once it has one, never fewer than one. */
+  mentors: string[];
   stop: number;
   finished: boolean;
   /** Parked in the black hole: mentors see it first. */
@@ -116,9 +134,9 @@ const last = <T,>(list: readonly T[]): T | undefined => list[list.length - 1];
 export const lastSend = (team: LoopTeam): Send | undefined => last(team.sends);
 export const lastNote = (team: LoopTeam): Note | undefined => last(team.notes);
 
-/** What the team works on now: the one thing agreed, or else the stop's own first step. */
+/** What the team works on now: the one thing agreed, or else the stop's own. */
 export function focusOf(team: LoopTeam): string {
-  return team.focus?.text ?? STOPS[team.stop - 1].seed.now;
+  return team.focus?.text ?? STOPS[team.stop - 1].go;
 }
 
 /** The latest send no mentor has written about yet. */
@@ -159,6 +177,19 @@ export function outcomeOf(team: LoopTeam, block: Block): Reaction | null {
   return team.sends.filter((send) => send.stop === block.stop && send.reaction !== "none").at(-1)?.reaction ?? null;
 }
 
+/** The day the team wrote, or null when it left it empty or wrote that it has not happened yet. */
+export function saidDay(text: string): string | null {
+  const line = cleanLine(text, LINE_MAX);
+  return line && /[\p{L}\p{N}]/u.test(line) && !/^(ยัง|ไม่(?!กี่))/.test(line) ? line : null;
+}
+
+/** What the ship is waiting to hear: the team sent work for its stop, but the main thing has not happened. Null: nothing. */
+export function waitingFor(team: LoopTeam): string | null {
+  const send = unanswered(team);
+  if (!send || send.block || send.stop !== team.stop || !NEEDS_DAY.includes(team.stop) || team.proofs[team.stop]) return null;
+  return dayAskAt(team.stop);
+}
+
 /** The team's own words about a block: what it wrote for it, or else the work it sent for that stop. Null: nothing yet. */
 export function toldAbout(team: LoopTeam, block: Block): string | null {
   const { evidence } = team.foundation[block.id];
@@ -169,6 +200,20 @@ export function toldAbout(team: LoopTeam, block: Block): string | null {
 
 /** From this stop on there is something to try. Before it a team only talks and watches. */
 export const FIRST_TRY = 3;
+
+/** The stops whose main thing the team has said happened. */
+export const provenStops = (team: LoopTeam): number[] => Object.keys(team.proofs).map(Number);
+
+/** The day the team gave for a stop, and who says so. Null: no day yet. */
+export function dayLine(team: LoopTeam, stop: number): string | null {
+  const day = team.proofs[stop];
+  const main = MAIN_DAYS[stop];
+  if (!day || !main) return null;
+  return `${team.confirmed.includes(stop) ? STOPS_COPY.says.mentor : STOPS_COPY.says.team}${main.fact}: ${day}`;
+}
+
+/** The days a mentor has not marked yet, the latest first. */
+export const unconfirmed = (team: LoopTeam): number[] => provenStops(team).filter((stop) => !team.confirmed.includes(stop)).reverse();
 
 /** How far a stop's work has come, from what was recorded and nothing else. */
 export type StopRecord = { state: "none" | "sent" | "tried" | "seen"; /** The same in words, for anyone who cannot see the colours. */ words: string };
@@ -205,8 +250,8 @@ export function weakPoint(team: LoopTeam): { block: Block; path: Block[] | null 
   return { block: picked ?? fix, path };
 }
 
-export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "board" | "changed" | "plan" | "help" | "reaction" | "happened" | "forWho" | "answer"> & { done: Done }, at: string): LoopTeam {
-  const { done, ...rest } = input;
+export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "board" | "changed" | "plan" | "help" | "reaction" | "happened" | "forWho" | "answer"> & { done: Done; proof: string | null }, at: string): LoopTeam {
+  const { done, proof, ...rest } = input;
   const stop = workStop(team);
   const wentBack = stop < team.stop;
   const waits = !wentBack && APPROVAL_STOPS.includes(stop);
@@ -218,21 +263,26 @@ export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "board" | "c
     lastThing: team.focus && { text: team.focus.text, done },
     status: waits ? "waiting" : "sent",
   };
-  const moves = !wentBack && !waits;
+  const unproven = NEEDS_DAY.includes(stop) && !proof && !team.proofs[stop];
+  const moves = !wentBack && !waits && !unproven;
   // An agreed repair stays the team's one thing until a mentor has seen it or the team swaps it.
   const focus = wentBack ? team.focus : null;
-  return { ...team, sends: [...team.sends, send], stop: moves ? Math.min(team.stop + 1, LAST_STOP) : team.stop, focus };
+  return { ...team, sends: [...team.sends, send], stop: moves ? Math.min(team.stop + 1, LAST_STOP) : team.stop, focus, proofs: proof ? { ...team.proofs, [stop]: proof } : team.proofs };
 }
 
 export type NoteInput = Omit<Note, "stop" | "at"> & {
   green: boolean;
+  /** The stops whose main thing the mentor has now seen proof of. */
+  confirmed: number[];
   /** What the mentor thinks of each block looked at in the talk. */
   verdicts: Partial<Record<BlockId, Pick<Verdict, "kind" | "why">>>;
 };
 
-/** A mentor's note closes the talk and sets the one thing. It also answers a send that waits for a yes. */
-export function writeNote(team: LoopTeam, input: NoteInput, at: string): LoopTeam {
-  const { green, verdicts, ...lines } = input;
+/** A mentor's note closes the talk and sets the one thing. It also answers a send that waits for a yes. It is written after the talk, so never dated before it. */
+export function writeNote(team: LoopTeam, input: NoteInput, now: string): LoopTeam {
+  const { green, confirmed, verdicts, ...lines } = input;
+  const talked = team.talk && plusMinutes(team.talk.at, TALK_MINUTES);
+  const at = talked && talked > now ? talked : now;
   const send = lastSend(team);
   const note: Note = { ...lines, stop: send?.stop ?? team.stop, at };
   const judged = Object.entries(verdicts).reduce(
@@ -241,12 +291,15 @@ export function writeNote(team: LoopTeam, input: NoteInput, at: string): LoopTea
   );
   const next: LoopTeam = {
     ...team,
+    // Whoever talks to a team nobody looked after becomes its mentor.
+    mentors: team.mentors.length > 0 ? team.mentors : [lines.mentor],
     notes: [...team.notes, note],
     focus: { text: lines.oneThing, when: lines.when, by: "note", block: lines.block },
     foundation: judged,
     talk: null,
     stuck: false,
     green: team.green || green,
+    confirmed: [...team.confirmed, ...confirmed],
   };
   if (send?.status !== "waiting") return next;
   const approved = lines.seen?.every(Boolean) ?? false;
@@ -274,6 +327,9 @@ export const BREAKS: readonly { from: string; to: string }[] = [
 const DAY_MS = 86_400_000;
 /** Monday, Wednesday, Saturday. */
 const SESSION_DAYS = [1, 3, 6];
+
+/** The same Bangkok wall clock, some minutes on. */
+export const plusMinutes = (at: string, minutes: number): string => bangkok(new Date(new Date(at).getTime() + minutes * 60_000)).toISOString().replace("Z", "+07:00");
 
 /** Bangkok has no summer time, so its wall clock is always UTC+7. */
 const bangkok = (at: Date) => new Date(at.getTime() + 7 * 3_600_000);
@@ -318,12 +374,32 @@ export function slotLabel(slot: Slot): string {
 
 // ---- the mentors' queue
 
-/** Stuck teams first, then talks by time, then work nobody has answered, oldest first. Others are left out. */
+/** Stuck teams first, then talks by time, then work nobody has answered, oldest first, then teams with no mentor yet. Others are left out. */
 export function mentorQueue(teams: readonly LoopTeam[]): LoopTeam[] {
   const rank = (team: LoopTeam) => {
     if (team.stuck) return "0";
     if (team.talk) return `1${team.talk.at}`;
-    return `2${unanswered(team)?.at}`;
+    const send = unanswered(team);
+    return send ? `2${send.at}` : "3";
   };
-  return teams.filter((team) => team.stuck || team.talk || unanswered(team)).sort((a, b) => rank(a).localeCompare(rank(b)));
+  return teams.filter((team) => team.stuck || team.talk || unanswered(team) || team.mentors.length === 0).sort((a, b) => rank(a).localeCompare(rank(b)));
+}
+
+/** A mentor takes a team on, next to whoever already looks after it. */
+export function lookAfter(team: LoopTeam, mentor: string): LoopTeam {
+  return team.mentors.includes(mentor) ? team : { ...team, mentors: [...team.mentors, mentor] };
+}
+
+/** A mentor hands a team on. The last one stays until someone else has come in. */
+export function stepBack(team: LoopTeam, mentor: string): LoopTeam {
+  const others = team.mentors.filter((name) => name !== mentor);
+  return others.length > 0 ? { ...team, mentors: others } : team;
+}
+
+/** Teams whose place no adult has checked yet, so they may not visit it. */
+export const placesToCheck = (teams: readonly LoopTeam[]) => teams.filter((team): team is LoopTeam & { place: Place } => team.place?.checked === false);
+
+/** The adult who checks places says this team may go. */
+export function checkPlace(team: LoopTeam): LoopTeam {
+  return team.place ? { ...team, place: { ...team.place, checked: true } } : team;
 }

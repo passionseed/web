@@ -1,19 +1,30 @@
-import { SAFETY_GROUPS, SAFETY_TOP } from "@/lib/content/shift-high/safety";
+import { DoorOpen, MessageCircle, ShieldCheck, Users } from "lucide-react";
+
+import { SAFETY_GLANCE, SAFETY_GROUPS, SAFETY_TOP } from "@/lib/content/shift-high/safety";
 
 import s from "./safety.module.css";
 
-/** The four safety rules to remember, with the rest folded right under them. `extra` is what one stop adds. */
+/** One picture a rule, in the order of SAFETY_GLANCE. */
+const ICONS = [ShieldCheck, Users, DoorOpen, MessageCircle];
+
+/** The four rules at a glance, always in view, with every rule in full one tap away. `extra` is what one stop adds. */
 export function SafetyRules({ extra = [] }: { extra?: readonly string[] }) {
-  const groups = extra.length > 0 ? [...SAFETY_GROUPS, { label: "เฉพาะสถานีนี้", lines: extra }] : SAFETY_GROUPS;
+  const groups = [{ label: "จำ 4 ข้อนี้", lines: SAFETY_TOP }, ...SAFETY_GROUPS, ...(extra.length > 0 ? [{ label: "เฉพาะสถานีนี้", lines: extra }] : [])];
   return (
-    <div className={s.rules}>
-      <ol className={s.top}>
-        {SAFETY_TOP.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ol>
+    <section className={s.rules} aria-label="ก่อนไปเจอใคร">
+      <ul className={s.glance}>
+        {SAFETY_GLANCE.map((rule, i) => {
+          const Icon = ICONS[i];
+          return (
+            <li key={rule}>
+              <Icon aria-hidden="true" />
+              {rule}
+            </li>
+          );
+        })}
+      </ul>
       <details>
-        <summary>ดูข้ออื่นๆ</summary>
+        <summary>อ่านก่อนไปเจอใคร</summary>
         {groups.map(({ label, lines }) => (
           <section key={label}>
             <h4>{label}</h4>
@@ -25,6 +36,6 @@ export function SafetyRules({ extra = [] }: { extra?: readonly string[] }) {
           </section>
         ))}
       </details>
-    </div>
+    </section>
   );
 }

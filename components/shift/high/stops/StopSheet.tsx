@@ -5,28 +5,31 @@ import { type ReactNode, useState } from "react";
 
 import sky from "@/components/shift/high/map/sky.module.css";
 import { Block, Checks } from "@/components/shift/high/map/SkySheet";
-import { BONUS_STATIONS, GREEN_STOP, lessonHref, type Stop, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
+import { BONUS_STATIONS, GREEN_STOP, lessonHref, type Stop, STOPS, STOPS_COPY, VISIT_STOPS, type Way } from "@/lib/content/shift-high/stops";
 import type { Station } from "@/lib/content/shift-high/types";
 import { boardHref, type StopView, type Work, workAt } from "@/lib/shift-high/stopView";
-import { mindsAt, piecesAt, SAMPLE_WORK } from "@/lib/shift-high/stopWorkSample";
+import { mindsAt, piecesAt, sampleWork } from "@/lib/shift-high/stopWorkSample";
 
+import { Asking, Ways } from "./Meeting";
 import { SafetyRules } from "./SafetyRules";
 import { StopArea } from "./StopArea";
+import { ChangeWay, PickWay, StopSteps, wayOf } from "./StopSteps";
 import { CANVAS, StopCanvas } from "./StopCanvas";
 import s from "./stops.module.css";
 import { stopLabel, stopState } from "./StopsScene";
 
 const { board: BOARD, note: NOTE } = STOPS_COPY;
+const LOCKED = STOPS_COPY.partner.locked;
 
 export function StopHead({ stop, view }: { stop: Stop; view: StopView }) {
   const state = stopState(stop.n, view.station);
-  const label = state === "here" && view.work === "sent" ? BOARD.sent : stopLabel(stop.n, view);
+  const label = state === "here" && view.work === "sent" ? BOARD.sent : stopLabel(stop, view);
   return (
     <div className={sky.headMain}>
       <span className={sky.stationNo}>{stop.n}</span>
       <div>
-        <h2 className={sky.sheetTitle}>{stop.question}</h2>
-        <p className={sky.sheetMeta}>{`สถานี ${stop.n} จาก ${STOPS.length} · ${label}`}</p>
+        <h2 className={sky.sheetTitle}>{stop.go}</h2>
+        <p className={sky.sheetMeta}>{label}</p>
       </div>
     </div>
   );
@@ -34,17 +37,16 @@ export function StopHead({ stop, view }: { stop: Stop; view: StopView }) {
 
 /** The team's area for this stop, and the way to it. The answer is made there, never in this panel. */
 function BoardDoor({ stop, view, work }: { stop: number; view: StopView; work: Work }) {
-  const count = piecesAt(stop, work).length;
+  const count = piecesAt(stop, work, view.place === null).length;
   return (
     <section className={s.door} aria-label="บอร์ดของทีม">
       <Link href={boardHref(view, stop)} className={`${sky.btn} ${s.open}`}>
         {BOARD.open[work]}
       </Link>
-      <p className={s.forms}>{BOARD.forms}</p>
       {/* The button goes to the same place, so the picture is left out of the tab order. */}
       {(count > 0 || view.canvas === stop) && (
         <Link href={boardHref(view, stop)} className={s.picture} tabIndex={-1} aria-hidden="true">
-          <StopArea stop={stop} work={work} canvas={view.canvas === stop} />
+          <StopArea stop={stop} work={work} solo={view.place === null} canvas={view.canvas === stop} />
         </Link>
       )}
       <p className="sr-only">{count ? `ตอนนี้มี ${count} ชิ้นบนบอร์ด` : "ยังไม่มีใครใส่อะไร"}</p>
@@ -68,8 +70,8 @@ function CanvasOffer({ stop, view }: { stop: number; view: StopView }) {
 }
 
 /** Each member's own way through this stop. The whole team sees every one. */
-function Minds({ stop, work }: { stop: number; work: Work }) {
-  const minds = mindsAt(stop, work);
+function Minds({ stop, work, solo }: { stop: number; work: Work; solo: boolean }) {
+  const minds = mindsAt(stop, work, solo);
   return (
     <section className={s.part}>
       <h3>{NOTE.ask}</h3>
@@ -79,10 +81,10 @@ function Minds({ stop, work }: { stop: number; work: Work }) {
           <i aria-hidden="true">{mind.by}</i>
           <p>
             <span className="sr-only">{`เพื่อน ${mind.by} `}</span>
-            <span className={s.quiet}>ตอนแรก </span>
+            <span className={s.quiet}>{NOTE.first} </span>
             {mind.first}
             <br />
-            <span className={s.quiet}>ตอนนี้ </span>
+            <span className={s.quiet}>{NOTE.now} </span>
             {mind.now ?? NOTE.same}
           </p>
         </div>
@@ -97,7 +99,6 @@ function TwoChecks({ stop }: { stop: Stop }) {
   const toggle = (i: number) => setDone(done.map((on, k) => (k === i ? !on : on)));
   return (
     <section className={s.part}>
-      <h3>ผ่านสถานีนี้เมื่อ</h3>
       <Checks items={stop.checks} done={done} toggle={toggle} />
       {stop.honest && <p className={s.quiet}>{stop.honest}</p>}
     </section>
@@ -117,8 +118,8 @@ function Trail({ before, view }: { before: number; view: StopView }) {
             <Link href={boardHref(view, stop.n)}>
               <i aria-hidden="true">{stop.n}</i>
               <span>
-                <small>{stop.question}</small>
-                {SAMPLE_WORK[stop.n].answer}
+                <small>{stop.go}</small>
+                {sampleWork(stop.n, view.place === null).answer}
               </span>
             </Link>
           </li>
@@ -145,59 +146,81 @@ function Lessons({ stop }: { stop: Stop }) {
   );
 }
 
-function Fold({ label, open, children }: { label: string; open?: boolean; children: ReactNode }) {
+function Fold({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <details className={s.fold} open={open}>
+    <details className={s.fold}>
       <summary>{label}</summary>
       {children}
     </details>
   );
 }
 
-/** One stop: what to do now, the door to the team's board, each member's journey, the checks, then help. */
+/** One stop: three short steps, the door to the team's board, the safety rules at a glance. The rest is folded. */
 export function StopBody({ stop, view }: { stop: Stop; view: StopView }) {
   const work = workAt(view, stop.n);
+  const solo = view.place === null;
+  // Kept while the panel is open only: this page saves nothing.
+  const [picked, setPicked] = useState<Way["id"]>();
+  const way = wayOf(stop, picked);
+  const picking = stop.n === view.station && work === "empty" && stop.ways !== undefined && !way;
+  // A visit waits until staff have checked the place.
+  const locked = stop.n === 2 && view.place !== null && !view.place.checked;
   return (
     <>
-      <p className={s.doNow}>{stop.seed.now}</p>
-      <BoardDoor stop={stop.n} view={view} work={work} />
-      {!stop.how && <Lessons stop={stop} />}
+      <div className={s.inset}>
+        {picking && stop.ways ? <PickWay ways={stop.ways} onPick={setPicked} /> : <StopSteps stop={stop} way={way} />}
+        {way && <ChangeWay onChange={() => setPicked(undefined)} />}
+        {locked && <p className={s.wait}>ทีมงานกำลังตรวจที่นี่ ยังไม่ไปนะ</p>}
+      </div>
+      {!picking && <BoardDoor stop={stop.n} view={view} work={work} />}
+      {stop.care && (
+        <div className={s.inset}>
+          <SafetyRules extra={stop.care} />
+        </div>
+      )}
+      {locked ? (
+        <Fold label={LOCKED.title}>
+          <p>{LOCKED.text}</p>
+        </Fold>
+      ) : (
+        <Fold label="พูดกับเขายังไง">
+          <Asking stop={stop} say={way?.say} />
+        </Fold>
+      )}
+      {VISIT_STOPS.includes(stop.n) && (
+        <Fold label="ไปที่นั่นไม่ได้ทำไง">
+          <Ways />
+        </Fold>
+      )}
       {stop.how && (
-        <Fold label={stop.how.label} open={work !== "sent"}>
-          <ol className={s.how}>
-            {stop.how.steps.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-          {stop.how.more ? (
+        <Fold label={stop.how.label}>
+          <How steps={stop.how.steps} />
+          {stop.how.more && (
             <Fold label={stop.how.more.label}>
-              <ol className={s.how}>
-                {stop.how.more.steps.map((step) => (
-                  <li key={step}>{step}</li>
-                ))}
-              </ol>
-              <Lessons stop={stop} />
+              <How steps={stop.how.more.steps} />
             </Fold>
-          ) : (
-            <Lessons stop={stop} />
           )}
         </Fold>
       )}
-      {work !== "sent" && view.canvas !== stop.n && <CanvasOffer stop={stop.n} view={view} />}
-      <Minds stop={stop.n} work={work} />
-      <TwoChecks stop={stop} />
-      <Trail before={stop.n} view={view} />
-      {/* Asking permission and going in pairs must be read before meeting anyone, so it starts open. */}
-      {stop.care && (
-        <Fold label="ก่อนไปเจอใคร" open={stop.n === 1 || stop.n === view.station}>
-          <SafetyRules extra={stop.care} />
-        </Fold>
-      )}
-      <Fold label="รอบคุยทีมครั้งหน้า">
+      <Fold label="แบบไหนถึงผ่าน">
+        <TwoChecks stop={stop} />
+        <p>{`${STOPS_COPY.next.asks}: ${stop.asks}`}</p>
         <p>{stop.seed.next}</p>
       </Fold>
+      <Fold label="ติดอยู่ ช่วยหน่อย">
+        <p>{`${STOPS_COPY.first}: ${stop.seed.now}`}</p>
+        <p>{stop.stuck}</p>
+        <Lessons stop={stop} />
+        {work !== "sent" && view.canvas !== stop.n && <CanvasOffer stop={stop.n} view={view} />}
+      </Fold>
+      {(stop.n > 1 || work !== "empty") && (
+        <Fold label="ที่ทีมทำไว้">
+          <Minds stop={stop.n} work={work} solo={solo} />
+          <Trail before={stop.n} view={view} />
+        </Fold>
+      )}
       {stop.n === GREEN_STOP && (
-        <Fold label={STOPS_COPY.green.label} open={view.green}>
+        <Fold label={STOPS_COPY.green.label}>
           <p className={s.green} data-on={view.green ? "true" : "false"}>
             <i aria-hidden="true" />
             {view.green ? STOPS_COPY.green.earned : "ยังไม่ได้"}
@@ -205,12 +228,17 @@ export function StopBody({ stop, view }: { stop: Stop; view: StopView }) {
           <p>{STOPS_COPY.green.how}</p>
         </Fold>
       )}
-      <p className={s.origin}>
-        {`สำหรับคนตรวจตัวอย่าง: งานบนบอร์ดเป็นเรื่องสมมติ ${stop.from.length ? `มาจากสถานีเดิม ${stop.from.join(" + ")}` : "สถานีนี้ใหม่ ไม่มีในแผนที่เดิม"}`}
-      </p>
     </>
   );
 }
+
+const How = ({ steps }: { steps: readonly string[] }) => (
+  <ol className={s.how}>
+    {steps.map((step) => (
+      <li key={step}>{step}</li>
+    ))}
+  </ol>
+);
 
 const isBonus = (n: number) => BONUS_STATIONS.includes(n);
 
@@ -227,13 +255,12 @@ export function ExtraHead({ station }: { station: Station }) {
 
 /** A bonus shows the old station's own checks; the weekly loop has its own three steps. */
 export function ExtraBody({ station }: { station: Station }) {
-  const { habit, bonus } = STOPS_COPY;
+  const { habit } = STOPS_COPY;
   const extra = isBonus(station.n)
-    ? { when: bonus.when, label: "สิ่งที่ทีมจะได้", lines: station.cleared, why: station.soWhat }
-    : { when: habit.when, label: "วนแบบนี้ทุกสัปดาห์", lines: habit.steps, why: habit.why };
+    ? { label: "สิ่งที่ทีมจะได้", lines: station.cleared, why: station.soWhat }
+    : { label: "ทำ 3 อย่างนี้", lines: habit.steps, why: habit.why };
   return (
     <>
-      <p className={sky.rule}>{extra.when}</p>
       <Block kind="goal" label={extra.label}>
         <ul className={s.care}>
           {extra.lines.map((line) => (
@@ -244,7 +271,6 @@ export function ExtraBody({ station }: { station: Station }) {
       <Block kind="why" label="ทำไมต้องทำ">
         <p className={sky.brief}>{extra.why}</p>
       </Block>
-      <p className={s.origin}>{`สำหรับคนตรวจตัวอย่าง: ${isBonus(station.n) ? "คือ" : "มาแทน"}สถานีเดิม ${station.n}`}</p>
     </>
   );
 }

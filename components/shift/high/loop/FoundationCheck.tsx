@@ -14,7 +14,7 @@ import f from "./foundation.module.css";
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
 import { Back } from "./LoopShell";
-import { levelLine, resultLine, weakLabel } from "./RiskiestBlock";
+import { levelLine, resultLine, weakLabel } from "./foundationLines";
 
 /** The one block to work on with all there is to say about it, then the rest, roots first. A weak block never blocks anything. */
 export function FoundationCheck({ open }: { open: BlockId | null }) {
@@ -23,7 +23,7 @@ export function FoundationCheck({ open }: { open: BlockId | null }) {
   const result = resultLine(team);
   return (
     <div className={s.form}>
-      <Back href={LOOP_ROUTES.team}>หน้าทีม</Back>
+      <Back href={LOOP_ROUTES.story}>เรื่องของเรา</Back>
       <h1 className={m.title}>{FOUNDATION_COPY.title}</h1>
       {result && <p>{result}</p>}
       <p className={s.goal}>{result ? `${path ? FOUNDATION_COPY.trace : FOUNDATION_COPY.cant} ${FOUNDATION_COPY.back}` : FOUNDATION_COPY.lead}</p>

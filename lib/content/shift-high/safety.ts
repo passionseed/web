@@ -11,10 +11,17 @@
 export const CHECKER = "ทีมงาน PassionSeed (รอใส่ชื่อ)";
 export const ASK_AT = "ถามได้ใน #คุยกัน-รอบ1";
 
-/** Always in view: the three that matter most, then the one testers kept missing. */
+/** SAFETY_TOP at a glance, in the same order. Always in view where a team meets someone; the full rules are one tap away. DRAFT */
+export const SAFETY_GLANCE = ["รอทีมงานตรวจก่อน", "ไม่ไปคนเดียว", "รู้สึกไม่ดี ออกมาเลย", "บอกตอนถึงและกลับ"] as const;
+
+/** What the adult who checks a place must know before a team may go. All of them, or the team stays. DRAFT: Big decides the list. */
+export const PLACE_CHECKS = ["คนที่บ้านหรือโรงเรียนของทีมรู้จักที่นี่", "มีคนอื่นอยู่ด้วย และไปในเวลาทำการ", "รู้แล้วว่าใครไปกับทีม"] as const;
+
+/** The three that matter most, then the one testers kept missing. */
 export const SAFETY_TOP: readonly string[] = [
-  `ที่ที่ไม่รู้จัก ยังไม่ไป รอ${CHECKER} ตรวจก่อน ${ASK_AT}`,
-  "ไม่ไปคนเดียว มีเพื่อนในทีมหรือผู้ใหญ่ที่บ้านไปด้วย",
+  // Every place, known or not: this path sends teams to watch real work.
+  `รอ${CHECKER} ตรวจก่อน ถึงจะไปที่ไหนได้ ${ASK_AT}`,
+  "ไม่ไปคนเดียว มีเพื่อนในทีม ผู้ปกครอง หรือครูไปด้วย",
   "รู้สึกไม่ดี ออกมาได้เลย ไม่มีผลกับงานทีม",
   "ถึงแล้วบอก กลับแล้วบอก ในห้องของทีม",
 ];
@@ -49,6 +56,8 @@ export const WHO_TO_MEET_LINE = "ฉันคุยได้เฉพาะค�
 
 /** When only one student turns up: never one adult and one student alone, by voice or in private chat. */
 export const ONE_STUDENT = {
+  /** The mentor's rule at a glance. */
+  glance: "น้องมาคนเดียว กลับมาห้องรวมที่มีผู้ใหญ่ 2 คน",
   student: "ถ้าวันนั้นมาคนเดียว ไปคุยในห้องรวมที่มีพี่อยู่ 2 คน หรือพิมพ์คุยใน #คุยกัน-รอบ1 แทน",
   mentor: [
     "มีน้องมาคนเดียว: ไม่เข้าห้องทีมคนเดียว เรียกกลับมาห้องรวมที่มีผู้ใหญ่ 2 คน",

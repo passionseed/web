@@ -1,0 +1,24 @@
+/* How close the team is to a partner. Used on the map and on the team page; colours come from .page. */
+.trail { position: relative; z-index: 1; max-width: 560px; }
+.trail h2 { margin: 0; font-size: 19px; font-weight: 600; line-height: 1.5; }
+.trail p { margin: 6px 0 0; line-height: 1.6; }
+.trail p > span:first-child { color: #dfe4fb; }
+.trail .place { margin-top: 0; }
+.trail ol { display: flex; margin: 12px 0 0; padding: 0; list-style: none; }
+/* Two steps made and nothing owed: kept short, so it does not look like a road half walked. */
+.trail ol[data-short] { max-width: 130px; }
+.trail li { position: relative; flex: 1 1 0; padding-top: 24px; color: #dfe4fb; font-size: 14px; line-height: 1.5; white-space: nowrap; }
+.trail li:last-child { flex: 0 0 auto; }
+/* The line runs from each step to the next, so the last one has none. */
+.trail li::before { content: ""; position: absolute; left: 7px; right: -7px; top: 8px; height: 2px; background: rgba(255, 255, 255, 0.28); }
+.trail li:last-child::before { display: none; }
+.trail li i { position: absolute; left: 0; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #0c1c6e; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6); }
+.trail li[data-made="true"] { color: #fff; font-weight: 600; }
+.trail li[data-made="true"] i { background: #fff; box-shadow: none; }
+/* Said by the team and not marked by a mentor yet: half full, and the words behind the tap say so. */
+.trail li[data-told="true"] i { background: linear-gradient(90deg, #fff 50%, #0c1c6e 50%); box-shadow: inset 0 0 0 2px #fff; }
+.trail li[data-made="true"]:has(+ [data-made="true"])::before { background: #fff; }
+.trail summary { display: inline-flex; align-items: center; min-height: 44px; color: #dfe4fb; font-size: 15px; cursor: pointer; list-style: none; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.35); text-underline-offset: 5px; }
+.trail summary::-webkit-details-marker { display: none; }
+.trail details p { margin: 0 0 8px; }
+.trail summary:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
