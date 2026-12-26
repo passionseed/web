@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "proxy.ts",
+    "instrumentation*.ts",
+    "app/**/{page,layout,route,loading,error,global-error,not-found,template,default,opengraph-image,twitter-image,icon,apple-icon,sitemap,robots,manifest}.{ts,tsx,js,jsx}",
+    "scripts/**/*.{ts,js,mjs,cjs}",
+    "jest.setup.js",
+    "jest.*.js"
+  ],
+  "project": ["**/*.{ts,tsx,js,jsx,mjs,cjs}"],
+  "ignore": ["bot/**", "supabase/**", "ops/**", "skills/**", "docs/**", "public/**", "extension/**", "output/**", "agents/**"],
+  "ignoreDependencies": []
+}

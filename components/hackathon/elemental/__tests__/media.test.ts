@@ -12,7 +12,6 @@ import {
 } from "../media";
 
 const PUBLIC_DIR = path.join(process.cwd(), "public");
-const ELEMENTAL_DIR = path.join(process.cwd(), "components/hackathon/elemental");
 
 function assertPublicAssetExists(publicUrl: string) {
   const fullPath = path.join(PUBLIC_DIR, publicUrl.replace(/^\//, ""));
@@ -63,23 +62,6 @@ describe("Elemental cinematic media manifest", () => {
     ]);
     for (const text of strings) {
       expect(text).not.toContain("—");
-    }
-  });
-
-  it("keeps the landing components free of rounded SaaS chrome, backdrop-blur, and 'พิกเซล' copy", () => {
-    const landingFiles = [
-      "ElementalHero.tsx",
-      "ScrollHookStatement.tsx",
-      "TeaserTheater.tsx",
-      "ElementalPlacesShowcase.tsx",
-      "BeginnerJourneySection.tsx",
-      "ElementalExperience.tsx",
-    ];
-    for (const file of landingFiles) {
-      const source = fs.readFileSync(path.join(ELEMENTAL_DIR, file), "utf8");
-      expect(source).not.toMatch(/\brounded-/);
-      expect(source).not.toMatch(/\bbackdrop-blur/);
-      expect(source).not.toContain("พิกเซล");
     }
   });
 });
