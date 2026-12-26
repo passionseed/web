@@ -1,0 +1,57 @@
+/**
+ * The safety rules for SHIFT High, in one place. Every page that sends a student to meet someone, or a
+ * mentor to meet a team, shows these and writes none of its own.
+ *
+ * The strict rule holds until Big names the adult who checks places: students talk only to family,
+ * people at school and people their family knows. It matches the class sheets for January 2027.
+ * Every Thai line is a DRAFT until Big rewrites it.
+ */
+
+/** Who checks a place, and where to ask, until Big names the adult. */
+export const CHECKER = "ทีมงาน PassionSeed (รอใส่ชื่อ)";
+export const ASK_AT = "ถามได้ใน #คุยกัน-รอบ1";
+
+/** Always in view: the three that matter most, then the one testers kept missing. */
+export const SAFETY_TOP: readonly string[] = [
+  `ที่ที่ไม่รู้จัก ยังไม่ไป รอ${CHECKER} ตรวจก่อน ${ASK_AT}`,
+  "ไม่ไปคนเดียว มีเพื่อนในทีมหรือผู้ใหญ่ที่บ้านไปด้วย",
+  "รู้สึกไม่ดี ออกมาได้เลย ไม่มีผลกับงานทีม",
+  "ถึงแล้วบอก กลับแล้วบอก ในห้องของทีม",
+];
+
+/** The rest, folded right under them, in the order a student needs them. At most four short lines each. */
+export const SAFETY_GROUPS: readonly { label: string; lines: readonly string[] }[] = [
+  {
+    label: "ก่อนไป",
+    lines: [
+      "คุยได้เฉพาะคนในบ้าน คนที่โรงเรียน และคนที่ครอบครัวรู้จัก",
+      "บอกที่บ้านว่าไปไหน กี่โมง กับใคร กลับยังไง",
+      "นัดในที่ที่มีคนอื่นอยู่ และในเวลาทำการ",
+    ],
+  },
+  {
+    label: "ตอนอยู่ที่นั่น",
+    lines: ["ขอเขาก่อนจดคำพูดไปใช้ ถ่ายรูป อัดเสียง หรือเอ่ยชื่อ"],
+  },
+  {
+    label: "ไม่ทำเด็ดขาด",
+    lines: [
+      "ไม่นัด ไม่ไป และไม่โทรหาคนที่ไม่มีใครในบ้านหรือโรงเรียนรู้จัก",
+      "ไม่แลกไลน์ส่วนตัว คุยในกลุ่มที่มีพี่อยู่ด้วย",
+      "ไม่เซ็นอะไร และไม่รับเงิน ถ้าเขาให้ ถามที่บ้านก่อน",
+      "ไม่เอาชื่อจริง เบอร์ หรือข้อมูลส่วนตัวของใครมาใส่บอร์ด",
+    ],
+  },
+];
+
+/** The same rule in one line, for the AI coach. */
+export const WHO_TO_MEET_LINE = "ฉันคุยได้เฉพาะคนในบ้าน คนที่โรงเรียน และคนที่ครอบครัวรู้จัก และต้องมีเพื่อนในทีมหรือผู้ใหญ่ที่บ้านไปด้วย ห้ามแนะนำให้ไปหาหรือโทรหาคนที่ไม่รู้จัก";
+
+/** When only one student turns up: never one adult and one student alone, by voice or in private chat. */
+export const ONE_STUDENT = {
+  student: "ถ้าวันนั้นมาคนเดียว ไปคุยในห้องรวมที่มีพี่อยู่ 2 คน หรือพิมพ์คุยใน #คุยกัน-รอบ1 แทน",
+  mentor: [
+    "มีน้องมาคนเดียว: ไม่เข้าห้องทีมคนเดียว เรียกกลับมาห้องรวมที่มีผู้ใหญ่ 2 คน",
+    "ถ้ามีผู้ใหญ่คนเดียว พิมพ์คุยใน #คุยกัน-รอบ1 ห้ามคุยเสียงสองต่อสอง คุยเสียงได้เมื่อมีคนที่สามเข้ามา",
+  ],
+} as const;

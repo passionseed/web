@@ -5,21 +5,22 @@ import { type ReactNode, useState } from "react";
 
 import sky from "@/components/shift/high/map/sky.module.css";
 import { Block, Checks } from "@/components/shift/high/map/SkySheet";
-import { BONUS_STATIONS, GREEN_STOP, type Stop, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
+import { BONUS_STATIONS, GREEN_STOP, lessonHref, type Stop, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import type { Station } from "@/lib/content/shift-high/types";
 import { boardHref, type StopView, type Work, workAt } from "@/lib/shift-high/stopView";
 import { mindsAt, piecesAt, SAMPLE_WORK } from "@/lib/shift-high/stopWorkSample";
 
+import { SafetyRules } from "./SafetyRules";
 import { StopArea } from "./StopArea";
 import { CANVAS, StopCanvas } from "./StopCanvas";
 import s from "./stops.module.css";
-import { STATE_LABEL, stopState } from "./StopsScene";
+import { stopLabel, stopState } from "./StopsScene";
 
 const { board: BOARD, note: NOTE } = STOPS_COPY;
 
 export function StopHead({ stop, view }: { stop: Stop; view: StopView }) {
   const state = stopState(stop.n, view.station);
-  const label = state === "here" && view.work === "sent" ? BOARD.sent : STATE_LABEL[state];
+  const label = state === "here" && view.work === "sent" ? BOARD.sent : stopLabel(stop.n, view);
   return (
     <div className={sky.headMain}>
       <span className={sky.stationNo}>{stop.n}</span>
@@ -36,15 +37,17 @@ function BoardDoor({ stop, view, work }: { stop: number; view: StopView; work: W
   const count = piecesAt(stop, work).length;
   return (
     <section className={s.door} aria-label="บอร์ดของทีม">
-      {/* The button under it goes to the same place, so the picture is left out of the tab order. */}
-      <Link href={boardHref(view, stop)} className={s.picture} tabIndex={-1} aria-hidden="true">
-        <StopArea stop={stop} work={work} canvas={view.canvas === stop} />
-      </Link>
-      <p className="sr-only">{count ? `ตอนนี้มี ${count} ชิ้นบนบอร์ด` : "ยังไม่มีใครใส่อะไร"}</p>
       <Link href={boardHref(view, stop)} className={`${sky.btn} ${s.open}`}>
         {BOARD.open[work]}
       </Link>
       <p className={s.forms}>{BOARD.forms}</p>
+      {/* The button goes to the same place, so the picture is left out of the tab order. */}
+      {(count > 0 || view.canvas === stop) && (
+        <Link href={boardHref(view, stop)} className={s.picture} tabIndex={-1} aria-hidden="true">
+          <StopArea stop={stop} work={work} canvas={view.canvas === stop} />
+        </Link>
+      )}
+      <p className="sr-only">{count ? `ตอนนี้มี ${count} ชิ้นบนบอร์ด` : "ยังไม่มีใครใส่อะไร"}</p>
     </section>
   );
 }
@@ -88,9 +91,9 @@ function Minds({ stop, work }: { stop: number; work: Work }) {
   );
 }
 
-/** The two checks as boxes to tick. Kept while the sheet is open only: this page saves nothing. */
-export function TwoChecks({ stop, ticked }: { stop: Stop; ticked: boolean }) {
-  const [done, setDone] = useState(() => stop.checks.map(() => ticked));
+/** The two checks as boxes the team ticks for itself. Sending work never ticks them. Kept while the sheet is open only: this page saves nothing. */
+export function TwoChecks({ stop }: { stop: Stop }) {
+  const [done, setDone] = useState(() => stop.checks.map(() => false));
   const toggle = (i: number) => setDone(done.map((on, k) => (k === i ? !on : on)));
   return (
     <section className={s.part}>
@@ -125,6 +128,23 @@ function Trail({ before, view }: { before: number; view: StopView }) {
   );
 }
 
+/** The lessons for this stop's first step. They open beside the map, so nobody loses their place. */
+function Lessons({ stop }: { stop: Stop }) {
+  if (!stop.lessons) return null;
+  return (
+    <ul className={s.lessons}>
+      {stop.lessons.map((lesson) => (
+        <li key={lesson.id}>
+          <a href={lessonHref(lesson.id)} target="_blank" rel="noreferrer">
+            {lesson.label}
+            {lesson.name && <small>{lesson.name}</small>}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Fold({ label, open, children }: { label: string; open?: boolean; children: ReactNode }) {
   return (
     <details className={s.fold} open={open}>
@@ -141,18 +161,36 @@ export function StopBody({ stop, view }: { stop: Stop; view: StopView }) {
     <>
       <p className={s.doNow}>{stop.seed.now}</p>
       <BoardDoor stop={stop.n} view={view} work={work} />
+      {!stop.how && <Lessons stop={stop} />}
+      {stop.how && (
+        <Fold label={stop.how.label} open={work !== "sent"}>
+          <ol className={s.how}>
+            {stop.how.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          {stop.how.more ? (
+            <Fold label={stop.how.more.label}>
+              <ol className={s.how}>
+                {stop.how.more.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+              <Lessons stop={stop} />
+            </Fold>
+          ) : (
+            <Lessons stop={stop} />
+          )}
+        </Fold>
+      )}
       {work !== "sent" && view.canvas !== stop.n && <CanvasOffer stop={stop.n} view={view} />}
       <Minds stop={stop.n} work={work} />
-      <TwoChecks stop={stop} ticked={work === "sent"} />
+      <TwoChecks stop={stop} />
       <Trail before={stop.n} view={view} />
       {/* Asking permission and going in pairs must be read before meeting anyone, so it starts open. */}
       {stop.care && (
-        <Fold label="ดูแลคนที่เราไปหา" open={stop.n === view.station}>
-          <ul className={s.care}>
-            {stop.care.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
+        <Fold label="ก่อนไปเจอใคร" open={stop.n === 1 || stop.n === view.station}>
+          <SafetyRules extra={stop.care} />
         </Fold>
       )}
       <Fold label="รอบคุยทีมครั้งหน้า">

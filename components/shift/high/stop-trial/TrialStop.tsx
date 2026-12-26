@@ -33,7 +33,7 @@ export function TrialStop({ stop, boardId, work, contents, canvas }: { stop: Sto
         </button>
         <p className={stops.forms}>{BOARD.forms}</p>
       </form>
-      <TwoChecks stop={stop} ticked={work === "sent"} />
+      <TwoChecks stop={stop} />
       {/* Starts closed: seeing examples first pulls every team towards the same shape. */}
       <details className={stops.fold}>
         <summary>คิดไม่ออก? ดูตัวอย่าง</summary>

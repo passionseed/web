@@ -16,8 +16,12 @@ export type Stop = {
   checks: [string, string];
   /** P'Seed's two lines: what the team can do now, and what a mentor does with them next session. */
   seed: { now: string; next: string };
-  /** What to look after in other people while doing this stop: permission, names, money, going in pairs. */
-  care?: string[];
+  /** Set where the team meets someone, so the safety rules show (./safety.ts). Holds only what this stop adds to them. */
+  care?: readonly string[];
+  /** Existing PassionSeed lessons that teach this stop's first step (lib/elemental/web/lessons.ts). */
+  lessons?: { id: string; label: string; /** The lesson's own name, said small. */ name?: string }[];
+  /** For a stop whose first step needs a skill the team may not have: how, one step at a time. */
+  how?: { label: string; steps: string[]; /** Another way, for a team that wants it. Folded. */ more?: { label: string; steps: string[] } };
   /** Said beside the checks when a result that looks like a failure still passes. */
   honest?: string;
   /** Stations of the 12-station map (./stations.ts) this stop takes over. Empty: the stop is new. */
@@ -33,14 +37,11 @@ export const STOPS: Stop[] = [
       "เขียนได้ในประโยคเดียวว่าใครเจอปัญหาอะไรหนักสุด โดยไม่มีวิธีแก้ปนอยู่", // DRAFT: Big rewrites
     ],
     seed: {
-      now: "ลิสต์คนที่ไปคุยได้จริง 5 คน แล้วเปิดบทเรียน Mom Test ก่อนเริ่มถาม", // DRAFT: Big rewrites
+      now: "ลิสต์คนที่ไปคุยได้จริง 5 คน แล้วดูบทเรียนวิธีถามให้ได้เรื่องจริง ก่อนไปคุย", // DRAFT: Big rewrites
       next: "รอบคุยทีมครั้งหน้า เอาคำพูดที่ได้มาด้วย เดี๋ยวพี่ช่วยเกลาปัญหาให้เหลือประโยคเดียว", // DRAFT: Big rewrites
     },
-    care: [
-      "ก่อนจด ขอเขาก่อนว่าเอาคำพูดไปใช้ในงานทีมได้ไหม ถ้าเขาไม่โอเคก็ไม่ต้องจด", // DRAFT: Big rewrites
-      "บนบอร์ดไม่ใส่ชื่อจริง รูป หรือช่องทางติดต่อของใคร", // DRAFT: Big rewrites
-      "ถ้าไปคุยกับคนที่ไม่รู้จัก ไปกันอย่างน้อย 2 คน", // DRAFT: Big rewrites
-    ],
+    lessons: [{ id: "mom-test", label: "ถามยังไงไม่ให้คนตอบเอาใจเรา", name: "Mom Test" }], // DRAFT: Big rewrites
+    care: [],
     from: [1, 2],
   },
   {
@@ -54,6 +55,7 @@ export const STOPS: Stop[] = [
       now: "เปิดที่จดไว้จาก 5 คน แล้วเขียนว่าแต่ละคนแก้เรื่องนี้ยังไงอยู่ คนไหนยังไม่รู้ กลับไปถามเพิ่ม", // DRAFT: Big rewrites
       next: "รอบคุยทีมครั้งหน้า มาเลือกด้วยกันว่าจะไปต่อ ทำให้เล็กลง หรือเปลี่ยนเรื่อง", // DRAFT: Big rewrites
     },
+    care: [],
     from: [3, 4],
   },
   {
@@ -67,6 +69,7 @@ export const STOPS: Stop[] = [
       now: "วาดหน้าจอแรกลงกระดาษ แล้วเอาไปให้คนที่เคยคุยด้วยดู 1 คน", // DRAFT: Big rewrites
       next: "รอบคุยทีมครั้งหน้า เอาภาพร่างกับประโยคนี้มา เดี๋ยวพี่ช่วยตัดให้คม", // DRAFT: Big rewrites
     },
+    care: [],
     from: [5],
   },
   {
@@ -77,9 +80,35 @@ export const STOPS: Stop[] = [
       "คนนอกทีมที่เพิ่งเคยเห็น ใช้งานหลักได้จนจบ", // DRAFT: Big rewrites
     ],
     seed: {
-      now: "สั่ง AI สร้างแค่งานหลักอย่างเดียวก่อน แล้วส่งลิงก์ให้คนนอกทีมลองกด 1 คน", // DRAFT: Big rewrites
+      now: "ทำแค่งานหลัก 1 อย่างให้ใช้ได้จนจบ จะเป็นฟอร์มหรือแอปก็ได้ แล้วส่งลิงก์ให้คนนอกทีมลอง 1 คน", // DRAFT: Big rewrites
       next: "รอบคุยทีมครั้งหน้า พี่จะเปิดลิงก์จากมือถือให้ดูสดๆ แล้วช่วยดูว่าติดตรงไหน", // DRAFT: Big rewrites
     },
+    care: [],
+    // One way in that needs no tool to learn. The rest are tools our lessons and SeedStack already use, without
+    // Google AI Studio: its terms ask for 18 or older (checked 26 Dec 2026). DRAFT: Big rewrites
+    how: {
+      label: "ไม่เคยทำแอปเลย เริ่มจากฟอร์มก่อน",
+      steps: [
+        "เขียน 1 ประโยค: เขากรอกอะไร แล้วได้อะไรกลับไป เช่น “กรอกวิชาที่สอบ แล้วรู้ว่าคืนนี้อ่านอะไรก่อน”",
+        "ทำ Google Form ถามแค่เท่าที่ต้องใช้ ไม่ถามชื่อหรือเบอร์",
+        "เปิดลิงก์ฟอร์มจากมือถืออีกเครื่องก่อน เปิดได้แล้วค่อยส่งให้คนลอง",
+        "พอเขากรอก คนในทีมทำผลลัพธ์ให้เขาดูตรงนั้นเลย ยังไม่ต้องมีแอป",
+      ],
+      more: {
+        label: "อยากสร้างเป็นแอปด้วย AI",
+        steps: [
+          "เขียนงานหลักเป็น 1 ประโยค เช่น “พิมพ์วิชาที่สอบ แล้วเห็นว่าคืนนี้อ่านอะไรก่อน” อย่างอื่นยังไม่ต้องทำ",
+          "สั่ง AI ทำแค่ประโยคนี้ มีคอมใช้ SeedStack มีแค่แท็บเล็ตใช้ v0",
+          "ถ้าพัง บอก AI ว่ากดอะไร อยากให้เกิดอะไร แล้วเกิดอะไรขึ้นแทน แก้ทีละอย่าง",
+          "ถ้าที่อยู่ขึ้นว่า localhost คนอื่นจะยังเปิดไม่ได้ ใน SeedStack พิมพ์ /seedstack-live แล้วทำตามจนได้ลิงก์",
+          "เปิดลิงก์จากมือถือของตัวเองก่อน ใช้ได้แล้วค่อยส่งให้คนลอง",
+        ],
+      },
+    },
+    lessons: [
+      { id: "install-seedstack", label: "ติดตั้ง SeedStack" }, // DRAFT: Big rewrites
+      { id: "make-it-yours", label: "บอก AI ให้แก้ยังไง และลิงก์ที่แชร์ได้" }, // DRAFT: Big rewrites
+    ],
     from: [9],
   },
   {
@@ -93,10 +122,7 @@ export const STOPS: Stop[] = [
       now: "ชวนคนที่เจอปัญหานี้มาลองใช้ทีละคน นั่งดูเงียบๆ แล้วจดตรงที่เขาหยุดหรือกดผิด", // DRAFT: Big rewrites
       next: "รอบคุยทีมครั้งหน้า เอาที่จดไว้มา เดี๋ยวพี่ช่วยเลือกว่าแก้อะไรก่อน", // DRAFT: Big rewrites
     },
-    care: [
-      "ให้ลองใช้ฟรี ไม่เก็บเงินใคร", // DRAFT: Big rewrites
-      "ถ้าจะถ่ายหรืออัดหน้าจอ ขอเขาก่อน และไม่ใส่ชื่อจริงของใครบนบอร์ด", // DRAFT: Big rewrites
-    ],
+    care: ["ให้ลองใช้ฟรี ไม่เก็บเงินใคร"], // DRAFT: Big rewrites
     from: [8, 9],
   },
   {
@@ -111,6 +137,7 @@ export const STOPS: Stop[] = [
       next: "รอบคุยทีมครั้งหน้า มาไล่ดูด้วยกันทีละคน ว่าใครกลับมาเอง ใครหายไป แล้วเพราะอะไร", // DRAFT: Big rewrites
     },
     honest: "ไม่มีใครกลับมาก็ผ่านได้ ถ้าเล่าตามจริงว่าเพราะอะไร", // DRAFT: Big rewrites
+    care: [],
     from: [],
   },
   {
@@ -128,6 +155,9 @@ export const STOPS: Stop[] = [
   },
 ];
 
+/** The live site's address on purpose: the lessons are switched off on previews. */
+export const lessonHref = (id: string): string => `https://www.passionseed.org/hackathon/island/learn/${id}`;
+
 /** The stop where a team can earn the green mark. */
 export const GREEN_STOP = 6;
 
@@ -141,15 +171,15 @@ export const HABIT_STATION = 10;
 export const STOPS_COPY = {
   title: "แผนที่ SHIFT High",
   lead: "เริ่มสร้างได้ตั้งแต่วันแรก แต่ละสถานีไว้เช็กว่าทีมคิดถูกทางหรือยัง",
-  /** Each member's own note beside the team's answer. The whole team sees every one. */
-  note: { ask: "ตอนแรกคิดว่าอะไร แล้วอะไรทำให้เปลี่ยนใจ", same: "ยังคิดเหมือนเดิม", none: "เขียนได้คนละใบบนบอร์ด" },
+  /** Each member's own note beside the team's answer. The whole team sees every one. \u2060 keeps a phone from breaking the word. */
+  note: { ask: "ตอนแรกคิดว่าอะไร แล้วอะไรทำให้เปลี่ยน\u2060ใจ", same: "ยังคิดเหมือนเดิม", none: "เขียนได้คนละใบบนบอร์ด" },
   /** The panel is the door to the team's board: the answer is made there, in any form. */
   board: {
     open: { empty: "เริ่มบนบอร์ดของทีม", working: "ทำต่อบนบอร์ดของทีม", sent: "ดูบนบอร์ดของทีม" },
     forms: "โน้ต ภาพวาด รูป หรือลิงก์ แบบไหนก็ได้",
-    canvas: "วางแคนวาสช่วยคิด",
+    canvas: "วางแผ่นช่วยคิดบนบอร์ด",
     canvasOptional: "ไม่ใช้ก็ได้",
-    canvasOff: "เอาแคนวาสออก",
+    canvasOff: "เอาแผ่นช่วยคิดออก",
     sent: "ส่งแล้ว",
     trail: "ที่ทีมส่งมาแล้ว",
     /** Names of the three sample states, for whoever reviews the preview. */

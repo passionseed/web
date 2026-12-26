@@ -39,16 +39,16 @@ type Slot = Pick<Piece, "x" | "y" | "width" | "height">;
 
 /** Two loose ways to lay out four pieces, so that the areas do not all look alike. */
 const TALL_LEFT: readonly Slot[] = [
-  { x: 14, y: 14, width: 118, height: 160 },
-  { x: 146, y: 20, width: 198, height: 46 },
-  { x: 156, y: 78, width: 188, height: 40 },
-  { x: 146, y: 130, width: 198, height: 46 },
+  { x: 14, y: 16, width: 122, height: 202 },
+  { x: 148, y: 16, width: 198, height: 60 },
+  { x: 154, y: 88, width: 192, height: 60 },
+  { x: 148, y: 160, width: 198, height: 60 },
 ];
 const TALL_RIGHT: readonly Slot[] = [
-  { x: 228, y: 18, width: 118, height: 156 },
-  { x: 14, y: 14, width: 198, height: 46 },
-  { x: 22, y: 72, width: 190, height: 46 },
-  { x: 14, y: 130, width: 198, height: 46 },
+  { x: 224, y: 18, width: 122, height: 200 },
+  { x: 14, y: 16, width: 198, height: 60 },
+  { x: 20, y: 88, width: 192, height: 60 },
+  { x: 14, y: 160, width: 198, height: 60 },
 ];
 
 function lay(slots: readonly Slot[], pieces: Pick<Piece, "kind" | "by" | "text">[]): Piece[] {
