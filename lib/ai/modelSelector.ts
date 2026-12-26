@@ -16,19 +16,13 @@ interface ModelBucket {
  * Total: 100% across 7 buckets from 3 providers
  *
  * Distribution strategy:
- * - 40% Google (2 active variants: gemini-3-flash-preview, gemini-flash-lite-latest)
- * - 30% Anthropic (1 variant: claude-haiku-4-5)
+ * - 70% Anthropic (claude-haiku-4-5). The old 40% Gemini share moved here:
+ *   Gemini's API terms forbid users under 18 (see lib/ai/modelRegistry.ts).
  * - 30% OpenAI (2 variants: gpt-5-mini, gpt-5.2-chat)
  */
 const MODEL_BUCKETS: ModelBucket[] = [
-  // Google Models (40%)
-  // Legacy gemini-3-flash-preview bucket.
-  { model: 'gemini-3-flash-preview', minHash: 0, maxHash: 15, percentage: 15 },
-  { model: 'gemini-3-flash-preview', minHash: 15, maxHash: 30, percentage: 15 },
-  { model: 'gemini-flash-lite-latest', minHash: 30, maxHash: 40, percentage: 10 },
-
-  // Anthropic Claude (30%)
-  { model: 'claude-haiku-4-5', minHash: 40, maxHash: 70, percentage: 30 },
+  // Anthropic Claude (70%, including the former Gemini buckets)
+  { model: 'claude-haiku-4-5', minHash: 0, maxHash: 70, percentage: 70 },
 
   // OpenAI Models (30%)
   { model: 'gpt-5-mini-2025-08-07', minHash: 70, maxHash: 85, percentage: 15 },
@@ -71,8 +65,8 @@ export function selectModelForUser(userId: string): string {
   );
 
   if (!bucket) {
-    console.error(`No bucket found for hash value ${hashValue}, defaulting to gemini-3-flash-preview`);
-    return 'gemini-3-flash-preview';
+    console.error(`No bucket found for hash value ${hashValue}, defaulting to claude-haiku-4-5`);
+    return 'claude-haiku-4-5';
   }
 
   return bucket.model;
@@ -97,7 +91,7 @@ export function getUserModelBucket(userId: string): {
 
   if (!bucket) {
     return {
-      model: 'gemini-3-flash-preview',
+      model: 'claude-haiku-4-5',
       hashValue,
       percentage: 0,
     };

@@ -1,20 +1,24 @@
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createDeepSeek } from '@ai-sdk/deepseek';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createOpenAI } from '@ai-sdk/openai';
 
-const DEFAULT_GOOGLE_MODEL = "gemini-3-flash-preview";
+/**
+ * Google's Gemini API terms forbid use by anyone under 18 and in apps "likely
+ * to be accessed by individuals under the age of 18"
+ * (https://ai.google.dev/gemini-api/terms). Most PassionSeed users are high
+ * school students, so no request goes to Gemini: every Gemini model name, and
+ * any unknown name, is served by Claude Haiku 4.5. Anthropic allows API
+ * products for minors with safeguards:
+ * https://support.claude.com/en/articles/9307344
+ */
+const DEFAULT_MODEL = "claude-haiku-4-5";
 
-const MODEL_ALIASES: Record<string, string> = {
-  // Legacy model name that no longer exists on current Google endpoints.
-  'gemini-3-flash': DEFAULT_GOOGLE_MODEL,
-};
+export function isGeminiModelName(modelName: string): boolean {
+  return /gemini/i.test(modelName);
+}
 
 const deepseek = createDeepSeek({
   apiKey: process.env.DEEPSEEK_API_KEY ?? '',
-});
-const google = createGoogleGenerativeAI({
-  apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY || "",
 });
 const anthropic = createAnthropic({
   apiKey: process.env.ANTHROPIC_API_KEY || "",
@@ -114,29 +118,14 @@ export function normalizeModelName(modelName?: string): string | undefined {
     .replace(/^v\d+(?:beta)?\/models\//, '')
     .split(':')[0];
 
-  return MODEL_ALIASES[baseName] ?? baseName;
+  return baseName;
 }
 
 export function getModel(modelName?: string) {
-  const resolvedModelName = normalizeModelName(modelName) ?? DEFAULT_GOOGLE_MODEL;
+  const normalized = normalizeModelName(modelName) ?? DEFAULT_MODEL;
+  // Gemini is never called (see the note at the top of this file).
+  const resolvedModelName = isGeminiModelName(normalized) ? DEFAULT_MODEL : normalized;
 
-  if (
-    modelName &&
-    resolvedModelName === DEFAULT_GOOGLE_MODEL &&
-    (modelName.includes('gemini-3-flash-preview') ||
-      modelName.includes('gemini-3-flash'))
-  ) {
-    console.warn(
-      `[AI] Deprecated model "${modelName}" requested. Using "${DEFAULT_GOOGLE_MODEL}" instead.`
-    );
-  }
-
-  // Google Models (2 active variants + legacy alias mapping)
-  if (resolvedModelName === 'gemini-3-flash-preview') return google('gemini-3-flash-preview');
-  if (resolvedModelName === 'gemini-2.5-flash') return google('gemini-2.5-flash');
-  if (resolvedModelName === 'gemini-flash-lite-latest') return google('gemini-flash-lite-latest');
-
-  // Anthropic Claude Models (1 variant)
   if (resolvedModelName === 'claude-haiku-4-5') return anthropic('claude-haiku-4-5-20251001');
 
   // MiniMax Models (via Anthropic-compatible endpoint)
@@ -164,6 +153,6 @@ export function getModel(modelName?: string) {
   }
 
   // Default fallback
-  console.warn(`[AI] Unknown model "${modelName}". Falling back to "${DEFAULT_GOOGLE_MODEL}".`);
-  return google(DEFAULT_GOOGLE_MODEL);
+  console.warn(`[AI] Unknown model "${modelName}". Falling back to "${DEFAULT_MODEL}".`);
+  return anthropic('claude-haiku-4-5-20251001');
 }

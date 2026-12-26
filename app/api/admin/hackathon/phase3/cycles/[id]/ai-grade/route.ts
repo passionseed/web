@@ -8,8 +8,9 @@ import { parseModelGrade, runDualGrade } from "@/lib/hackathon/dual-grade";
 
 export const maxDuration = 60;
 
-const PRIMARY_MODEL = "gemini-2.5-flash";
-const SECONDARY_MODEL = "gemini-flash-lite-latest";
+// Not Gemini: its API terms forbid under-18 users, and these are students' submissions.
+const PRIMARY_MODEL = "claude-haiku-4-5";
+const SECONDARY_MODEL = "claude-haiku-4-5";
 const MODEL_TIMEOUT_MS = 60_000;
 
 function getHackathonServiceClient() {

@@ -82,7 +82,7 @@
     "radar:voice": "dotenv -e .env.local -o -- tsx scripts/radar-guide/voice.ts"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.111",
+    "@ai-sdk/anthropic": "^3.0.150",
     "@ai-sdk/deepseek": "^1.0.33",
     "@ai-sdk/google": "^2.0.52",
     "@ai-sdk/openai": "^3.0.28",

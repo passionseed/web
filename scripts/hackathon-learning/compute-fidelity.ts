@@ -15,7 +15,6 @@ import { createClient } from "@supabase/supabase-js";
 import { Pool } from "pg";
 import { generateObject } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { z } from "zod";
 import { getModel } from "@/lib/ai/modelRegistry";
 import { getActivitySpec, formatActivitySpecForPrompt } from "@/lib/hackathon/phase-specs";
@@ -57,9 +56,8 @@ function resolveModel() {
     return groq(m.slice("groq:".length)); // e.g. groq:openai/gpt-oss-120b
   }
   if (m.startsWith("gemini")) {
-    // Pass any Gemini id straight through (registry only maps a fixed allowlist).
-    const google = createGoogleGenerativeAI({ apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY ?? "" });
-    return google(m);
+    // Students' text may not go to Gemini: its API terms forbid users under 18.
+    throw new Error("Gemini is not allowed for student text (users under 18). Pick another model.");
   }
   return getModel(MODEL); // handles deepseek-chat, etc.
 }

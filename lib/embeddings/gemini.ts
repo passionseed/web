@@ -19,7 +19,18 @@ function getAI() {
   return _ai;
 }
 
+/**
+ * Turned off: these texts are students' hackathon submissions, and Gemini's API
+ * terms forbid users under 18 (https://ai.google.dev/gemini-api/terms).
+ * Switching to another embedding model needs every stored vector re-embedded,
+ * so embedding calls fail with this error until that is done.
+ */
+export const GEMINI_EMBEDDINGS_ENABLED = false;
+export const EMBEDDINGS_OFF_MESSAGE =
+  "Embeddings are off: student text may not be sent to Gemini (users under 18).";
+
 async function fetchEmbeddingsBatch(texts: string[]): Promise<number[][]> {
+  if (!GEMINI_EMBEDDINGS_ENABLED) throw new Error(EMBEDDINGS_OFF_MESSAGE);
   const ai = getAI();
   
   // As per docs, wrapping each text in a Content object generates separate embeddings
