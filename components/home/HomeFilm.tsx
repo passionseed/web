@@ -13,6 +13,12 @@ const WOUND = 3;
 /** Frames on screen while the film winds in: these must not wait to load. */
 const EAGER = WOUND + 2;
 
+/**
+ * How wide a frame shows, matching --frame-w in home.css. Phones get
+ * min(78vw, 420px); saying 560px made them fetch the 1800 px file.
+ */
+const FRAME_SIZES = "(min-width: 1024px) 720px, min(78vw, 420px)";
+
 /** The film in its own order, minus any photo taken off the gallery page, starting on its first photo. */
 const PHOTOS = HOME_FILM.flatMap(({ id, focus }) => DEMO_DAY_PHOTOS.filter((p) => p.id === id).map((photo) => ({ photo, focus })));
 const FRAMES = [...PHOTOS.slice(-WOUND), ...PHOTOS.slice(0, -WOUND)];
@@ -65,7 +71,7 @@ export function HomeFilm() {
           <img
             src={demoDayPhotoUrl(photo.id)}
             srcSet={`${demoDayPhotoUrl(photo.id, "small")} ${Math.round(photo.width / 2)}w, ${demoDayPhotoUrl(photo.id)} ${photo.width}w`}
-            sizes="(min-width: 1024px) 720px, 560px"
+            sizes={FRAME_SIZES}
             width={photo.width}
             height={photo.height}
             alt={copy ? "" : photo.alt}
