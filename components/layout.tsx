@@ -47,6 +47,9 @@ export function Layout({ children }: LayoutProps) {
     pathname === "/" ||
     // About shares the home page's riso nav and footer (components/site)
     pathname === "/about" ||
+    // The signed-in landing page wears the site header too (components/me/MeView)
+    pathname === "/me" ||
+    pathname === "/me/demo" ||
     pathname === "/support" ||
     pathname === "/contact" ||
     pathname === "/link" ||
