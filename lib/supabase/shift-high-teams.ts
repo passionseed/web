@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { seedFromId } from "@/lib/shift-high/rocket";
+import type { TeamShipRow } from "@/lib/shift-high/teamShips";
 import { MAX_MEMBERS, type Submission, type SubmissionStatus, type Team } from "@/lib/shift-high/teams";
 
 /**
@@ -225,6 +226,19 @@ export async function shareBoardWithTeam(client: SupabaseClient, boardId: string
   if (error) throw error;
 }
 
+/** The ids of the elements each answer held (for updating an answer from the board). */
+async function answerElementIds(client: SupabaseClient, submissionIds: string[]): Promise<Map<string, string[]>> {
+  if (submissionIds.length === 0) return new Map();
+  const { data, error } = await client.from("shift_high_submissions").select("id, elements").in("id", submissionIds);
+  if (error) throw error;
+  return new Map(
+    (data ?? []).map((row) => [
+      row.id as string,
+      ((row.elements as { id?: unknown }[]) ?? []).map((el) => el?.id).filter((id): id is string => typeof id === "string"),
+    ]),
+  );
+}
+
 /** A team's answers without their elements, newest first. */
 export async function listSubmissions(client: SupabaseClient, teamId: string, limit = 30): Promise<Submission[]> {
   const { data, error } = await client
@@ -262,7 +276,11 @@ export async function submitAnswer(
   return toSubmission(row);
 }
 
-export type SubmissionWithElements = Submission & { elements: unknown[] };
+export type SubmissionWithElements = Submission & {
+  elements: unknown[];
+  /** How many times the team has sent an answer for this station, this one included (2+ = updated). */
+  attempt?: number;
+};
 
 /** Answers waiting for a mentor, oldest first, with their elements. */
 export async function pendingQueue(client: SupabaseClient, limit = 40): Promise<SubmissionWithElements[]> {
@@ -279,7 +297,19 @@ export async function pendingQueue(client: SupabaseClient, limit = 40): Promise<
   // lower one shows. Approving it moves the ship, and the next one shows on the next load.
   const lowest = new Map<string, number>();
   for (const r of rows) lowest.set(r.teamId, Math.min(lowest.get(r.teamId) ?? Infinity, r.station));
-  return rows.filter((r) => r.station === lowest.get(r.teamId));
+  const shown = rows.filter((r) => r.station === lowest.get(r.teamId));
+  // Every answer is kept: count earlier ones for the same station, so mentors see it was updated.
+  const teams = [...new Set(shown.map((r) => r.teamId))];
+  const counts = new Map<string, number>();
+  if (teams.length) {
+    const { data: all, error: countError } = await client.from("shift_high_submissions").select("team_id, station").in("team_id", teams);
+    if (countError) throw countError;
+    for (const a of all ?? []) {
+      const key = `${a.team_id}:${a.station}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  }
+  return shown.map((r) => ({ ...r, attempt: counts.get(`${r.teamId}:${r.station}`) ?? 1 }));
 }
 
 export async function getSubmission(client: SupabaseClient, id: string): Promise<SubmissionWithElements | null> {
@@ -319,14 +349,17 @@ export type BoardTeam = {
   name: string;
   station: number;
   /** The newest answer for the team's current station (not one that was replaced). */
-  current: AnswerStatus | null;
+  current: BoardAnswer | null;
   /** The newest answer for the next station, sent while the current one waits for a mentor. */
-  ahead: AnswerStatus | null;
+  ahead: BoardAnswer | null;
   /** The team's rocket design, for the ship on the board's minimap. */
   shipSeed: number;
 };
 
 export type AnswerStatus = Pick<Submission, "id" | "status" | "station" | "note" | "submittedAt">;
+
+/** An answer as the board needs it: which elements it held, so the team can update it in place. */
+export type BoardAnswer = AnswerStatus & { elementIds: string[] };
 
 export function answerStatus(answer: Submission): AnswerStatus {
   return { id: answer.id, status: answer.status, station: answer.station, note: answer.note, submittedAt: answer.submittedAt };
@@ -346,12 +379,14 @@ export async function boardTeamFor(client: SupabaseClient, boardId: string, user
   const newest = (station: number) => answers.find((a) => a.status !== "withdrawn" && a.station === station) ?? null;
   const current = newest(team.station);
   const ahead = newest(team.station + 1);
+  const ids = await answerElementIds(client, [current?.id, ahead?.id].filter((id): id is string => Boolean(id)));
+  const withIds = (a: Submission | null): BoardAnswer | null => a && { ...answerStatus(a), elementIds: ids.get(a.id) ?? [] };
   return {
     teamId: team.id,
     name: team.name,
     station: team.station,
-    current: current && answerStatus(current),
-    ahead: ahead && answerStatus(ahead),
+    current: withIds(current),
+    ahead: withIds(ahead),
     shipSeed,
   };
 }
@@ -364,6 +399,20 @@ export async function teamShipSeed(client: SupabaseClient, teamId: string): Prom
   const { data, error } = await client.from("shift_high_teams").select("ship_seed").eq("id", teamId).maybeSingle();
   const seed = !error ? (data as { ship_seed: number | null } | null)?.ship_seed : null;
   return seed ?? seedFromId(teamId);
+}
+
+/**
+ * Every team's public ship for the shared map: id, name, station and rocket seed, one query.
+ * Only these columns are read, so a board, answers, notes, members or the black hole never leave
+ * here (lib/shift-high/teamShips.ts narrows them again). Without ship_seed (migration
+ * 20261221130000 not applied) it reads the rest and the ids pick the looks.
+ */
+export async function listTeamShipRows(client: SupabaseClient): Promise<TeamShipRow[]> {
+  const first = await client.from("shift_high_teams").select("id, name, station, ship_seed");
+  const { data, error } = first.error?.code === "42703" ? await client.from("shift_high_teams").select("id, name, station") : first;
+  if (isMissing(error)) return [];
+  if (error) throw error;
+  return (data ?? []) as TeamShipRow[];
 }
 
 /** Saves a rolled design. False while the column is missing. */
