@@ -6,7 +6,7 @@ import { ShiftOpenRound, ShiftPastRound } from "@/components/shift/ShiftCohortCa
 import { ShiftGalleryMotion } from "@/components/shift/ShiftGalleryMotion";
 import { MetaPixel } from "@/components/shift/MetaPixel";
 import { ShiftPageView } from "@/components/shift/ShiftPageView";
-import { ShiftScreens } from "@/components/shift/ShiftScreens";
+import { ShiftReel } from "@/components/shift/ShiftReel";
 import { ShiftJourneyLink } from "@/components/shift/next/ShiftGlobeScene";
 import { SiteAnswers } from "@/components/site/SiteAnswers";
 import { SiteChrome } from "@/components/site/SiteChrome";
@@ -19,7 +19,7 @@ import gallery from "@/components/shift/shiftGallery.module.css";
 import styles from "@/components/shift/shiftPage.module.css";
 
 /**
- * /shift: what students built, then one button, then every round. Each round
+ * /shift: Demo Day on film, then one button, then every round. Each round
  * links to its own page (/shift/1, /shift/2) where the full pitch and apply
  * form live. Open rounds come first, then newest first.
  */
@@ -125,10 +125,10 @@ export default function ShiftGalleryPage() {
         <MetaPixel pagePath="/shift" />
         <ShiftGalleryMotion />
 
-        <section className="overflow-x-clip">
+        <section className={styles.first}>
           <div className="site-first site-wrap">
-            <ShiftScreens />
-            <div className="site-first-copy">
+            <ShiftReel />
+            <div className={`site-first-copy ${styles.copy}`}>
               <h1 className="site-first-title">
                 <span className="sr-only">SHIFT: </span>7 วัน
                 <br />
