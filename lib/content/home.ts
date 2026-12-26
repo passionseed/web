@@ -13,11 +13,7 @@ export type { HomeLink };
 
 export const HOME_HERO = {
   title: ["เลิกสะสมใบเซอร์", "มาสร้างของจริง"],
-  /** Follows the wordmark. */
-  lede: "ทำโปรแกรมสั้นๆ ให้|นักเรียน ม.ปลาย|ลงมือสร้างของจริง|ด้วยตัวเอง",
-  /** What SHIFT High does, as its own page puts it (/shift-high). */
-  shiftHigh: "พาโปรเจกต์|สู่การใช้งานจริง",
-  /** Under the SHIFT High button: a student with no project starts at SHIFT (brain PR #238). NEW COPY for Big. */
+  /** Under the certificates: a student with no project starts at SHIFT (brain PR #238). NEW COPY for Big. */
   noProject: { text: "ยังไม่มีโปรเจกต์? เริ่มจาก SHIFT", href: "/shift" },
   /** On the pile, before anyone has touched it. */
   hint: "ปัดใบเซอร์ออกดูสิ",
@@ -33,15 +29,15 @@ export const HOME_GALLERY = {
   all: "ดูผลงานทั้งหมด",
   /** {n} is the live count of the public gallery. */
   allCount: "ดูผลงานทั้ง {n} ชิ้น",
-  /** {grades} comes from ELEMENTAL. */
-  what: "งานแข่งแก้ปัญหาสิ่งแวดล้อม|ของนักเรียน {grades}",
   keys: "เลือกทีมที่ได้รางวัล",
   photos: "วันนำเสนอผลงาน|ที่ตึก CSII จุฬาฯ",
+  /** The film's pause button, read out by screen readers. */
+  pause: "หยุดเลื่อน",
 };
 
 /** The feedback loop as a toy. The app and what testers say are a labelled example, from /about. */
 export const HOME_LOOP = {
-  heading: "ให้ผลงานที่ทำ|ได้ถึงมือคนจริง",
+  heading: "ให้ผลงานที่ทำ|ถึงมือคนจริง",
   example: "ตัวอย่าง",
   steps: ["ร่าง", "ลอง", "แก้", "Demo Day"],
   untested: "ยังไม่มีใครได้ลอง",
@@ -51,7 +47,6 @@ export const HOME_LOOP = {
   /** What testers say back after each round. */
   feedback: [[], ["หาปุ่มเริ่ม|ไม่เจอ", "ตัวหนังสือ|เล็กไป"], ["อันนี้ใช้ได้|จริงนะ"], ["ขอใช้ต่อ|ได้ไหม"]],
   link: "ดูว่า SHIFT High ทำอะไรบ้าง",
-  note: "ของพังก็เป็นหลักฐานได้",
 };
 
 export const HOME_PARENTS = {
@@ -66,7 +61,6 @@ export const HOME_PARENTS = {
   },
   cost: { q: "ค่าใช้จ่าย" },
   ask: "ถามทีมงานทาง LINE @passionseed",
-  about: "PassionSeed คือใคร",
 };
 
 /** The last call when nothing has a date: the next round's free sign-up. */
@@ -76,17 +70,3 @@ export const HOME_SHIFT_NEXT = {
 };
 
 export const HOME_LAST_CALL = ["มีไอเดียดิบ|อยู่ในหัว?", "มาทำให้มัน|เป็นของจริง"];
-
-/** What each place is for, in one line. /about's departures board prints these on its tickets. */
-export const HOME_EXPLORE: (HomeLink & { body: string })[] = [
-  {
-    href: "/radar",
-    label: "Career Radar",
-    body: "ดูว่าอาชีพที่สนใจกำลังจะเปลี่ยนไปทางไหน ก่อนเลือกคณะ",
-  },
-  {
-    href: "/map",
-    label: "PathLab",
-    body: "ลองทำโจทย์จากงานจริงของสายอาชีพที่สนใจ ก่อนตัดสินใจ",
-  },
-];

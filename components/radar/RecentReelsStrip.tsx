@@ -14,10 +14,10 @@ export function RecentReelsStrip({ reels }: { reels: RecentRadarReel[] }) {
 
   return (
     <section aria-labelledby="radar-recent-reels-heading">
-      <div className="site-wrap pb-6">
+      <div className="pb-8">
         <h2
           id="radar-recent-reels-heading"
-          className="font-kodchasan text-lg font-bold"
+          className="text-lg font-bold"
         >
           จากคลิปไหน?
         </h2>

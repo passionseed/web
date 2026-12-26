@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- Share images (1200x630) for the pages in the site look. Rendered by render.mjs; see its header. -->
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=Libre+Franklin:ital,wght@0,400;1,700&display=block" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    position: relative;
+    background: #080811;
+    color: #f5f5f7;
+    font-family: "Anuphan", sans-serif;
+  }
+  .stars { position: absolute; inset: 0; }
+  .s1 { background:
+    radial-gradient(circle at 18% 22%, #fff 0, #fff 1.6px, transparent 2.4px) 0 0 / 520px 600px,
+    radial-gradient(circle at 76% 64%, rgba(210,222,255,.95) 0, rgba(210,222,255,.95) 1.8px, transparent 2.6px) 0 0 / 640px 300px; }
+  .s2 { background:
+    radial-gradient(circle at 32% 70%, rgba(255,255,255,.8) 0, rgba(255,255,255,.8) 1.1px, transparent 1.8px) 40px 20px / 290px 330px,
+    radial-gradient(circle at 84% 18%, rgba(220,230,255,.7) 0, rgba(220,230,255,.7) 1.2px, transparent 1.9px) 0 0 / 370px 165px; }
+  .s3 { background:
+    radial-gradient(circle at 12% 40%, rgba(255,255,255,.55) 0, rgba(255,255,255,.55) .8px, transparent 1.3px) 0 0 / 130px 170px,
+    radial-gradient(circle at 62% 82%, rgba(200,215,255,.5) 0, rgba(200,215,255,.5) .8px, transparent 1.3px) 0 0 / 190px 85px; }
+
+  .wordmark { font-family: "Libre Franklin", sans-serif; font-size: 42px; letter-spacing: -0.06em; color: #f5f5f7; }
+  .wordmark b { font-weight: 700; font-style: italic; }
+  h1 { font-size: 104px; font-weight: 600; line-height: 1.32; letter-spacing: -0.015em; }
+  h1 span { display: block; white-space: nowrap; }
+  .foot { position: absolute; left: 64px; right: 64px; bottom: 30px; display: flex; align-items: flex-end; justify-content: space-between; }
+  .foot .wordmark { padding-bottom: 26px; }
+  .about h1 { font-size: 48px; }
+  .about .foot { bottom: 22px; }
+  .about .wordmark { padding-bottom: 14px; }
+
+  /* The home page's film, frames left dark: lib/og/film lays the photos in, with these same numbers. */
+  .film { position: absolute; left: -250px; top: 2px; width: 1700px; height: 460px; transform: rotate(-2.5deg); background: #050406; }
+  .film::before, .film::after { content: ""; position: absolute; left: 0; right: 0; height: 16px; background: repeating-linear-gradient(90deg, #34353f 0 18px, #050406 18px 39px); }
+  .film::before { top: 17px; }
+  .film::after { bottom: 17px; }
+  .film i { position: absolute; top: 50px; width: 540px; height: 360px; background: #14141c; }
+
+  /* Without the film: the headline alone. */
+  .home-plain h1, .about-plain h1 { position: absolute; left: 72px; top: 50%; translate: 0 -58%; }
+  .home-plain h1 { font-size: 148px; }
+  .about-plain h1 { font-size: 88px; }
+  .home-plain .wordmark, .about-plain .wordmark { position: absolute; left: 76px; bottom: 56px; }
+
+  /* SHIFT: the three student apps from its first screen */
+  .shift h1 { position: absolute; left: 64px; top: 196px; font-size: 64px; }
+  .shift .wordmark { position: absolute; left: 64px; bottom: 56px; }
+  .phones img { position: absolute; top: 52px; width: 262px; border: 8px solid #1b1c26; border-radius: 38px; background: #1b1c26; transform-origin: 50% 90%; }
+  .phones { position: absolute; left: 774px; top: 0; }
+  .phones img:nth-child(1) { transform: translate(-60%, 40px) rotate(-9deg); }
+  .phones img:nth-child(2) { transform: translate(60%, 40px) rotate(9deg); }
+</style>
+</head>
+<body>
+  <div class="stars s3"></div><div class="stars s2"></div><div class="stars s1"></div>
+  <div id="root"></div>
+<script>
+const PUB = new URLSearchParams(location.search).get("pub");
+const kind = new URLSearchParams(location.search).get("k") || "home";
+const wm = '<p class="wordmark"><b>passion</b>seed</p>';
+const film = '<div class="film"><i style="left:26px"></i><i style="left:580px"></i><i style="left:1134px"></i></div>';
+const V = {
+  home: `${film}<div class="foot"><h1>มาสร้างของจริง</h1>${wm}</div>`,
+  about: `${film}<div class="foot"><h1><span>เราเชื่อว่าคนรุ่นใหม่</span><span>ควรได้เลือกทางของตัวเอง</span></h1>${wm}</div>`,
+  "home-plain": `<h1>มาสร้างของจริง</h1>${wm}`,
+  "about-plain": `<h1><span>เราเชื่อว่าคนรุ่นใหม่</span><span>ควรได้เลือกทางของตัวเอง</span></h1>${wm}`,
+  shift: `<h1><span>7 วัน</span><span>ปั้น 1 โปรเจกต์จริง</span></h1><div class="phones">${["lens", "tradbid", "kaspt70"].map((f) => `<img src="file://${PUB}/shift/testimonial/screen-${f}.webp">`).join("")}</div>${wm}`,
+};
+document.body.className = kind;
+document.getElementById("root").innerHTML = V[kind];
+</script>
+</body>
+</html>

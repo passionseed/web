@@ -125,10 +125,23 @@ export function winnerColor(winner: HomeWinner): string {
 }
 
 /**
- * Demo Day photos on the home page, by their id in demo-day-photos.ts. A
- * photo removed there (a parent changed their mind) disappears here too.
+ * The film at the top of the home page: Demo Day photos in running order, by
+ * their id in demo-day-photos.ts, with the part that stays in view on a phone
+ * (CSS object-position). A photo removed there (a parent changed their mind)
+ * disappears here too.
  */
-export const HOME_PHOTO_IDS: readonly string[] = ["01", "02", "05", "08", "07", "11", "09", "12"];
+export const HOME_FILM: readonly { id: string; focus: string }[] = [
+  { id: "05", focus: "62% 50%" },
+  { id: "07", focus: "88% 50%" },
+  { id: "02", focus: "45% 50%" },
+  { id: "06", focus: "24% 50%" },
+  { id: "08", focus: "50% 50%" },
+  { id: "01", focus: "38% 50%" },
+  { id: "04", focus: "50% 40%" },
+  { id: "11", focus: "50% 50%" },
+  { id: "09", focus: "60% 50%" },
+  { id: "12", focus: "55% 50%" },
+];
 
 export interface HomeGallery {
   winners: readonly HomeWinner[];
