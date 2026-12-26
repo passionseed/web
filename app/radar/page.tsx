@@ -53,7 +53,7 @@ export default async function RadarPage({
   });
 
   return (
-    <SiteChrome src="radar" underNav>
+    <SiteChrome src="radar" stars>
       {/* Hub visit and utm capture run in the browser; the server never reads utm. */}
       <RadarLandingBeacon />
       <RadarPageClient

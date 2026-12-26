@@ -189,14 +189,19 @@ export default async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // API security checks must also cover dynamic IDs ending in an asset suffix.
-    "/api/:path*",
+    // Whiteboard and hackathon APIs are left out: the proxy does nothing for
+    // them, and each run is billed, its request body included. Exclude by name,
+    // never list the routes to include: an escaped admin URL must still match.
+    "/api/((?!whiteboards/|hackathon/).*)",
     /*
      * Match all request paths except for the ones starting with:
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
+     * - manifest.json (web app manifest)
+     * - api/ (matched above)
      * Feel free to modify this pattern to include more paths.
      */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!api/|_next/static|_next/image|favicon.ico|manifest.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
