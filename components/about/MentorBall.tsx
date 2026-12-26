@@ -105,7 +105,7 @@ export function MentorBall({ copy }: { copy: typeof ABOUT_CHOOSE }) {
         <span
           key={`say-${asked}`}
           aria-hidden="true"
-          className={`flex min-h-[3.25rem] max-w-[17rem] items-center justify-center text-center font-kodchasan text-[17px] font-semibold leading-snug ${asked > 0 ? "about-pop" : ""}`}
+          className={`flex min-h-[3.25rem] max-w-[17rem] items-center justify-center text-center text-[17px] font-semibold leading-snug ${asked > 0 ? "about-pop" : ""}`}
           style={{ color: asked > 0 ? "#f2ead9" : "rgba(242,234,217,0.6)", ...(asked > 0 ? { "--d": "900ms" } : {}) } as CSSProperties}
         >
           <span>
