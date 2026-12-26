@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { OwnerFrame } from "@/components/hackathon/elemental/owner-kit/OwnerFrame";
 import { FIELD, FIELD_CLASS, FieldLabel, Notice, PrimaryButton } from "@/components/hackathon/mentor/mentor-ui";
@@ -16,6 +16,13 @@ export default function MentorLoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [form, setForm] = useState({ email: "", password: "" });
+
+  // Already signed in: skip the form and go straight to the dashboard.
+  useEffect(() => {
+    fetch("/api/hackathon/mentor/me")
+      .then((r) => (r.ok ? router.replace("/hackathon/mentor/dashboard") : undefined))
+      .catch(() => undefined);
+  }, [router]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));

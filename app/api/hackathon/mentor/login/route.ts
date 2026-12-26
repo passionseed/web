@@ -6,9 +6,8 @@ import {
   findMentorByEmail,
   createMentorSession,
   MENTOR_SESSION_COOKIE,
+  mentorSessionCookieOptions,
 } from "@/lib/hackathon/mentor-db";
-
-const SESSION_EXPIRY_DAYS = 7;
 
 export async function POST(req: NextRequest) {
   try {
@@ -32,13 +31,7 @@ export async function POST(req: NextRequest) {
 
     const { password_hash: _, ...safe } = mentor;
     const res = NextResponse.json({ mentor: safe });
-    res.cookies.set(MENTOR_SESSION_COOKIE, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: SESSION_EXPIRY_DAYS * 24 * 60 * 60,
-      path: "/",
-    });
+    res.cookies.set(MENTOR_SESSION_COOKIE, token, mentorSessionCookieOptions());
     return res;
   } catch (err) {
     console.error("Mentor login error:", err);
