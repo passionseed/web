@@ -63,18 +63,38 @@ export async function layFilm(base: Buffer, photos: readonly Buffer[]): Promise<
 
 const picture = (name: string) => readFile(path.join(process.cwd(), "lib/og/film", `${name}.png`));
 
-const ready = new Map<FilmShare, Buffer>();
+const draw = async (kind: FilmShare) => layFilm(await picture(kind), await Promise.all(FILM[kind].map(photo)));
+
+/** A photo deleted from the CDN is gone from the share image within the hour. */
+const KEEP_MS = 60 * 60_000;
+/** After a failure, wait this long before asking the CDN again. */
+const RETRY_MS = 60_000;
+
+const drawn = new Map<FilmShare, { image: Promise<Buffer | null>; until: number }>();
+
+/** The film image, or null if a photo cannot be reached. Requests that arrive together share one drawing. */
+function filmImage(kind: FilmShare): Promise<Buffer | null> {
+  const last = drawn.get(kind);
+  if (last && Date.now() < last.until) return last.image;
+  const next: { image: Promise<Buffer | null>; until: number } = {
+    until: Date.now() + KEEP_MS,
+    image: draw(kind).catch((error) => {
+      console.warn(`[og] ${kind}: no film, sending the plain image`, error);
+      next.until = Date.now() + RETRY_MS;
+      return null;
+    }),
+  };
+  drawn.set(kind, next);
+  return next.image;
+}
 
 export async function filmShareResponse(kind: FilmShare): Promise<Response> {
-  try {
-    const image = ready.get(kind) ?? (await layFilm(await picture(kind), await Promise.all(FILM[kind].map(photo))));
-    ready.set(kind, image);
+  const image = await filmImage(kind);
+  if (image) {
     return new Response(new Uint8Array(image), {
-      headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400" },
+      headers: { "Content-Type": "image/jpeg", "Cache-Control": `public, max-age=${KEEP_MS / 1000}` },
     });
-  } catch (error) {
-    console.warn(`[og] ${kind}: no film, sending the plain image`, error);
-    const plain = await sharp(await picture(`${kind}-plain`)).jpeg({ quality: 86 }).toBuffer();
-    return new Response(new Uint8Array(plain), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" } });
   }
+  const plain = await sharp(await picture(`${kind}-plain`)).jpeg({ quality: 86 }).toBuffer();
+  return new Response(new Uint8Array(plain), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" } });
 }

@@ -31,13 +31,22 @@ export function HomeFilm() {
 
   useEffect(() => {
     if (!strip.current || !track.current) return;
-    steer.current = steerFilm(strip.current, track.current);
+    const start = () => {
+      steer.current?.stop();
+      steer.current = strip.current && track.current && steerFilm(strip.current, track.current);
+      setPaused(false);
+    };
+    start();
+    // Turning reduced motion on or off removes the drift or starts a new one.
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    still.addEventListener("change", start);
     // The drift brings in photos no scroll would ever load, so fetch them once the page is up.
     const load = () => setLoaded(true);
     if (document.readyState === "complete") load();
     else window.addEventListener("load", load, { once: true });
     return () => {
       steer.current?.stop();
+      still.removeEventListener("change", start);
       window.removeEventListener("load", load);
     };
   }, []);

@@ -17,7 +17,7 @@ import { hasHackathonRegistration } from "@/lib/hackathon/elemental/onboardExemp
 import { safeRedirectPath } from "@/lib/security/redirects";
 
 export const metadata: Metadata = {
-  title: "เข้าสู่ระบบ | PassionSeed",
+  title: "เข้าสู่ระบบ",
   description: "เข้าสู่ PassionSeed ด้วยบัญชี Google หรือ Discord แล้วกลับไปสร้างโปรเจกต์และเรียนรู้ต่อ",
 };
 

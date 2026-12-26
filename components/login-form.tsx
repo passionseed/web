@@ -84,7 +84,7 @@ export function LoginForm({ next = "/", context, primary = "google" }: {
           </span>
         ))}
       </h1>
-      <p className={styles.description}>เพิ่งมาครั้งแรก? เริ่มด้วยบัญชีเดียวกันได้เลย</p>
+      <p className={styles.description}>เพิ่งมาครั้งแรก? ใช้ปุ่มด้านล่างได้เลย</p>
 
       <div className={styles.providers} aria-busy={pending !== null}>
         {PROVIDERS.map(({ id, name, Icon }) => (

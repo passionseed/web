@@ -278,7 +278,7 @@ export function RadarPageClient({
     <div className="site-wrap pb-20">
       <div className="pb-6 pt-8 lg:pb-8 lg:pt-14">
         <h1 className="site-first-title">Career Radar</h1>
-        <p className="site-first-line">สำรวจสายอาชีพ ค้นหาสิ่งที่ใช่</p>
+        <p className="site-first-line">สำรวจสายอาชีพ</p>
       </div>
 
       {reels}

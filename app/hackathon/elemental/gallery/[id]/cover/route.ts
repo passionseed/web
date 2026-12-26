@@ -1,4 +1,4 @@
-import { smallCover } from "@/lib/hackathon/elemental/gallery-cover";
+import { BadCover, smallCover } from "@/lib/hackathon/elemental/gallery-cover";
 import { getGalleryEntry } from "@/lib/supabase/elemental-gallery";
 
 export const dynamic = "force-dynamic";
@@ -17,8 +17,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=3600, s-maxage=86400" },
     });
   } catch (error) {
-    console.warn(`[gallery] cover ${id}: sending the upload itself`, error);
+    console.warn(`[gallery] cover ${id}`, error);
     // Cached for a few minutes, so a bad file is not fetched again on every visit.
-    return new Response(null, { status: 302, headers: { Location: url, "Cache-Control": "public, max-age=300, s-maxage=300" } });
+    const headers = { "Cache-Control": "public, max-age=300, s-maxage=300" };
+    // A file we refuse to open is not handed to a visitor's phone either.
+    if (error instanceof BadCover) return new Response(null, { status: 404, headers });
+    return new Response(null, { status: 302, headers: { ...headers, Location: url } });
   }
 }

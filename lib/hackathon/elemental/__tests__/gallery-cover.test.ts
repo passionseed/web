@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import sharp from "sharp";
 
-import { readCapped, smallCover } from "../gallery-cover";
+import { BadCover, readCapped, smallCover } from "../gallery-cover";
 import { HANDIN_UPLOADS } from "../handin-uploads";
 
 const MB = 1024 * 1024;
@@ -41,5 +41,12 @@ describe("gallery covers", () => {
     expect(bomb.length).toBeLessThan(HANDIN_UPLOADS.cover.maxBytes);
     global.fetch = jest.fn().mockResolvedValue(new Response(new Uint8Array(bomb)));
     await expect(smallCover("https://storage/cover.png")).rejects.toThrow(/pixel limit/i);
+  });
+
+  it("tells a bad file, which no visitor should get, from storage being out of reach", async () => {
+    global.fetch = jest.fn().mockResolvedValue(new Response("not a picture"));
+    await expect(smallCover("https://storage/cover.png")).rejects.toBeInstanceOf(BadCover);
+    global.fetch = jest.fn().mockRejectedValue(new Error("ECONNRESET"));
+    await expect(smallCover("https://storage/cover.png")).rejects.not.toBeInstanceOf(BadCover);
   });
 });

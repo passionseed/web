@@ -32,12 +32,12 @@ export const HOME_GALLERY = {
   keys: "เลือกทีมที่ได้รางวัล",
   photos: "วันนำเสนอผลงาน|ที่ตึก CSII จุฬาฯ",
   /** The film's pause button, read out by screen readers. */
-  pause: "หยุดภาพ",
+  pause: "หยุดเลื่อน",
 };
 
 /** The feedback loop as a toy. The app and what testers say are a labelled example, from /about. */
 export const HOME_LOOP = {
-  heading: "ให้ผลงานที่ทำ|ได้ถึงมือคนจริง",
+  heading: "ให้ผลงานที่ทำ|ถึงมือคนจริง",
   example: "ตัวอย่าง",
   steps: ["ร่าง", "ลอง", "แก้", "Demo Day"],
   untested: "ยังไม่มีใครได้ลอง",
