@@ -38,8 +38,8 @@ const BKK = (s: string) => new Date(`${s}+07:00`).getTime();
 
 describe("demoday feature", () => {
   it("is off unless ELEMENTAL_DEMO_DAY names an edition", () => {
-    expect(demoDayEdition({})).toBeNull();
-    expect(demoDayEdition({ ELEMENTAL_DEMO_DAY: "elemental-2026" })).toBe("elemental-2026");
+    expect(demoDayEdition({} as unknown as NodeJS.ProcessEnv)).toBeNull();
+    expect(demoDayEdition({ ELEMENTAL_DEMO_DAY: "elemental-2026" } as unknown as NodeJS.ProcessEnv)).toBe("elemental-2026");
   });
 
   it("opens the reminder window on Thu 10 Dec from 09:00 to 20:00 Bangkok", () => {

@@ -172,7 +172,7 @@ export default function ProfilePage() {
       // Private profile columns are only readable for your own row, through get_my_profile.
       const { data: newProfile, error } = insertError
         ? { data: null, error: insertError }
-        : await supabase.rpc('get_my_profile').single()
+        : await supabase.rpc('get_my_profile').single<UserProfile>()
 
       if (error || !newProfile) {
         console.error('Error creating profile:', error)

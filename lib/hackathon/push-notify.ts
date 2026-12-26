@@ -1,4 +1,4 @@
-import { createClient as createServiceClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 
 function initVapid() {
@@ -20,7 +20,7 @@ export async function sendInboxPushNotification({
   body,
   url,
 }: {
-  serviceClient: ReturnType<typeof createServiceClient>;
+  serviceClient: SupabaseClient;
   participantIds: string[];
   title: string;
   body: string;
