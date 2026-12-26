@@ -112,7 +112,7 @@ export interface Lesson {
  * Klity case, evidence, local powers) and eight of its Q&A answers, then ten
  * from the Chiang Mai Breath Council talk that afternoon (smoke sources, fire
  * data, corn, incentives, funding, volunteers, haze, hotspot KPIs, air data).
- * Clips the YouTube upload cap blocked are on Google Drive, one file per part.
+ * The EnLAW Q&A clips are on Google Drive (YouTube's upload cap blocked them), one file per part.
  * Each lesson is one unlisted video on the Passion Seed YouTube channel; a
  * part plays its stretch of that video (start/end), so the pause cards
  * burned into the video between parts are never shown here: the stop below
@@ -475,179 +475,193 @@ export const LESSONS: readonly Lesson[] = [
     thumbnail: "/elemental/lessons/enlaw-accessing-ngo-university-water-data.jpg",
     parts: [{ title: "ข้อมูลของภาคเอกชนอื่นๆ เราสามารถเข้าถึงได้ไหม ต้องไปขอจากส่วนไหน", driveId: "1-iHOp5s1MhFShPPqxmDfVBIMCoEo9m6c", stop: null }],
   },
-  // The สภาลมหายใจเชียงใหม่ talk (ปริศนา พรหมมา), Sun 6 Dec 2026, 16:30. Lesson 1 is on YouTube, the rest on Google Drive, one file per part.
+  // The สภาลมหายใจเชียงใหม่ talk (ปริศนา พรหมมา), Sun 6 Dec 2026, 16:30. The v2 cut: one YouTube video per lesson.
   {
     id: "smoke-sources",
     title: "แหล่งกำเนิดใหญ่ของเชียงใหม่",
     parts: [
       {
         title: "การเผาในที่โล่งในพื้นที่เกษตรและป่าไม้",
-        youtubeId: "gjw_NmapFd4", end: 150,
+        youtubeId: "TcZRhfjUQd4",
+        end: 148,
         // [TH-REVIEW] the speaker's words, turned into a question.
         stop: { kind: "question", prompt: "อะไรบ้างที่ใช้ไฟได้ อะไรที่ใช้ไม่ได้?", placeholder: "พิมพ์คำตอบ" },
       },
       {
         title: "แหล่งที่สองของเชียงใหม่ก็คือภาคเมือง",
-        youtubeId: "gjw_NmapFd4", start: 157, end: 205,
+        youtubeId: "TcZRhfjUQd4",
+        start: 155,
+        end: 203,
         // [TH-REVIEW] the speaker's words, turned into a question.
         stop: { kind: "question", prompt: "ช่วงที่อากาศปิด ทำไมแหล่งกำเนิดในภาคเมืองถึงไม่สามารถลอยขึ้นไปข้างบนได้?", placeholder: "พิมพ์คำตอบ" },
       },
-      { title: "แหล่งที่สามของเชียงใหม่เป็นข้ามแดน", youtubeId: "gjw_NmapFd4", start: 212, end: 298, stop: null },
+      { title: "แหล่งที่สามของเชียงใหม่เป็นข้ามแดน", youtubeId: "TcZRhfjUQd4", start: 210, end: 291, stop: null },
     ],
   },
   {
     id: "fire-data",
     title: "เราต้องมาแยกแยะและจัดระเบียบ",
-    thumbnail: "/elemental/lessons/fire-data.jpg",
     parts: [
       {
         title: "เอาข้อมูลหลายๆ ตัวมาอยู่ในแอปพลิเคชันจองเผา",
-        driveId: "1SvMUK6KX8f9TgEPivAZDUTi1CsDBXoZ7",
+        youtubeId: "eeR1eJKGSJQ",
+        end: 119,
         // [TH-REVIEW] the speaker's words, turned into a question.
         stop: { kind: "question", prompt: "ถ้าลักลอบจุดกันคืนตีหนึ่งตีสอง ทำไมความเสียหายมันถึงเยอะมากกว่า?", placeholder: "พิมพ์คำตอบ" },
       },
-      { title: "เปลี่ยนตัวชี้วัด จากใช้จุดความร้อน ใช้ดาวเทียม มาเป็นพื้นที่เผาไหม้แทน", driveId: "1Ps29Sif1K43npLKTG7thuFsMDT9tWNag", stop: null },
+      { title: "เปลี่ยนตัวชี้วัด จากใช้จุดความร้อน ใช้ดาวเทียม มาเป็นพื้นที่เผาไหม้แทน", youtubeId: "eeR1eJKGSJQ", start: 126, end: 211, stop: null },
     ],
   },
   {
     id: "highland-corn",
     title: "ที่ยังมีปัญหาอยู่คือข้าวโพด",
-    thumbnail: "/elemental/lessons/highland-corn.jpg",
     parts: [
       {
         title: "แต่ที่เหลือเนี่ย คือลำต้นที่มันอยู่ที่แปลง",
-        driveId: "19mIsd741WmZLVmBAej5XTpxe_5FVztOd",
+        youtubeId: "2yzdwC5oA94",
+        end: 103,
         // The speaker's own question.
         stop: { kind: "question", prompt: "นอกจากใช้ไฟ มันจะมีวิธีการอื่นไหม?", placeholder: "พิมพ์คำตอบ" },
       },
       {
         title: "การพัฒนาระบบน้ำยากมากในพื้นที่ที่กฎหมายมันทับอยู่",
-        driveId: "1YWdLwwUmqYZdkwh6ea6WV3iDSp4ZavuS",
+        youtubeId: "2yzdwC5oA94",
+        start: 110,
+        end: 180,
         // [TH-REVIEW] the speaker's words, turned into a question.
         stop: { kind: "question", prompt: "เวลาที่จะเปลี่ยนจากเกษตรข้าวโพด ไปเป็นเกษตรไม่ใช้ไฟ มันต้องมีอะไร?", placeholder: "พิมพ์คำตอบ" },
       },
-      { title: "เชียงใหม่เคยมีประสบการณ์โมเดลแม่แจ่ม", driveId: "1IuGcPoz01BKTTIyUDgQnXRrmSW06GD_A", stop: null },
+      { title: "เชียงใหม่เคยมีประสบการณ์โมเดลแม่แจ่ม", youtubeId: "2yzdwC5oA94", start: 187, end: 273, stop: null },
     ],
   },
   {
     id: "fire-app-mapping",
     title: "เราใช้แอปพลิเคชันไฟดี มาตั้งแต่ปี 64",
-    thumbnail: "/elemental/lessons/fire-app-mapping.jpg",
     parts: [
       {
         title: "กระบวนการที่ได้มาซึ่งแผน",
-        driveId: "1I0TJXh6pcH5_It5E4tn5SMJBRQy0utpX",
+        youtubeId: "lVne5IVXpTs",
+        end: 194,
         // [TH-REVIEW] the speaker's words, turned into a question.
         stop: { kind: "question", prompt: "กระบวนการที่ได้มาซึ่งแผน ใครเป็นผู้รวบรวม ใครลงระบบไฟดี แล้วใครเป็นคนอนุมัติ?", placeholder: "พิมพ์คำตอบ" },
       },
-      { title: "ต้องมาทำแผนด้วยกัน ป่าไม้กับชาวบ้าน", driveId: "131IpjS7FwMbHc9H0irrmR59k0Jk35RHY", stop: null },
+      { title: "ต้องมาทำแผนด้วยกัน ป่าไม้กับชาวบ้าน", youtubeId: "lVne5IVXpTs", start: 201, end: 286, stop: null },
     ],
   },
   {
     id: "incentives-not-bans",
     title: "ห้ามอย่างเดียว ถ้าเราไม่เข้าใจแรงจูงใจเขา",
-    thumbnail: "/elemental/lessons/incentives-not-bans.jpg",
     parts: [
       {
         title: "ให้คุณให้โทษ มาตรการทางเศรษฐศาสตร์",
-        driveId: "14ApuO_MtIgErNkUzSUJo0kGHjG9TcyPB",
+        youtubeId: "ePCiO5hjxtE",
+        end: 79,
         // [TH-REVIEW] the speaker's words, turned into a question.
         stop: { kind: "question", prompt: "ถ้ายังมีคนดื้อในหมู่บ้าน นอกจากบังคับอย่างเดียว เราใช้มาตรการอะไรเข้าไปจัดการได้บ้าง?", placeholder: "พิมพ์คำตอบ" },
       },
-      { title: "ไฟที่มันเกิดซ้ำๆ อยู่จุดแต่ละจุด มันเพราะอะไร", driveId: "1iD7H4iRwwqnbQrV2M34g820gNVJ9qC5a", stop: null },
+      { title: "ไฟที่มันเกิดซ้ำๆ อยู่จุดแต่ละจุด มันเพราะอะไร", youtubeId: "ePCiO5hjxtE", start: 86, end: 227, stop: null },
     ],
   },
   {
     id: "forest-funding",
     title: "กลไกทางการเงินที่จะให้ชุมชนเขาได้มีกองทุน",
-    thumbnail: "/elemental/lessons/forest-funding.jpg",
     parts: [
       {
         title: "กลไกการเงินในแบบที่เรียกว่า Carbon Credit",
-        driveId: "1fX1ySgFFGaEAOBkeOppINUxLEuO4q7Ue",
+        youtubeId: "bGRK9TbhntA",
+        end: 87,
         // [TH-REVIEW] the speaker's words, turned into a question.
         stop: { kind: "question", prompt: "ถ้าชุมชนมาเข้าโครงการ Carbon Credit เกณฑ์ที่จะได้งบคืออะไร?", placeholder: "พิมพ์คำตอบ" },
       },
       {
         title: "เป็นการฟอกเขียวให้ภาคเอกชนหรือเปล่า",
-        driveId: "1f7fDlwP-pUgTUkWRt8u8By6XKt28FcZm",
+        youtubeId: "bGRK9TbhntA",
+        start: 94,
+        end: 138,
         // The speaker's own question.
         stop: { kind: "question", prompt: "มันเป็นการฟอกเขียวให้ภาคเอกชนหรือเปล่า?", placeholder: "พิมพ์คำตอบ" },
       },
-      { title: "แนวคิดเรื่องแทนคุณนิเวศ", driveId: "1KOYsG2DUWXh0GKDpdUkf6S8cOhoZTvwG", stop: null },
+      { title: "แนวคิดเรื่องแทนคุณนิเวศ", youtubeId: "bGRK9TbhntA", start: 145, end: 274, stop: null },
     ],
   },
   {
     id: "fire-volunteers",
     title: "อาสาสมัครดูแลไฟป่าจิตอาสา",
-    thumbnail: "/elemental/lessons/fire-volunteers.jpg",
     parts: [
       {
         title: "ส่วนใหญ่ก็จะนำโดยผู้ใหญ่บ้าน",
-        driveId: "1UFNWDOV3DaPUf936FKHwWCvhzPmElR4r",
+        youtubeId: "FzdafusKL7E",
+        end: 95,
         // [TH-REVIEW] the speaker's words, turned into a question.
         stop: { kind: "question", prompt: "ในบ้านที่เข้มแข็งอย่างบ้านม้งดอยปุย เขาจัดเวรดูแลไฟป่ากันยังไง?", placeholder: "พิมพ์คำตอบ" },
       },
       {
         title: "เพราะอายุเยอะเขาก็จะมีโรคประจำตัว",
-        driveId: "17IlTGeIqYeiaFe4Qs7QkhM1YYu_cy68N",
+        youtubeId: "FzdafusKL7E",
+        start: 102,
+        end: 214,
         // [TH-REVIEW] the speaker's words, turned into a question.
         stop: { kind: "question", prompt: "การทำประกันให้อาสาสมัครดูแลไฟ ยังติดเงื่อนไขหรือมีปัญหาอะไรบ้าง?", placeholder: "พิมพ์คำตอบ" },
       },
-      { title: "ตั้งงบประมาณอุดหนุนไปที่ชุดอาสาสมัครระดับหมู่บ้าน", driveId: "1BDCyjMN31oEZ2jFoOqrj1Se9UUp_tgbO", stop: null },
+      { title: "ตั้งงบประมาณอุดหนุนไปที่ชุดอาสาสมัครระดับหมู่บ้าน", youtubeId: "FzdafusKL7E", start: 221, end: 294, stop: null },
     ],
   },
   {
     id: "cross-border",
     title: "ทำงานกับฝั่งพม่าและลาวซึ่งมีควันข้ามแดน",
-    thumbnail: "/elemental/lessons/cross-border.jpg",
     parts: [
       {
         title: "ปฏิบัติการสร้างการเปลี่ยนแปลงนี้ยากมาก",
-        driveId: "1CB9e65Tw6NWOWwEboPLZmtVqH6w48OjR",
+        youtubeId: "M5G_UQEUK8U",
+        end: 82,
         // [TH-REVIEW] the speaker's words, turned into a question.
         stop: { kind: "question", prompt: "ทำไมโครงการรัฐต่อรัฐกับฝั่งพม่าและลาว ถึงยังทำได้แค่สนับสนุนข้อมูล?", placeholder: "พิมพ์คำตอบ" },
       },
-      { title: "ทำแนวกันไฟสองแผ่นดิน", driveId: "1i6U0dxXvyXLuGn_Sa3F7ayGU2fuJCud5", stop: null },
+      { title: "ทำแนวกันไฟสองแผ่นดิน", youtubeId: "M5G_UQEUK8U", start: 89, end: 151, stop: null },
     ],
   },
   {
     id: "hotspot-kpis",
     title: "ต้องไม่มีจุดความร้อน เป็นหมู่บ้านปลอดการเผา",
-    thumbnail: "/elemental/lessons/hotspot-kpis.jpg",
     parts: [
       {
         title: "การสนับสนุนเป็นหมู่บ้านปลอดการเผาแบบนั้น",
-        driveId: "1LbWgo48cRMPNuotQEsrdIlHRBaiIHQ6X",
+        youtubeId: "gRPpynudpEM",
+        end: 122,
         // [TH-REVIEW] the speaker's words, turned into a question.
         stop: { kind: "question", prompt: "ถ้าใช้เกณฑ์ต้องไม่มีจุดความร้อน หมู่บ้านแบบไหนที่ได้?", placeholder: "พิมพ์คำตอบ" },
       },
       {
         title: "ต่อให้หลบจุดความร้อนได้ ข้อมูลพื้นที่เผาไหม้มันจะปรากฏ",
-        driveId: "1TmlnObyAWHfxxGQHGYe_yNAJLOmK6YOz",
+        youtubeId: "gRPpynudpEM",
+        start: 129,
+        end: 181,
         // [TH-REVIEW] the speaker's words, turned into a question.
         stop: { kind: "question", prompt: "ทำไมใช้ข้อมูลจุดความร้อนอย่างเดียวถึงไม่พอ?", placeholder: "พิมพ์คำตอบ" },
       },
-      { title: "จะไม่ไปดูว่าเขาทำจริงหรือไม่ทำจริง แต่จะเอาเกณฑ์ความสำเร็จมาวัดเลย", driveId: "1f7ltGaD6YAFLUt1p98hJDQnIOtQNKmZ2", stop: null },
+      { title: "จะไม่ไปดูว่าเขาทำจริงหรือไม่ทำจริง แต่จะเอาเกณฑ์ความสำเร็จมาวัดเลย", youtubeId: "gRPpynudpEM", start: 188, end: 244, stop: null },
     ],
   },
   {
     id: "air-data-tools",
     title: "ดูข้อมูลดาวเทียม จุดความร้อน ค่าคุณภาพอากาศ พื้นที่เผาไหม้",
-    thumbnail: "/elemental/lessons/air-data-tools.jpg",
     parts: [
       {
         title: "ดูข้อมูลดาวเทียม จุดความร้อน ค่าคุณภาพอากาศ พื้นที่เผาไหม้",
-        driveId: "1codToLSMB6bT-RKaofNkhviV6Fjm83Kg",
+        youtubeId: "YOIEri_Tmo0",
+        end: 63,
         // [TH-REVIEW] the speaker's words, turned into a question.
         stop: { kind: "question", prompt: "ในเว็บไซต์ War Room ชุมชน เราเข้าไปดูข้อมูลอะไรย้อนหลังได้บ้าง?", placeholder: "พิมพ์คำตอบ" },
       },
       {
         title: "แหล่งข้อมูลขนาดใหญ่ ที่เขาจะเอามาใช้วางแผนและวัดผล",
-        driveId: "1MnPfVodVSYAZqbtrmKLdNvUgpMsTxboU",
+        youtubeId: "YOIEri_Tmo0",
+        start: 70,
+        end: 111,
         // [TH-REVIEW] the speaker's words, turned into a question.
         stop: { kind: "question", prompt: "แอปพวกนี้รวมข้อมูลอะไรบ้าง ที่เอามาใช้วางแผนและวัดผล?", placeholder: "พิมพ์คำตอบ" },
       },
+      { title: "บางอย่างเราก็ต้องไม่เหมารวม ต้องมีการแยกแยะและจัดการ", youtubeId: "YOIEri_Tmo0", start: 118, end: 151, stop: null },
     ],
   },
 ];
@@ -691,6 +705,8 @@ export const LESSON_GROUPS: readonly LessonGroup[] = [
     when: "อา. 6 ธ.ค. · 16:30",
     title: "ทอล์กพิเศษจากสภาลมหายใจเชียงใหม่",
     lessonIds: ["smoke-sources", "fire-data", "highland-corn", "fire-app-mapping", "incentives-not-bans", "forest-funding", "fire-volunteers", "cross-border", "hotspot-kpis", "air-data-tools"],
+    // The Shorts cut from the same talk (Unlisted, Passion Seed channel).
+    shortsPlaylist: "https://www.youtube.com/playlist?list=PLN5mX-X1r9YA",
   },
 ];
 
