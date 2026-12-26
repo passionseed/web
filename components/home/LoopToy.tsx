@@ -118,7 +118,7 @@ export function LoopToy() {
   const fixed = HOME_LOOP.feedback.slice(0, step).flat();
 
   return (
-    <div className="mx-auto w-full max-w-[560px]">
+    <div className="mx-auto w-full max-w-[480px]">
       <ol className="home-steps" aria-label={HOME_LOOP.steps.join(", ")}>
         {HOME_LOOP.steps.map((label, i) => (
           <li key={label} data-on={i <= step} aria-current={i === step ? "step" : undefined}>

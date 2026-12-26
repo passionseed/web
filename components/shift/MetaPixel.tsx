@@ -63,13 +63,13 @@ function saveConsent(value: AdsConsent) {
 }
 
 /** How long the banner takes to leave after a choice (matches dock-out in the CSS). */
-const LEAVE_MS = 420;
+const LEAVE_MS = 240;
 /** Let the page land first: the banner appears this long after the page loads. */
 const SHOW_DELAY_MS = 4000;
 
 /**
  * Asks once. Declining changes nothing about using the page or applying.
- * Space look from /shift on every SHIFT page; both answers look and leave the same way.
+ * One line and two equal answers, in the site look on every SHIFT page.
  */
 function CookieBanner({ onChoose }: { onChoose: (value: AdsConsent) => void }) {
   const [shown, setShown] = useState(false);
@@ -97,22 +97,11 @@ function CookieBanner({ onChoose }: { onChoose: (value: AdsConsent) => void }) {
     <div
       role="dialog"
       aria-label="คุกกี้"
-      className={`${banner.dock} font-bai-jamjuree`}
+      className={banner.dock}
       data-leaving={leaving || undefined}
       lang="th"
     >
-      <div className={banner.row}>
-        <div className={banner.system} aria-hidden="true">
-          <div className={banner.planet} />
-          <svg className={banner.orbit} viewBox="0 0 56 56">
-            <ellipse cx="28" cy="28" rx="26" ry="10" transform="rotate(-18 28 28)" />
-          </svg>
-          <span className={banner.satellite} />
-        </div>
-        <p className={banner.copy}>
-          เว็บนี้ใช้คุกกี้ของ Meta เพื่อวัดผลโฆษณา ไม่ยอมรับก็ใช้เว็บและสมัครได้ตามปกติ
-        </p>
-      </div>
+      <p className={banner.copy}>เว็บนี้ใช้คุกกี้ของ Meta เพื่อวัดผลโฆษณา</p>
       <div className={banner.choices}>
         <button type="button" className={banner.choice} onClick={() => choose("granted")}>
           ยอมรับ

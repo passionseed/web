@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { seedFromId } from "@/lib/shift-high/rocket";
+import type { TeamShipRow } from "@/lib/shift-high/teamShips";
 import { MAX_MEMBERS, type Submission, type SubmissionStatus, type Team } from "@/lib/shift-high/teams";
 
 /**
@@ -225,6 +226,19 @@ export async function shareBoardWithTeam(client: SupabaseClient, boardId: string
   if (error) throw error;
 }
 
+/** The ids of the elements each answer held (for updating an answer from the board). */
+async function answerElementIds(client: SupabaseClient, submissionIds: string[]): Promise<Map<string, string[]>> {
+  if (submissionIds.length === 0) return new Map();
+  const { data, error } = await client.from("shift_high_submissions").select("id, elements").in("id", submissionIds);
+  if (error) throw error;
+  return new Map(
+    (data ?? []).map((row) => [
+      row.id as string,
+      ((row.elements as { id?: unknown }[]) ?? []).map((el) => el?.id).filter((id): id is string => typeof id === "string"),
+    ]),
+  );
+}
+
 /** A team's answers without their elements, newest first. */
 export async function listSubmissions(client: SupabaseClient, teamId: string, limit = 30): Promise<Submission[]> {
   const { data, error } = await client
@@ -239,22 +253,34 @@ export async function listSubmissions(client: SupabaseClient, teamId: string, li
 }
 
 /** Sends an answer for the team's current station, replacing one still waiting. */
+/** Working one station ahead needs migration 20261221150000; until then only the current station can be answered. */
+export class WorkAheadUnavailable extends Error {}
+
+/**
+ * Sends an answer for `station`: the team's current one, or the next while the current one waits
+ * (shift_high_submit checks both). Replaces a waiting answer for the same station.
+ */
 export async function submitAnswer(
   client: SupabaseClient,
-  input: { teamId: string; userId: string; boardId: string; elements: unknown[] },
+  input: { teamId: string; userId: string; boardId: string; elements: unknown[]; station: number; current: number },
 ): Promise<Submission> {
-  const { data, error } = await client.rpc("shift_high_submit", {
-    p_team: input.teamId,
-    p_user: input.userId,
-    p_board: input.boardId,
-    p_elements: input.elements,
-  });
+  const base = { p_team: input.teamId, p_user: input.userId, p_board: input.boardId, p_elements: input.elements };
+  let { data, error } = await client.rpc("shift_high_submit", { ...base, p_station: input.station });
+  if (error?.code === "PGRST202") {
+    // The 5-argument function is not on this database yet.
+    if (input.station !== input.current) throw new WorkAheadUnavailable("work ahead is not available yet");
+    ({ data, error } = await client.rpc("shift_high_submit", base));
+  }
   if (error) throw error;
   const row = (Array.isArray(data) ? data[0] : data) as SubmissionRow & { elements?: unknown };
   return toSubmission(row);
 }
 
-export type SubmissionWithElements = Submission & { elements: unknown[] };
+export type SubmissionWithElements = Submission & {
+  elements: unknown[];
+  /** How many times the team has sent an answer for this station, this one included (2+ = updated). */
+  attempt?: number;
+};
 
 /** Answers waiting for a mentor, oldest first, with their elements. */
 export async function pendingQueue(client: SupabaseClient, limit = 40): Promise<SubmissionWithElements[]> {
@@ -266,7 +292,24 @@ export async function pendingQueue(client: SupabaseClient, limit = 40): Promise<
     .limit(limit);
   if (isMissing(error)) return [];
   if (error) throw error;
-  return (data as (SubmissionRow & { elements: unknown[] })[]).map((row) => ({ ...toSubmission(row), elements: row.elements }));
+  const rows = (data as (SubmissionRow & { elements: unknown[] })[]).map((row) => ({ ...toSubmission(row), elements: row.elements }));
+  // A team that worked ahead has two waiting; mentors review them in station order, so only the
+  // lower one shows. Approving it moves the ship, and the next one shows on the next load.
+  const lowest = new Map<string, number>();
+  for (const r of rows) lowest.set(r.teamId, Math.min(lowest.get(r.teamId) ?? Infinity, r.station));
+  const shown = rows.filter((r) => r.station === lowest.get(r.teamId));
+  // Every answer is kept: count earlier ones for the same station, so mentors see it was updated.
+  const teams = [...new Set(shown.map((r) => r.teamId))];
+  const counts = new Map<string, number>();
+  if (teams.length) {
+    const { data: all, error: countError } = await client.from("shift_high_submissions").select("team_id, station").in("team_id", teams);
+    if (countError) throw countError;
+    for (const a of all ?? []) {
+      const key = `${a.team_id}:${a.station}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  }
+  return shown.map((r) => ({ ...r, attempt: counts.get(`${r.teamId}:${r.station}`) ?? 1 }));
 }
 
 export async function getSubmission(client: SupabaseClient, id: string): Promise<SubmissionWithElements | null> {
@@ -305,10 +348,18 @@ export type BoardTeam = {
   teamId: string;
   name: string;
   station: number;
-  latest: AnswerStatus | null;
+  /** The newest answer for the team's current station (not one that was replaced). */
+  current: BoardAnswer | null;
+  /** The newest answer for the next station, sent while the current one waits for a mentor. */
+  ahead: BoardAnswer | null;
+  /** The team's rocket design, for the ship on the board's minimap. */
+  shipSeed: number;
 };
 
 export type AnswerStatus = Pick<Submission, "id" | "status" | "station" | "note" | "submittedAt">;
+
+/** An answer as the board needs it: which elements it held, so the team can update it in place. */
+export type BoardAnswer = AnswerStatus & { elementIds: string[] };
 
 export function answerStatus(answer: Submission): AnswerStatus {
   return { id: answer.id, status: answer.status, station: answer.station, note: answer.note, submittedAt: answer.submittedAt };
@@ -318,14 +369,25 @@ export function answerStatus(answer: Submission): AnswerStatus {
 export async function boardTeamFor(client: SupabaseClient, boardId: string, userId: string): Promise<BoardTeam | null> {
   const team = await teamByBoard(client, boardId);
   if (!team) return null;
-  const [members, answers] = await Promise.all([memberIds(client, team.id), listSubmissions(client, team.id, 5)]);
+  const [members, answers, shipSeed] = await Promise.all([
+    memberIds(client, team.id),
+    listSubmissions(client, team.id, 10),
+    teamShipSeed(client, team.id),
+  ]);
   if (!members.includes(userId)) return null;
-  const latest = answers.find((a) => a.status !== "withdrawn") ?? null;
+  // Newest first: the first live answer for each station is the one that counts.
+  const newest = (station: number) => answers.find((a) => a.status !== "withdrawn" && a.station === station) ?? null;
+  const current = newest(team.station);
+  const ahead = newest(team.station + 1);
+  const ids = await answerElementIds(client, [current?.id, ahead?.id].filter((id): id is string => Boolean(id)));
+  const withIds = (a: Submission | null): BoardAnswer | null => a && { ...answerStatus(a), elementIds: ids.get(a.id) ?? [] };
   return {
     teamId: team.id,
     name: team.name,
     station: team.station,
-    latest: latest && answerStatus(latest),
+    current: withIds(current),
+    ahead: withIds(ahead),
+    shipSeed,
   };
 }
 
@@ -337,6 +399,20 @@ export async function teamShipSeed(client: SupabaseClient, teamId: string): Prom
   const { data, error } = await client.from("shift_high_teams").select("ship_seed").eq("id", teamId).maybeSingle();
   const seed = !error ? (data as { ship_seed: number | null } | null)?.ship_seed : null;
   return seed ?? seedFromId(teamId);
+}
+
+/**
+ * Every team's public ship for the shared map: id, name, station and rocket seed, one query.
+ * Only these columns are read, so a board, answers, notes, members or the black hole never leave
+ * here (lib/shift-high/teamShips.ts narrows them again). Without ship_seed (migration
+ * 20261221130000 not applied) it reads the rest and the ids pick the looks.
+ */
+export async function listTeamShipRows(client: SupabaseClient): Promise<TeamShipRow[]> {
+  const first = await client.from("shift_high_teams").select("id, name, station, ship_seed");
+  const { data, error } = first.error?.code === "42703" ? await client.from("shift_high_teams").select("id, name, station") : first;
+  if (isMissing(error)) return [];
+  if (error) throw error;
+  return (data ?? []) as TeamShipRow[];
 }
 
 /** Saves a rolled design. False while the column is missing. */

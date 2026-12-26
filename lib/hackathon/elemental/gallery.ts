@@ -32,6 +32,19 @@ export function filterByElement(entries: readonly GalleryEntry[], element: Eleme
   return element === "all" ? [...entries] : entries.filter((e) => e.element === element);
 }
 
+/**
+ * What a visitor sees first: the prize winners in prize order, then projects
+ * with a picture, then the ones without. Inside each group the order given stays.
+ */
+export function galleryOrder<E extends Pick<GalleryEntry, "id" | "coverImageUrl">>(entries: readonly E[], winnerIds: readonly string[]): E[] {
+  const rank = (e: E) => {
+    const prize = winnerIds.indexOf(e.id);
+    if (prize >= 0) return prize;
+    return winnerIds.length + (e.coverImageUrl ? 0 : 1);
+  };
+  return [...entries].sort((a, b) => rank(a) - rank(b));
+}
+
 /** How many entries each element has, for the filter chips. */
 export function countByElement(entries: readonly GalleryEntry[]): Record<ElementKey, number> {
   const counts: Record<ElementKey, number> = { water: 0, earth: 0, air: 0, fire: 0, aether: 0 };

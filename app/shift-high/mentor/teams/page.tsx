@@ -86,10 +86,11 @@ export default async function Page() {
                 <li key={q.id} className={s.item}>
                   <div>
                     <b>{team?.name ?? "ทีม"}</b>{" "}
+                    {(q.attempt ?? 1) > 1 && <span className={s.status} data-status="pending">อัปเดตแล้ว · ส่งครั้งที่ {q.attempt}</span>}
                     <span className={s.soft}>
                       · สถานี {q.station}
                       {station && ` ${station.name}: ${station.question}`} · ส่งโดย {(q.submittedBy && senders[q.submittedBy]?.name) || "คนในทีม"}{" "}
-                      {formatWhen(q.submittedAt)}
+                      {(q.attempt ?? 1) > 1 ? `อัปเดต ${formatWhen(q.submittedAt)}` : formatWhen(q.submittedAt)}
                     </span>
                   </div>
                   {team?.project && <p className={s.soft} style={{ margin: 0 }}>{team.project}</p>}
