@@ -55,7 +55,8 @@ function inferProvider(modelName?: string): keyof typeof MODELS_BY_PROVIDER {
 }
 
 function providerIsConfigured(provider: keyof typeof MODELS_BY_PROVIDER): boolean {
-  if (provider === "google") return Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY);
+  // Never Gemini: its API terms forbid users under 18 (see lib/ai/modelRegistry.ts).
+  if (provider === "google") return false;
   if (provider === "openai") return Boolean(process.env.OPENAI_API_KEY);
   if (provider === "anthropic") return Boolean(process.env.ANTHROPIC_API_KEY);
   return Boolean(process.env.DEEPSEEK_API_KEY);
