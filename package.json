@@ -219,6 +219,7 @@
     "@babel/preset-typescript": "^8.0.7",
     "@next/bundle-analyzer": "^15.5.12",
     "@next/eslint-plugin-next": "15.3.2",
+    "@opennextjs/cloudflare": "^1.21.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
@@ -252,6 +253,7 @@
     "ts-node": "^10.9.2",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
+    "wrangler": "^4.176.0",
     "xlsx": "^0.18.5"
   }
 }
