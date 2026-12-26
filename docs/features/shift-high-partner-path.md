@@ -107,6 +107,30 @@ The same rule as for students: one thing at a time, the rest folded.
 
 The team's send and the mentor's note share one form (`askFlow.ts`, `Ask.tsx`).
 
+### Mentors and their pings (Big, 26 December: "any way to get notification", "at least one mentor per team")
+
+- Every team has at least one mentor (`LoopTeam.mentors`). A team without one asks for one on its brief, and whoever
+  writes it a note becomes its mentor. The last mentor cannot leave until another has joined.
+- The queue shows my teams, teams with no mentor, and teams nobody has answered for a day. Other mentors' teams are
+  folded.
+- Pings go to one private mentors' room on Discord, where mentors already run the class (`lib/shift-high/pings.ts`):
+
+| When | Who is mentioned |
+|---|---|
+| A team is stuck, or sends work | Its own mentors. Every mentor when it has none |
+| 24 hours with no answer and no talk booked | Every mentor |
+| A place waits for its check | The adult who checks places, still unnamed |
+
+- Nothing goes out from 22:00 to 08:00 or in the class breaks. It waits for 08:00 on the next working day. The hours
+  are a guess. So a team stuck during a break hears nothing until the class is back.
+- A ping has the team's name and stop, never a student's name, words or place.
+- `/loop/mentor/pings` shows the messages. **Nothing is sent.** The real version needs: the teams, their mentors and
+  sends in the database, each mentor's linked Discord account, a private room students cannot see, one record per ping
+  so none goes twice, and mentions limited to the mentors named (a team's name must never be able to ping anyone).
+- The mentor side can be added to a phone's home screen as its own app. It sends no notifications itself: on an iPhone
+  that works only after each person adds it and allows it, so Discord does that job.
+- Booking does not know a team's own mentor yet: it still offers whoever is free.
+
 ## If Big picks this
 
 Move the content into #806, then add to the real version: the place, who checked it and when, and the lane

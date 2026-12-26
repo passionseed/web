@@ -6,7 +6,7 @@ import type { BoardItem, LoopTeam } from "@/lib/shift-high/loop";
 import { clockOf, newNote, SAMPLE_BOARDS, SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
 
 /** Kept for the browser tab only, so the student and mentor sides show the same made-up story. Sent nowhere. */
-export const LOOP_KEY = "shift-high:partner-preview:8";
+export const LOOP_KEY = "shift-high:partner-preview:9";
 
 type Loop = {
   teams: LoopTeam[];

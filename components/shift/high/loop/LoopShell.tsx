@@ -34,6 +34,7 @@ export function LoopShell({ children }: { children: ReactNode }) {
                 พี่
               </Link>
             </nav>
+            {mentor && <Link href={LOOP_ROUTES.pings}>แจ้งเตือนบน Discord</Link>}
             <button type="button" onClick={reset}>
               เริ่มใหม่
             </button>

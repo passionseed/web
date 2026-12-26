@@ -12,7 +12,7 @@
 .strip a, .strip button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--soft); font: inherit; cursor: pointer;
   text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.35); text-underline-offset: 5px; }
 .strip a[aria-current="page"] { color: #fff; font-weight: 600; text-decoration-color: #fff; }
-.strip nav + button { margin-left: auto; }
+.strip nav ~ button { margin-left: auto; }
 .strip button[aria-pressed="true"] { color: #fff; font-weight: 600; text-decoration-color: #fff; }
 
 /* For whoever reviews the preview: one quiet line at the top. */

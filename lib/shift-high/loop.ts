@@ -113,6 +113,8 @@ export type LoopTeam = {
   product: Product | null;
   /** First names only: students are minors. */
   people: string[];
+  /** Who looks after the team and hears when it needs something. Once it has one, never fewer than one. */
+  mentors: string[];
   stop: number;
   finished: boolean;
   /** Parked in the black hole: mentors see it first. */
@@ -289,6 +291,8 @@ export function writeNote(team: LoopTeam, input: NoteInput, now: string): LoopTe
   );
   const next: LoopTeam = {
     ...team,
+    // Whoever talks to a team nobody looked after becomes its mentor.
+    mentors: team.mentors.length > 0 ? team.mentors : [lines.mentor],
     notes: [...team.notes, note],
     focus: { text: lines.oneThing, when: lines.when, by: "note", block: lines.block },
     foundation: judged,
@@ -370,14 +374,26 @@ export function slotLabel(slot: Slot): string {
 
 // ---- the mentors' queue
 
-/** Stuck teams first, then talks by time, then work nobody has answered, oldest first. Others are left out. */
+/** Stuck teams first, then talks by time, then work nobody has answered, oldest first, then teams with no mentor yet. Others are left out. */
 export function mentorQueue(teams: readonly LoopTeam[]): LoopTeam[] {
   const rank = (team: LoopTeam) => {
     if (team.stuck) return "0";
     if (team.talk) return `1${team.talk.at}`;
-    return `2${unanswered(team)?.at}`;
+    const send = unanswered(team);
+    return send ? `2${send.at}` : "3";
   };
-  return teams.filter((team) => team.stuck || team.talk || unanswered(team)).sort((a, b) => rank(a).localeCompare(rank(b)));
+  return teams.filter((team) => team.stuck || team.talk || unanswered(team) || team.mentors.length === 0).sort((a, b) => rank(a).localeCompare(rank(b)));
+}
+
+/** A mentor takes a team on, next to whoever already looks after it. */
+export function lookAfter(team: LoopTeam, mentor: string): LoopTeam {
+  return team.mentors.includes(mentor) ? team : { ...team, mentors: [...team.mentors, mentor] };
+}
+
+/** A mentor hands a team on. The last one stays until someone else has come in. */
+export function stepBack(team: LoopTeam, mentor: string): LoopTeam {
+  const others = team.mentors.filter((name) => name !== mentor);
+  return others.length > 0 ? { ...team, mentors: others } : team;
 }
 
 /** Teams whose place no adult has checked yet, so they may not visit it. */

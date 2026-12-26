@@ -24,7 +24,7 @@ export const MY_TEAMS: readonly { id: string; label: string }[] = [
   { id: "g", label: "รอตรวจที่" },
 ];
 
-/** Who writes notes in the preview: made up, unlike the booking list (MENTORS). */
+/** Whose eyes the mentor side looks through: made up, unlike the booking list (MENTORS). */
 export const SAMPLE_MENTOR = "พี่สมมติ 2";
 
 const send = (part: Pick<Send, "stop" | "at" | "work" | "changed" | "forWho"> & Partial<Send>): Send => ({
@@ -64,6 +64,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     confirmed: [1, 2, 4],
     product: product("a", "ใบทวงวันนี้", { title: "ใบทวงของวันนี้", rows: ["ม.4/2 · 3 เล่ม", "ม.5/1 · 1 เล่ม", "ม.6/3 · 2 เล่ม"], button: "พิมพ์ใบทวง" }),
     people: ["เอ", "บี", "ซี"],
+    mentors: ["พี่สมมติ 1"],
     stop: 5,
     finished: false,
     stuck: false,
@@ -108,6 +109,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     confirmed: [1, 2, 3],
     product: product("b", "คืนนี้อ่านอะไร", { title: "คืนนี้อ่านอะไรก่อน", rows: ["1. เคมี บทที่ 3", "2. สังคม บทที่ 1", "3. อังกฤษ คำศัพท์"], button: "เริ่มอ่าน 25 นาที" }),
     people: ["ดี", "อี", "เอฟ", "จี"],
+    mentors: ["พี่สมมติ 1", "พี่สมมติ 2"],
     stop: 4,
     finished: false,
     stuck: false,
@@ -150,6 +152,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     confirmed: [],
     product: null,
     people: ["วี", "ดับเบิลยู"],
+    mentors: ["พี่สมมติ 2"],
     stop: 1,
     finished: false,
     stuck: false,
@@ -170,6 +173,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     confirmed: [1],
     product: null,
     people: ["เอส", "ที", "ยู"],
+    mentors: ["พี่สมมติ 2"],
     stop: 2,
     finished: false,
     stuck: false,
@@ -196,6 +200,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     confirmed: [],
     product: null,
     people: ["เอช", "ไอ"],
+    mentors: [],
     stop: 1,
     finished: false,
     stuck: true,
@@ -215,6 +220,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     confirmed: [6],
     product: product("d", "ซ้อมท่อนนี้", { title: "ท่อนที่ควรซ้อมวันนี้", rows: ["ห้องที่ 9 ถึง 12", "พลาดจังหวะ 3 ครั้ง", "เมื่อวานพลาด 5 ครั้ง"], button: "อัดอีกรอบ" }),
     people: ["เจ", "เค", "แอล"],
+    mentors: ["พี่สมมติ 1"],
     stop: 7,
     finished: false,
     stuck: false,
@@ -265,6 +271,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     confirmed: [1, 4],
     product: product("e", "ที่นั่งว่าง", { title: "ห้องสมุดตอนนี้", rows: ["ชั้น 2 ว่าง 14 ที่", "ชั้น 3 ว่าง 6 ที่", "อัปเดตเมื่อ 40 นาทีก่อน"], button: "ดูแผนผังชั้น 2" }),
     people: ["เอ็ม", "เอ็น", "โอ"],
+    mentors: ["พี่สมมติ 2"],
     stop: 6,
     finished: false,
     stuck: false,
@@ -316,6 +323,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     confirmed: [1],
     product: null,
     people: ["พี", "คิว", "อาร์"],
+    mentors: ["พี่สมมติ 1"],
     stop: 3,
     finished: false,
     stuck: false,

@@ -3,6 +3,9 @@
 /* What the team asked for: the one white card on the page. */
 .want { margin: 0 0 22px; padding: 16px 18px; border-radius: 20px; background: #fff; color: #06166a; font-size: 19px; font-weight: 600; line-height: 1.5; }
 .want small { display: block; color: #33428f; font-size: 14px; font-weight: 400; }
+/* A team without a mentor asks for one before anything else. */
+.nobody { margin: 0 0 22px; }
+.nobody p, .nobody button { margin: 0; }
 .happened { margin: 0 0 24px; font-size: 18px; line-height: 1.6; }
 .happened > p { margin: 0; font-weight: 600; }
 .happened > p:first-child { font-size: 15px; font-weight: 400; }
@@ -40,3 +43,14 @@
 .who dt { color: var(--soft); font-size: 14px; line-height: 1.6; }
 .who dt span { display: block; }
 .who dd { margin: 0; font-weight: 600; line-height: 1.55; }
+
+/* The mentors' messages on Discord, one under the other as in the channel. */
+.pings { margin: 14px 0 0; padding: 0; list-style: none; }
+.pings li { padding: 16px 0; }
+.pings li + li { border-top: 1px solid var(--line); }
+.pings p { margin: 0; line-height: 1.6; }
+.pings p + p { margin: 4px 0 10px; font-size: 18px; }
+.pings mark { margin-right: 6px; padding: 1px 6px; border-radius: 5px; background: rgba(255, 255, 255, 0.18); color: #fff; font-weight: 600; }
+.pings a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 10px; background: #fff; color: #06166a; font-size: 15px; font-weight: 600; text-decoration: none; transition: transform 0.1s; }
+.pings a:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { .pings a { transition: none; } }

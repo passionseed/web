@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { LOOP_KEY, LoopProvider } from "@/components/shift/high/loop/LoopProvider";
 import { MentorQueue } from "@/components/shift/high/loop/MentorQueue";
 import { NoteForm } from "@/components/shift/high/loop/NoteForm";
+import { Pings } from "@/components/shift/high/loop/Pings";
 import { PlaceCheck } from "@/components/shift/high/loop/PlaceCheck";
 import { TeamBrief } from "@/components/shift/high/loop/TeamBrief";
 import { blockById } from "@/lib/content/shift-high/blocks";
@@ -191,6 +192,20 @@ describe("the mentor's queue", () => {
     expect(inView(container).length).toBeLessThan(400);
   });
 
+  it("puts my teams, nobody's and the ones that waited too long first, and folds the rest", () => {
+    render(
+      <LoopProvider>
+        <MentorQueue />
+      </LoopProvider>,
+    );
+    const folded = screen.getByRole("link", { name: /ทีมสมมติ ง/, hidden: true });
+    expect(folded.closest("details")).not.toBeNull();
+    for (const [name, line] of [["ค", "ยังไม่มีพี่ดูแล"], ["จ", "คุย"], ["ฉ", "รอมาเกิน 1 วันแล้ว"]]) {
+      const row = screen.getByRole("link", { name: new RegExp(`ทีมสมมติ ${name}.*${line}`) });
+      expect(row.closest("details")).toBeNull();
+    }
+  });
+
   it("opens a place only once every line is ticked", () => {
     render(
       <LoopProvider>
@@ -204,5 +219,36 @@ describe("the mentor's queue", () => {
     tap("ให้ทีมไปได้");
     expect(saved("g").place.checked).toBe(true);
     expect(asked()).toContain("ได้แล้ว");
+  });
+});
+
+describe("a team's mentors", () => {
+  it("takes on a team nobody looks after, and then cannot leave it alone", () => {
+    open("c");
+    tap("ฉันดูแลทีมนี้เอง");
+    expect(saved("c").mentors).toEqual(["พี่สมมติ 2"]);
+    expect(screen.queryByText("ยังไม่มีพี่ดูแลทีมนี้")).toBeNull();
+    expect(screen.getByText(/ต้องมีพี่อย่างน้อย 1 คน/)).toBeInTheDocument();
+    expect(screen.queryByText("ให้พี่คนอื่นดูแลต่อ")).toBeNull();
+  });
+
+  it("joins another mentor's team, and may leave it again", () => {
+    open("d");
+    fireEvent.click(screen.getByText("ช่วยดูแลทีมนี้ด้วย"));
+    expect(saved("d").mentors).toEqual(["พี่สมมติ 1", "พี่สมมติ 2"]);
+    fireEvent.click(screen.getByText("ให้พี่คนอื่นดูแลต่อ"));
+    expect(saved("d").mentors).toEqual(["พี่สมมติ 1"]);
+  });
+
+  it("shows each ping with who it is for and a way to the team", () => {
+    render(
+      <LoopProvider>
+        <Pings />
+      </LoopProvider>,
+    );
+    const ping = screen.getByText(/ทีมสมมติ จ ส่งงาน/).closest("li")!;
+    expect(ping).toHaveTextContent("@พี่สมมติ 2");
+    expect(ping.querySelector("a")).toHaveAttribute("href", "/shift-high/loop/mentor/e");
+    expect(screen.getByRole("link", { name: "ตรวจที่" })).toHaveAttribute("href", "/shift-high/loop/mentor/g/place");
   });
 });

@@ -10,8 +10,9 @@ import { REACTION_COPY } from "@/lib/content/shift-high/blocks";
 import { ONE_STUDENT } from "@/lib/content/shift-high/safety";
 import { STOP_GUIDES, TALK_GUIDE } from "@/lib/content/shift-high/stop-guide";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
-import { dayLine, type Done, lastNote, lastSend, type LoopTeam, type Note, provenStops, type Send, slotLabel, stopRecord, waitingFor } from "@/lib/shift-high/loop";
+import { dayLine, type Done, lastNote, lastSend, lookAfter, type LoopTeam, type Note, provenStops, type Send, slotLabel, stepBack, stopRecord, waitingFor } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
+import { SAMPLE_MENTOR } from "@/lib/shift-high/loopSample";
 
 import { SentBoard } from "./BoardPieces";
 import { Fold } from "./Fold";
@@ -49,6 +50,7 @@ export function TeamBrief({ id }: { id: string }) {
         </div>
       </header>
       <p className={s.goal}>{team.goal}</p>
+      {team.mentors.length === 0 && <NobodyYet id={team.id} />}
       {want && (
         <p className={c.want}>
           <small>ทีมอยากให้ช่วย</small>
@@ -71,6 +73,32 @@ export function TeamBrief({ id }: { id: string }) {
       <OneStudent />
       <More team={team} send={send} stop={stop} />
     </div>
+  );
+}
+
+/** Every team needs at least one mentor, so a team without one asks first. DRAFT */
+function NobodyYet({ id }: { id: string }) {
+  const { update } = useLoop();
+  return (
+    <div className={c.nobody}>
+      <p className={s.wait}>ยังไม่มีพี่ดูแลทีมนี้</p>
+      <button type="button" className={s.quiet} onClick={() => update(id, (team) => lookAfter(team, SAMPLE_MENTOR))}>
+        ฉันดูแลทีมนี้เอง
+      </button>
+    </div>
+  );
+}
+
+/** Who hears when the team needs something. Anyone may join; the last one cannot leave. DRAFT */
+function Mentors({ team }: { team: LoopTeam }) {
+  const { update } = useLoop();
+  const mine = team.mentors.includes(SAMPLE_MENTOR);
+  if (mine && team.mentors.length === 1) return <p>ทีมต้องมีพี่อย่างน้อย 1 คน ถ้าจะส่งต่อ ให้พี่อีกคนเข้ามาก่อน</p>;
+  const change = mine ? stepBack : lookAfter;
+  return (
+    <button type="button" className={s.quiet} onClick={() => update(team.id, (old) => change(old, SAMPLE_MENTOR))}>
+      {mine ? "ให้พี่คนอื่นดูแลต่อ" : "ช่วยดูแลทีมนี้ด้วย"}
+    </button>
   );
 }
 
@@ -164,6 +192,11 @@ function More({ team, send, stop }: { team: LoopTeam; send?: Send; stop: number 
       <Fold label="แบบไหนถึงผ่าน">
         <StopChecks stop={stop} />
       </Fold>
+      {team.mentors.length > 0 && (
+        <Fold label="พี่ที่ดูแล" hint={team.mentors.join(" และ ")}>
+          <Mentors team={team} />
+        </Fold>
+      )}
       <Fold label="วิธีคุย" hint={[team.talk ? slotLabel(team.talk) : "ยังไม่ได้นัด", team.people.join(" ")].join(" · ")}>
         <ul className={s.list}>
           {TALK_GUIDE.map((line) => (
