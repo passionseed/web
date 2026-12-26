@@ -59,7 +59,11 @@ export type QaSession = {
    * org logo (the slot) sits big on a cream card, and a detail slide carries
    * her problem as the site shows it (OWNER_PROBLEMS[problemId]).
    */
-  owner?: { problemId: string; role: string; bg: string; bgDetail: string; feedFocusY: string };
+  /** A talk on the owner's problem before the Q&A (Big, 2026-12-07: "Mekong problem owner talks"). */
+  talk?: boolean;
+  /** The small picture on the day lineup, when the slot isn't a photo. */
+  thumb?: string;
+  owner?: { problemId: string; role: string; bg: string; bgDetail: string; feedFocusY: string; /** A 1080x1920 crop for the Story; without it the Story uses bg. */ bgStory?: string };
 };
 
 /**
@@ -78,17 +82,29 @@ export type QaSession = {
  */
 const QA_IMG = "/hackathon/poster/elemental/qa";
 
-/** The six sessions, all confirmed and live (Bangkok time). */
+/** The six sessions, all confirmed and live (Bangkok time), in time order. */
 export const QA_SESSIONS: QaSession[] = [
   { org: "enlaw", element: "water", elementTh: "ธาตุน้ำ", name: "EnLAW", sub: "มูลนิธินิติธรรมสิ่งแวดล้อม · ทอล์ก พร้อม Q&A", day: "อา. 6 ธ.ค.", time: "10:30–11:00", slot: { kind: "logo", src: `${QA_IMG}/enlaw-logo.png`, w: 720, h: 171 } },
   { org: "breath-council-cm", element: "air", elementTh: "ธาตุลม", name: "ปริศนา พรหมมา", sub: "สภาลมหายใจเชียงใหม่", day: "อา. 6 ธ.ค.", time: "16:30–17:30", slot: { kind: "logo", src: `${QA_IMG}/cm-breath-council-logo.png`, w: 600, h: 600 } },
   {
-    org: "mekong-school", element: "water", elementTh: "ธาตุน้ำ", name: "มาลี พัฒนประสิทธิ์พร", sub: "โฮงเฮียนแม่น้ำของ · The Mekong School", day: "จ. 7 ธ.ค.", time: "10:00–11:00",
+    org: "mekong-school", element: "water", elementTh: "ธาตุน้ำ", name: "มาลี พัฒนประสิทธิ์พร", sub: "โฮงเฮียนแม่น้ำของ · The Mekong School", day: "จ. 7 ธ.ค.", time: "10:00–11:00", talk: true,
     slot: { kind: "logo", src: `${QA_IMG}/mekong-school-logo.png`, w: 388, h: 520 },
     owner: { problemId: "mekong", role: "กระบวนกรและผู้ประสานงาน Mekong Youth Program", bg: `${QA_IMG}/mekong-bg.jpg`, bgDetail: `${QA_IMG}/mekong-bg-2.jpg`, feedFocusY: "56%" },
   },
   { org: "airgradient", element: "air", elementTh: "ธาตุลม", name: "ทีม AirGradient", sub: "เครื่องวัดคุณภาพอากาศ", day: "จ. 7 ธ.ค.", time: "14:00–15:00", slot: { kind: "photo", src: `${QA_IMG}/airgradient-open-air.jpg` }, logo: { src: `${QA_IMG}/airgradient-logo-white.svg`, w: 509, h: 257, alt: "AirGradient" } },
-  { org: "panthipa", element: "aether", elementTh: "ธาตุอีเธอร์", name: "พี่พา", sub: "พันธุ์ทิพา สุขสิริสรณ์ · Psyche Integration", day: "อ. 8 ธ.ค.", time: "19:00–20:00", slot: { kind: "photo", src: `${QA_IMG}/panthipa.jpg` } },
+  /**
+   * Moved to Mon 7 Dec 20:30 as a talk on her problem plus Q&A (Big,
+   * 2026-12-07: "20:30. About the problem she put on web. And she talks
+   * today"). No end time given, so the poster shows the start only. Photo and
+   * logo from her owner-kit upload, 2026-12-06 (portrait-Panthipa.jpg,
+   * logo-Psyche_Integration.jpg), cropped for feed and Story with the wall
+   * colour extended above her.
+   */
+  {
+    org: "panthipa", element: "aether", elementTh: "ธาตุอีเธอร์", name: "พันธุ์ทิพา สุขสิริสรณ์", sub: "Psyche Integration", day: "จ. 7 ธ.ค.", time: "20:30", talk: true, thumb: `${QA_IMG}/panthipa-square.jpg`,
+    slot: { kind: "logo", src: `${QA_IMG}/psyche-integration-logo.png`, w: 600, h: 655 },
+    owner: { problemId: "panthipa", role: "พี่พา · นักวิจัยพฤติกรรมมนุษย์เชิงระบบ", bg: `${QA_IMG}/panthipa-bg.jpg`, bgDetail: `${QA_IMG}/panthipa-bg.jpg`, feedFocusY: "50%", bgStory: `${QA_IMG}/panthipa-bg-story.jpg` },
+  },
   { org: "waraporn-cmu", element: "air", elementTh: "ธาตุลม", name: "รศ.ดร.วราภรณ์ บุญเชียง", sub: "คณะสาธารณสุขศาสตร์ มช.", day: "พ. 9 ธ.ค.", time: "17:00–18:00", slot: { kind: "photo", src: `${QA_IMG}/waraporn.jpg` } },
 ];
 
@@ -299,6 +315,7 @@ function ThaiRuns({ text }: { text: string }) {
   );
 }
 const OWNER_TITLE = "Q&A กับเจ้าของโจทย์";
+const OWNER_TALK_TITLE = "ทอล์ก + Q&A กับเจ้าของโจทย์";
 
 /** Film grain and the wordmark fix, shared by the owner sheets. */
 function Texture({ id, h }: { id: string; h: number }) {
@@ -317,6 +334,8 @@ function Texture({ id, h }: { id: string; h: number }) {
 }
 
 function Header({ story, title }: { story: boolean; title: string }) {
+  // The talk title is longer: one size down so the lockup keeps its margin.
+  const long = title.length > 20;
   return (
     <>
       <span className="flex items-baseline whitespace-nowrap" style={{ gap: 14, fontFamily: EL_FONT.display }}>
@@ -324,10 +343,10 @@ function Header({ story, title }: { story: boolean; title: string }) {
         <span style={{ fontWeight: 400, fontStyle: "italic", fontSize: story ? 76 : 72, lineHeight: 1 }}>Hackathon</span>
       </span>
       <div className="flex items-center justify-between" style={{ marginTop: 28, gap: 24 }}>
-        <p className="m-0 whitespace-nowrap" style={{ fontFamily: EL_FONT.display, fontWeight: 300, fontSize: story ? 64 : 56, lineHeight: 1.3 }}>
+        <p className="m-0 whitespace-nowrap" style={{ fontFamily: EL_FONT.display, fontWeight: 300, fontSize: long ? (story ? 54 : 52) : story ? 64 : 56, lineHeight: 1.3 }}>
           {title}
         </p>
-        <Lockup />
+        <Lockup scale={long ? 0.88 : 1} />
       </div>
     </>
   );
@@ -353,7 +372,7 @@ function LogoCard({ session, height }: { session: QaSession; height: number }) {
 function OwnerQaPoster({ session, story, id }: { session: QaSession; story: boolean; id: string }) {
   const owner = session.owner!;
   const H = story ? STORY_H : FEED_H;
-  const color = ELEMENT_ICON_COLOR[session.element];
+  const color = session.element === "aether" ? EL.aetherLilac : ELEMENT_ICON_COLOR[session.element];
   const shade = story
     ? `linear-gradient(to bottom, rgba(${SHADE},0.9) 0%, rgba(${SHADE},0.82) 16%, rgba(${SHADE},0.45) 23%, rgba(${SHADE},0) 30%, rgba(${SHADE},0) 43%, rgba(${SHADE},0.78) 49%, rgba(${SHADE},0.93) 57%, rgba(${SHADE},0.96) 100%)`
     : `linear-gradient(to bottom, rgba(${SHADE},0.92) 0%, rgba(${SHADE},0.8) 12%, rgba(${SHADE},0.4) 20%, rgba(${SHADE},0) 27%, rgba(${SHADE},0) 40%, rgba(${SHADE},0.8) 52%, rgba(${SHADE},0.94) 64%, rgba(${SHADE},0.96) 100%)`;
@@ -362,7 +381,7 @@ function OwnerQaPoster({ session, story, id }: { session: QaSession; story: bool
       {story ? (
         // 5% larger and lifted 110px, so her face clears the details block.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={owner.bg} alt="" className="absolute" style={{ width: 1134, height: 2016, left: -27, top: -110, maxWidth: "none" }} />
+        <img src={owner.bgStory ?? owner.bg} alt="" className="absolute" style={{ width: 1134, height: 2016, left: -27, top: -110, maxWidth: "none" }} />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={owner.bg} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `50% ${owner.feedFocusY}` }} />
@@ -371,7 +390,7 @@ function OwnerQaPoster({ session, story, id }: { session: QaSession; story: bool
       <Texture id={id} h={H} />
 
       <div className="relative flex flex-1 flex-col" style={{ padding: `${story ? 230 : PAD}px ${PAD}px ${story ? 64 : 52}px` }}>
-        <Header story={story} title={OWNER_TITLE} />
+        <Header story={story} title={session.talk ? OWNER_TALK_TITLE : OWNER_TITLE} />
         <div className="flex-1" />
 
         <div className="flex items-end justify-between" style={{ gap: 32 }}>
@@ -422,7 +441,7 @@ export function ElementalQaOwnerDetail({ session, id }: { session: QaSession; id
   const owner = session.owner;
   const problem = owner ? OWNER_PROBLEMS.find((p) => p.id === owner.problemId) : undefined;
   if (!owner || !problem) return null;
-  const color = ELEMENT_ICON_COLOR[session.element];
+  const color = session.element === "aether" ? EL.aetherLilac : ELEMENT_ICON_COLOR[session.element];
   return (
     <div id={id} className={`${trirong.variable} relative overflow-hidden`} style={{ width: W, height: FEED_H, backgroundColor: EL.char, color: EL.cream, display: "flex", flexDirection: "column" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -466,7 +485,7 @@ export function ElementalQaOwnerDetail({ session, id }: { session: QaSession; id
           <div>
             <p className="m-0" style={{ fontFamily: EL_FONT.display, fontWeight: 400, fontSize: 36, lineHeight: 1.3 }}>{session.name}</p>
             <p className="m-0 whitespace-nowrap" style={{ marginTop: 10, fontFamily: EL_FONT.display, fontSize: 34, lineHeight: 1.3 }}>
-              <span style={{ fontWeight: 300 }}>Q&A {session.day} </span>
+              <span style={{ fontWeight: 300 }}>{session.talk ? "ทอล์ก + Q&A" : "Q&A"} {session.day} </span>
               <span style={{ fontWeight: 400, color: HIGHLIGHT }}>{session.time} น.</span>
             </p>
           </div>
@@ -475,6 +494,92 @@ export function ElementalQaOwnerDetail({ session, id }: { session: QaSession; id
       </div>
 
       <SponsorBand story={false} />
+    </div>
+  );
+}
+
+/**
+ * One day's sessions on one poster (Big, 2026-12-07: "generate new poster for
+ * announcing talks + q&a"), for the morning post: each session's time, who,
+ * element and whether it opens with a talk. Same ground as the session
+ * posters (dark, grain, cream Trirong) and the same sponsor band.
+ */
+export const QA_DAYS: { key: string; day: string; label: string }[] = [{ key: "mon7", day: "จ. 7 ธ.ค.", label: "วันนี้ จ. 7 ธ.ค." }];
+
+function DayThumb({ session, size }: { session: QaSession; size: number }) {
+  const color = session.element === "aether" ? EL.aetherLilac : ELEMENT_ICON_COLOR[session.element];
+  const src = session.thumb ?? (session.slot.kind === "photo" ? session.slot.src : null);
+  if (src) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt="" width={size} height={size} style={{ display: "block", flex: "none", width: size, height: size, objectFit: "cover", borderRadius: "50%", border: `3px solid ${color}` }} />;
+  }
+  const inner = Math.round(size * 0.7);
+  return (
+    <div className="flex items-center justify-center" style={{ flex: "none", width: size, height: size, background: EL.cream, borderRadius: "50%", border: `3px solid ${color}`, boxSizing: "border-box" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={session.slot.src} alt="" style={{ display: "block", maxWidth: inner, maxHeight: inner, objectFit: "contain" }} />
+    </div>
+  );
+}
+
+export function ElementalQaDayPoster({ dayKey, story = false, id }: { dayKey: string; story?: boolean; id: string }) {
+  const day = QA_DAYS.find((d) => d.key === dayKey);
+  if (!day) return null;
+  const sessions = QA_SESSIONS.filter((q) => q.day === day.day);
+  const H = story ? STORY_H : FEED_H;
+  const thumb = story ? 180 : 150;
+  return (
+    <div id={id} className={`${trirong.variable} relative overflow-hidden`} style={{ width: W, height: H, backgroundColor: EL.char, color: EL.cream, display: "flex", flexDirection: "column" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={scene("aether")} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      <div className="absolute inset-0" style={{ backgroundColor: EL.char, opacity: 0.8 }} />
+      <Texture id={id} h={H} />
+
+      <div className="relative flex flex-1 flex-col" style={{ padding: `${story ? 230 : PAD}px ${PAD}px ${story ? 64 : 52}px` }}>
+        <Header story={story} title={OWNER_TALK_TITLE} />
+        <p className="m-0" style={{ marginTop: story ? 72 : 40, fontFamily: EL_FONT.display, fontWeight: 400, fontSize: story ? 84 : 64, lineHeight: 1.25, color: HIGHLIGHT }}>
+          {day.label}
+        </p>
+
+        <div style={{ marginTop: story ? 56 : 28, display: "flex", flexDirection: "column" }}>
+          {sessions.map((q) => {
+            const color = q.element === "aether" ? EL.aetherLilac : ELEMENT_ICON_COLOR[q.element];
+            return (
+              <div key={q.org} className="flex items-center" style={{ gap: 28, padding: story ? "34px 0" : "20px 0", borderTop: "1px solid rgba(243,239,230,0.24)" }}>
+                <DayThumb session={q} size={thumb} />
+                <div className="flex flex-col" style={{ minWidth: 0, flex: 1 }}>
+                  <div className="flex items-baseline whitespace-nowrap" style={{ gap: 18, fontFamily: EL_FONT.display }}>
+                    <span style={{ fontWeight: 400, fontSize: story ? 56 : 44, lineHeight: 1.25 }}>{q.time.split("–")[0]} น.</span>
+                    <span style={{ fontWeight: 300, fontSize: story ? 32 : 26, lineHeight: 1.25, color }}>
+                      {q.talk ? "ทอล์ก + Q&A" : "Q&A"} · {q.elementTh}
+                    </span>
+                  </div>
+                  <p className="m-0" style={{ marginTop: 6, fontFamily: EL_FONT.display, fontWeight: 300, fontSize: story ? 40 : 34, lineHeight: 1.3, whiteSpace: "nowrap" }}>
+                    {q.name}
+                  </p>
+                  <p className="m-0" style={{ marginTop: 4, fontFamily: EL_FONT.display, fontWeight: 300, fontSize: story ? 28 : 24, lineHeight: 1.4, color: EL_GROUND.secondary }}>
+                    <ThaiRuns text={q.sub} />
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex-1" />
+
+        <p className="m-0" style={{ fontFamily: EL_FONT.display, fontWeight: 400, fontSize: story ? 38 : 32, lineHeight: 1.4 }}>
+          {SPEAKER_QA.lead}
+        </p>
+        <p className="m-0" style={{ marginTop: 8, fontFamily: EL_FONT.display, fontWeight: 300, fontSize: story ? 30 : 26, lineHeight: 1.5, color: EL_GROUND.secondary }}>
+          {LINK_LINE[0]}ที่{" "}
+          <span style={{ fontFamily: EL_FONT.mono, fontSize: story ? 26 : 22, color: HIGHLIGHT }}>{MENTORS_URL}</span>
+          <br />
+          {LINK_LINE[1]?.trim()}
+        </p>
+      </div>
+
+      <SponsorBand story={story} />
     </div>
   );
 }
