@@ -8,7 +8,7 @@ import m from "@/components/shift/high/map/map.module.css";
 import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
 import { Asking, Ways } from "@/components/shift/high/stops/Meeting";
 import { SafetyRules } from "@/components/shift/high/stops/SafetyRules";
-import { StopSteps } from "@/components/shift/high/stops/StopSteps";
+import { ChangeWay, PickWay, StopSteps, wayOf } from "@/components/shift/high/stops/StopSteps";
 import type { Block } from "@/lib/content/shift-high/blocks";
 import { STOP_GUIDES } from "@/lib/content/shift-high/stop-guide";
 import { lessonHref, type Stop, STOPS, STOPS_COPY, VISIT_STOPS } from "@/lib/content/shift-high/stops";
@@ -26,7 +26,7 @@ const LOCKED = STOPS_COPY.partner.locked;
 
 /** One stop for a team: the one thing, three short steps, the way to the board. The rest is folded. */
 export function StopLesson({ n }: { n: number }) {
-  const { mine: team } = useLoop();
+  const { mine: team, update } = useLoop();
   const stop = STOPS[n - 1];
   const mineNow = n === workStop(team);
   const repair = mineNow ? repairOf(team) : null;
@@ -36,6 +36,10 @@ export function StopLesson({ n }: { n: number }) {
   const locked = n === 2 && team.place !== null && !team.place.checked;
   // Any stop may be read early. The ship stays where it is, so the way on from here leads back to it.
   const ahead = n > team.stop;
+  const way = wayOf(stop, team.way);
+  // Picking who to start with is the one thing to do until it is done.
+  const picking = mineNow && !repair && stop.ways !== undefined && !way;
+  const setWay = (id: LoopTeam["way"]) => update(team.id, (old) => ({ ...old, way: id }));
   return (
     <div className={s.form}>
       <Back href={LOOP_ROUTES.team}>หน้าทีม</Back>
@@ -47,54 +51,60 @@ export function StopLesson({ n }: { n: number }) {
         </div>
       </header>
 
-      {repair ? <p className={s.strong}>{whyBack(team, repair)}</p> : <StopSteps stop={stop} />}
+      {repair && <p className={s.strong}>{whyBack(team, repair)}</p>}
+      {picking && stop.ways && <PickWay ways={stop.ways} onPick={setWay} />}
+      {!repair && !picking && <StopSteps stop={stop} way={way} />}
+      {!repair && way && mineNow && <ChangeWay onChange={() => setWay(undefined)} />}
       {locked && <p className={s.wait}>ทีมงานกำลังตรวจที่นี่ ยังไม่ไปนะ</p>}
 
-      {ahead ? (
+      {ahead && (
         <Link className={s.main} href={LOOP_ROUTES.stop(team.stop)}>
           {`กลับไปสถานี ${team.stop}`}
         </Link>
-      ) : (
+      )}
+      {!ahead && !picking && (
         <Link className={s.main} href={LOOP_ROUTES.board(n)}>
           เปิดบอร์ดของทีม
         </Link>
       )}
       {stop.care && <SafetyRules extra={stop.care} />}
 
-      <div className={s.folds}>
-        {locked ? (
-          <Fold label={LOCKED.title}>
-            <p>{LOCKED.text}</p>
+      {!picking && (
+        <div className={s.folds}>
+          {locked ? (
+            <Fold label={LOCKED.title}>
+              <p>{LOCKED.text}</p>
+            </Fold>
+          ) : (
+            <Fold label="พูดกับเขายังไง">
+              <div className={s.quote}>
+                <Asking stop={stop} say={way?.say} />
+              </div>
+            </Fold>
+          )}
+          {VISIT_STOPS.includes(n) && (
+            <Fold label="ไปที่นั่นไม่ได้ทำไง">
+              <Ways />
+            </Fold>
+          )}
+          {stop.how && <How stop={stop} />}
+          <Fold label="แบบไหนถึงผ่าน">
+            <Passing stop={stop} />
           </Fold>
-        ) : (
-          <Fold label="พูดกับเขายังไง">
-            <div className={s.quote}>
-              <Asking stop={stop} />
-            </div>
-          </Fold>
-        )}
-        {VISIT_STOPS.includes(n) && (
-          <Fold label="ไปที่นั่นไม่ได้ทำไง">
-            <Ways />
-          </Fold>
-        )}
-        {stop.how && <How stop={stop} />}
-        <Fold label="แบบไหนถึงผ่าน">
-          <Passing stop={stop} />
-        </Fold>
-        {!ahead && (
-          <Fold label="ติดอยู่ ช่วยหน่อย">
-            <p>{`${STOPS_COPY.first}: ${stop.seed.now}`}</p>
-            <Lessons stop={stop} />
-            <StopHelp n={n} hint={stop.stuck} goal={team.goal} />
-          </Fold>
-        )}
-        {mineNow && !team.finished && (
-          <Fold label="อยากทำอย่างอื่นก่อน">
-            <Swap key={focusOf(team)} team={team} />
-          </Fold>
-        )}
-      </div>
+          {!ahead && (
+            <Fold label="ติดอยู่ ช่วยหน่อย">
+              <p>{`${STOPS_COPY.first}: ${stop.seed.now}`}</p>
+              <Lessons stop={stop} />
+              <StopHelp n={n} hint={stop.stuck} goal={team.goal} />
+            </Fold>
+          )}
+          {mineNow && !team.finished && (
+            <Fold label="อยากทำอย่างอื่นก่อน">
+              <Swap key={focusOf(team)} team={team} />
+            </Fold>
+          )}
+        </div>
+      )}
     </div>
   );
 }

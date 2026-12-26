@@ -4,7 +4,7 @@
  * docs/features/shift-high-loop.md.
  */
 import { type Block, blockById, type BlockId } from "@/lib/content/shift-high/blocks";
-import { dayAskAt, MAIN_DAYS, type Place, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
+import { dayAskAt, MAIN_DAYS, type Place, STOPS, STOPS_COPY, type Way } from "@/lib/content/shift-high/stops";
 
 import { type Foundation, judgeBlock, riskiest, traceBack, type Verdict } from "./foundation";
 import { cleanLine, type LassoElement } from "./teams";
@@ -103,6 +103,8 @@ export type LoopTeam = {
   goal: string;
   /** The real place that works with the team. Null: not found yet, which never stops a team. */
   place: Place | null;
+  /** Who the team chose to start with, at a stop with two ways. Unset: not picked yet. */
+  way?: Way["id"];
   /** When each stop's main thing happened, in the team's words. A step without one never shows as made. */
   proofs: Partial<Record<number, string>>;
   /** The stops whose main thing a mentor has marked as confirmed. Until then it is only what the team says. */

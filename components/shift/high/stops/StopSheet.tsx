@@ -5,7 +5,7 @@ import { type ReactNode, useState } from "react";
 
 import sky from "@/components/shift/high/map/sky.module.css";
 import { Block, Checks } from "@/components/shift/high/map/SkySheet";
-import { BONUS_STATIONS, GREEN_STOP, lessonHref, type Stop, STOPS, STOPS_COPY, VISIT_STOPS } from "@/lib/content/shift-high/stops";
+import { BONUS_STATIONS, GREEN_STOP, lessonHref, type Stop, STOPS, STOPS_COPY, VISIT_STOPS, type Way } from "@/lib/content/shift-high/stops";
 import type { Station } from "@/lib/content/shift-high/types";
 import { boardHref, type StopView, type Work, workAt } from "@/lib/shift-high/stopView";
 import { mindsAt, piecesAt, sampleWork } from "@/lib/shift-high/stopWorkSample";
@@ -13,7 +13,7 @@ import { mindsAt, piecesAt, sampleWork } from "@/lib/shift-high/stopWorkSample";
 import { Asking, Ways } from "./Meeting";
 import { SafetyRules } from "./SafetyRules";
 import { StopArea } from "./StopArea";
-import { StopSteps } from "./StopSteps";
+import { ChangeWay, PickWay, StopSteps, wayOf } from "./StopSteps";
 import { CANVAS, StopCanvas } from "./StopCanvas";
 import s from "./stops.module.css";
 import { stopLabel, stopState } from "./StopsScene";
@@ -159,15 +159,20 @@ function Fold({ label, children }: { label: string; children: ReactNode }) {
 export function StopBody({ stop, view }: { stop: Stop; view: StopView }) {
   const work = workAt(view, stop.n);
   const solo = view.place === null;
+  // Kept while the panel is open only: this page saves nothing.
+  const [picked, setPicked] = useState<Way["id"]>();
+  const way = wayOf(stop, picked);
+  const picking = stop.n === view.station && work === "empty" && stop.ways !== undefined && !way;
   // A visit waits until staff have checked the place.
   const locked = stop.n === 2 && view.place !== null && !view.place.checked;
   return (
     <>
       <div className={s.inset}>
-        <StopSteps stop={stop} />
+        {picking && stop.ways ? <PickWay ways={stop.ways} onPick={setPicked} /> : <StopSteps stop={stop} way={way} />}
+        {way && <ChangeWay onChange={() => setPicked(undefined)} />}
         {locked && <p className={s.wait}>ทีมงานกำลังตรวจที่นี่ ยังไม่ไปนะ</p>}
       </div>
-      <BoardDoor stop={stop.n} view={view} work={work} />
+      {!picking && <BoardDoor stop={stop.n} view={view} work={work} />}
       {stop.care && (
         <div className={s.inset}>
           <SafetyRules extra={stop.care} />
@@ -179,7 +184,7 @@ export function StopBody({ stop, view }: { stop: Stop; view: StopView }) {
         </Fold>
       ) : (
         <Fold label="พูดกับเขายังไง">
-          <Asking stop={stop} />
+          <Asking stop={stop} say={way?.say} />
         </Fold>
       )}
       {VISIT_STOPS.includes(stop.n) && (

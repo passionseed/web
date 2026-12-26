@@ -74,6 +74,22 @@ Big on the page before this: "Not a good thing for students to read. They're not
 
 Nothing was deleted from the rules: the full checks and safety rules are one tap away.
 
+## Who to start with (Big, 26 December)
+
+Big asked whether a team should find a partner first, because a partner is easier to talk to and can reach more
+customers, then decided: "They can pick. And it leads to customer still." So stop 1 opens with two buttons:
+
+- **The people who have the problem.** Three steps, as before.
+- **Someone who can introduce them**, such as a teacher or a shop owner. Draw who is involved, talk to the one who
+  meets them most, ask for three introductions.
+
+Both ways pass on the same thing: three people who have the problem told the team about the last time. What the
+introducer thinks does not count as one of them. The safety rule is the same too: only people the family or the
+school knows, even when someone else introduces them. The mentor sees which way the team picked.
+
+Still a guess: that a partner is easier for a student to talk to. One week after the first class, count how many
+teams on each way have talked to three people.
+
 ## If Big picks this
 
 Move the content into #806, then add to the real version: the place, who checked it and when, and the lane

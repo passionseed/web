@@ -181,6 +181,27 @@ describe("loop team side", () => {
     expect(container.textContent!.length).toBeLessThan(170);
   });
 
+  it("lets a team pick who to start with, change its mind, and end at the same people either way", () => {
+    window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ mineId: "h", teams: SAMPLE_TEAMS }));
+    render(
+      <LoopProvider>
+        <StopLesson n={1} />
+      </LoopProvider>,
+    );
+    const [direct, door] = STOPS[0].ways!;
+    const board = () => screen.queryByRole("link", { name: "เปิดบอร์ดของทีม" });
+    expect(board()).toBeNull();
+    tap(new RegExp(door.label));
+    for (const step of door.steps) expect(screen.getByText(step)).toBeTruthy();
+    expect(screen.getByText(door.mind!).closest("details")).toBeNull();
+    expect(screen.getByText(`“${door.say}”`)).toBeTruthy();
+    expect(board()).toBeTruthy();
+    tap("เปลี่ยนคนที่จะเริ่ม");
+    tap(new RegExp(direct.label));
+    for (const step of direct.steps) expect(screen.getByText(step)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(STOPS[0].go);
+  });
+
   it("keeps a stop to its one line and three steps, with the rest folded and the safety rules in view", () => {
     window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ mineId: "h", teams: SAMPLE_TEAMS }));
     const { container } = render(
@@ -188,6 +209,8 @@ describe("loop team side", () => {
         <StopLesson n={1} />
       </LoopProvider>,
     );
+    expect(container.querySelectorAll("details[open]")).toHaveLength(0);
+    tap(/คนที่เจอเรื่องนี้เอง/);
     for (const step of STOPS[0].steps) expect(screen.getByText(step)).toBeTruthy();
     expect(screen.getByText("ไม่ไปคนเดียว").closest("details")).toBeNull();
     expect(container.querySelectorAll("details[open]")).toHaveLength(0);

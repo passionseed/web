@@ -2,3 +2,16 @@
 .steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
 .steps li { counter-increment: step; display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 52px; font-size: 18px; font-weight: 500; line-height: 1.45; }
 .steps li::before { content: counter(step); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); font-size: 16px; font-weight: 600; }
+.mind { margin: 8px 0 0; font-weight: 600; }
+
+/* Two ways to start, as two large buttons. */
+.pick { display: grid; gap: 12px; margin-bottom: 8px; }
+.pick h3 { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.5; }
+.pick button { display: flex; align-items: center; gap: 16px; min-height: 84px; padding: 12px 20px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 20px; background: none; color: #fff; font: inherit; font-size: 19px; font-weight: 600;
+  line-height: 1.45; text-align: left; cursor: pointer; transition: transform 0.1s, background 0.15s; }
+.pick button:active { transform: scale(0.98); background: rgba(255, 255, 255, 0.14); }
+.pick svg { flex: none; width: 30px; height: 30px; stroke-width: 1.75; }
+.pick small { display: block; color: var(--soft); font-size: 15px; font-weight: 400; }
+.change { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--soft); font: inherit; font-size: 15px; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.35); text-underline-offset: 5px; cursor: pointer; }
+@media (hover: hover) { .pick button:hover { background: rgba(255, 255, 255, 0.08); } }
+@media (prefers-reduced-motion: reduce) { .pick button { transition: none; } }

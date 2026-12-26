@@ -3,10 +3,10 @@ import { SAFETY_FIRST, type Stop, STOPS_COPY, VISIT_WAYS } from "@/lib/content/s
 import s from "./safety.module.css";
 
 /** The words to ask with, how to take no for an answer, and who goes first at a school. */
-export function Asking({ stop }: { stop: Stop }) {
+export function Asking({ stop, say = stop.say }: { stop: Stop; /** The words of the way the team picked. */ say?: string }) {
   return (
     <>
-      <p>“{stop.say}”</p>
+      <p>“{say}”</p>
       <p>“{STOPS_COPY.say.free}”</p>
       <p>{STOPS_COPY.say.silence}</p>
       {SAFETY_FIRST.includes(stop.n) && <p>{STOPS_COPY.say.school}</p>}

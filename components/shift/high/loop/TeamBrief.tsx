@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
 import { REACTION_COPY } from "@/lib/content/shift-high/blocks";
+import { wayOf } from "@/components/shift/high/stops/StopSteps";
 import { ONE_STUDENT } from "@/lib/content/shift-high/safety";
 import { PLAN_ASK, TALK_GUIDE } from "@/lib/content/shift-high/stop-guide";
 import { PARTNER_STEPS, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
@@ -119,6 +120,7 @@ function partnerLine(team: LoopTeam): string {
 
 /** What the team asked for, where it is and whether the last one thing was done. */
 function Summary({ team, send }: { team: LoopTeam; send?: Send }) {
+  const way = wayOf(STOPS[(send?.stop ?? team.stop) - 1], team.way);
   return (
     <dl className={c.summary}>
       <div>
@@ -130,6 +132,7 @@ function Summary({ team, send }: { team: LoopTeam; send?: Send }) {
         <dd>
           {`สถานี ${team.stop} จาก ${LAST_STOP} · ${STOPS[team.stop - 1].question}`}
           {send && send.stop !== team.stop && ` (งานที่ส่งเป็นของสถานี ${send.stop})`}
+          {way && <small>{`เริ่มจาก${way.label}`}</small>}
           {waitingFor(team) && <small>{`ทีมยังไม่ได้บอกว่า${waitingFor(team)}`}</small>}
           {send && dayLine(team, send.stop) && <small>{dayLine(team, send.stop)}</small>}
         </dd>

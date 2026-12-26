@@ -10,6 +10,19 @@
 
 import { ASK_AT, CHECKER } from "./safety";
 
+/** One of two ways to do a stop. The team picks, may change its mind, and both ways end at the same checks. */
+export type Way = {
+  id: "direct" | "door";
+  label: string;
+  /** Who that could be. */
+  like: string;
+  steps: [string, string, string];
+  /** Words to ask with, in place of the stop's own. */
+  say: string;
+  /** One line that must be read before going, always in view. */
+  mind?: string;
+};
+
 export type Stop = {
   /** 1 to 7. */
   n: number;
@@ -19,6 +32,8 @@ export type Stop = {
   go: string;
   /** How, in three lines a student can take in at a glance, each at most STEP_MAX letters. The full checks stay behind a tap. */
   steps: [string, string, string];
+  /** Set where a team may pick who to start with. The first way has the stop's own steps. */
+  ways?: [Way, Way];
   /** What the map says once the team has passed it: how far it has come with its one real place. */
   done: string;
   /** What the map says before that, when it is worth looking forward to. */
@@ -49,6 +64,25 @@ export type Stop = {
 export const GO_MAX = 28;
 export const STEP_MAX = 36;
 
+const FIRST_SAY = "พวกเราเป็นนักเรียน กำลังหาวิธีช่วยเรื่อง (เรื่องของทีม) ขอถาม 10 นาทีได้ไหม ไม่ได้มาขายอะไร";
+const FIRST_STEPS: Way["steps"] = ["นึกถึง 3 คนที่น่าจะเจอ", "ถามว่าครั้งล่าสุดเป็นยังไง", "เลือก 1 ที่ที่อยากไปดู"];
+
+/**
+ * Who to start with (Big, 26 Dec 2026: "They can pick. And it leads to customer still"). Straight to the people
+ * who have the problem, or first to someone who meets them every day and can introduce them. DRAFT
+ */
+const FIRST_WAYS: [Way, Way] = [
+  { id: "direct", label: "คนที่เจอเรื่องนี้เอง", like: "เช่น เพื่อน คนที่บ้าน", steps: FIRST_STEPS, say: FIRST_SAY },
+  {
+    id: "door",
+    label: "คนที่พาเราไปหาเขาได้",
+    like: "เช่น ครู เจ้าของร้าน หัวหน้าชมรม",
+    steps: ["วาดว่าใครเกี่ยวกับเรื่องนี้บ้าง", "คุยกับคนที่เจอพวกเขาบ่อยสุด", "ขอให้แนะนำ 3 คน แล้วไปคุย"],
+    say: "พวกเราเป็นนักเรียน กำลังหาวิธีช่วยเรื่อง (เรื่องของทีม) ขอถาม 10 นาทีได้ไหม แล้วช่วยแนะนำคนที่เจอเรื่องนี้ให้เราคุยด้วยได้ไหม",
+    mind: "คุยได้แค่คนที่ที่บ้านหรือโรงเรียนรู้จัก",
+  },
+];
+
 /** Where a team watches someone's real work. */
 export const VISIT_STOPS: readonly number[] = [2, 5];
 /** All three count the same: teammates may live in different provinces. DRAFT: Big rewrites */
@@ -66,7 +100,8 @@ export const STOPS: Stop[] = [
     n: 1,
     question: "ใครเจอเรื่องนี้บ่อยสุด แล้วไปหาเขาได้ที่ไหน",
     go: "คุยกับ 3 คนที่เจอเรื่องนี้",
-    steps: ["นึกถึง 3 คนที่น่าจะเจอ", "ถามว่าครั้งล่าสุดเป็นยังไง", "เลือก 1 ที่ที่อยากไปดู"],
+    steps: FIRST_STEPS,
+    ways: FIRST_WAYS,
     done: "คุยแล้ว",
     checks: [
       "คุยแล้ว 3 คน แต่ละคนเล่าครั้งล่าสุดที่เจอเรื่องนี้",
@@ -75,7 +110,7 @@ export const STOPS: Stop[] = [
     seed: { now: "มากัน 2 คนก็เริ่มได้: เขียนคนที่โรงเรียนหรือที่บ้านที่น่าจะเจอเรื่องนี้ 3 คน แล้วเลือกว่าจะคุยกับใครก่อน", next: "เอามาด้วย: เรื่องที่ได้ยินมา 3 เรื่อง" },
     asks: "ครั้งล่าสุดที่เรื่องนี้เกิด เขาทำอะไรต่อ",
     stuck: "เริ่มจากคนที่รู้จักอยู่แล้ว เช่น ครู หรือร้านที่ที่บ้านไปประจำ คนตอบตกลงบ่อยกว่าที่เราเดา",
-    say: "พวกเราเป็นนักเรียน กำลังหาวิธีช่วยเรื่อง (เรื่องของทีม) ขอถาม 10 นาทีได้ไหม ไม่ได้มาขายอะไร",
+    say: FIRST_SAY,
     care: [],
     lessons: [{ id: "mom-test", label: "ถามยังไงไม่ให้คนตอบเอาใจเรา", name: "Mom Test" }],
     from: [1, 2],

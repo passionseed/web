@@ -25,6 +25,14 @@ describe("the 7-stop map", () => {
     expect(SAFETY_GLANCE).toHaveLength(SAFETY_TOP.length);
   });
 
+  it("lets a team start with someone who knows the people, never with a stranger, and still reach three of them", () => {
+    const [direct, door] = STOPS[0].ways!;
+    expect(direct).toMatchObject({ steps: STOPS[0].steps, say: STOPS[0].say });
+    for (const step of door.steps) expect(step.replace(/\p{Mn}/gu, "").length).toBeLessThanOrEqual(STEP_MAX);
+    expect(door.steps[2]).toContain("3 คน");
+    expect(door.mind).toContain("ที่บ้านหรือโรงเรียนรู้จัก");
+  });
+
   it("gives every old station a place, and every skill with it", () => {
     const placed = new Set([...STOPS.flatMap((s) => s.from), ...BONUS_STATIONS, HABIT_STATION]);
     expect([...placed].sort((a, b) => a - b)).toEqual(STATIONS.map((s) => s.n));
