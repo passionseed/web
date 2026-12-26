@@ -1,17 +1,13 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { getRadarFields, getRadarCollections } from "@/lib/supabase/radar";
 import { normalizeRadarCollections } from "@/lib/radar/filters";
 import type { Database } from "@/lib/supabase/database.types";
-import { Search } from "lucide-react";
-import { MISREG_TEXT } from "@/components/shift/poster/riso";
-import { SiteSky } from "@/components/site/SiteSky";
+import { ArrowRight, Search } from "lucide-react";
 import { getCareerCardVisual } from "@/lib/radar/card-visuals";
 
 import "./radarLanding.css";
@@ -21,7 +17,9 @@ export { getCareerCardVisual };
 
 type RadarField = Database["public"]["Tables"]["radar_fields"]["Row"];
 type RadarCollection = Database["public"]["Tables"]["radar_collections"]["Row"];
-type RadarCardStyle = CSSProperties & Record<`--radar-${string}`, string>;
+
+/** Up to this many careers, the page is only the careers. */
+const FITS_ONE_SCREEN = 8;
 
 const CAREER_SEARCH_TAGS = [
   {
@@ -241,18 +239,13 @@ export function RadarPageClient({
   /** The "from which clip?" strip, shown between the heading and the filters. */
   reels?: ReactNode;
 }) {
-  const router = useRouter();
   const [fields, setFields] = useState<RadarField[]>(initialFields);
   const [collections, setCollections] =
     useState<RadarCollection[]>(initialCollections);
   const [activeCollection, setActiveCollection] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [isInitialLoad] = useState(!initialFields.length);
   const [error, setError] = useState<string | null>(initialError);
-  const pageRef = useRef<HTMLDivElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const cardGridRef = useRef<HTMLDivElement>(null);
   const { allLabel } = useMemo(
     () => normalizeRadarCollections(collections),
     [collections]
@@ -276,280 +269,88 @@ export function RadarPageClient({
     }
   }, []);
 
-  const handleCollectionClick = useCallback((key: string | null) => {
-    setActiveCollection(key);
-    setError(null);
-  }, []);
-
   const filteredFields = useMemo(
     () => filterFieldsByCareerTags(fields, activeCollection, searchQuery),
     [fields, activeCollection, searchQuery]
   );
-  const fieldBatches = useMemo(() => {
-    const batches: RadarField[][] = [];
-    for (let index = 0; index < filteredFields.length; index += 12) {
-      batches.push(filteredFields.slice(index, index + 12));
-    }
-    return batches;
-  }, [filteredFields]);
-
-  useEffect(() => {
-    const page = pageRef.current;
-    if (!page) return;
-
-    const isSafari =
-      navigator.vendor.includes("Apple") &&
-      !/(CriOS|FxiOS|EdgiOS|OPiOS)/.test(navigator.userAgent);
-    if (!isSafari) return;
-
-    page.classList.add("radar-index-page--safari");
-    return () => {
-      page.classList.remove("radar-index-page--safari");
-    };
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const grid = cardGridRef.current;
-    if (!grid) return;
-
-    const touchQuery = window.matchMedia("(hover: none)");
-    if (!touchQuery.matches) return;
-
-    const cards = Array.from(
-      grid.querySelectorAll<HTMLElement>(".radar-career-card")
-    );
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          entry.target.classList.toggle("in-view", entry.isIntersecting);
-          if (entry.isIntersecting) {
-            const href = (entry.target as HTMLElement).dataset.radarHref;
-            if (href) router.prefetch(href);
-          }
-        });
-      },
-      {
-        rootMargin: "-38% 0px -38% 0px",
-        threshold: 0,
-      }
-    );
-
-    cards.forEach((card) => observer.observe(card));
-    return () => observer.disconnect();
-  }, [filteredFields, router]);
 
   return (
-    <div ref={pageRef} className="radar-landing min-h-screen">
-      <section className="radar-landing-hero relative overflow-hidden">
-        <SiteSky />
-        <div className="site-wrap relative">
-          <div
-            className="flex flex-col justify-start pb-16 pt-24"
-            style={{ minHeight: "var(--horizon)" }}
-          >
-            <h1 className="site-display" style={MISREG_TEXT}>
-              Career Radar
-            </h1>
-          </div>
-          <p className="site-body site-muted max-w-2xl pt-6 sm:text-lg">
-            สำรวจสายอาชีพ ค้นหาสิ่งที่ใช่ และมองเห็นทิศทางของตัวเอง
-            เลื่อนดูการ์ดเพื่อทำความรู้จักแต่ละเส้นทาง
-          </p>
-          <nav aria-label="Radar" className="flex flex-wrap gap-2 pb-8 pt-5">
-            <Link href="/radar" aria-current="page" className="radar-mode">
-              Career Radar
-            </Link>
-            <Link href="/faculty-radar" className="radar-mode">
-              Faculty Gallery
-            </Link>
-          </nav>
-        </div>
-      </section>
+    <div className="site-wrap pb-20">
+      <div className="pb-6 pt-8 lg:pb-8 lg:pt-14">
+        <h1 className="site-first-title">Career Radar</h1>
+        <p className="site-first-line">สำรวจสายอาชีพ</p>
+      </div>
 
       {reels}
 
-      <div className="relative z-30 border-b border-[color:var(--site-hair)]">
-        <div className="site-wrap py-4">
-          <div className="flex flex-col gap-4 items-start sm:flex-row sm:items-center">
-            <div className="relative w-full sm:w-72">
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--site-muted)]"
-              />
-              <input
-                type="search"
-                placeholder="Search fields..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="ค้นหาอาชีพ"
-                className="radar-search"
-              />
-            </div>
-
-            <div className="relative min-w-0 w-full sm:flex-1">
-              <div
-                ref={scrollRef}
-                role="group"
-                aria-label="กรองอาชีพ"
-                className="radar-filter-chips flex min-w-0 gap-2 overflow-x-auto py-1 pr-8"
+      {/* A handful of careers fits on one screen: nothing to search or filter. */}
+      {fields.length > FITS_ONE_SCREEN && (
+        <div className="grid gap-4 pb-6">
+          <div className="relative sm:max-w-sm">
+            <Search aria-hidden="true" className="radar-search-icon" />
+            <input
+              type="search"
+              placeholder="ค้นหาอาชีพ"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="ค้นหาอาชีพ"
+              className="radar-search"
+            />
+          </div>
+          <div role="group" aria-label="กรองอาชีพ" className="site-chips">
+            <button type="button" onClick={() => setActiveCollection(null)} aria-pressed={activeCollection === null} className="site-chip">
+              {allLabel}
+            </button>
+            {CAREER_SEARCH_TAGS.map((tag) => (
+              <button
+                type="button"
+                key={tag.key}
+                onClick={() => setActiveCollection(tag.key)}
+                aria-pressed={activeCollection === tag.key}
+                className="site-chip"
               >
-                <button
-                  type="button"
-                  onClick={() => handleCollectionClick(null)}
-                  aria-pressed={activeCollection === null}
-                  className="radar-chip"
-                >
-                  {allLabel}
-                </button>
-                {CAREER_SEARCH_TAGS.map((tag) => (
-                  <button
-                    type="button"
-                    key={tag.key}
-                    onClick={() => handleCollectionClick(tag.key)}
-                    aria-pressed={activeCollection === tag.key}
-                    className="radar-chip"
-                  >
-                    {tag.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+                {tag.label}
+              </button>
+            ))}
           </div>
         </div>
-      </div>
+      )}
 
-      <div className="radar-card-stage">
-        <div className="site-wrap pb-16 pt-8">
-          {isLoading && isInitialLoad ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="h-48 animate-pulse rounded-lg border border-[color:var(--site-hair)]"
-                />
-              ))}
-            </div>
-          ) : error ? (
-            <div className="text-center py-20">
-              <p className="site-muted mb-4">{error}</p>
-              <button type="button" onClick={loadData} className="site-button-ghost">
-                Try Again
-              </button>
-            </div>
-          ) : filteredFields.length === 0 ? (
-            <div className="text-center py-20">
-              <p className="site-muted text-lg">
-                No fields found. Try a different filter or search term.
-              </p>
-            </div>
-          ) : (
-            <div
-              ref={cardGridRef}
-              className={`radar-career-batches flex flex-col gap-4 transition-opacity duration-200 ${isLoading ? "pointer-events-none opacity-60" : ""}`}
-            >
-              {fieldBatches.map((batch, batchIndex) => (
-                <div
-                  key={batch[0]?.id ?? batchIndex}
-                  className="radar-career-batch"
-                >
-                  <div className="radar-career-grid">
-                    {batch.map((field) => (
-                      <FieldTile
-                        key={field.id}
-                        field={field}
-                        fromPlan={fromPlan}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+      {error ? (
+        <div className="py-16 text-center">
+          <p className="site-muted mb-4">{error}</p>
+          <button type="button" onClick={loadData} disabled={isLoading} className="site-button-ghost">
+            Try Again
+          </button>
         </div>
-      </div>
+      ) : filteredFields.length === 0 ? (
+        <p className="site-first-line">No fields found. Try a different filter or search term.</p>
+      ) : (
+        <div className="radar-tiles">
+          {filteredFields.map((field) => (
+            <FieldTile key={field.id} field={field} fromPlan={fromPlan} />
+          ))}
+        </div>
+      )}
+
+      <Link href="/faculty-radar" className="site-link mt-10">
+        Faculty Gallery
+        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </Link>
     </div>
   );
 }
 
-const FieldTile = memo(function FieldTile({
-  field,
-  fromPlan = false,
-}: {
-  field: RadarField;
-  fromPlan?: boolean;
-}) {
-  const fieldHref = `/radar/${field.slug}${fromPlan ? "?from=plan" : ""}`;
-  const visual = getCareerCardVisual(field);
-  const labels = getCareerLabels(field);
-  const primaryLabel = labels.primary;
-  const secondaryLabel = labels.secondary;
-  const tags: string[] = getCareerSearchTags(field)
-    .map((tag) => tag.label)
-    .slice(0, 2);
-  if (tags.length === 0) tags.push("Career");
-  const titleSize =
-    primaryLabel.length > 42
-      ? "text-lg sm:text-xl"
-      : primaryLabel.length > 28
-        ? "text-xl sm:text-2xl"
-        : "text-2xl sm:text-[1.75rem]";
-  // Flat, in the site's ink: the career's figure is the only art on the card.
-  const cardStyle: RadarCardStyle = {
-    background: "var(--site-ink-raised)",
-    color: "var(--site-paper)",
-    border: "1px solid var(--site-hair)",
-  };
-
+/** A career: its character, its name, its Thai name. */
+const FieldTile = memo(function FieldTile({ field, fromPlan }: { field: RadarField; fromPlan: boolean }) {
+  const { primary, secondary } = getCareerLabels(field);
   return (
-    <Link
-      href={fieldHref}
-      prefetch={false}
-      data-radar-href={fieldHref}
-      className="radar-career-card group relative isolate block aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-[10px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--site-paper)] sm:aspect-[3/5]"
-      style={cardStyle}
-    >
-      <span className="radar-career-card__figure" aria-hidden="true">
-        <Image
-          src={visual.figure}
-          alt=""
-          fill
-          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 34vw, 25vw"
-          loading="lazy"
-          className="object-contain object-center"
-          draggable={false}
-        />
+    <Link href={`/radar/${field.slug}${fromPlan ? "?from=plan" : ""}`} className="radar-tile">
+      <span className="radar-tile-figure">
+        <Image src={getCareerCardVisual(field).figure} alt="" fill sizes="(min-width: 1024px) 270px, 50vw" draggable={false} />
       </span>
-
-      <span
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[62%]"
-        style={{ background: "linear-gradient(to top, var(--site-ink-raised) 30%, transparent)" }}
-        aria-hidden="true"
-      />
-
-      <span
-        className="absolute inset-x-0 bottom-0 z-[110] block p-4 sm:p-5"
-      >
-        <span
-          className={`block break-words font-kodchasan font-bold leading-[1.05] ${titleSize}`}
-        >
-          {primaryLabel}
-        </span>
-        <span className="site-muted mt-1 block line-clamp-2 font-bai-jamjuree text-sm leading-tight">
-          {secondaryLabel}
-        </span>
-        <span className={`mt-3 grid gap-1.5 ${tags.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
-          {tags.map((tag, index) => (
-            <span
-              key={`${tag}-${index}`}
-              className="min-w-0 truncate rounded-full px-2 py-1 text-center font-bai-jamjuree text-xs"
-              style={{ boxShadow: "inset 0 0 0 1px var(--site-hair)", color: "var(--site-muted)" }}
-            >
-              {tag}
-            </span>
-          ))}
-        </span>
-      </span>
+      <span className="radar-tile-name">{primary}</span>
+      <span className="radar-tile-th">{secondary}</span>
     </Link>
   );
 });

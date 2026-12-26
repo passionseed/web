@@ -4,6 +4,8 @@ const PUBLIC_ROUTE_PREFIXES = [
   "/robots.txt",
   "/sitemap.xml",
   "/llms.txt",
+  // The home page's share image (app/opengraph-image.tsx), fetched by LINE and Facebook.
+  "/opengraph-image",
   "/login",
   "/auth",
   "/download",
