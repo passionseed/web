@@ -6,7 +6,7 @@ import type { BoardItem, LoopTeam } from "@/lib/shift-high/loop";
 import { clockOf, newNote, SAMPLE_BOARDS, SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
 
 /** Kept for the browser tab only, so the student and mentor sides show the same made-up story. Sent nowhere. */
-export const LOOP_KEY = "shift-high:partner-preview:6";
+export const LOOP_KEY = "shift-high:partner-preview:7";
 
 type Loop = {
   teams: LoopTeam[];
@@ -42,7 +42,8 @@ export function useDraft<T extends object>(key: string, empty: T): [T, (patch: P
 }
 
 type State = { teams: LoopTeam[]; mineId: string; added: Record<string, BoardItem[]>; drafts: Record<string, object> };
-const START: State = { teams: SAMPLE_TEAMS, mineId: "a", added: {}, drafts: {} };
+/** Opens on the team with only an idea: the closest to who joins on 4 January. */
+const START: State = { teams: SAMPLE_TEAMS, mineId: "h", added: {}, drafts: {} };
 
 const change = (state: State, id: string, fn: (team: LoopTeam, at: string) => LoopTeam): State => ({
   ...state,

@@ -43,7 +43,6 @@ export function PartnerTrail({ stop, place, proven, confirmed }: Props) {
           </li>
         ))}
       </ol>
-      {told.length > 0 && <p>{`${STOPS_COPY.says.team}ทำแล้ว: ${told.map((step) => step.label).join(", ")} · ${STOPS_COPY.says.waits}`}</p>}
       {alone && <p>{COPY.none.text}</p>}
       {locked && (
         <p>
@@ -58,10 +57,11 @@ export function PartnerTrail({ stop, place, proven, confirmed }: Props) {
           {next.next}
         </p>
       )}
-      {place && !locked && <p className={s.soft}>{COPY.chat}</p>}
       <details>
         <summary>พาร์ตเนอร์คือใคร</summary>
         <p>{COPY.means}</p>
+        {place && !locked && <p>{COPY.chat}</p>}
+        {told.length > 0 && <p>{`${STOPS_COPY.says.team}ทำแล้ว: ${told.map((step) => step.label).join(", ")} · ${STOPS_COPY.says.waits}`}</p>}
       </details>
     </section>
   );

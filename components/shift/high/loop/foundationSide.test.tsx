@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 
 import { FOUNDATION_COPY } from "@/lib/content/shift-high/blocks";
 import { PLAN_ASK, RESULT_ASK } from "@/lib/content/shift-high/stop-guide";
-import { STOPS_COPY } from "@/lib/content/shift-high/stops";
+import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { EMPTY_BLOCK, foundation } from "@/lib/shift-high/foundation";
 import { type LoopTeam, sendWork, weakPoint } from "@/lib/shift-high/loop";
 import { SAMPLE_BOARDS, SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
@@ -12,7 +12,7 @@ import { changesBlock, draftOf, lacksEvidence } from "./BlockFields";
 import { BookTalk } from "./BookTalk";
 import { FoundationCheck } from "./FoundationCheck";
 import { LOOP_KEY, LoopProvider } from "./LoopProvider";
-import { resultLine, RiskiestBlock } from "./RiskiestBlock";
+import { resultLine } from "./foundationLines";
 import { SendWork } from "./SendWork";
 import { StopLesson } from "./StopLesson";
 import { TeamHome } from "./TeamHome";
@@ -30,7 +30,7 @@ const teamA: LoopTeam = {
 };
 const teams = SAMPLE_TEAMS.map((team) => (team.id === teamA.id ? teamA : team));
 
-beforeEach(() => window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ teams })));
+beforeEach(() => window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ mineId: "a", teams })));
 
 describe("loop team side", () => {
   it("needs evidence above a guess and keeps a verdict when nothing changes", () => {
@@ -45,9 +45,6 @@ describe("loop team side", () => {
     expect(weakPoint(teamA).block.id).toBe("who");
     expect(weakPoint(teamA).path?.map((b) => b.id)).toEqual(["used", "works", "promise", "today", "problem", "who"]);
     expect(weakPoint({ ...teamA, sends: [], foundation: foundation() }).path).toBeNull();
-    render(<RiskiestBlock team={teamA} />);
-    expect(screen.getByText("เรื่องที่กำลังเช็ก")).toBeTruthy();
-    expect(screen.getByRole("link").getAttribute("href")).toBe("/shift-high/loop/foundation?block=who");
   });
 
   it("never says someone did not want it when they only could not finish", () => {
@@ -68,7 +65,7 @@ describe("loop team side", () => {
     unmount();
 
     const free = SAMPLE_TEAMS.map((team) => (team.id === teamA.id ? { ...teamA, focus: null } : team));
-    window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ teams: free }));
+    window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ mineId: "a", teams: free }));
     render(
       <LoopProvider>
         <FoundationCheck open="who" />
@@ -84,77 +81,85 @@ describe("loop team side", () => {
         <SendWork />
       </LoopProvider>,
     );
-  const next = () => fireEvent.click(screen.getByRole("button", { name: "ดูก่อนส่ง" }));
+  const tap = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+  const next = () => tap("ต่อไป");
+  const asked = () => screen.getByRole("heading", { level: 1 }).textContent;
+  const write = (text: string) => fireEvent.change(screen.getByRole("textbox"), { target: { value: text } });
 
   /** The team's own stop, 6, where there is something to try. */
   const atStop6 = () => {
     const teams = SAMPLE_TEAMS.map((team) => (team.id === teamA.id ? { ...teamA, focus: null } : team));
-    window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ teams }));
+    window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ mineId: "a", teams }));
     form();
+    fireEvent.click(screen.getByLabelText("ครูบอกว่าใบตัวอย่าง 3 ใบ เหมือนของจริง"));
   };
 
-  it("shows everything that is missing at once, each beside its field", () => {
+  it("asks one question a screen, and stays there until it has an answer", () => {
     atStop6();
+    fireEvent.click(screen.getByLabelText("ครูบอกว่าใบตัวอย่าง 3 ใบ เหมือนของจริง"));
     next();
-    expect(screen.getByRole("alert").textContent).toBe("ยังขาด 3 ข้อ");
-    expect(document.querySelectorAll("[data-missing]")).toHaveLength(3);
-    fireEvent.click(screen.getByLabelText("เฉยๆ"));
-    // One question about the try, not two.
-    expect(screen.getByLabelText(new RegExp(`^${RESULT_ASK}`))).toBeTruthy();
-    expect(screen.queryByLabelText(new RegExp(`^${STOPS_COPY.note.ask}`))).toBeNull();
+    expect(screen.getByRole("alert").textContent).toBe("เลือกอย่างน้อย 1 ชิ้น");
+    fireEvent.click(screen.getByLabelText("ครูบอกว่าใบตัวอย่าง 3 ใบ เหมือนของจริง"));
+    next();
+    // Who it is for is kept from the last work, so the next question is about the try. Picking one goes on.
+    expect(asked()).toBe("คนลองแล้วเป็นยังไง");
+    tap("เฉยๆ");
+    expect(asked()).toBe(RESULT_ASK);
+    expect(screen.queryByText(STOPS_COPY.note.ask)).toBeNull();
   });
 
   it("asks for a plan, not for what people did, when nobody has tried it", () => {
     atStop6();
-    fireEvent.click(screen.getByLabelText("ยังไม่มีใครลอง"));
-    expect(screen.getByLabelText(PLAN_ASK)).toBeTruthy();
-    expect(screen.queryByLabelText(/^ก่อนไปเดาว่าอะไร/)).toBeNull();
+    next();
+    tap("ยังไม่มีใครลอง");
+    expect(asked()).toBe(PLAN_ASK);
     next();
     expect(screen.getByText("เขียนสั้นๆ ว่าลองอะไร กับใคร วันไหน")).toBeTruthy();
+    write("ให้ครูลองวันจันทร์");
+    next();
+    expect(asked()).toBe("พี่จะเห็นแบบนี้");
   });
 
-  it("does not ask who tried it at a stop with nothing to try", () => {
-    form();
-    expect(screen.queryByLabelText("ยังไม่มีใครลอง")).toBeNull();
-  });
-
-  it("keeps what was typed after a reload, and shows it once more before sending", () => {
+  it("keeps what was typed after a reload, and shows it once more, each line open to change", () => {
     const { unmount } = form();
-    fireEvent.click(screen.getByLabelText("ทำแล้ว"));
+    expect(asked()).toBe("ทำแล้วหรือยัง");
+    tap("ทำแล้ว");
     fireEvent.click(screen.getByLabelText("ครูบอกว่าใบตัวอย่าง 3 ใบ เหมือนของจริง"));
-    fireEvent.change(screen.getByLabelText(/^งานนี้ทำให้ใคร/), { target: { value: "ช่วยหาคนมาลองหน่อย" } });
-    fireEvent.change(screen.getByLabelText(/^ก่อนไปเดาว่าอะไร/), { target: { value: "ตรงกับที่เดา" } });
     unmount();
     form();
     next();
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByText("ช่วยหาคนมาลองหน่อย")).toBeTruthy();
-    expect(screen.getByText("ไม่ได้ขออะไร")).toBeTruthy();
-    // What the mentor sees, not a count of it: the note itself, the evidence and whether the last thing was done.
-    expect(screen.getAllByText("ครูบอกว่าใบตัวอย่าง 3 ใบ เหมือนของจริง").length).toBeGreaterThan(0);
-    expect(screen.getByText("สิ่งที่ตกลงกันไว้: ทำแล้ว")).toBeTruthy();
-    expect(screen.getByText("ครูห้องสมุดเจอทุกวัน อีก 2 คนที่คุยเจอเดือนละครั้ง")).toBeTruthy();
+    // The first stops have nothing to try, so nobody is asked who tried it.
+    expect(asked()).toBe(STOPS_COPY.note.ask);
+    write("ตรงกับที่เดา");
+    next();
+    expect(asked()).toBe("พี่จะเห็นแบบนี้");
+    for (const line of [/คุยเพิ่ม 2 คน\s*ทำแล้ว/, /ตรงกับที่เดา/, /ครูห้องสมุดเจอทุกวัน อีก 2 คนที่คุยเจอเดือนละครั้ง/, /ขอให้พี่ช่วย/]) expect(screen.getByRole("button", { name: line })).toBeTruthy();
+    tap(/ทำให้ใคร/);
+    write("ครูห้องสมุด");
+    next();
+    expect(asked()).toBe("พี่จะเห็นแบบนี้");
+    expect(screen.getByRole("button", { name: /ครูห้องสมุด\s*แก้/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: "ส่งเลย" })).toBeTruthy();
   });
 
   it("keeps a team at its stop, and says so, until it says the day", () => {
+    const piece = { id: "p1", x: 0, y: 0, width: 160, height: 100, tone: "note" as const, text: "คุยแล้ว 1 คน" };
     const [idea] = SAMPLE_TEAMS.filter((team) => team.id === "h");
-    const sent = sendWork(idea, { work: [], board: [], changed: "เดาว่ารีบ", help: "หาคนไม่ได้", answer: null, reaction: "none", happened: null, forWho: "เพื่อนเวรรดน้ำ", done: "yes", plan: null, proof: null }, "2027-01-04T21:01:00+07:00");
-    window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ mineId: "h", teams: SAMPLE_TEAMS.map((team) => (team.id === "h" ? sent : team)) }));
+    const sent = sendWork(idea, { work: ["คุยแล้ว 1 คน"], board: [piece], changed: "เดาว่ารีบ", help: "หาคนไม่ได้", answer: null, reaction: "none", happened: null, forWho: "เพื่อนเวรรดน้ำ", done: "yes", plan: null, proof: null }, "2027-01-04T21:01:00+07:00");
+    window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ mineId: "h", added: { h: [piece] }, teams: SAMPLE_TEAMS.map((team) => (team.id === "h" ? sent : team)) }));
     const { unmount } = render(
       <LoopProvider>
         <TeamHome />
       </LoopProvider>,
     );
-    expect(screen.getByText("ยานรออยู่สถานี 1 จนกว่าทีมจะบอกว่าคุยครบ 3 คนวันไหน")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "เกิดขึ้นแล้ว ส่งพร้อมบอกวัน" }).getAttribute("href")).toBe("/shift-high/loop/send");
+    expect(screen.getByRole("img", { name: "สถานี 1 จาก 7" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "ทำแล้ว บอกวัน" }).getAttribute("href")).toBe("/shift-high/loop/send");
     unmount();
-    // It may send again to say the day, and what it asked help with is not lost.
+    // It may send again to say the day: that is the only thing asked, and nothing it sent is lost.
     const { unmount: close } = form();
-    expect(screen.getByLabelText(/^คุยครบ 3 คนวันไหน/)).toBeTruthy();
-    expect(screen.getByDisplayValue("หาคนไม่ได้")).toBeTruthy();
-    expect(screen.getByDisplayValue("เพื่อนเวรรดน้ำ")).toBeTruthy();
-    expect(screen.getByDisplayValue("เดาว่ารีบ")).toBeTruthy();
+    expect(asked()).toBe("คุยครบ 3 คนวันไหน");
+    tap("ยังไม่เกิดขึ้น");
+    for (const text of [/หาคนไม่ได้/, /เพื่อนเวรรดน้ำ/, /เดาว่ารีบ/, /ยังไม่เกิดขึ้น/]) expect(screen.getByRole("button", { name: text })).toBeTruthy();
     close();
     render(
       <LoopProvider>
@@ -165,9 +170,32 @@ describe("loop team side", () => {
     expect(screen.queryByRole("link", { name: "เปิดบอร์ดของทีม" })).toBeNull();
   });
 
+  it.each(SAMPLE_TEAMS.map((team) => [team.id]))("shows team %s one line and one button, and nothing else to read", (mineId) => {
+    window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ mineId, teams: SAMPLE_TEAMS }));
+    const { container } = render(
+      <LoopProvider>
+        <TeamHome />
+      </LoopProvider>,
+    );
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
+    expect(container.textContent!.length).toBeLessThan(170);
+  });
+
+  it("keeps a stop to its one line and three steps, with the rest folded and the safety rules in view", () => {
+    window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ mineId: "h", teams: SAMPLE_TEAMS }));
+    const { container } = render(
+      <LoopProvider>
+        <StopLesson n={1} />
+      </LoopProvider>,
+    );
+    for (const step of STOPS[0].steps) expect(screen.getByText(step)).toBeTruthy();
+    expect(screen.getByText("ไม่ไปคนเดียว").closest("details")).toBeNull();
+    expect(container.querySelectorAll("details[open]")).toHaveLength(0);
+  });
+
   it("says a booked talk still stands, with a way back, and does not offer the same time again", () => {
     const talk = { at: "2027-01-22T19:00:00+07:00", kind: "evening" as const, mentorId: "big" };
-    window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ teams: SAMPLE_TEAMS.map((team) => (team.id === teamA.id ? { ...teamA, talk } : team)) }));
+    window.sessionStorage.setItem(LOOP_KEY, JSON.stringify({ mineId: "a", teams: SAMPLE_TEAMS.map((team) => (team.id === teamA.id ? { ...teamA, talk } : team)) }));
     render(
       <LoopProvider>
         <BookTalk />

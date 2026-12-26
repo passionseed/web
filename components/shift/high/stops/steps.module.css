@@ -1,0 +1,4 @@
+/* A stop's three steps, on the map's panel and on the stop's own page. Colours come from around them. */
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 52px; font-size: 18px; font-weight: 500; line-height: 1.45; }
+.steps li::before { content: counter(step); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); font-size: 16px; font-weight: 600; }

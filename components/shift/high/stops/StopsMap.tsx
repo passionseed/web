@@ -12,7 +12,6 @@ import { stationByN } from "@/lib/content/shift-high";
 import { BONUS_STATIONS, HABIT_STATION, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { mapHref, readView, type StopView, WORKS } from "@/lib/shift-high/stopView";
 
-import { PartnerTrail } from "./PartnerTrail";
 import s from "./stops.module.css";
 import { STOPS_SKY, StopsScene } from "./StopsScene";
 import { ExtraBody, ExtraHead, StopBody, StopHead } from "./StopSheet";
@@ -84,10 +83,9 @@ export function StopsMap({ view }: { view: StopView }) {
   return (
     <div className={s.column} data-open={open ? "true" : undefined}>
       <h1 className={m.title}>{STOPS_COPY.title}</h1>
-      <p className={m.lead}>{STOPS_COPY.lead}</p>
       <SkyDefs />
-      <div className={s.sample}>
-        <p>ตัวอย่างจากทีมสมมติ ข้อความยังเป็นฉบับร่าง</p>
+      <details className={s.sample} key={mapHref({ ...view, stop: null })}>
+        <summary>ตัวอย่างจากทีมสมมติ</summary>
         <nav aria-label="เลือกตัวอย่าง">
           {WORKS.map((work) => (
             <Link key={work} href={mapHref({ ...readView({}), work, stop: 3 })} scroll={false} aria-current={view.team === "base" && view.work === work ? "page" : undefined}>
@@ -100,35 +98,18 @@ export function StopsMap({ view }: { view: StopView }) {
             </Link>
           ))}
         </nav>
-      </div>
+      </details>
 
       <section className={s.now} data-behind={open ? "true" : undefined} aria-label="สิ่งที่ต้องทำตอนนี้">
         <div className={s.nowTop}>
           <ShipArt className={s.nowShip} />
-          <p>{`ยานอยู่สถานี ${station} จาก ${STOPS.length}`}</p>
+          <p>{`สถานี ${station}`}</p>
         </div>
-        <h2>{now.question}</h2>
-        <p className={s.nowDo}>
-          <b>{STOPS_COPY.first}</b>
-          {now.seed.now}
-        </p>
+        <h2>{now.go}</h2>
         <button type="button" onClick={() => show({ kind: "stop", n: station })}>
-          เปิดสถานีนี้
+          เริ่มเลย
         </button>
       </section>
-
-      <div className={s.partner}>
-        <PartnerTrail stop={station} place={view.place} proven={view.proven} confirmed={view.confirmed} />
-      </div>
-
-      {/* The weekly loop sits with what to do now, not under the map: it runs from week 1. */}
-      <button type="button" className={s.loop} onClick={() => show({ kind: "extra", n: HABIT_STATION })}>
-        <span>
-          <small>{STOPS_COPY.habit.label}</small>
-          {STOPS_COPY.habit.title}
-        </span>
-        <Chevron />
-      </button>
 
       <div className={`${sky.stage} ${s.stage}`}>
         <SkySpace sky={STOPS_SKY} light={LIGHT} className={s.space} />
@@ -143,8 +124,11 @@ export function StopsMap({ view }: { view: StopView }) {
       </button>
 
       <section className={s.extras}>
+        <button type="button" onClick={() => show({ kind: "extra", n: HABIT_STATION })}>
+          {STOPS_COPY.habit.title}
+          <Chevron />
+        </button>
         <h2>{STOPS_COPY.bonus.label}</h2>
-        <p>{STOPS_COPY.bonus.when}</p>
         {BONUS_STATIONS.map((n) => (
           <button key={n} type="button" onClick={() => show({ kind: "extra", n })}>
             {stationByN(n)?.question}
@@ -159,7 +143,7 @@ export function StopsMap({ view }: { view: StopView }) {
           snap={snap}
           onSnap={setSnap}
           onClose={close}
-          label={stop?.question ?? extra?.question ?? "รายละเอียด"}
+          label={stop?.go ?? extra?.question ?? "รายละเอียด"}
           contentKey={shown ? `${shown.kind}${shown.n}` : null}
           head={
             <>

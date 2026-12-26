@@ -7,7 +7,7 @@ import { type Block, blockById, type BlockId } from "@/lib/content/shift-high/bl
 import { NOTE_LINES } from "@/lib/content/shift-high/stop-guide";
 import { GREEN_STOP, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { reached } from "@/lib/shift-high/foundation";
-import { dayLine, lastSend, LINE_MAX, type LoopTeam, type NoteInput, unconfirmed, writeNote } from "@/lib/shift-high/loop";
+import { dayLine, lastSend, LINE_MAX, type LoopTeam, type NoteInput, ONE_THING_MAX, unconfirmed, writeNote } from "@/lib/shift-high/loop";
 import { SAMPLE_MENTOR } from "@/lib/shift-high/loopSample";
 import { cleanLine } from "@/lib/shift-high/teams";
 
@@ -60,7 +60,7 @@ export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number
     if (tied === undefined) return setError("เลือกก่อนว่าพี่คิดว่าข้อไหนเสี่ยงสุด");
     const clean = { saw: "", unseen: "", question: "", oneThing: "", when: "" };
     for (const key of LINES) {
-      const line = cleanLine(lines[key], LINE_MAX);
+      const line = cleanLine(lines[key], key === "oneThing" ? ONE_THING_MAX : LINE_MAX);
       if (!line) return setError(`ยังขาดบรรทัด "${NOTE_LINES[key].label}"`);
       clean[key] = line;
     }
@@ -142,7 +142,7 @@ export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number
         <label key={key} className={s.line}>
           <span className={s.stepTitle}>{NOTE_LINES[key].label}</span>
           <span className={s.soft}>{NOTE_LINES[key].hint}</span>
-          <LineBox rows={key === "when" ? 1 : 2} value={lines[key]} onChange={(e) => setDraft({ lines: { ...lines, [key]: e.target.value } })} />
+          <LineBox rows={key === "when" ? 1 : 2} max={key === "oneThing" ? ONE_THING_MAX : undefined} value={lines[key]} onChange={(e) => setDraft({ lines: { ...lines, [key]: e.target.value } })} />
           {/* Beside the field, never in it: the team chooses. */}
           {key === "oneThing" && tied && <span className={`${s.soft} ${c.hint}`}>{`ถ้าทีมนึกไม่ออก เสนอได้: ${blockById(tied).test}`}</span>}
         </label>

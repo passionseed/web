@@ -28,7 +28,7 @@ describe("sending work", () => {
     const sent = sendWork(before, work, at);
     expect(sent.stop).toBe(4);
     expect(sent.sends.at(-1)).toMatchObject({ stop: 3, block: null, status: "sent", lastThing: { text: "ทำสิ่งนี้", done: "yes" } });
-    expect(focusOf(sent)).toBe(STOPS[3].seed.now);
+    expect(focusOf(sent)).toBe(STOPS[3].go);
     expect(nextStep(before)).toBe("send");
     expect(nextStep(sent)).toBe("book");
   });
@@ -201,7 +201,7 @@ it("queues stuck teams, then talks, then unanswered work, and leaves out the res
 it("starts a team with only an idea at stop 1, with one thing to do and nothing claimed", () => {
   const idea = SAMPLE_TEAMS.find((one) => one.id === "h")!;
   expect(nextStep(idea)).toBe("send");
-  expect(focusOf(idea)).toBe(STOPS[0].seed.now);
+  expect(focusOf(idea)).toBe(STOPS[0].go);
   expect(provenStops(idea)).toEqual([]);
   expect(stopRecord(idea, 1).state).toBe("none");
   // Its story is in its first week, and every new thing comes after the last one.

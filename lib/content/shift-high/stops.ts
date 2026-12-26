@@ -15,6 +15,10 @@ export type Stop = {
   n: number;
   /** The question the stop asks, Thai, short. */
   question: string;
+  /** The stop as one thing to do. The only words a student must read, so at most GO_MAX letters. */
+  go: string;
+  /** How, in three lines a student can take in at a glance, each at most STEP_MAX letters. The full checks stay behind a tap. */
+  steps: [string, string, string];
   /** What the map says once the team has passed it: how far it has come with its one real place. */
   done: string;
   /** What the map says before that, when it is worth looking forward to. */
@@ -41,6 +45,10 @@ export type Stop = {
   from: number[];
 };
 
+/** What fits beside a planet and on a button-sized headline. A test holds every stop to it. */
+export const GO_MAX = 28;
+export const STEP_MAX = 36;
+
 /** Where a team watches someone's real work. */
 export const VISIT_STOPS: readonly number[] = [2, 5];
 /** All three count the same: teammates may live in different provinces. DRAFT: Big rewrites */
@@ -50,13 +58,15 @@ export const VISIT_WAYS: readonly string[] = [
   `ไปไม่ได้: ให้เขาทำให้ดูในวิดีโอคอลกลุ่ม ที่มี${CHECKER} อยู่ในสาย`,
 ];
 
-/** The stops where the team first goes out and first visits: safety is open there. */
+/** The stops where the team first goes out and first visits. */
 export const SAFETY_FIRST: readonly number[] = [1, 2];
 
 export const STOPS: Stop[] = [
   {
     n: 1,
     question: "ใครเจอเรื่องนี้บ่อยสุด แล้วไปหาเขาได้ที่ไหน",
+    go: "คุยกับ 3 คนที่เจอเรื่องนี้",
+    steps: ["นึกถึง 3 คนที่น่าจะเจอ", "ถามว่าครั้งล่าสุดเป็นยังไง", "เลือก 1 ที่ที่อยากไปดู"],
     done: "คุยแล้ว",
     checks: [
       "คุยแล้ว 3 คน แต่ละคนเล่าครั้งล่าสุดที่เจอเรื่องนี้",
@@ -73,6 +83,8 @@ export const STOPS: Stop[] = [
   {
     n: 2,
     question: "ตอนนี้เขาทำยังไง เสียอะไรไปเท่าไหร่",
+    go: "ไปดูเขาทำจริง 1 ครั้ง",
+    steps: ["เขียนว่าเห็นอะไรถึงจะเปลี่ยนเรื่อง", "ดูเขาทำจริง 1 ครั้ง", "นับมา 1 ตัวเลข"],
     done: "ไปดูแล้ว",
     checks: [
       "ทีมงานตรวจที่นั้นแล้ว เราได้ดูเขาทำจริง 1 ครั้ง และนับมาได้ 1 ตัวเลข เช่น กี่นาที หรือพลาดกี่ครั้ง",
@@ -88,6 +100,8 @@ export const STOPS: Stop[] = [
   {
     n: 3,
     question: "แบบไหนใช้กับงานจริงของเขาได้",
+    go: "ให้เขาแก้ภาพร่างของเรา",
+    steps: ["วาดคนละแบบ 5 นาที", "ให้เขาขีดแก้ แล้วฝากไว้ใช้ 1 อย่าง", "ให้เขาเลือกวันลองเอง"],
     done: "ได้พาร์ตเนอร์แล้ว",
     ahead: "จะได้พาร์ตเนอร์ตรงนี้",
     checks: [
@@ -104,6 +118,8 @@ export const STOPS: Stop[] = [
   {
     n: 4,
     question: "ทำงานหลักได้จนจบไหม",
+    go: "ให้คนนอกทีมใช้จนจบ",
+    steps: ["ทำแค่งานหลัก 1 อย่าง", "ลองกับตัวอย่างสมมติ 3 ชิ้น", "ให้คนนอกทีมทำเอง เราไม่ช่วย"],
     done: "ใช้ได้แล้ว",
     checks: [
       "คนนอกทีมเปิดจากเครื่องของเขา ทำงานหลักจนจบ โดยเราไม่ช่วยพูด",
@@ -144,6 +160,8 @@ export const STOPS: Stop[] = [
   {
     n: 5,
     question: "เขาใช้เองได้ไหม ตอนเราไม่อยู่",
+    go: "ให้เขาใช้กับงานจริง 1 วัน",
+    steps: ["เขียนว่าเห็นอะไรถึงจะไปต่อ", "ให้เขาใช้ในวันที่เขาเลือก", "ดูเงียบๆ แล้วแก้ 1 อย่าง"],
     done: "ลองใช้แล้ว",
     checks: [
       "เขาใช้กับงานจริง 1 วัน ในวันที่เขาเลือกเอง เราดูเงียบๆ แล้วแก้ไป 1 อย่าง",
@@ -168,6 +186,8 @@ export const STOPS: Stop[] = [
   {
     n: 6,
     question: "ลองแล้ว อะไรเปลี่ยนไป",
+    go: "ถามเขาว่าจะใช้ต่อไหม",
+    steps: ["นับตัวเลขเดิมอีกครั้ง", "วางก่อนกับหลังคู่กัน", "ให้เขาตอบเอง พร้อมเหตุผล"],
     done: "เขาตัดสินใจแล้ว",
     checks: [
       "นับตัวเลขเดิมอีกครั้งด้วยวิธีเดิม แล้ววางก่อนกับหลังคู่กัน",
@@ -184,6 +204,8 @@ export const STOPS: Stop[] = [
   {
     n: 7,
     question: "เล่าให้ฟังใน 3 นาที",
+    go: "เล่าให้ฟังใน 3 นาที",
+    steps: ["เปิดของจริงให้ดู", "เล่าว่าเคยเดาอะไรผิด", "จบด้วยคำขอ 1 อย่าง"],
     done: "เล่าแล้ว",
     checks: [
       "เปิดของจริงให้ดู แล้วเล่าว่าเคยเดาอะไรผิด และเห็นอะไรถึงเปลี่ยนใจ",
@@ -214,13 +236,11 @@ export const STOPS_COPY = {
   /** Who says so. The team's word stays the team's word until a mentor has marked it. */
   says: { team: "ทีมบอกว่า", mentor: "พี่ยืนยันแล้วว่า", waits: "รอพี่ยืนยัน" },
   title: "แผนที่ SHIFT High",
-  lead: "หาที่จริง 1 ที่ที่เจอเรื่องนี้ แล้วทำของที่เขาได้ใช้จริงไปด้วยกัน",
   /** Each member's own note beside the team's answer. The whole team sees every one. */
   note: { ask: "ก่อนไปเดาว่าอะไร แล้วเห็นจริงเป็นยังไง", first: "เดาว่า", now: "เห็นจริง", same: "ตรงกับที่เดา", none: "เขียนที่เดาไว้ได้คนละใบบนบอร์ด" },
   /** The panel is the door to the team's board: the answer is made there, in any form. */
   board: {
     open: { empty: "เริ่มบนบอร์ดของทีม", working: "ทำต่อบนบอร์ดของทีม", sent: "ดูบนบอร์ดของทีม" },
-    forms: "โน้ต ภาพวาด รูป หรือลิงก์ แบบไหนก็ได้",
     canvas: "วางแผ่นช่วยคิดบนบอร์ด",
     canvasOptional: "ไม่ใช้ก็ได้",
     canvasOff: "เอาแผ่นช่วยคิดออก",
@@ -234,23 +254,20 @@ export const STOPS_COPY = {
     how: "ถ้าพาร์ตเนอร์ใช้เองตั้งแต่ 2 วันขึ้นไปโดยที่ทีมไม่ได้เตือน ทีมจะได้เครื่องหมายนี้",
     earned: "เขาใช้เองโดยไม่ต้องเตือน",
   },
-  bonus: { label: "โบนัส", when: "สำหรับทีมที่มีคนกลับมาใช้เอง ไม่ทำก็ไปจนจบได้" },
+  bonus: { label: "โบนัส" },
   /** Above seed.now. */
   first: "10 นาทีแรก",
   /** Words for asking someone outside. */
   say: {
-    label: "ขอเขายังไง",
     free: "ถ้าไม่สะดวก บอกได้เลยนะครับ/คะ ไม่ต้องมีเหตุผล",
     silence: "เขาบอกวันเอง ถึงนับว่าตกลง ถ้าไม่ตอบ แปลว่าไม่ ไม่ต้องตามซ้ำ",
     school: "ถ้าเป็นห้องในโรงเรียน เริ่มจากครูที่รู้จักก่อน ขอให้ครูแนะนำเราให้",
   },
-  ways: "ดูเขาทำงานได้ 3 แบบ นับเหมือนกัน",
-  next: { label: "ครั้งหน้าที่เจอพี่", asks: "พี่จะถามว่า" },
+  next: { asks: "พี่จะถามว่า" },
   /** Three habits in every class, whatever stop the team is at. */
   habit: {
     label: "ทำทุกครั้งที่เจอกัน",
     title: "เล่า เดา แล้วนัด",
-    when: "ทำได้ตั้งแต่ครั้งแรก ไม่ว่าทีมอยู่สถานีไหน",
     steps: [
       "เล่าจากความจำก่อน คนละ 1 เรื่อง แล้วค่อยเปิดโน้ต",
       "ก่อนไปเจอใคร เขียนไว้ว่าเราเดาว่าอะไร",

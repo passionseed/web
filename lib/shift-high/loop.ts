@@ -23,6 +23,8 @@ export const NEEDS_DAY: readonly number[] = [1, 2, 3, 4, 5, 6];
 
 export const LAST_STOP = STOPS.length;
 export const LINE_MAX = 280;
+/** The one thing is the headline of the team's page, so it stays a headline. */
+export const ONE_THING_MAX = 60;
 /** How long a talk is. An assumption: Big hasn't said. */
 export const TALK_MINUTES = 20;
 /** A talk is one adult with a whole team: never with a single student. */
@@ -128,9 +130,9 @@ const last = <T,>(list: readonly T[]): T | undefined => list[list.length - 1];
 export const lastSend = (team: LoopTeam): Send | undefined => last(team.sends);
 export const lastNote = (team: LoopTeam): Note | undefined => last(team.notes);
 
-/** What the team works on now: the one thing agreed, or else the stop's own first step. */
+/** What the team works on now: the one thing agreed, or else the stop's own. */
 export function focusOf(team: LoopTeam): string {
-  return team.focus?.text ?? STOPS[team.stop - 1].seed.now;
+  return team.focus?.text ?? STOPS[team.stop - 1].go;
 }
 
 /** The latest send no mentor has written about yet. */

@@ -18,7 +18,7 @@ export const STOPS_SKY = layoutSky(
   { moons: false },
 );
 
-/** The widest a question runs beside its planet before it breaks, in letters that take width. */
+/** The widest a stop's line runs beside its planet before it breaks, in letters that take width. */
 const LINE_MAX = 22;
 const LINE_H = 22;
 
@@ -50,7 +50,7 @@ type Props = {
   onSelect: (n: number) => void;
 };
 
-/** The way through the 7 stops: each planet, its question, what is recorded there, and the team's ship. */
+/** The way through the 7 stops: each planet, its one line, what is recorded there, and the team's ship. */
 export function StopsScene({ station, record, green, proven, confirmed, team, selected, onSelect }: Props) {
   const onKey = (n: number) => (e: KeyboardEvent) => {
     if (e.key !== "Enter" && e.key !== " ") return;
@@ -67,8 +67,10 @@ export function StopsScene({ station, record, green, proven, confirmed, team, se
         const state = stopState(p.n, station);
         const earned = green && p.n === GREEN_STOP;
         const status = earned ? STOPS_COPY.green.earned : stopLabel(stop, { station, record, proven, confirmed });
-        const lines = wrapText(stop.question, LINE_MAX);
-        const top = p.label.y - 8 - ((lines.length - 1) * LINE_H) / 2;
+        const lines = wrapText(stop.go, LINE_MAX);
+        // The planet carries its number, so a stop ahead needs no words but its own.
+        const said = state === "ahead" && !stop.ahead ? null : status;
+        const top = p.label.y - (said ? 8 : -5) - ((lines.length - 1) * LINE_H) / 2;
         const badge = { x: p.x - p.r * 0.72 - 5, y: p.y + p.r * 0.72 + 5 };
         return (
           <g
@@ -76,7 +78,7 @@ export function StopsScene({ station, record, green, proven, confirmed, team, se
             className={`${sky.station} ${s.stop}`}
             role="button"
             tabIndex={0}
-            aria-label={`สถานี ${p.n} ${stop.question} ${status}`}
+            aria-label={`สถานี ${p.n} ${stop.go} ${status}`}
             data-focus={state === "here" ? "true" : undefined}
             data-sel={selected === p.n ? "true" : "false"}
             data-state={state}
@@ -103,9 +105,11 @@ export function StopsScene({ station, record, green, proven, confirmed, team, se
                 {line}
               </text>
             ))}
-            <text className={`${sky.stationSub} ${s.status}`} x={p.label.x} y={top + lines.length * LINE_H + 1}>
-              {`สถานี ${p.n} · ${status}`}
-            </text>
+            {said && (
+              <text className={`${sky.stationSub} ${s.status}`} x={p.label.x} y={top + lines.length * LINE_H + 1}>
+                {said}
+              </text>
+            )}
           </g>
         );
       })}

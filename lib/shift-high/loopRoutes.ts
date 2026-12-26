@@ -5,6 +5,8 @@ const BASE = "/shift-high/loop";
 
 export const LOOP_ROUTES = {
   team: BASE,
+  /** What has happened so far. */
+  story: `${BASE}/story`,
   /** The foundation check; `block` opens one of its blocks. */
   foundation: (block?: BlockId) => `${BASE}/foundation${block ? `?block=${block}` : ""}`,
   stop: (n: number) => `${BASE}/stop/${n}`,

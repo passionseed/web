@@ -1,7 +1,7 @@
 import { getLesson } from "@/lib/elemental/web/lessons";
 import { SKILLS, STATIONS } from "../index";
-import { ASK_AT, CHECKER, SAFETY_GROUPS, SAFETY_TOP } from "../safety";
-import { BONUS_STATIONS, HABIT_STATION, PARTNER_STEPS, STOPS, STOPS_COPY, VISIT_WAYS } from "../stops";
+import { ASK_AT, CHECKER, SAFETY_GLANCE, SAFETY_GROUPS, SAFETY_TOP } from "../safety";
+import { BONUS_STATIONS, GO_MAX, HABIT_STATION, PARTNER_STEPS, STEP_MAX, STOPS, STOPS_COPY, VISIT_WAYS } from "../stops";
 
 const strings = (value: unknown): string[] => {
   if (typeof value === "string") return [value];
@@ -12,6 +12,17 @@ describe("the 7-stop map", () => {
   it("has 7 stops numbered in order, with 14 checks", () => {
     expect(STOPS.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(STOPS.flatMap((s) => s.checks)).toHaveLength(14);
+  });
+
+  // Big, 26 Dec 2026: "They're not gonna read that." Vowels and tone marks above and below take no width.
+  it("says each stop in one short line and three short steps", () => {
+    const width = (text: string) => text.replace(/\p{Mn}/gu, "").length;
+    for (const { go, steps } of STOPS) {
+      expect(width(go)).toBeLessThanOrEqual(GO_MAX);
+      expect(steps).toHaveLength(3);
+      for (const step of steps) expect(width(step)).toBeLessThanOrEqual(STEP_MAX);
+    }
+    expect(SAFETY_GLANCE).toHaveLength(SAFETY_TOP.length);
   });
 
   it("gives every old station a place, and every skill with it", () => {

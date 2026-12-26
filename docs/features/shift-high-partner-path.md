@@ -62,6 +62,18 @@ stop 1 ends when the team sends one place to be checked, and the date comes afte
 | Exam plan | No partner, and doing fine | `?team=solo` | ยังไม่มี |
 | Lost and found | Its place is not checked yet | `?team=wait` | รอตรวจที่ |
 
+## Little to read (Big, 26 December)
+
+Big on the page before this: "Not a good thing for students to read. They're not gonna read that." So:
+
+- The team's page is one picture, one line (`go`) and one button. A test keeps it under 170 letters.
+- A stop is three short steps (`steps`), one button and the safety rules at a glance. All else is folded.
+- Sending asks one question a screen, then shows what the mentor will read. Any line there can be changed.
+- The mentor's one thing is at most 60 letters, because it becomes the team's headline.
+- Everything that used to be on the team's page is on `/shift-high/loop/story`.
+
+Nothing was deleted from the rules: the full checks and safety rules are one tap away.
+
 ## If Big picks this
 
 Move the content into #806, then add to the real version: the place, who checked it and when, and the lane

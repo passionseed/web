@@ -1,0 +1,22 @@
+/* Sending work: one question a screen, then one look at it all. Colours come from .page (map.module.css). */
+.ask h1 { margin-bottom: 14px; outline: none; text-wrap: balance; }
+.ask > button:last-child { margin-top: 22px; }
+.bar { height: 4px; margin: 6px 0 26px; overflow: hidden; border-radius: 9px; background: rgba(255, 255, 255, 0.18); }
+.bar i { display: block; height: 100%; border-radius: inherit; background: #fff; transform-origin: left; transition: transform 0.25s ease-out; }
+
+.picks { display: grid; gap: 10px; }
+.picks button { min-height: 58px; padding: 0 20px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 18px; background: none; color: #fff; font: inherit; font-size: 18px; font-weight: 500; text-align: left;
+  cursor: pointer; transition: transform 0.1s, background 0.15s; }
+.picks button:active { transform: scale(0.98); }
+.picks button:active, .picks button[aria-pressed="true"] { background: #fff; color: var(--navy); }
+
+.look { margin: 10px 0 0; padding: 0; list-style: none; }
+.look li + li { border-top: 1px solid var(--line); }
+.look button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 60px; padding: 10px 0; border: 0; background: none; color: #fff; font: inherit; font-size: 17px; font-weight: 500; line-height: 1.5;
+  text-align: left; cursor: pointer; transition: opacity 0.15s; }
+.look button:active { opacity: 0.6; }
+.look span { min-width: 0; overflow-wrap: anywhere; }
+.look small { display: block; color: var(--soft); font-size: 14px; font-weight: 400; }
+.look u { flex: none; color: var(--soft); font-size: 15px; font-weight: 400; text-underline-offset: 5px; }
+
+@media (prefers-reduced-motion: reduce) { .bar i, .picks button, .look button { transition: none; } }

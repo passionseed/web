@@ -119,8 +119,6 @@ export const FOUNDATION_COPY = {
   sure: "รู้จากไหน",
   untold: "ทีมยังไม่ได้บอก",
   nothing: "ยังไม่ได้ส่งงานเรื่องนี้",
-  /** Above the same block once it is the team's one thing. */
-  why: "เรื่องที่กำลังเช็ก",
   test: "ลองทำสัปดาห์นี้",
   /** Shown under what people did, in the team's words, when they did not want to go on. Never says why they did not. */
   trace: "ไม่ต้องทำใหม่ทั้งหมด ไล่กลับไปดูว่าเรื่องไหนที่ทีมยังเดาอยู่ แล้วไปเช็กเรื่องนั้น",

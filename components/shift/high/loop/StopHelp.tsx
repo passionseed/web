@@ -20,12 +20,8 @@ export function HelperSheet({ stop }: { stop: number }) {
 /** Everything a team needs only when it is stuck, closed until asked for. DRAFT. */
 export function StopHelp({ n, hint, goal }: { n: number; hint: string; goal: string }) {
   return (
-    <section className={s.step}>
-      <h2>ติดอยู่?</h2>
-      <details className={s.fold}>
-        <summary>ขอคำใบ้ 1 ข้อ</summary>
-        <p>{hint}</p>
-      </details>
+    <>
+      <p>{hint}</p>
       <details className={s.fold}>
         <summary>ดูแผ่นช่วยคิด</summary>
         <p className={s.soft}>ไม่ใช้ก็ได้ ถ้าอยากใช้ เอาไปวางบนบอร์ดแล้วเขียนตรงนั้น</p>
@@ -36,7 +32,7 @@ export function StopHelp({ n, hint, goal }: { n: number; hint: string; goal: str
       </details>
       <Guessing n={n} />
       <Coach text={stopCoachPrompt(n, goal)} />
-    </section>
+    </>
   );
 }
 

@@ -11,7 +11,10 @@
 export const CHECKER = "ทีมงาน PassionSeed (รอใส่ชื่อ)";
 export const ASK_AT = "ถามได้ใน #คุยกัน-รอบ1";
 
-/** Always in view: the three that matter most, then the one testers kept missing. */
+/** SAFETY_TOP at a glance, in the same order. Always in view where a team meets someone; the full rules are one tap away. DRAFT */
+export const SAFETY_GLANCE = ["รอทีมงานตรวจก่อน", "ไม่ไปคนเดียว", "รู้สึกไม่ดี ออกมาเลย", "บอกตอนถึงและกลับ"] as const;
+
+/** The three that matter most, then the one testers kept missing. */
 export const SAFETY_TOP: readonly string[] = [
   // Every place, known or not: this path sends teams to watch real work.
   `รอ${CHECKER} ตรวจก่อน ถึงจะไปที่ไหนได้ ${ASK_AT}`,
