@@ -10,7 +10,7 @@ type Copy = typeof ABOUT_MACHINE;
 type Phase = "idle" | "polished" | "real";
 
 const PINK = "#ff48b0";
-const BLUE = "#0078bf";
+const BLUE = "#2f56b8";
 const YELLOW = "#ffe800";
 /** Ballpoint inks on the notebook page. */
 const PEN = { blue: "#1f3f9e", black: "#27242f", red: "#d81b5c" };
@@ -92,7 +92,7 @@ function Machine({ phase, copy, printKey }: { phase: Phase; copy: Copy; printKey
           {/* Nameplate, embossed into the plastic. */}
           <div className="shrink-0 pl-2">
             <p
-              className="font-kodchasan text-[15px] font-bold leading-none"
+              className="text-[15px] font-bold leading-none"
               style={{ color: "#d6cfbf", textShadow: "0 -1px 0 rgba(0,0,0,0.7), 0 1px 0 rgba(255,255,255,0.06)" }}
             >
               {copy.brand}
@@ -180,7 +180,7 @@ function RubberStamp({
   return (
     <span
       aria-hidden="true"
-      className={`about-stamp about-ink absolute rounded-[7px] border-[3px] p-[3px] font-kodchasan font-bold leading-snug mix-blend-multiply ${className}`}
+      className={`about-stamp about-ink absolute rounded-[7px] border-[3px] p-[3px] font-bold leading-snug mix-blend-multiply ${className}`}
       style={vars({ borderColor: ink, color: ink, ...(delay ? { "--d": `${delay}ms` } : {}) })}
     >
       <span className="block rounded-[4px] border-[1.5px] px-3" style={{ borderColor: ink }}>
@@ -366,7 +366,7 @@ function NameTag({ copy, value, onChange }: { copy: Copy; value: string; onChang
       style={{ backgroundColor: BLUE, boxShadow: "0 1px 1px rgba(0,0,0,0.2), 5px 14px 22px -10px rgba(0,0,0,0.75)" }}
     >
       <label htmlFor={inputId} className="block px-4 pb-2 pt-2 text-center text-white" style={{ backgroundColor: BLUE }}>
-        <span className="block font-kodchasan text-[28px] font-bold leading-tight tracking-tight">{hello}</span>
+        <span className="block text-[28px] font-bold leading-tight tracking-tight">{hello}</span>
         <span className="block text-[15px] font-semibold leading-tight">{rest.join(" ")}</span>
       </label>
       <div className="border-x-[7px] bg-white px-4 pb-3 pt-2" style={{ borderColor: BLUE }}>
@@ -405,10 +405,7 @@ export function PortfolioMachine({ copy }: { copy: Copy }) {
   return (
     <div className="grid gap-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
       <div>
-        <p className="max-w-md text-base leading-relaxed sm:text-lg" style={{ color: "rgba(242,234,217,0.85)" }}>
-          {copy.intro}
-        </p>
-        <form onSubmit={make} className="mt-9 max-w-[19rem]">
+        <form onSubmit={make} className="max-w-[19rem]">
           <NameTag copy={copy} value={name} onChange={setName} />
           <div className="mt-8 flex flex-wrap items-center gap-4">
             {phase === "idle" && (
@@ -470,15 +467,9 @@ export function PortfolioMachine({ copy }: { copy: Copy }) {
               <NotebookPage key={`r-${shown}`} copy={copy} name={shown} />
               <p
                 className="about-pop mx-auto mt-10 max-w-[26rem] text-sm font-semibold leading-relaxed"
-                style={vars({ color: YELLOW, "--d": "900ms" })}
+                style={vars({ color: "#9ebcff", "--d": "900ms" })}
               >
                 {copy.real.caption}
-              </p>
-              <p
-                className="about-pop mx-auto mt-3 max-w-[26rem] text-sm leading-relaxed"
-                style={vars({ color: "rgba(242,234,217,0.78)", "--d": "1100ms" })}
-              >
-                {copy.aiLine}
               </p>
             </div>
           )}

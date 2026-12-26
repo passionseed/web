@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { SiDiscord, SiGoogle } from "@icons-pack/react-simple-icons";
 
 import { createClient } from "@/utils/supabase/client";
@@ -26,7 +26,6 @@ const noSubscribe = () => () => {};
 export type LoginContext = {
   /** Lines of the heading. */
   title: string[];
-  description: string;
   board?: { title: string; ownerName: string; memberCount: number; thumbnail: string | null };
 };
 
@@ -77,24 +76,15 @@ export function LoginForm({ next = "/", context, primary = "google" }: {
   return (
     <section className={styles.copy} aria-labelledby="login-title">
       {context?.board && <BoardInvite board={context.board} />}
-      {context ? (
-        <>
-          <h1 id="login-title" className={styles.title}>
-            {context.title.map((line, i) => (
-              <span key={line}>
-                {i > 0 && <br />}
-                {line}
-              </span>
-            ))}
-          </h1>
-          <p className={styles.description}>{context.description}</p>
-        </>
-      ) : (
-        <>
-          <h1 id="login-title" className={styles.title}>เข้าสู่ระบบ<br />แล้วไปสร้างต่อ</h1>
-          <p className={styles.description}>เลือกบัญชีที่ใช้ แล้วกลับไปที่โปรเจกต์ของเรา<br />เพิ่งมาครั้งแรก? เริ่มด้วยบัญชีเดียวกันได้เลย</p>
-        </>
-      )}
+      <h1 id="login-title" className={styles.title}>
+        {(context?.title ?? TITLE).map((line, i) => (
+          <span key={line}>
+            {i > 0 && <br />}
+            {line}
+          </span>
+        ))}
+      </h1>
+      <p className={styles.description}>เพิ่งมาครั้งแรก? ใช้ปุ่มด้านล่างได้เลย</p>
 
       <div className={styles.providers} aria-busy={pending !== null}>
         {PROVIDERS.map(({ id, name, Icon }) => (
@@ -108,19 +98,20 @@ export function LoginForm({ next = "/", context, primary = "google" }: {
             {pending === id ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Icon aria-hidden="true" />}
             <span>{pending === id ? `กำลังไปที่ ${name}…` : `เข้าสู่ระบบด้วย ${name}`}</span>
             {lastProvider === id && pending === null && <span className={styles.last}>ใช้ครั้งก่อน</span>}
-            <ArrowUpRight className={styles.arrow} aria-hidden="true" />
           </button>
         ))}
       </div>
       {error && <p className={styles.error} role="alert">{error}</p>}
       <Link href="/forgot-password" className={styles.help}>เคยสมัครด้วยอีเมล? ตั้งรหัสผ่านใหม่</Link>
       <p className={styles.terms}>
-        เมื่อเข้าสู่ระบบ ถือว่าคุณยอมรับ<br />
+        เมื่อเข้าสู่ระบบ ถือว่าคุณยอมรับ{" "}
         <Link href="/terms">ข้อกำหนดการใช้งาน</Link> และ <Link href="/privacy">นโยบายความเป็นส่วนตัว</Link>
       </p>
     </section>
   );
 }
+
+const TITLE = ["เข้าสู่ระบบ", "แล้วไปสร้างต่อ"];
 
 /** Fixed order, so the buttons never swap places between visits; only the fill moves. */
 const PROVIDERS = [

@@ -8,6 +8,7 @@ import { type Belt, beltByN, MAP_INTRO, SAMPLE_SHIP, SHIP_RULE, SKILLS, skillByI
 import { currentLevels, newestUnseen, parseSeen, SEEN_GRANTS_KEY, type SkillGrant } from "@/lib/shift-high/progress";
 import { rocketColors } from "@/lib/shift-high/rocket";
 import type { MapTeam } from "@/lib/shift-high/teams";
+import type { TeamShip } from "@/lib/shift-high/teamShips";
 import { currentZone, skillReach } from "@/lib/shift-high/reach";
 import { beltPassage, homeStation } from "@/lib/shift-high/sky";
 
@@ -35,6 +36,8 @@ type Props = {
    * so there is no button to move it here. A team in the black hole parks its ship there.
    */
   team?: MapTeam | null;
+  /** Every other team's ship on the shared map: id, name, station and rocket seed, nothing else. */
+  others?: readonly TeamShip[];
   signedIn: boolean;
   initialLayer?: SkyLayer;
   /** Set when the sky belongs to someone else: hides the ship button and the mentors' evidence notes. */
@@ -63,7 +66,7 @@ const FLING_PX = 40;
 /** Below this width the sheet rises from the bottom and covers half the screen. */
 const PHONE = "(max-width: 899px)";
 
-export function SkyMap({ grants, station, team = null, signedIn, initialLayer = "both", ownerName, projectName, viewHref, slot, openStation = null }: Props) {
+export function SkyMap({ grants, station, team = null, others, signedIn, initialLayer = "both", ownerName, projectName, viewHref, slot, openStation = null }: Props) {
   const [moons, setMoons] = useState(initialLayer !== "map");
   const [selected, setSelected] = useState<string | null>(null);
   /** What the sheet shows. It outlives `selected` so the sheet keeps its content while it slides away. */
@@ -370,6 +373,7 @@ export function SkyMap({ grants, station, team = null, signedIn, initialLayer = 
             zone={zone}
             selected={selected}
             here={ownerName ? `ยานของ${ownerName}` : (team?.name ?? projectName ?? "ยานของเรา")}
+            others={ownerName ? undefined : others}
             onSelect={select}
             onFocus={showFocus}
           />
