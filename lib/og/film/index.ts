@@ -5,56 +5,69 @@ import sharp from "sharp";
 import { DEMO_DAY_PHOTOS, demoDayPhotoUrl } from "@/components/hackathon/elemental/gallery/demo-day-photos";
 
 /**
- * Share images for / and /about: Demo Day on film over the page's headline.
- * The night, the film and the words are a committed picture (home.png,
- * about.png, drawn by scripts/site-og/render.mjs). The photos are laid in when
+ * Share images for /, /about and /shift: Demo Day on film with the page's
+ * headline. The night, the film and the words are a committed picture (home.png,
+ * about.png, shift.png, drawn by scripts/site-og/render.mjs). The photos are laid in when
  * someone asks, because photos of students never go in this public repo, and
  * one taken off the gallery page must leave these too.
  *
- * If any photo is missing, the headline alone (home-plain.png, about-plain.png)
+ * If any photo is missing, the headline alone (home-plain.png and so on)
  * is sent instead of a film with holes in it. Staging and previews always send
  * that one: CSII's network resets connections to cdn.passionseed.org.
  */
+interface Film {
+  /** In film order. Only teams whose parents all said yes to photos. */
+  photos: readonly [string, string, string];
+  frame: { width: number; height: number };
+  /** Sideways (.film in scripts/site-og/og.html) or top to bottom (.reel). Same numbers as there. */
+  runs: "across" | "down";
+  tilt: number;
+  centre: { x: number; y: number };
+}
+
+const ACROSS = { frame: { width: 540, height: 360 }, runs: "across", tilt: -2.5, centre: { x: 600, y: 232 } } as const;
+
 const FILM = {
-  /** Left, centre, right. Only teams whose parents all said yes to photos. */
-  home: ["05", "07", "02"],
-  about: ["05", "12", "07"],
-} as const;
+  home: { photos: ["05", "07", "02"], ...ACROSS },
+  about: { photos: ["05", "12", "07"], ...ACROSS },
+  shift: { photos: ["02", "06", "08"], frame: { width: 492, height: 328 }, runs: "down", tilt: 6, centre: { x: 900, y: 315 } },
+} as const satisfies Record<string, Film>;
 
 export type FilmShare = keyof typeof FILM;
 
-/** Same numbers as .film in scripts/site-og/og.html. */
-const FRAME = { width: 540, height: 360, gap: 14 };
-const TILT = -2.5;
-const CENTRE_Y = 232;
-const LAYER = { width: 1700, height: 1300 };
+const GAP = 14;
+/** Holds three frames either way, and the whole image once tilted. */
+const LAYER = 1900;
 export const FILM_SHARE_SIZE = { width: 1200, height: 630 };
 
-async function photo(id: string): Promise<Buffer> {
+async function photo(id: string, frame: Film["frame"]): Promise<Buffer> {
   if (!DEMO_DAY_PHOTOS.some((p) => p.id === id)) throw new Error(`photo ${id} is off the gallery`);
   const res = await fetch(demoDayPhotoUrl(id), { signal: AbortSignal.timeout(5000) });
   if (!res.ok) throw new Error(`photo ${id}: ${res.status}`);
-  return sharp(Buffer.from(await res.arrayBuffer())).resize(FRAME.width, FRAME.height, { fit: "cover" }).toBuffer();
+  return sharp(Buffer.from(await res.arrayBuffer())).resize(frame.width, frame.height, { fit: "cover" }).toBuffer();
 }
 
 /** Lays the three photos into the film's frames. */
-export async function layFilm(base: Buffer, photos: readonly Buffer[]): Promise<Buffer> {
-  const step = FRAME.width + FRAME.gap;
-  const layer = await sharp({ create: { ...LAYER, channels: 4, background: "#0000" } })
+export async function layFilm(base: Buffer, photos: readonly Buffer[], { frame, runs, tilt, centre }: Film = FILM.home): Promise<Buffer> {
+  const step = (runs === "across" ? frame.width : frame.height) + GAP;
+  const layer = await sharp({ create: { width: LAYER, height: LAYER, channels: 4, background: "#0000" } })
     .composite(
-      photos.map((input, i) => ({
-        input,
-        left: Math.round(LAYER.width / 2 - FRAME.width / 2 + (i - 1) * step),
-        top: (LAYER.height - FRAME.height) / 2,
-      })),
+      photos.map((input, i) => {
+        const along = (i - 1) * step;
+        return {
+          input,
+          left: (LAYER - frame.width) / 2 + (runs === "across" ? along : 0),
+          top: (LAYER - frame.height) / 2 + (runs === "down" ? along : 0),
+        };
+      }),
     )
     .png()
     .toBuffer();
-  const tilted = await sharp(layer).rotate(TILT, { background: "#0000" }).png().toBuffer({ resolveWithObject: true });
+  const tilted = await sharp(layer).rotate(tilt, { background: "#0000" }).png().toBuffer({ resolveWithObject: true });
   const overlay = await sharp(tilted.data)
     .extract({
-      left: Math.round(tilted.info.width / 2 - FILM_SHARE_SIZE.width / 2),
-      top: Math.round(tilted.info.height / 2 - CENTRE_Y),
+      left: Math.round(tilted.info.width / 2 - centre.x),
+      top: Math.round(tilted.info.height / 2 - centre.y),
       ...FILM_SHARE_SIZE,
     })
     .toBuffer();
@@ -63,7 +76,10 @@ export async function layFilm(base: Buffer, photos: readonly Buffer[]): Promise<
 
 const picture = (name: string) => readFile(path.join(process.cwd(), "lib/og/film", `${name}.png`));
 
-const draw = async (kind: FilmShare) => layFilm(await picture(kind), await Promise.all(FILM[kind].map(photo)));
+async function draw(kind: FilmShare): Promise<Buffer> {
+  const film = FILM[kind];
+  return layFilm(await picture(kind), await Promise.all(film.photos.map((id) => photo(id, film.frame))), film);
+}
 
 /** A photo deleted from the CDN is gone from the share image within the hour. */
 const KEEP_MS = 60 * 60_000;

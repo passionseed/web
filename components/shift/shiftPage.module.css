@@ -1,58 +1,88 @@
-/* /shift on the site's night: the students' apps first, then the rounds. */
+/* /shift on the site's night: Demo Day on film first, then the rounds. */
 
-/* ---------- Three phones ---------- */
+/* ---------- Film ----------
+   The home page's film, running down the page instead of across it. One layer
+   carries photos and holes together, so winding it in repaints nothing. */
 
-.screens {
-  --phone: min(43vw, 200px);
+.first {
   position: relative;
+  overflow: hidden;
+}
+.reel {
+  --frame-w: 80vw;
+  --frame-h: calc(var(--frame-w) / 1.5);
+  --hole: 22px;
+  position: relative;
+  height: calc(var(--frame-h) + 176px);
+  /* Runs under the header, to the top edge of the screen. */
+  margin: -76px calc(50% - 50vw) 0;
+  overflow: hidden;
+}
+.film {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   display: grid;
-  justify-content: center;
-  height: calc(var(--phone) * 1.78 + 34px);
+  gap: 10px;
+  width: calc(var(--frame-w) + 2 * var(--hole));
+  padding: 10px var(--hole);
+  background-color: #050406;
+  background-image: repeating-linear-gradient(180deg, #34353f 0 11px, #050406 11px 24px), repeating-linear-gradient(180deg, #34353f 0 11px, #050406 11px 24px);
+  background-position: 6px 0, calc(100% - 6px) 0;
+  background-repeat: repeat-y;
+  background-size: 10px 100%;
+  transform: translate(-50%, -50%) rotate(6deg);
+  animation: wind 1.8s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.screens > img {
-  grid-area: 1 / 1;
-  width: var(--phone);
-  height: auto;
-  border: 5px solid #1b1c26;
-  border-radius: 22px;
-  background: #1b1c26;
-  transform-origin: 50% 90%;
-  transition: transform 0.4s var(--site-press);
-  animation: deal 0.9s var(--site-press) both;
-}
-.screens > img:nth-of-type(1) {
-  transform: translate(-72%, 14px) rotate(-9deg);
-}
-.screens > img:nth-of-type(2) {
-  transform: translate(72%, 14px) rotate(9deg);
-}
-.screens > img:nth-of-type(3) {
-  z-index: 1;
-}
-/* The two behind slide out from under the front one. */
-@keyframes deal {
+@keyframes wind {
   from {
-    transform: none;
+    transform: translate(-50%, -50%) rotate(6deg) translateY(calc(-1 * var(--frame-h)));
   }
 }
-@media (hover: hover) {
-  .screens:hover > img:nth-of-type(1) {
-    transform: translate(-80%, 8px) rotate(-11deg);
-  }
-  .screens:hover > img:nth-of-type(2) {
-    transform: translate(80%, 8px) rotate(11deg);
-  }
+.film > img {
+  display: block;
+  width: 100%;
+  height: var(--frame-h);
+  object-fit: cover;
+  border-radius: 4px;
 }
-.screens:active > img:nth-of-type(3) {
-  transform: scale(0.98);
+.reel > figcaption {
+  position: absolute;
+  right: 16px;
+  bottom: 10px;
+  border-radius: 999px;
+  background: #080811;
+  font-size: 0.8125rem;
+  color: var(--site-secondary);
+}
+.reel > figcaption a {
+  display: block;
+  padding: 12px 14px;
 }
 @media (min-width: 1024px) {
-  .screens {
-    --phone: 228px;
+  .reel {
+    --frame-w: min(42vw, 620px);
+    --hole: 30px;
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 56vw;
+    height: auto;
+    margin: 0;
   }
-  .screens > img {
-    border-width: 7px;
-    border-radius: 34px;
+  .film {
+    gap: 14px;
+    background-size: 13px 100%;
+    background-position: 8px 0, calc(100% - 8px) 0;
+  }
+  .reel > figcaption {
+    right: 28px;
+    bottom: 20px;
+  }
+  /* The reel is out of the grid, so the first screen keeps its own height. */
+  .copy {
+    grid-column: 1;
+    min-height: min(560px, 64svh);
+    align-content: center;
   }
 }
 
@@ -141,7 +171,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .screens > img,
+  .film,
   .round img {
     animation: none;
     transition: none;

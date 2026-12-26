@@ -39,7 +39,7 @@ describe("the film share image", () => {
   it("sends the headline alone, uncached, when the photos cannot be reached", async () => {
     jest.spyOn(console, "warn").mockImplementation(() => {});
     const filmShareResponse = freshShare(jest.fn().mockRejectedValue(new Error("ECONNRESET")));
-    for (const kind of ["home", "about"] as const) {
+    for (const kind of ["home", "about", "shift"] as const) {
       const res = await filmShareResponse(kind);
       expect(res.headers.get("Cache-Control")).toBe("no-store");
       expect(await sharp(Buffer.from(await res.arrayBuffer())).metadata()).toMatchObject(FILM_SHARE_SIZE);
@@ -71,5 +71,6 @@ describe("the film share image", () => {
   it("can be fetched by LINE and Facebook without signing in", () => {
     expect(isPublicRoute("/opengraph-image")).toBe(true);
     expect(isPublicRoute("/about/opengraph-image")).toBe(true);
+    expect(isPublicRoute("/shift/opengraph-image")).toBe(true);
   });
 });
