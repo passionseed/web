@@ -1,15 +1,14 @@
 import Link from "next/link";
 import { ArrowLeftRight, ArrowUpRight } from "lucide-react";
 
-import { paper } from "@/components/shift/ShiftRiso";
 import type { AboutMilestone } from "@/lib/content/about";
 
-const PAPER = "#f2ead9";
-const BLACK = "#17151c";
+const PAPER = "#f5f5f7";
+const BLACK = "#080811";
 /** Two metro lines: the one we left and the one we took. `text` is the readable tint for small type. */
 const LINES = {
-  before: { stroke: "#0078bf", text: "#5cb8f0", badgeFg: PAPER },
-  after: { stroke: "#ffe800", text: "#ffe800", badgeFg: BLACK },
+  before: { stroke: "#5b5e73", text: "#999baa", badgeFg: PAPER },
+  after: { stroke: "#9ebcff", text: "#9ebcff", badgeFg: BLACK },
 };
 const LINE_W = 6;
 /** Where each line runs, as the centre of the stroke in px from the left. */
@@ -68,7 +67,7 @@ function Segment({ x, line, from = 0, to }: { x: number; line: Line; from?: numb
 
 function StopText({ step, line }: { step: AboutMilestone; line: Line }) {
   const title = (
-    <span className="font-kodchasan text-xl font-semibold">
+    <span className="text-xl font-semibold">
       {step.title}
       {step.href && <ArrowUpRight className="ml-1.5 inline h-4 w-4 opacity-50 transition-opacity group-hover:opacity-100" aria-hidden="true" />}
     </span>
@@ -77,7 +76,7 @@ function StopText({ step, line }: { step: AboutMilestone; line: Line }) {
     <>
       <div>
         {step.href ? (
-          <Link href={step.href} className="group transition-colors hover:text-[#ffe800]">
+          <Link href={step.href} className="group transition-colors hover:text-[#9ebcff]">
             {title}
           </Link>
         ) : (
@@ -87,11 +86,6 @@ function StopText({ step, line }: { step: AboutMilestone; line: Line }) {
       <p className="mt-1 text-xs font-semibold tracking-[0.08em] tabular-nums" style={{ color: line.text }}>
         {step.when}
       </p>
-      {step.body && (
-        <p className="mt-2 max-w-xl text-sm leading-relaxed" style={{ color: paper("a6") }}>
-          {step.body}
-        </p>
-      )}
     </>
   );
 }
@@ -117,8 +111,8 @@ function Extension({ x, line }: { x: number; line: Line }) {
 }
 
 /**
- * Our history as a metro map. The blue line is where we taught; at the
- * pivot we change at an interchange onto the yellow line, where students
+ * Our history as a metro map. The grey line is where we taught; at the
+ * pivot we change at an interchange onto the lit line, where students
  * build. The lines draw themselves as they scroll in where scroll timelines
  * exist; elsewhere they are simply there.
  */
@@ -143,7 +137,7 @@ export function AboutTrail({
         const after = turn >= 0 && i > turn;
 
         if (i === turn) {
-          // The interchange: the blue line ends, the yellow one begins beside it.
+          // The interchange: the grey line ends, the lit one begins beside it.
           return (
             <div key={key} className="relative pb-10" style={{ paddingLeft: AFTER_X + 32 }}>
               <Segment x={BEFORE_X} line={LINES.before} to={14} />

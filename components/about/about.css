@@ -7,33 +7,50 @@
    ============================================================ */
 
 .about-page ::selection {
-  background: #ff48b0;
-  color: #17151c;
+  background: var(--site-accent);
+  color: var(--site-accent-ink);
 }
 
 .about-page :focus-visible {
-  outline: 2px solid #ffe800;
+  outline: 2px solid var(--site-accent);
   outline-offset: 3px;
   border-radius: 4px;
 }
 
-/* A quieter sibling of .shift-button for second actions. */
-.about-ghost {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.85rem 1.4rem;
-  border-radius: 999px;
-  border: 1px solid rgba(243, 239, 230, 0.3);
-  color: #f2ead9;
-  font-weight: 600;
-  font-size: 0.95rem;
-  transition: border-color 140ms ease-out, color 140ms ease-out;
+/* ---------- The page ---------- */
+
+/* The team fills the phone edge to edge; the crop keeps all seven faces. */
+.about-team {
+  width: calc(100% + 40px);
+  max-width: none;
+  margin-inline: -20px;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
+  object-position: 10% 50%;
 }
-@media (hover: hover) {
-  .about-ghost:hover {
-    border-color: #ffe800;
-    color: #ffe800;
+@media (min-width: 640px) {
+  .about-team {
+    aspect-ratio: 16 / 9;
+  }
+}
+.site-first-title.about-title {
+  font-size: clamp(30px, 8.7vw, 56px);
+}
+.about-section {
+  padding-block: 44px;
+}
+@media (min-width: 1024px) {
+  .about-team {
+    width: 100%;
+    margin-inline: 0;
+    aspect-ratio: 3 / 2;
+    border-radius: 4px;
+  }
+  .site-first-title.about-title {
+    font-size: 44px;
+  }
+  .about-section {
+    padding-block: 80px;
   }
 }
 
@@ -413,73 +430,7 @@
   }
 }
 
-/* ---------- Departures board and ticket ---------- */
-
-.about-led {
-  font-family: var(--font-tiny5), var(--font-space-mono), monospace;
-  letter-spacing: 0.1em;
-  color: #ffe800;
-  text-shadow: 0 0 7px rgba(255, 232, 0, 0.45);
-}
-/* The board's dot grid sits over everything it shows. */
-.about-led-grid {
-  background-image: radial-gradient(rgba(0, 0, 0, 0.5) 0.7px, transparent 1px);
-  background-size: 3px 3px;
-}
-.about-board-row:focus-visible {
-  outline: 2px solid #ffe800;
-  outline-offset: -3px;
-  border-radius: 3px;
-}
-/* Printed ink CTA block on the paper ticket stub. */
-.about-printed-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.72rem 1.2rem;
-  border-radius: 2px;
-  background-color: #17151c;
-  color: #f2ead9;
-  font-weight: 700;
-  font-size: 0.95rem;
-  line-height: 1.2;
-  transition: background-color 140ms ease-out;
-}
-@media (hover: hover) {
-  .about-printed-cta:hover {
-    background-color: #2b2734;
-  }
-}
-.about-printed-cta:focus-visible {
-  outline: 2px solid #0078bf;
-  outline-offset: 3px;
-  border-radius: 2px;
-}
-.about-ticket {
-  --stub: 96px;
-  -webkit-mask:
-    radial-gradient(circle 11px at 0 calc(100% - var(--stub)), transparent 97%, #000 100%) left / 51% 100% no-repeat,
-    radial-gradient(circle 11px at 100% calc(100% - var(--stub)), transparent 97%, #000 100%) right / 51% 100% no-repeat;
-  mask:
-    radial-gradient(circle 11px at 0 calc(100% - var(--stub)), transparent 97%, #000 100%) left / 51% 100% no-repeat,
-    radial-gradient(circle 11px at 100% calc(100% - var(--stub)), transparent 97%, #000 100%) right / 51% 100% no-repeat;
-}
-
 /* ---------- Small shared motions ---------- */
-
-/* The hero's "scroll down to play" arrow: a slow nudge, not a bounce. */
-.about-nudge {
-  animation: about-nudge 2.4s ease-in-out infinite;
-}
-@keyframes about-nudge {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(4px);
-  }
-}
 
 /* A ready light. */
 .about-blink {
@@ -537,7 +488,6 @@
   .about-shrug,
   .about-typing span,
   .about-blink,
-  .about-nudge,
   .about-draw,
   .about-sign-scroll {
     animation: none !important;
@@ -556,7 +506,6 @@
   .about-stamp {
     transform: rotate(-9deg);
   }
-  .about-printed-cta,
   .about-object,
   [aria-checked="true"] > .about-object {
     transition: none;

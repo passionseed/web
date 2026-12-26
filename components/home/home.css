@@ -1,5 +1,5 @@
 /* The home page's own objects (.home-*). The shared look (.site-shell,
-   buttons, the sky) is in components/site/site.css.
+   buttons, panels) is in components/site/site.css.
 
    Speed rule for both: nothing here uses backdrop-filter, a live blur, a blend
    mode or a fixed full-page layer, and nothing moves until it is tapped. Those
@@ -14,22 +14,22 @@
   line-height: 1.6;
 }
 
-/* On the home page the toy's button is paper, so it reads as ready to press. */
+/* A toy's button is a soft pill, so the white one stays the only ask. */
 .home-page main .shift-button:not(.site-lead) {
-  color: #17151c;
-  background: #f2ead9;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
   box-shadow: none;
 }
 @media (hover: hover) {
   .home-page main .shift-button:not(.site-lead):hover {
-    background: #fffaf0;
+    background: rgba(255, 255, 255, 0.16);
   }
 }
 
 /* ---------- Home: layout ---------- */
 
 .home-page :focus-visible {
-  outline: 2px solid #f0bd4a;
+  outline: 2px solid var(--site-accent);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -39,10 +39,13 @@
   padding-inline: 20px;
 }
 .home-section {
-  padding-block: 36px;
+  padding-block: 12px;
 }
 .home-muted {
-  color: #c4bcae;
+  color: var(--site-muted);
+}
+.home-soft {
+  color: var(--site-secondary);
 }
 .home-link {
   display: inline-flex;
@@ -51,72 +54,244 @@
   gap: 0.45rem;
   font-size: 1rem;
   font-weight: 600;
-  color: #f2ead9;
-  text-decoration: underline;
-  text-decoration-color: #f0bd4a;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
+  color: #fff;
+  transition: color 0.18s;
+}
+.home-link > svg {
+  color: var(--site-accent);
+  transition: translate 0.18s var(--site-press);
 }
 @media (hover: hover) {
   .home-link:hover {
-    color: #f0bd4a;
+    color: var(--site-accent);
+  }
+  .home-link:hover > svg {
+    translate: 3px 0;
   }
 }
-/* The horizon runs behind the lower half of the pile. */
+
+/* The hint under the pile is a plain caption, not a sticky note. */
+.home-page .pathlab-note {
+  all: unset;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--site-muted);
+}
+
+/* ---------- The first screen ---------- */
+
 .home-hero {
-  --horizon: 390px;
+  overflow: hidden;
+  padding-top: 60px;
 }
-.home-hero-grid {
-  display: grid;
-  padding-top: 84px;
-  padding-bottom: 36px;
+.home-hero-copy {
+  padding-top: 10px;
+  padding-bottom: 28px;
 }
-.home-hero-pile {
-  margin-top: 28px;
+.home-hero-title {
+  font-size: clamp(44px, 13.4vw, 60px);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
 }
-.home-hero-offer {
+.home-hero-ask {
   margin-top: 14px;
 }
-/* Short phones: a smaller pile keeps the button on the first screen. */
-@media (max-width: 639px) and (max-height: 700px) {
-  .home-hero {
-    --horizon: 330px;
-  }
-  .home-hero-grid {
-    padding-top: 72px;
-  }
-  .home-hero-pile {
-    margin-inline: 34px;
-    margin-top: 20px;
-  }
-  .home-hero-offer {
-    margin-top: 4px;
+.home-hero-facts {
+  margin-top: 12px;
+  line-height: 1.65;
+  text-align: center;
+  color: var(--site-secondary);
+}
+@media (min-width: 640px) {
+  .home-hero-facts {
+    text-align: left;
   }
 }
 @media (min-width: 1024px) {
-  .home-section {
-    padding-block: 60px;
-  }
   .home-hero {
-    --horizon: 386px;
+    padding-top: 84px;
   }
-  .home-hero-grid {
-    grid-template-columns: minmax(0, 1fr) 440px;
-    column-gap: 72px;
-    padding-top: 150px;
-    padding-bottom: 72px;
+  .home-hero-copy {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 22px 40px;
   }
   .home-hero-title {
-    grid-area: 1 / 1;
+    font-size: 84px;
+    line-height: 1.25;
   }
-  .home-hero-offer {
-    grid-area: 2 / 1;
-    margin-top: 110px;
+  .home-hero-ask {
+    margin-top: 0;
+    padding-top: 14px;
   }
-  .home-hero-pile {
-    grid-area: 1 / 2 / 3 / 3;
-    align-self: start;
-    margin-top: 6px;
+  .home-hero-facts {
+    text-align: center;
+  }
+}
+
+/* ---------- The film ---------- */
+
+.home-film {
+  /* What is left after the header, the headline, the button and the price. */
+  --frame-h: clamp(216px, calc(100svh - 362px), 440px);
+  --frame-w: min(78vw, 420px);
+  --frame-gap: 10px;
+  /* Three frames are wound past, and the end of the third still shows on the left. */
+  --film-start: calc(3 * (var(--frame-w) + var(--frame-gap)) - 13vw);
+  position: relative;
+  overflow: hidden;
+  padding-block: 12px;
+}
+.home-film-strip {
+  width: 104%;
+  margin-left: -2%;
+  overflow: hidden;
+  rotate: -1.6deg;
+  background: #050406;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.home-film-strip:active {
+  cursor: grabbing;
+}
+.home-film-strip:focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: -4px;
+}
+/* Two identical rolls, moved by exactly one roll and then around again: the film has no end.
+   One layer carries photos and holes together, so moving it repaints nothing. */
+.home-film-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: home-film-drift 80s linear infinite, home-film-wind 1.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes home-film-drift {
+  from {
+    transform: translateX(calc(-1 * var(--film-start)));
+  }
+  to {
+    transform: translateX(calc(-50% - var(--film-start)));
+  }
+}
+/* It winds in the way it drifts, over film that is already there. */
+@keyframes home-film-wind {
+  from {
+    translate: min(calc(2 * var(--frame-w)), 640px) 0;
+  }
+}
+.home-film-roll {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--frame-gap);
+  padding: 26px var(--frame-gap) 26px 0;
+  background-image: repeating-linear-gradient(90deg, #34353f 0 11px, #050406 11px 24px), repeating-linear-gradient(90deg, #34353f 0 11px, #050406 11px 24px);
+  background-position: 0 8px, 0 calc(100% - 8px);
+  background-repeat: repeat-x;
+  background-size: 100% 10px;
+}
+.home-film-roll > li {
+  flex-shrink: 0;
+}
+.home-film-roll img {
+  display: block;
+  width: var(--frame-w);
+  height: var(--frame-h);
+  object-fit: cover;
+  object-position: var(--focus);
+  border-radius: 4px;
+}
+.home-film-pause {
+  position: absolute;
+  right: 14px;
+  bottom: 48px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(8 8 17 / 0.72);
+  color: #fff;
+  transition: scale 0.18s var(--site-press), background-color 0.18s;
+}
+.home-film-pause:active {
+  scale: 0.92;
+}
+.home-film-pause > svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+@media (hover: hover) {
+  .home-film-pause:hover {
+    background: rgb(8 8 17 / 0.92);
+  }
+}
+@media (min-width: 1024px) {
+  .home-film {
+    --frame-h: clamp(340px, 58svh, 600px);
+    --frame-w: calc(1.5 * var(--frame-h));
+    --frame-gap: 14px;
+    --film-start: calc(3 * (var(--frame-w) + var(--frame-gap)) - 16vw);
+  }
+  .home-film-track {
+    animation-duration: 150s, 1.8s;
+  }
+  .home-film-roll {
+    padding-block: 32px;
+    background-size: 100% 13px;
+  }
+  .home-film-roll img {
+    width: auto;
+  }
+  .home-film-pause {
+    right: 28px;
+    bottom: 64px;
+  }
+}
+/* Standing still: one roll, moved by hand. */
+@media (prefers-reduced-motion: reduce) {
+  .home-film-strip {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    touch-action: auto;
+    scrollbar-width: none;
+  }
+  .home-film-track {
+    animation: none;
+  }
+  .home-film-roll[aria-hidden],
+  .home-film-pause {
+    display: none;
+  }
+  /* Nothing is wound past, so those three go to the end. */
+  .home-film-roll > li:nth-child(-n + 3) {
+    order: 1;
+  }
+}
+
+/* ---------- Throwing the certificates off ---------- */
+
+.home-turn {
+  padding-block: 40px 44px;
+  text-align: center;
+}
+.home-turn-title {
+  margin-bottom: 26px;
+  font-size: clamp(1.9rem, 8.4vw, 3rem);
+  font-weight: 600;
+  line-height: 1.4;
+}
+@media (min-width: 1024px) {
+  .home-turn {
+    padding-block: 80px 90px;
+  }
+  .home-turn-title {
+    margin-bottom: 40px;
   }
 }
 
@@ -147,10 +322,10 @@
   align-items: center;
   justify-content: center;
   border-radius: 2px;
-  background: #f6f0e0;
+  background: #ddd9cf;
   color: #2b2620;
   text-align: center;
-  box-shadow: inset 0 0 0 7px #f6f0e0, inset 0 0 0 8.5px #b08a3c, inset 0 0 0 11px #f6f0e0, inset 0 0 0 11.7px #b08a3c, 2px 4px 7px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 7px #ddd9cf, inset 0 0 0 8.5px #b08a3c, inset 0 0 0 11px #ddd9cf, inset 0 0 0 11.7px #b08a3c, 2px 4px 7px rgba(0, 0, 0, 0.35);
 }
 .home-cert-title {
   font-family: var(--font-noto-serif-thai), serif;
@@ -174,25 +349,31 @@
   width: 30px;
 }
 
-/* ---------- The TV ---------- */
-
-.home-tv {
-  padding: 12px 12px 14px;
-  border-radius: 20px;
-  background: #4b3a2e;
-  box-shadow: inset 0 2px 0 #6d5645, inset 0 -3px 0 #33271e, 5px 14px 18px -12px rgba(0, 0, 0, 0.8);
+.home-tv-name {
+  font-size: 1.5rem;
+  line-height: 1.35;
 }
+.home-tv-name > svg {
+  width: 1.2rem;
+  flex: none;
+}
+@media (min-width: 1024px) {
+  .home-tv-name {
+    font-size: 2rem;
+  }
+}
+
+/* ---------- The TV ----------
+   No cabinet: it sits in a card, so the screen is a plain picture and the
+   channel keys are soft pills. */
+
 .home-tv-screen {
   position: relative;
   display: block;
   overflow: hidden;
   aspect-ratio: 16 / 9;
-  border: 6px solid #141216;
-  border-radius: 16px;
-  background: #141216;
-}
-.home-tv-screen img {
   border-radius: 10px;
+  background: #05050a;
 }
 .home-tv-static {
   position: absolute;
@@ -206,10 +387,14 @@
   }
 }
 .home-tv-keys {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: 2px;
   margin-top: 12px;
+  padding: 4px;
+  border-radius: 28px;
+  background: var(--site-raised);
 }
 .home-tv-key {
   display: flex;
@@ -217,12 +402,32 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border-radius: 7px;
-  background: #221b17;
-  color: #e6dccb;
-  font-size: 0.9375rem;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--site-secondary);
+  font-size: 1rem;
   font-weight: 600;
-  box-shadow: inset 0 -3px 0 #120e0b;
+  transition:
+    transform 0.18s var(--site-press),
+    background-color 0.18s,
+    border-color 0.18s;
+}
+.home-tv-key:active {
+  transform: scale(0.96);
+  transition-duration: 0.08s;
+}
+/* The keys are words on one quiet track; the chosen one sits in a drop of
+   glass that flows from key to key. The outer
+   span slides (transform, with a little overshoot); the glass inside squashes
+   and settles each time it lands, like a drop. */
+.home-tv-key[data-aim="true"] {
+  background: transparent;
+  color: #17151c;
+  transition: color 0.2s 0.12s;
+}
+.home-tv-key {
+  position: relative;
+  z-index: 1;
 }
 .home-tv-light {
   width: 7px;
@@ -230,66 +435,42 @@
   flex-shrink: 0;
   border-radius: 99px;
 }
-/* The pressed key sits lower, as a real one would. */
-.home-tv-key[aria-checked="true"] {
-  background: #f2ead9;
-  color: #17151c;
-  box-shadow: none;
-  translate: 0 2px;
+.home-tv-drop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  transition:
+    transform 0.5s cubic-bezier(0.34, 1.32, 0.64, 1),
+    width 0.5s cubic-bezier(0.34, 1.32, 0.64, 1),
+    height 0.5s cubic-bezier(0.34, 1.32, 0.64, 1);
 }
-@media (min-width: 1024px) {
-  .home-tv {
-    padding: 18px 18px 20px;
+.home-tv-drop-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  /* Paper-white, as the chosen key was before, so the element lights keep
+     the only colour on the keypad. */
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 55%),
+    #f2ead9;
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.8),
+    inset 0 -2px 4px rgb(23 21 28 / 0.16),
+    0 6px 14px -8px rgb(0 0 0 / 0.6);
+  mix-blend-mode: normal;
+  animation: home-drop 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes home-drop {
+  0% {
+    transform: scale(1.16, 0.82);
   }
-}
-
-/* ---------- The film ---------- */
-
-.home-film {
-  margin-block: 30px 14px;
-  overflow: hidden;
-  padding-block: 12px;
-}
-.home-film-frames {
-  display: flex;
-  gap: 8px;
-  width: 104%;
-  margin-left: -2%;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  padding: 22px 8%;
-  rotate: -1.2deg;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-  background-color: #050406;
-  background-image: repeating-linear-gradient(90deg, #cfc6b4 0 10px, #050406 10px 22px), repeating-linear-gradient(90deg, #cfc6b4 0 10px, #050406 10px 22px);
-  background-position: 0 7px, 0 calc(100% - 7px);
-  background-repeat: repeat-x;
-  background-size: 100% 8px;
-}
-.home-film-frames::-webkit-scrollbar {
-  display: none;
-}
-.home-film-frame {
-  flex-shrink: 0;
-  scroll-snap-align: center;
-}
-.home-film-frame img {
-  display: block;
-  width: auto;
-  height: 176px;
-  max-width: none;
-  border-radius: 3px;
-}
-@media (min-width: 1024px) {
-  .home-film {
-    margin-block: 56px 18px;
+  45% {
+    transform: scale(0.94, 1.06);
   }
-  .home-film-frames {
-    padding-inline: max(8%, calc(50vw - 500px));
-  }
-  .home-film-frame img {
-    height: 250px;
+  100% {
+    transform: none;
   }
 }
 
@@ -305,23 +486,23 @@
   text-align: center;
 }
 .home-steps li {
-  border-top: 4px solid #3a3644;
+  border-top: 3px solid var(--site-raised);
   padding-top: 6px;
-  color: #a9a194;
+  color: var(--site-muted);
 }
 .home-steps li[data-on="true"] {
-  border-color: #f0bd4a;
-  color: #f2ead9;
+  border-color: var(--site-accent);
+  color: var(--site-paper);
 }
 .home-sheet {
   position: relative;
   display: flex;
-  height: 318px;
+  height: 286px;
   align-items: stretch;
   gap: 16px;
   padding: 18px 16px 18px 22px;
   border-radius: 3px;
-  background: #f5efe0;
+  background: #ddd9cf;
   color: #17151c;
   box-shadow: 4px 12px 16px -10px rgba(0, 0, 0, 0.8);
 }
@@ -334,7 +515,7 @@
 }
 .home-sticky {
   padding: 0.7rem 0.9rem 0.8rem;
-  background: #ffe27a;
+  background: #f5f5f7;
   color: #2b2620;
   font-family: var(--font-iannnnn-cow), var(--font-bai-jamjuree), sans-serif;
   font-size: 1.375rem;
@@ -344,7 +525,7 @@
   animation: home-stick 260ms cubic-bezier(0.2, 0.8, 0.3, 1) 120ms both;
 }
 .home-sticky[data-second="true"] {
-  background: #ffb0d6;
+  background: #ebe8e0;
   rotate: 2.5deg;
   animation-delay: 340ms;
 }
@@ -399,30 +580,14 @@
   }
 }
 
-/* ---------- Parents ---------- */
-
-.home-answers > div {
-  padding-block: 1rem;
-  border-bottom: 1px solid #3a3644;
-}
-.home-answers dt {
-  font-family: var(--font-kodchasan), var(--font-bai-jamjuree), sans-serif;
-  font-size: 1.125rem;
-  font-weight: 600;
-}
-.home-answers dd {
-  margin-top: 0.25rem;
-  font-size: 1rem;
-  line-height: 1.65;
-  color: #d9d1c2;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .home-cert-slot,
+  .home-tv-drop,
   .site-shell .shift-button {
     transition: none;
   }
   .home-tv-static,
+  .home-tv-drop-glass,
   .home-sticky,
   .home-stamp,
   .home-swap,

@@ -1,0 +1,179 @@
+/* /shift on the site's night: Demo Day on film first, then the rounds. */
+
+/* ---------- Film ----------
+   The home page's film, running down the page instead of across it. One layer
+   carries photos and holes together, so winding it in repaints nothing. */
+
+.first {
+  position: relative;
+  overflow: hidden;
+}
+.reel {
+  --frame-w: 80vw;
+  --frame-h: calc(var(--frame-w) / 1.5);
+  --hole: 22px;
+  position: relative;
+  height: calc(var(--frame-h) + 176px);
+  /* Runs under the header, to the top edge of the screen. */
+  margin: -76px calc(50% - 50vw) 0;
+  overflow: hidden;
+}
+.film {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  gap: 10px;
+  width: calc(var(--frame-w) + 2 * var(--hole));
+  padding: 10px var(--hole);
+  background-color: #050406;
+  background-image: repeating-linear-gradient(180deg, #34353f 0 11px, #050406 11px 24px), repeating-linear-gradient(180deg, #34353f 0 11px, #050406 11px 24px);
+  background-position: 6px 0, calc(100% - 6px) 0;
+  background-repeat: repeat-y;
+  background-size: 10px 100%;
+  transform: translate(-50%, -50%) rotate(6deg);
+  animation: wind 1.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes wind {
+  from {
+    transform: translate(-50%, -50%) rotate(6deg) translateY(calc(-1 * var(--frame-h)));
+  }
+}
+.film > img {
+  display: block;
+  width: 100%;
+  height: var(--frame-h);
+  object-fit: cover;
+  border-radius: 4px;
+}
+.reel > figcaption {
+  position: absolute;
+  right: 16px;
+  bottom: 10px;
+  border-radius: 999px;
+  background: #080811;
+  font-size: 0.8125rem;
+  color: var(--site-secondary);
+}
+.reel > figcaption a {
+  display: block;
+  padding: 12px 14px;
+}
+@media (min-width: 1024px) {
+  .reel {
+    --frame-w: min(42vw, 620px);
+    --hole: 30px;
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 56vw;
+    height: auto;
+    margin: 0;
+  }
+  .film {
+    gap: 14px;
+    background-size: 13px 100%;
+    background-position: 8px 0, calc(100% - 8px) 0;
+  }
+  .reel > figcaption {
+    right: 28px;
+    bottom: 20px;
+  }
+  /* The reel is out of the grid, so the first screen keeps its own height. */
+  .copy {
+    grid-column: 1;
+    min-height: min(560px, 64svh);
+    align-content: center;
+  }
+}
+
+/* ---------- Page ---------- */
+
+.section {
+  padding-block: 32px;
+  scroll-margin-top: calc(var(--site-nav-h, 64px) + 8px);
+}
+.section > h2 {
+  margin-bottom: 20px;
+}
+@media (min-width: 1024px) {
+  .section {
+    padding-block: 56px;
+  }
+  .section > h2 {
+    margin-bottom: 32px;
+  }
+}
+
+/* The three things, numbered by the order they happen. */
+.gets {
+  display: grid;
+  gap: 14px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.gets > li {
+  display: flex;
+  gap: 0.7em;
+}
+.gets > li > span {
+  color: var(--site-accent);
+}
+@media (min-width: 1024px) {
+  .gets {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 40px;
+  }
+}
+
+/* ---------- Past rounds ---------- */
+
+.past {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 14px;
+}
+.round {
+  display: block;
+}
+.round img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 630;
+  object-fit: cover;
+  border-radius: 6px;
+  transition: scale 0.3s var(--site-press);
+}
+.round h3 {
+  margin-top: 10px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.round p {
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--site-muted);
+}
+.round:active img {
+  scale: 0.98;
+}
+@media (hover: hover) {
+  .round:hover h3 {
+    color: var(--site-accent);
+  }
+}
+@media (min-width: 1024px) {
+  .past {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film,
+  .round img {
+    animation: none;
+    transition: none;
+  }
+}

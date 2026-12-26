@@ -1,0 +1,196 @@
+/* The Elemental gallery on the site's night (components/site/site.css):
+   pictures first, then a name and one line. No numbers, tags or frames. */
+
+.gallery-count {
+  margin-top: 4px;
+}
+.gallery-chip-n {
+  opacity: 0.6;
+}
+
+/* ---------- Every project ---------- */
+
+.gallery-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 12px;
+  margin-top: 20px;
+}
+/* The first prize gets the whole row. */
+.gallery-tiles > li:first-child {
+  grid-column: 1 / -1;
+}
+.gallery-tile {
+  display: block;
+}
+.gallery-tile > img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--site-ink-raised);
+  transition: scale 0.3s var(--site-press);
+}
+.gallery-tile:active > img {
+  scale: 0.98;
+}
+.gallery-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: 600;
+  /* Room for Thai marks above and below, so none of the cut-off line shows. */
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.gallery-tile > .gallery-name {
+  margin-top: 8px;
+}
+.gallery-tiles > li:first-child .gallery-name {
+  font-size: 1.375rem;
+}
+.gallery-team,
+.gallery-prize {
+  display: block;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--site-muted);
+}
+.gallery-prize {
+  color: var(--site-accent);
+}
+
+/* The ones that sent no picture. */
+.gallery-rows {
+  display: grid;
+  margin-top: 36px;
+}
+.gallery-row {
+  display: block;
+  padding-block: 12px;
+  border-top: 1px solid var(--site-hair);
+}
+@media (hover: hover) {
+  .gallery-tile:hover .gallery-name,
+  .gallery-row:hover .gallery-name {
+    color: var(--site-accent);
+  }
+}
+@media (min-width: 768px) {
+  .gallery-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 36px 20px;
+    margin-top: 28px;
+  }
+  .gallery-tiles > li:first-child {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+  .gallery-rows {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+}
+
+/* ---------- Demo Day ---------- */
+
+.gallery-photos {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  padding: 0 20px 32px;
+}
+.gallery-photos::-webkit-scrollbar {
+  display: none;
+}
+.gallery-photos > li {
+  height: 208px;
+  flex: none;
+  scroll-snap-align: center;
+}
+.gallery-photos img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 4px;
+}
+@media (min-width: 640px) {
+  .gallery-photos {
+    padding-inline: max(20px, calc((100vw - var(--site-max)) / 2 + 20px));
+  }
+  .gallery-photos > li {
+    height: 340px;
+  }
+}
+
+/* ---------- One project ---------- */
+
+.gallery-project {
+  max-width: 860px;
+  padding-block: 12px 72px;
+}
+.gallery-project-title {
+  font-size: clamp(32px, 8.6vw, 54px);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.gallery-clip {
+  margin-top: 20px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.gallery-section {
+  margin-top: 40px;
+}
+.gallery-section > h2 {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.gallery-text {
+  margin-top: 6px;
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  white-space: pre-line;
+  color: var(--site-secondary);
+}
+/* Screens side by side at one height, however tall each one is. */
+.gallery-shots {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  margin: 28px -20px 0;
+  padding-inline: 20px;
+  scrollbar-width: none;
+}
+.gallery-shots::-webkit-scrollbar {
+  display: none;
+}
+.gallery-shots > a {
+  flex: none;
+}
+.gallery-shots img {
+  width: auto;
+  max-width: 82vw;
+  height: 340px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+@media (min-width: 1024px) {
+  .gallery-shots img {
+    max-width: 640px;
+    height: 420px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-tile > img {
+    transition: none;
+  }
+}

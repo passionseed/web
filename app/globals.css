@@ -3557,60 +3557,6 @@ summary:focus-visible .radar-expand-indicator {
   display: none;
 }
 
-/* Career Radar index: grainy dot-gradient masthead */
-.radar-index-page {
-  background:
-    radial-gradient(circle at 18% 8%, rgba(226, 190, 160, 0.13), transparent 28rem),
-    radial-gradient(circle at 86% 4%, rgba(118, 112, 122, 0.16), transparent 34rem),
-    linear-gradient(110deg, #3d322d 0%, #292524 48%, #3a383e 100%);
-  background-attachment: fixed;
-  background-position: center top;
-  background-size: 100vw 100vh;
-}
-
-/* Safari frequently repaints fixed gradients and every textured card while
-   scrolling. Keep the resting design intact, but remove those paint hotspots
-   during active Safari scrolling. */
-.radar-index-page--safari {
-  background-attachment: scroll;
-  background-size: auto;
-}
-
-/* WebKit can stall when an auto-contained batch becomes visible mid-scroll.
-   Other engines keep the batch optimization; Safari uses the lighter scrolling
-   state below instead. */
-.radar-index-page--safari .radar-career-batch {
-  content-visibility: visible;
-  contain-intrinsic-block-size: none;
-}
-
-/* Safari keeps the same grayscale-to-color interaction, but the filter changes
-   instantly while only the transform is animated. This avoids WebKit's costly
-   per-frame filter interpolation. */
-.radar-index-page--safari .radar-career-card {
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
-}
-
-.radar-index-page--safari .radar-career-card__grain {
-  background-image:
-    radial-gradient(circle, rgba(255, 255, 255, 0.18) 0 0.65px, transparent 0.95px),
-    radial-gradient(circle, rgba(0, 0, 0, 0.14) 0 0.75px, transparent 1.05px);
-  background-position: 0 0, 4px 5px;
-  background-size: 11px 11px, 14px 14px;
-  opacity: 0.24;
-}
-
-.radar-index-page--safari .radar-career-card__figure {
-  filter: grayscale(1) !important;
-  transition: transform 220ms var(--ease-tension, cubic-bezier(0.05, 0.7, 0.35, 0.99));
-}
-
-.radar-index-page--safari .radar-career-card:hover .radar-career-card__figure,
-.radar-index-page--safari .radar-career-card:focus-visible .radar-career-card__figure {
-  filter: none !important;
-  will-change: transform;
-}
-
 .faculty-radar-mode {
   display: inline-flex;
   min-height: 2.55rem;
@@ -3685,55 +3631,8 @@ summary:focus-visible .radar-expand-indicator {
   opacity: 0.95;
 }
 
-.radar-card-stage {
-  position: relative;
-  z-index: 40;
-  min-height: calc(100svh - 4.5rem);
-  background: transparent;
-}
-
 .radar-filter-shell {
   background: transparent;
-}
-
-/* Twelve cards divide evenly into the responsive 2/3/4-column layouts. This
-   lets browsers skip whole off-screen groups without changing grid alignment.
-   Padding expands the paint boundary so character pop-outs are never clipped. */
-.radar-career-batch {
-  content-visibility: auto;
-  contain-intrinsic-block-size: auto 90rem;
-  padding-block: 4rem;
-  margin-block: -4rem;
-  overflow: visible;
-  overflow-clip-margin: 4rem;
-}
-
-.radar-career-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-}
-
-@media (min-width: 768px) {
-  .radar-career-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .radar-career-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-/* Career Radar index: tall editorial career cards */
-.radar-career-card {
-  transform: translate3d(0, 0, 0) scale(1);
-  transition:
-    transform 180ms var(--ease-snap, cubic-bezier(0.4, 0, 0.2, 1));
-  isolation: isolate;
-  contain: layout style;
-  backface-visibility: hidden;
 }
 
 .radar-career-card__grain {
@@ -3759,49 +3658,6 @@ summary:focus-visible .radar-expand-indicator {
     200px 200px;
   opacity: 0.34;
   pointer-events: none;
-}
-
-.radar-career-card__figure {
-  position: absolute;
-  inset: 3% 4% 22%;
-  z-index: 10;
-  display: block;
-  filter: grayscale(1) saturate(0.72) contrast(1.08);
-  transform: translateY(0) scale(0.9);
-  transform-origin: center bottom;
-  transition:
-    transform 220ms var(--ease-tension, cubic-bezier(0.05, 0.7, 0.35, 0.99)),
-    filter 220ms var(--ease-tension, cubic-bezier(0.05, 0.7, 0.35, 0.99));
-  backface-visibility: hidden;
-  pointer-events: none;
-}
-
-.radar-career-card:focus-visible {
-  z-index: 80;
-  transform: translate3d(0, -5px, 0) scale(1.025);
-  will-change: transform;
-}
-
-.radar-career-card:focus-visible .radar-career-card__figure {
-  z-index: 90;
-  filter: grayscale(0) saturate(1.08) contrast(1.02) drop-shadow(0 18px 18px rgba(0, 0, 0, 0.42));
-  transform: translate3d(0, -9%, 0) scale(1.24);
-  will-change: transform, filter;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .radar-career-card:hover {
-    z-index: 80;
-    transform: translate3d(0, -5px, 0) scale(1.025);
-    will-change: transform;
-  }
-
-  .radar-career-card:hover .radar-career-card__figure {
-    z-index: 90;
-    filter: grayscale(0) saturate(1.08) contrast(1.02) drop-shadow(0 18px 18px rgba(0, 0, 0, 0.42));
-    transform: translate3d(0, -9%, 0) scale(1.24);
-    will-change: transform, filter;
-  }
 }
 
 .faculty-radar-page,
@@ -4932,19 +4788,11 @@ summary:focus-visible .radar-expand-indicator {
 }
 
 @media (hover: none) {
-  .radar-index-page {
-    background-attachment: scroll;
-    background-size: auto;
-  }
 
   .radar-index-hero::before {
     filter: none;
     mix-blend-mode: normal;
     opacity: 0.3;
-  }
-
-  .radar-career-card {
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24);
   }
 
   .radar-career-card__grain {
@@ -4957,43 +4805,6 @@ summary:focus-visible .radar-expand-indicator {
       calc(var(--radar-dot-b-size, 10px) * 1.35) calc(var(--radar-dot-b-size, 10px) * 1.35),
       100% 100%;
     opacity: 0.26;
-  }
-
-  .radar-career-card.in-view {
-    z-index: 80;
-    transform: translate3d(0, -5px, 0) scale(1.025);
-  }
-
-  .radar-career-card.in-view .radar-career-card__figure {
-    z-index: 90;
-    filter: grayscale(0.08) saturate(1.02) contrast(1.02);
-    transform: translate3d(0, -5%, 0) scale(1.08);
-    will-change: transform, filter;
-  }
-
-  /* Safari keeps filter changes discrete, but the centered mobile card still
-     receives the same color reveal and character pop as every other browser. */
-  .radar-index-page--safari .radar-career-card.in-view .radar-career-card__figure {
-    filter: none !important;
-    will-change: transform;
-  }
-
-  .radar-career-card:active {
-    z-index: 80;
-    transform: translate3d(0, -7px, 0) scale(1.045);
-  }
-
-  .radar-career-card:active .radar-career-card__figure {
-    z-index: 90;
-    filter: grayscale(0.08) saturate(1.02) contrast(1.02);
-    transform: translate3d(0, -7%, 0) scale(1.14);
-  }
-
-  /* Preserve the tap color reveal on mobile Safari. The Safari base rule is
-     important to avoid filter interpolation, so this state must be explicit. */
-  .radar-index-page--safari .radar-career-card:active .radar-career-card__figure {
-    filter: none !important;
-    will-change: transform;
   }
 }
 
@@ -5009,19 +4820,6 @@ summary:focus-visible .radar-expand-indicator {
   clip-path: inset(100% 0 0 0 round var(--space-glow-radius, 13px));
   opacity: 0;
   filter: blur(18px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .radar-career-card,
-  .radar-career-card__figure {
-    animation: none !important;
-    transition: none !important;
-  }
-
-  .radar-career-card:hover .radar-career-card__figure {
-    filter: grayscale(0);
-    transform: none;
-  }
 }
 
 .radar-inline-edit {

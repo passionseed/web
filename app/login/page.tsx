@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { SiteChrome } from "@/components/site/SiteChrome";
-import { SiteSky } from "@/components/site/SiteSky";
 import { ShiftNextHero } from "@/components/shift/next/ShiftNextHero";
 import styles from "@/components/auth/login.module.css";
 import { LoginForm, type LoginContext } from "@/components/login-form";
@@ -18,16 +17,16 @@ import { hasHackathonRegistration } from "@/lib/hackathon/elemental/onboardExemp
 import { safeRedirectPath } from "@/lib/security/redirects";
 
 export const metadata: Metadata = {
-  title: "เข้าสู่ระบบ | PassionSeed",
+  title: "เข้าสู่ระบบ",
   description: "เข้าสู่ PassionSeed ด้วยบัญชี Google หรือ Discord แล้วกลับไปสร้างโปรเจกต์และเรียนรู้ต่อ",
 };
 
 export const dynamic = "force-dynamic";
 
 /**
- * The live site's sign-in planet (Big preferred it, 2026-12-18), now rising
- * into the home page's sunset sky: the planet turns slowly to Thailand,
- * close enough to find Bangkok, far enough to stay a planet.
+ * The live site's sign-in planet (Big preferred it, 2026-12-18), in the site's
+ * night: it turns slowly to Thailand, close enough to find Bangkok, far
+ * enough to stay a planet.
  */
 const LOGIN_GLOBE = {
   zoom: 1.35,
@@ -36,7 +35,7 @@ const LOGIN_GLOBE = {
   // Still, so the canvas can stop drawing once Bangkok's rings have faded.
   drift: 0,
   settle: true,
-  // No starfield in a daytime sky, and fewer pixels to draw on dense screens.
+  // The page has its own stars, and fewer pixels to draw on dense screens.
   stars: false,
   maxDpr: 1.25,
   // Quiet rings that stop soon after arriving, so the beacon marks Bangkok
@@ -54,7 +53,6 @@ async function loginContext(next: string): Promise<LoginContext | undefined> {
   if (next === "/calendar" || next.startsWith("/calendar?")) {
     return {
       title: ["เข้าสู่ระบบ", "แล้วดูนัดของเพื่อน"],
-      description: "เข้าสู่ระบบแล้วจะพากลับไปที่นัดนี้ทันที กด \"ไปด้วย\" ให้เพื่อนรู้ว่าเราจะมา ครั้งแรกก็ใช้ปุ่มเดียวกันได้เลย",
     };
   }
   if (next !== "/whiteboard" && !next.startsWith("/whiteboard/")) return undefined;
@@ -63,13 +61,11 @@ async function loginContext(next: string): Promise<LoginContext | undefined> {
   if (board) {
     return {
       title: ["เข้าสู่ระบบ", "แล้วเข้าบอร์ดเลย"],
-      description: "ใช้บัญชี Google หรือ Discord แล้วจะพาเข้าบอร์ดนี้ทันที ครั้งแรกก็ใช้ปุ่มเดียวกันได้เลย ไม่ต้องสมัครแยก",
       board,
     };
   }
   return {
     title: ["เข้าสู่ระบบ", "เพื่อเปิดไวท์บอร์ด"],
-    description: "บอร์ดเปิดให้เฉพาะสมาชิก PassionSeed เข้าสู่ระบบแล้วจะพากลับไปที่บอร์ดทันที ครั้งแรกก็ใช้ปุ่มเดียวกันได้เลย",
   };
 }
 
@@ -111,9 +107,8 @@ export default async function LoginPage({
   }
 
   return (
-    <SiteChrome src="login" underNav>
+    <SiteChrome src="login" underNav stars>
       <main className={styles.scene} lang="th">
-        <SiteSky />
         <ShiftNextHero focusThailand animateFocus shade={false} destination={null} look={LOGIN_GLOBE}>
           <div className={styles.scrim} aria-hidden="true" />
           <div className={styles.inner}>

@@ -4,8 +4,8 @@ import "./site.css";
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 
 import { LeadButton } from "@/components/home/LeadButton";
@@ -13,6 +13,7 @@ import { UserNav } from "@/components/user-nav";
 import { SITE_NAV_LINKS, type HomeLink as HomeLinkItem } from "@/lib/content/site";
 import type { LeadCta } from "@/lib/content/home-lead";
 import { createClient } from "@/utils/supabase/client";
+import { onSkyFrame } from "@/components/shift/high/map/frame";
 import { Wordmark } from "@/components/brand/Wordmark";
 
 function useSignedInUser() {
@@ -122,6 +123,61 @@ function MenuIcon() {
  * shows the links in a second pill. The button asks for whatever leads right
  * now (lib/content/home-lead.ts), worked out on the server.
  */
+/**
+ * The desktop button to SHIFT High: its own rocket in the white circle (Big,
+ * 2026-12-21: "just show the rocket", then "make it actually launch when
+ * clicked"). It hovers and its engine revs every few seconds; on a click it
+ * winds up, blasts off up and out of the corner with a trail, and the page
+ * opens as it leaves. A new tab, a modified click or reduced motion just
+ * follows the link.
+ */
+const LAUNCH_MS = 560;
+
+function RocketLink({ href, label }: { href: string; label: string }) {
+  const router = useRouter();
+  const [launching, setLaunching] = useState(false);
+
+  useEffect(() => {
+    if (!launching) return;
+    const go = window.setTimeout(() => router.push(href), LAUNCH_MS);
+    // Already on SHIFT High (or the page is slow to change): a new rocket
+    // rolls back into the circle.
+    const reset = window.setTimeout(() => setLaunching(false), LAUNCH_MS + 900);
+    return () => {
+      window.clearTimeout(go);
+      window.clearTimeout(reset);
+    };
+  }, [launching, href, router]);
+
+  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    e.preventDefault();
+    setLaunching(true);
+  };
+
+  return (
+    <Link
+      href={href}
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      data-launching={launching || undefined}
+      className="site-nav-rocket"
+    >
+      <span aria-hidden="true" className="site-nav-rocket-art">
+        <span className="site-nav-rocket-fly">
+          <span className="site-nav-rocket-trail" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- tiny fixed art, already sized WebP */}
+          <img src="/shift-high/scene/rocket-plume.webp" alt="" className="site-nav-rocket-plume" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- tiny fixed art, already sized WebP */}
+          <img src="/shift-high/scene/rocket-body.webp" alt="" className="site-nav-rocket-hull" />
+        </span>
+      </span>
+    </Link>
+  );
+}
+
 export function SiteNav({ cta }: { cta: LeadCta }) {
   const user = useSignedInUser();
   const pathname = usePathname() ?? "/";
@@ -129,6 +185,17 @@ export function SiteNav({ cta }: { cta: LeadCta }) {
   const close = () => setOpen(false);
   const headerRef = useRef<HTMLElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+
+  // Liquid Glass's moving light, on our glass: the highlight round the pill
+  // and the circle turns as the page scrolls, as if the light stayed put and
+  // the glass moved under it. One custom property on the header per frame.
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    return onSkyFrame((scrollY) => {
+      header.style.setProperty("--site-spec", `${(150 + scrollY * 0.12) % 360}deg`);
+    });
+  }, []);
 
   useEffect(() => {
     const header = headerRef.current;
@@ -184,7 +251,11 @@ export function SiteNav({ cta }: { cta: LeadCta }) {
               <AccountLink user={user} />
             </li>
           </ul>
-          <LeadButton cta={cta} label={cta.short} location="site_nav" className="site-lead site-nav-cta" />
+          {cta.kind === "shift-high" ? (
+            <RocketLink href={cta.href} label={cta.label} />
+          ) : (
+            <LeadButton cta={cta} label={cta.short} location="site_nav" className="site-lead site-nav-cta" />
+          )}
         </div>
 
         <button
