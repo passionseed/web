@@ -1,8 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import type { CoachAnswer, CoachTeam } from "@/lib/shift-high/coachPrompt";
 import { seedFromId } from "@/lib/shift-high/rocket";
 import type { TeamShipRow } from "@/lib/shift-high/teamShips";
-import { MAX_MEMBERS, type Submission, type SubmissionStatus, type Team } from "@/lib/shift-high/teams";
+import { answerText, MAX_MEMBERS, type Submission, type SubmissionStatus, type Team } from "@/lib/shift-high/teams";
 
 /**
  * Database access for SHIFT High teams and their station answers
@@ -354,6 +355,8 @@ export type BoardTeam = {
   ahead: BoardAnswer | null;
   /** The team's rocket design, for the ship on the board's minimap. */
   shipSeed: number;
+  /** The team's own project line and newest answers, for the ถาม AI prompt (never names or emails). */
+  coach: CoachTeam;
 };
 
 export type AnswerStatus = Pick<Submission, "id" | "status" | "station" | "note" | "submittedAt">;
@@ -388,7 +391,32 @@ export async function boardTeamFor(client: SupabaseClient, boardId: string, user
     current: withIds(current),
     ahead: withIds(ahead),
     shipSeed,
+    coach: { project: team.project, station: team.station, answers: await coachAnswers(client, answers) },
   };
+}
+
+/**
+ * The newest live answer per station, with its words, for the ถาม AI prompt. `answers` is the
+ * team's own list, newest first; only those few rows' elements are read.
+ */
+export async function coachAnswers(client: SupabaseClient, answers: readonly Submission[]): Promise<CoachAnswer[]> {
+  const newest = new Map<number, Submission>();
+  for (const a of answers) if (a.status !== "withdrawn" && !newest.has(a.station)) newest.set(a.station, a);
+  const ids = [...newest.values()].map((a) => a.id);
+  const texts = new Map<string, string>();
+  if (ids.length > 0) {
+    const { data, error } = await client.from("shift_high_submissions").select("id, elements").in("id", ids);
+    // Without the words the prompt still works, so a failed read only leaves them out.
+    if (!error) for (const row of (data ?? []) as { id: string; elements: unknown }[]) {
+      texts.set(row.id, Array.isArray(row.elements) ? answerText(row.elements) : "");
+    }
+  }
+  return [...newest.values()].map((a) => ({ station: a.station, status: a.status, note: a.note, text: texts.get(a.id) || null }));
+}
+
+/** The ถาม AI context for a team, from its own row and answers. */
+export async function coachTeamFor(client: SupabaseClient, team: Pick<Team, "id" | "project" | "station">): Promise<CoachTeam> {
+  return { project: team.project, station: team.station, answers: await coachAnswers(client, await listSubmissions(client, team.id, 10)) };
 }
 
 /**
