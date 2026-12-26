@@ -18,6 +18,7 @@ Where facts live:
 | How the team builds product: the feature workflow, prompts, which skill fits | the internal `seedwork` skill (PassionSeed team; company-brain `private/seedwork`) |
 | UI and animation rules | [`docs/ui-design-system.md`](docs/ui-design-system.md) |
 | Feature specs and plans | `docs/` (see [`docs/README.md`](docs/README.md)) |
+| Starting a thread: what to read for a support ticket, a small change, a release, a child brief | [`docs/agents/README.md`](docs/agents/README.md) |
 
 ## Making changes
 
