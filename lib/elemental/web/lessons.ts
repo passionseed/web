@@ -111,7 +111,9 @@ export interface Lesson {
  * then six from the EnLAW guest talk of Sun 6 Dec (environmental law: the
  * Klity case, evidence, local powers) and eight of its Q&A answers, then ten
  * from the Chiang Mai Breath Council talk that afternoon (smoke sources, fire
- * data, corn, incentives, funding, volunteers, haze, hotspot KPIs, air data).
+ * data, corn, incentives, funding, volunteers, haze, hotspot KPIs, air data),
+ * then six from the Mekong School's Q&A of Mon 7 Dec (citizen science, field
+ * tests, toxins in the food chain, arsenic, test kits and filters, air).
  * Clips the YouTube upload cap blocked are on Google Drive, one file per part.
  * Each lesson is one unlisted video on the Passion Seed YouTube channel; a
  * part plays its stretch of that video (start/end), so the pause cards
@@ -650,6 +652,139 @@ export const LESSONS: readonly Lesson[] = [
       },
     ],
   },
+  // The โฮงเฮียนแม่น้ำของ (The Mekong School) Q&A with มาลี พัฒนประสิทธิ์พร, Mon 7 Dec 2026, 10:00. All on YouTube.
+  {
+    id: "citizen-science-mekong",
+    title: "ทำไมพวกเราต้องตรวจวัดคุณภาพน้ำเองด้วย",
+    parts: [
+      {
+        title: "หน้าแล้งแต่น้ำมันยังแดง ขุ่นแดงมาถึงแม่น้ำโขง",
+        youtubeId: "8gB-RGDEfGg",
+        end: 136,
+        // The speaker's own question.
+        stop: { kind: "question", prompt: "ทำไมพวกเราต้องตรวจวัดคุณภาพน้ำเองด้วย?", placeholder: "พิมพ์คำตอบ" },
+      },
+      {
+        title: "ทำไมพวกเราต้องตรวจวัดคุณภาพน้ำเองด้วย",
+        youtubeId: "8gB-RGDEfGg",
+        start: 143,
+        end: 225,
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "การติดตามแค่เดือนเดียวหรือปีเดียว ทำไมมันยังไม่เห็นแนวโน้ม?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "วิทยาศาสตร์พลเมือง ต้องทำสม่ำเสมอให้เห็นแนวโน้ม", youtubeId: "8gB-RGDEfGg", start: 232, end: 282, stop: null },
+    ],
+  },
+  {
+    id: "field-testing-and-fixes",
+    title: "ถ้าเหมืองมันไม่ปิดไป มันก็ยังไหลมา",
+    parts: [
+      {
+        title: "ใช้เครื่องมือสนามคัดกรอง ไม่ได้ส่งน้ำทุกชุดเข้าห้องแล็บ",
+        youtubeId: "BKr2wVh2O-o",
+        end: 85,
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "ถ้าข้อมูลตรวจน้ำไม่ได้นำไปให้ชาวบ้านรู้เพราะกลัวตื่นตระหนก ชาวบ้านจะปรับตัวอย่างไร?", placeholder: "พิมพ์คำตอบ" },
+      },
+      {
+        title: "รัฐฉานเป็นต้นกำเนิดน้ำกก และข้อมูลน้ำบาดาลที่ไม่ได้บอกชาวบ้าน",
+        youtubeId: "BKr2wVh2O-o",
+        start: 92,
+        end: 157,
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "ถ้าทำฝายดักตะกอน แล้วไอ้ตะกอนที่เก็บแล้วมันสะสม เดี๋ยวจะไปทิ้งที่ไหนอย่างไรต่อ?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "ฝายดักตะกอนกับแหล่งผลิตมลพิษที่มาจากเหมืองข้างบน", youtubeId: "BKr2wVh2O-o", start: 164, end: 262, stop: null },
+    ],
+  },
+  {
+    id: "toxins-food-chain-and-life",
+    title: "มันเข้ามาสู่ห่วงโซ่ของอาหารแล้ว",
+    parts: [
+      {
+        title: "อาชีพชาวประมงจะหายไป และสารพิษเข้าสู่ห่วงโซ่อาหาร",
+        youtubeId: "b1ft4jxKvFE",
+        end: 112,
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "ไม่ได้ปนเปื้อนทั้งเชียงราย แต่พอผู้บริโภคได้ยินว่าข้าวและพืชผักจากเชียงราย จะเกิดอะไรขึ้น?", placeholder: "พิมพ์คำตอบ" },
+      },
+      {
+        title: "ข้าวและพืชผักจากเชียงรายก็เกิดการเหมารวม",
+        youtubeId: "b1ft4jxKvFE",
+        start: 119,
+        end: 194,
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "คนธรรมดาอย่างเราอยากเอาน้ำไปตรวจจะไปตรวจที่ไหน และน้ำเราปลอดภัยไหม?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "ความหวาดระแวงในชีวิตประจำวัน และโรงเรียน 370 ชีวิต", youtubeId: "b1ft4jxKvFE", start: 201, end: 292, stop: null },
+    ],
+  },
+  {
+    id: "arsenic-science-and-watersheds",
+    title: "จากความตื่นตระหนก เป็นความเข้าใจ และไปสู่ความตระหนัก",
+    parts: [
+      {
+        title: "ธรรมชาติของสารหนู มันจะอยู่ข้างล่าง ไม่ได้อยู่ข้างบน",
+        youtubeId: "5-ZizUq5ZbA",
+        end: 118,
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "เราทำอย่างไรให้เห็นว่า ภูมิศาสตร์แต่ละที่มันไม่เหมือนกัน?", placeholder: "พิมพ์คำตอบ" },
+      },
+      {
+        title: "คนไม่ค่อยเข้าใจภูมิศาสตร์ที่อยู่ใกล้บ้าน",
+        youtubeId: "5-ZizUq5ZbA",
+        start: 125,
+        end: 218,
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "ทำไมเราต้องทำ database ขึ้นมาในการตรวจวัด หรือทำไมเราต้องคัดกรองก่อน?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "ทำไมเราต้องทำ database ขึ้นมาในการตรวจวัด", youtubeId: "5-ZizUq5ZbA", start: 225, end: 282, stop: null },
+    ],
+  },
+  {
+    id: "test-kits-filters-village-water",
+    title: "เครื่องกรองกับชุดตรวจน้ำ เครื่องมือ 2 ขาที่ต้องไปด้วยกัน",
+    parts: [
+      {
+        title: "เครื่องกรองกับเครื่องวัดคุณภาพน้ำ เป็นเครื่องมือ 2 ขา",
+        youtubeId: "IoPZkgKfRZM",
+        end: 91,
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "พอเราตรวจคุณภาพน้ำแล้วไม่มี หมายความว่าไม่ต้องตรวจแล้วใช่ไหม?", placeholder: "พิมพ์คำตอบ" },
+      },
+      {
+        title: "นึกถึงภาพตอนโควิด ชุดตรวจวัดคุณภาพน้ำก็สำคัญ",
+        youtubeId: "IoPZkgKfRZM",
+        start: 98,
+        end: 165,
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "ระบบประปาชุมชนที่เทศบาลหรือ อบจ. สร้างเสร็จแล้วส่งมอบให้ชุมชน ดูแลกันอย่างไร?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "ภาพความเข้าใจของระบบประปาของชุมชน", youtubeId: "IoPZkgKfRZM", start: 172, end: 260, stop: null },
+    ],
+  },
+  {
+    id: "air-arsenic-green-paradox",
+    title: "พลังงานสีเขียวที่ไม่สะอาดจริง และสารพิษที่กลับมาถึงเรา",
+    parts: [
+      {
+        title: "ปัญหาหมอกควันข้ามแดน และเขาพบสารหนูในอากาศด้วย",
+        youtubeId: "JkuoslkO4O4",
+        end: 96,
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "พลังงานสะอาด พลังงานสีเขียว อย่าง EV หรือ solar cell เกี่ยวข้องกับการสร้างเหมืองมากขึ้นอย่างไร?", placeholder: "พิมพ์คำตอบ" },
+      },
+      {
+        title: "พลังงานสะอาด พลังงานสีเขียว กับพื้นที่ sacrifice zone",
+        youtubeId: "JkuoslkO4O4",
+        start: 103,
+        end: 176,
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "เราจะทำอย่างไร ในขณะเดียวกันเราเรียนรู้ติดตามแก้ปัญหา เสร็จแล้วเราก็ไม่ไปจมอยู่กับมัน?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "การคิดในเชิง project-based แก้ปัญหาในด้านบวกสร้างสรรค์", youtubeId: "JkuoslkO4O4", start: 183, end: 285, stop: null },
+    ],
+  },
 ];
 
 /** A section of the lesson list: the workshop its lessons were cut from. */
@@ -691,6 +826,13 @@ export const LESSON_GROUPS: readonly LessonGroup[] = [
     when: "อา. 6 ธ.ค. · 16:30",
     title: "ทอล์กพิเศษจากสภาลมหายใจเชียงใหม่",
     lessonIds: ["smoke-sources", "fire-data", "highland-corn", "fire-app-mapping", "incentives-not-bans", "forest-funding", "fire-volunteers", "cross-border", "hotspot-kpis", "air-data-tools"],
+  },
+  {
+    when: "จ. 7 ธ.ค. · 10:00",
+    title: "Q&A กับโฮงเฮียนแม่น้ำของ",
+    lessonIds: ["citizen-science-mekong", "field-testing-and-fixes", "toxins-food-chain-and-life", "arsenic-science-and-watersheds", "test-kits-filters-village-water", "air-arsenic-green-paradox"],
+    // 6 Shorts cut from the same Q&A (Unlisted, Passion Seed channel).
+    shortsPlaylist: "https://www.youtube.com/playlist?list=PLRfaUSK9VzYI",
   },
 ];
 
