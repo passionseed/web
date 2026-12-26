@@ -98,6 +98,19 @@ async function orGap<T>(gap: StandingsGap, gaps: StandingsGap[], fallback: T, lo
   }
 }
 
+/**
+ * Island team ids invited to the Demo Day (elemental_teams.demo_day_invited_at).
+ * Empty on error, so the page still loads before the column exists; logs the code only.
+ */
+async function loadDemoDayTeams(db: Db): Promise<Set<string>> {
+  const { data, error } = await db.from("elemental_teams").select("id").eq("edition", ELEMENTAL_EVENT_EDITION).not("demo_day_invited_at", "is", null);
+  if (error) {
+    console.error("[elemental standings] demo day teams failed", { code: (error as { code?: string }).code ?? "unknown" });
+    return new Set();
+  }
+  return new Set(((data ?? []) as { id: string }[]).map((r) => r.id));
+}
+
 /** One contact per person and kind, keeping the latest time. */
 function addContact(map: Map<string, Contact>, key: string, contact: Contact) {
   const prev = map.get(key);
@@ -122,12 +135,13 @@ export async function loadTeamStandings(now: Date = new Date(), viewer: Standing
     const ids = [...new Set(teams.map((t) => t.hackathonTeamId).filter((id): id is string => Boolean(id)))];
     const gaps: StandingsGap[] = [];
     const noTalks: Talks = { talks: [], mentors: new Map() };
-    const [all, island, scores, notes, { talks, mentors }] = await Promise.all([
+    const [all, island, scores, notes, { talks, mentors }, demoDay] = await Promise.all([
       loadAllTeamEvidence({ edition: ELEMENTAL_EVENT_EDITION, audience: "mentor", now, teams }),
       getElementalPublicIsland(ELEMENTAL_EVENT_EDITION),
       ids.length ? loadScores(db, ids) : Promise.resolve([]),
       orGap("notes", gaps, [], () => loadNoteAuthorsForStaff(ids)),
       teams.length ? orGap("talks", gaps, noTalks, () => loadTalks(db, teams.map((t) => t.id))) : Promise.resolve(noTalks),
+      loadDemoDayTeams(db),
     ]);
     const countedOfSlot = new Map((island?.plots ?? []).map((p) => [p.slot, p.counted]));
 
@@ -182,6 +196,7 @@ export async function loadTeamStandings(now: Date = new Date(), viewer: Standing
         contacts,
         scoredByViewer: Boolean(web && viewerScored.has(web)),
         talks: slotsOf.get(team.id) ?? [],
+        demoDay: demoDay.has(team.id),
       };
     });
     return { rows: buildStandings(inputs, now.getTime()), gaps };
