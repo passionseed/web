@@ -1,160 +1,308 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import Link from "next/link";
+import { type ReactNode, useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
-import { type Block, blockById, type BlockId } from "@/lib/content/shift-high/blocks";
-import { NOTE_LINES } from "@/lib/content/shift-high/stop-guide";
+import { blockById, type BlockId, FOUNDATION_COPY } from "@/lib/content/shift-high/blocks";
+import { NOTE_LINES, STOP_GUIDES } from "@/lib/content/shift-high/stop-guide";
 import { GREEN_STOP, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { reached } from "@/lib/shift-high/foundation";
 import { dayLine, lastSend, LINE_MAX, type LoopTeam, type NoteInput, ONE_THING_MAX, unconfirmed, writeNote } from "@/lib/shift-high/loop";
+import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 import { SAMPLE_MENTOR } from "@/lib/shift-high/loopSample";
 import { cleanLine } from "@/lib/shift-high/teams";
 
+import { AskScreen, LookRow, Picks, Starters } from "./Ask";
+import { askFlow, LOOK } from "./askFlow";
+import { Fold } from "./Fold";
 import { LineBox } from "./LineBox";
 import s from "./loop.module.css";
 import { useDraft, useLoop } from "./LoopProvider";
-import c from "./mentor/mentor.module.css";
-import { type Draft, NO_DRAFT, VerdictField } from "./mentor/VerdictField";
+import { type Draft as VerdictDraft, NO_DRAFT, VerdictField } from "./mentor/VerdictField";
+import w from "./send.module.css";
 
-type Line = keyof typeof NOTE_LINES;
-const LINES = Object.keys(NOTE_LINES) as Line[];
-const EMPTY: Record<Line, string> = { saw: "", unseen: "", question: "", oneThing: "", when: "" };
-type Drafts = Partial<Record<BlockId, Draft>>;
+/** The questions after a talk, one a screen, and the one a mentor may add from the last look. */
+type Ask = "saw" | "days" | "pass" | "unseen" | "question" | "risk" | "next";
+type Screen = Ask | "verdicts";
+const EXTRAS: readonly Screen[] = ["verdicts"];
+
 type NoteDraft = {
-  lines: Record<Line, string>;
-  /** Undefined until the mentor picks: the form never picks for them. Null: not tied to a block. */
-  tied: BlockId | null | undefined;
-  drafts: Drafts;
-  seen: [boolean, boolean];
+  at: Screen | typeof LOOK | null;
+  saw: string;
+  unseen: string;
+  question: string;
+  oneThing: string;
+  when: string;
+  /** Null until the mentor picks: the form never picks for them. "none": no block is riskier than the others. */
+  risk: BlockId | "none" | null;
+  verdicts: Partial<Record<BlockId, VerdictDraft>>;
+  /** The stops whose main thing the mentor has seen proof of. Null: not asked yet. */
+  confirmed: number[] | null;
+  /** Someone came back by themselves. */
   green: boolean;
-  /** The stops whose main thing the mentor marked as confirmed. */
-  confirmed: number[];
+  /** The two checks of a stop that waits for a yes. Null: not asked yet. */
+  seen: [boolean, boolean] | null;
 };
-const EMPTY_NOTE: NoteDraft = { lines: EMPTY, tied: undefined, drafts: {}, seen: [false, false], green: false, confirmed: [] };
+const EMPTY: NoteDraft = { at: null, saw: "", unseen: "", question: "", oneThing: "", when: "", risk: null, verdicts: {}, confirmed: null, green: false, seen: null };
 
-/** The verdicts the mentor chose, or the first one that questions a block without saying why. */
-function readVerdicts(blocks: readonly Block[], drafts: Drafts): { verdicts: NoteInput["verdicts"] } | { missing: Block } {
-  const verdicts: NoteInput["verdicts"] = {};
-  for (const block of blocks) {
-    const draft = drafts[block.id];
-    if (!draft?.kind) continue;
-    const why = cleanLine(draft.why, LINE_MAX);
-    if (draft.kind === "questioned" && !why) return { missing: block };
-    verdicts[block.id] = { kind: draft.kind, why };
-  }
-  return { verdicts };
+const waits = (team: LoopTeam) => lastSend(team)?.status === "waiting";
+/** The stop of the work being talked about, which may be one behind where the team is now. */
+const stopOf = (team: LoopTeam) => lastSend(team)?.stop ?? team.stop;
+
+/** Only the questions this team's note needs, in order. */
+function asksFor(team: LoopTeam): Ask[] {
+  const hasDays = unconfirmed(team).length > 0 || stopOf(team) === GREEN_STOP;
+  const asks: (Ask | false)[] = ["saw", hasDays && "days", waits(team) && "pass", "unseen", "question", "risk", "next"];
+  return asks.filter((ask) => ask !== false);
 }
 
-/** After the talk: which block the mentor thinks is riskiest, then the lines the whole team reads. */
-export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number; onSaved: () => void }) {
-  const { update } = useLoop();
-  const [{ lines, tied, drafts, seen, green, confirmed }, setDraft] = useDraft<NoteDraft>(`note:${team.id}:${team.notes.length}`, EMPTY_NOTE);
-  const [error, setError] = useState<string | null>(null);
-  const waiting = lastSend(team)?.status === "waiting";
-  const blocks = reached(team.stop);
-  const others = blocks.filter((block) => block.id !== tied);
-  const judge = (id: BlockId) => (draft: Draft) => setDraft({ drafts: { ...drafts, [id]: draft } });
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (tied === undefined) return setError("เลือกก่อนว่าพี่คิดว่าข้อไหนเสี่ยงสุด");
-    const clean = { saw: "", unseen: "", question: "", oneThing: "", when: "" };
-    for (const key of LINES) {
-      const line = cleanLine(lines[key], key === "oneThing" ? ONE_THING_MAX : LINE_MAX);
-      if (!line) return setError(`ยังขาดบรรทัด "${NOTE_LINES[key].label}"`);
-      clean[key] = line;
+const blank = (text: string) => !cleanLine(text, LINE_MAX);
+
+/** A block the mentor doubts without saying why. The team would not know what to do with that. */
+function unexplained(draft: NoteDraft): BlockId | undefined {
+  return (Object.keys(draft.verdicts) as BlockId[]).find((id) => draft.verdicts[id]?.kind === "questioned" && blank(draft.verdicts[id].why));
+}
+
+/** What is still missing on one screen. Null: nothing. DRAFT */
+function gapAt(draft: NoteDraft, at: Screen): string | null {
+  switch (at) {
+    case "saw":
+    case "unseen":
+    case "question":
+      return blank(draft[at]) ? "เขียนสั้นๆ 1 บรรทัด" : null;
+    case "days":
+      return draft.confirmed ? null : "";
+    case "pass":
+      return draft.seen ? null : "";
+    case "risk":
+      return draft.risk ? null : "เลือก 1 ข้อ";
+    case "next":
+      if (blank(draft.oneThing)) return "ทีมเลือกทำอะไร";
+      return blank(draft.when) ? "ทีมจะทำวันไหน" : null;
+    case "verdicts": {
+      const id = unexplained(draft);
+      return id ? `บอกสั้นๆ ว่าทำไมยังไม่แน่ใจเรื่อง "${blockById(id).name}"` : null;
     }
-    const read = readVerdicts(blocks, drafts);
-    if ("missing" in read) return setError(`บอกเหตุผลสั้นๆ ว่าทำไมยังไม่แน่ใจเรื่อง "${read.missing.name}"`);
-    const { verdicts } = read;
-    update(team.id, (old, at) => writeNote(old, { ...clean, mentor: SAMPLE_MENTOR, block: tied, seen: waiting ? seen : null, green, confirmed, verdicts }, at));
-    onSaved();
+  }
+}
+
+function readVerdicts(drafts: NoteDraft["verdicts"]): NoteInput["verdicts"] {
+  const verdicts: NoteInput["verdicts"] = {};
+  for (const [id, draft] of Object.entries(drafts)) {
+    if (draft.kind) verdicts[id as BlockId] = { kind: draft.kind, why: cleanLine(draft.why, LINE_MAX) };
+  }
+  return verdicts;
+}
+
+/** After the talk: one question a screen, then what the whole team will read. */
+export function NoteForm({ id }: { id: string }) {
+  const { teams, update, switchTeam } = useLoop();
+  const team = teams.find((item) => item.id === id)!;
+  const [draft, setDraft] = useDraft<NoteDraft>(`note:${id}:${team.notes.length}`, EMPTY);
+  const [sent, setSent] = useState(false);
+  if (sent) return <Sent team={team} />;
+
+  const asks = asksFor(team);
+  const { at, go, answer } = askFlow<NoteDraft, Screen>({ draft, setDraft, asksFor: () => asks, gapAt, extras: EXTRAS });
+  const send = () => {
+    const line = (key: "saw" | "unseen" | "question" | "when") => cleanLine(draft[key], LINE_MAX)!;
+    const input: NoteInput = {
+      saw: line("saw"),
+      unseen: line("unseen"),
+      question: line("question"),
+      oneThing: cleanLine(draft.oneThing, ONE_THING_MAX)!,
+      when: line("when"),
+      mentor: SAMPLE_MENTOR,
+      block: draft.risk === "none" ? null : draft.risk,
+      seen: waits(team) ? draft.seen : null,
+      green: draft.green,
+      confirmed: draft.confirmed ?? [],
+      verdicts: readVerdicts(draft.verdicts),
+    };
+    update(id, (old, now) => writeNote(old, input, now));
+    // From here the student side shows this team, so the mentor can read the note as it does.
+    switchTeam(id);
+    setSent(true);
     window.scrollTo({ top: 0 });
   };
-  const check = (i: 0 | 1) => setDraft({ seen: i === 0 ? [!seen[0], seen[1]] : [seen[0], !seen[1]] });
 
-  const days = unconfirmed(team);
-  const confirm = (n: number) => setDraft({ confirmed: confirmed.includes(n) ? confirmed.filter((item) => item !== n) : [...confirmed, n] });
+  if (at === LOOK) return <LastLook draft={draft} asks={asks} onEdit={go} onSend={send} />;
+  return <OneAsk key={at} team={team} draft={draft} at={at} asks={asks} setDraft={(patch) => setDraft({ ...patch, at })} go={go} answer={answer} />;
+}
 
-  return (
-    <form className={s.step} onSubmit={submit}>
-      <h2>คุยแล้ว เขียนโน้ตถึงทีม</h2>
-      <p>ทั้งทีมอ่านได้ทุกบรรทัด ไม่มีโน้ตลับ</p>
-      <fieldset className={c.pick}>
-        <legend>อ่านและคุยแล้ว พี่คิดว่าข้อไหนเสี่ยงสุด</legend>
-        {blocks.map((block) => (
-          <label key={block.id}>
-            <input type="radio" name="riskiest" checked={tied === block.id} onChange={() => setDraft({ tied: block.id })} />
-            {block.name}
-          </label>
-        ))}
-        <label>
-          <input type="radio" name="riskiest" checked={tied === null} onChange={() => setDraft({ tied: null })} />
-          ไม่มีข้อไหนเสี่ยงเป็นพิเศษ
-        </label>
-      </fieldset>
-      {tied && <VerdictField block={blockById(tied)} draft={drafts[tied] ?? NO_DRAFT} onChange={judge(tied)} />}
-      {others.length > 0 && (
-        <details className={s.more}>
-          <summary>ให้ความเห็นเรื่องอื่นด้วย</summary>
-          {others.map((block) => (
-            <details key={block.id} className={c.other}>
-              <summary>{block.name}</summary>
-              <VerdictField block={block} draft={drafts[block.id] ?? NO_DRAFT} onChange={judge(block.id)} />
-            </details>
-          ))}
-        </details>
-      )}
-      {days.length > 0 && (
-        <fieldset className={s.seen}>
-          {/* DRAFT */}
-          <legend>ยืนยันเฉพาะข้อที่พี่เห็นหลักฐานแล้ว</legend>
-          {days.map((n) => (
-            <label key={n}>
-              <input type="checkbox" checked={confirmed.includes(n)} onChange={() => confirm(n)} />
+type AskProps = {
+  team: LoopTeam;
+  draft: NoteDraft;
+  at: Screen;
+  asks: Ask[];
+  setDraft: (patch: Partial<NoteDraft>) => void;
+  go: (screen: Screen | typeof LOOK) => void;
+  answer: (patch: Partial<NoteDraft>) => void;
+};
+
+/** One question on its own screen. Ticks may all stay empty: that is an answer too. */
+function OneAsk({ team, draft, at, asks, setDraft, go, answer }: AskProps) {
+  const stop = STOPS[stopOf(team) - 1];
+  const place = asks.indexOf(at as Ask);
+  const confirmed = draft.confirmed ?? [];
+  const seen = draft.seen ?? [false, false];
+  const settled: Partial<NoteDraft> = {};
+  if (at === "days") settled.confirmed = confirmed;
+  if (at === "pass") settled.seen = seen;
+  const gap = gapAt({ ...draft, ...settled }, at);
+  const back = () => {
+    if (place > 0) go(asks[place - 1]);
+    // An unfinished extra is dropped, never sent half filled.
+    else if (gap) answer({ verdicts: {} });
+    else go(LOOK);
+  };
+  const box = (key: "saw" | "unseen" | "question", placeholder?: string) => (
+    <LineBox value={draft[key]} rows={3} placeholder={placeholder} aria-labelledby="ask" onChange={(e) => setDraft({ [key]: e.target.value })} />
+  );
+  const risky = draft.risk && draft.risk !== "none" ? blockById(draft.risk) : null;
+
+  // DRAFT
+  const screens: Record<Screen, { ask: string; under?: string; body: ReactNode; next?: string | null }> = {
+    saw: { ask: NOTE_LINES.saw.label, body: box("saw", NOTE_LINES.saw.hint) },
+    days: {
+      ask: "เห็นหลักฐานข้อไหนแล้ว",
+      under: "ข้อที่ไม่ติ๊ก ทีมยังไปต่อได้",
+      body: (
+        <>
+          {unconfirmed(team).map((n) => (
+            <Tick key={n} on={confirmed.includes(n)} onChange={() => setDraft({ confirmed: confirmed.includes(n) ? confirmed.filter((item) => item !== n) : [...confirmed, n] })}>
               {dayLine(team, n)}
-            </label>
+            </Tick>
           ))}
-          <p className={s.soft}>ข้อที่ไม่ติ๊ก ทีมยังไปต่อได้ แต่หน้าทีมจะเขียนว่า “ทีมบอกว่า”</p>
-        </fieldset>
-      )}
-      {waiting && (
-        <fieldset className={s.seen}>
-          <legend>ติ๊กเฉพาะข้อที่เห็นหลักฐานแล้ว</legend>
-          {STOPS[stop - 1].checks.map((text, i) => (
-            <label key={text}>
-              <input type="checkbox" checked={seen[i]} onChange={() => check(i as 0 | 1)} />
-              {text}
-            </label>
-          ))}
-          <p className={s.soft}>ติ๊กครบ 2 ข้อ ทีมผ่านสถานีนี้ ถ้าไม่ครบ ทีมแก้แล้วส่งใหม่ได้</p>
-        </fieldset>
-      )}
-      {stop === GREEN_STOP && (
-        <div className={s.seen}>
-          <label>
-            <input type="checkbox" checked={green} onChange={() => setDraft({ green: !green })} />
-            {STOPS_COPY.green.earned} โดยที่ทีมไม่ได้ตาม
+          {stop.n === GREEN_STOP && (
+            <Tick on={draft.green} onChange={() => setDraft({ green: !draft.green })}>
+              {STOPS_COPY.green.earned}
+            </Tick>
+          )}
+        </>
+      ),
+      next: confirmed.length > 0 || draft.green ? undefined : "ยังไม่เห็นเลย",
+    },
+    pass: {
+      ask: "ผ่านสถานีสุดท้ายไหม",
+      under: "เห็นครบ 2 ข้อ ทีมผ่านเลย",
+      body: stop.checks.map((check, i) => (
+        <Tick key={check} on={seen[i]} onChange={() => setDraft({ seen: i === 0 ? [!seen[0], seen[1]] : [seen[0], !seen[1]] })}>
+          {check}
+        </Tick>
+      )),
+      next: seen.every(Boolean) ? "ผ่าน" : "ยังไม่ผ่าน",
+    },
+    unseen: {
+      ask: NOTE_LINES.unseen.label,
+      body: (
+        <>
+          {box("unseen")}
+          <Starters lines={stop.steps} onPick={(unseen) => setDraft({ unseen })} />
+        </>
+      ),
+    },
+    question: {
+      ask: NOTE_LINES.question.label,
+      body: (
+        <>
+          {box("question")}
+          <Starters lines={STOP_GUIDES[stop.n].guide.map((guide) => guide.ask)} onPick={(question) => setDraft({ question })} />
+        </>
+      ),
+    },
+    risk: {
+      ask: "เรื่องไหนเสี่ยงสุด",
+      body: <Picks options={[...reached(team.stop).map((block) => ({ value: block.id, label: block.name })), { value: "none" as const, label: "ไม่มีเป็นพิเศษ" }]} chosen={draft.risk} onPick={(risk) => answer({ risk })} />,
+      next: null,
+    },
+    next: {
+      ask: NOTE_LINES.oneThing.label,
+      body: (
+        <>
+          <LineBox value={draft.oneThing} rows={2} max={ONE_THING_MAX} aria-labelledby="ask" onChange={(e) => setDraft({ oneThing: e.target.value })} />
+          <label className={s.line}>
+            <span className={s.stepTitle}>{NOTE_LINES.when.label}</span>
+            <LineBox value={draft.when} rows={1} placeholder="เช่น วันเสาร์ 23 ม.ค." onChange={(e) => setDraft({ when: e.target.value })} />
           </label>
-        </div>
-      )}
-      {LINES.map((key) => (
-        <label key={key} className={s.line}>
-          <span className={s.stepTitle}>{NOTE_LINES[key].label}</span>
-          <span className={s.soft}>{NOTE_LINES[key].hint}</span>
-          <LineBox rows={key === "when" ? 1 : 2} max={key === "oneThing" ? ONE_THING_MAX : undefined} value={lines[key]} onChange={(e) => setDraft({ lines: { ...lines, [key]: e.target.value } })} />
-          {/* Beside the field, never in it: the team chooses. */}
-          {key === "oneThing" && tied && <span className={`${s.soft} ${c.hint}`}>{`ถ้าทีมนึกไม่ออก เสนอได้: ${blockById(tied).test}`}</span>}
-        </label>
-      ))}
-      {error && (
-        <p className={m.error} role="alert">
-          {error}
-        </p>
-      )}
-      <button type="submit" className={s.main}>
-        ส่งโน้ตถึงทั้งทีม
+          {/* Behind a tap and never in the field: the team chooses. */}
+          {risky && (
+            <div className={s.folds}>
+              <Fold label="ทีมนึกไม่ออก">
+                <p>{risky.test}</p>
+              </Fold>
+            </div>
+          )}
+        </>
+      ),
+    },
+    verdicts: {
+      ask: "พี่มองแต่ละเรื่องยังไง",
+      body: [...reached(team.stop)]
+        .sort((a, b) => Number(b.id === draft.risk) - Number(a.id === draft.risk))
+        .map((block) => <VerdictField key={block.id} block={block} draft={draft.verdicts[block.id] ?? NO_DRAFT} onChange={(verdict) => setDraft({ verdicts: { ...draft.verdicts, [block.id]: verdict } })} />),
+    },
+  };
+  const { ask, under, body, next } = screens[at];
+  return (
+    <AskScreen ask={ask} under={under} place={place} count={asks.length} home={{ href: LOOP_ROUTES.brief(team.id), label: team.name }} onBack={back} gap={gap} onNext={() => answer(settled)} next={next}>
+      {body}
+    </AskScreen>
+  );
+}
+
+function Tick({ on, onChange, children }: { on: boolean; onChange: () => void; children: ReactNode }) {
+  return (
+    <label className={w.tick}>
+      <input type="checkbox" checked={on} onChange={onChange} />
+      {children}
+    </label>
+  );
+}
+
+type LookProps = { draft: NoteDraft; asks: Ask[]; onEdit: (screen: Screen) => void; onSend: () => void };
+
+/** What the whole team will read, before the last tap. Every line opens its own question again. DRAFT */
+function LastLook({ draft, asks, onEdit, onSend }: LookProps) {
+  const ticked = (draft.confirmed?.length ?? 0) + Number(draft.green);
+  const said: Record<Ask, [string, string]> = {
+    saw: [NOTE_LINES.saw.label, draft.saw],
+    days: ["เห็นหลักฐานแล้ว", ticked > 0 ? `${ticked} ข้อ` : "ยังไม่เห็นเลย"],
+    pass: ["สถานีสุดท้าย", draft.seen?.every(Boolean) ? "ผ่าน" : "ยังไม่ผ่าน แก้แล้วส่งใหม่ได้"],
+    unseen: [NOTE_LINES.unseen.label, draft.unseen],
+    question: [NOTE_LINES.question.label, draft.question],
+    risk: ["เรื่องที่เสี่ยงสุด", draft.risk && draft.risk !== "none" ? blockById(draft.risk).name : "ไม่มีเป็นพิเศษ"],
+    next: [`ทีมจะทำ · ${draft.when}`, draft.oneThing],
+  };
+  const verdicts = Object.entries(draft.verdicts).flatMap(([id, { kind }]) => (kind ? [`${blockById(id as BlockId).name}: ${FOUNDATION_COPY[kind]}`] : []));
+  return (
+    <div className={s.form}>
+      <h1 className={m.title}>ทีมจะเห็นแบบนี้</h1>
+      <ul className={w.look}>
+        {asks.map((ask) => (
+          <LookRow key={ask} label={said[ask][0]} text={said[ask][1]} onEdit={() => onEdit(ask)} />
+        ))}
+        <LookRow label="พี่มองแต่ละเรื่อง" text={verdicts.join(" · ")} add="บอกว่าเห็นด้วยหรือยังไม่แน่ใจ" onEdit={() => onEdit("verdicts")} />
+      </ul>
+      <button type="button" className={s.main} onClick={onSend}>
+        ส่งให้ทั้งทีม
       </button>
-    </form>
+      <p className={s.soft}>ทั้งทีมอ่านได้ทุกบรรทัด</p>
+    </div>
+  );
+}
+
+function Sent({ team }: { team: LoopTeam }) {
+  return (
+    <div className={s.form}>
+      <h1 className={m.title}>{team.finished ? `${team.name} ผ่านครบ 7 สถานีแล้ว` : "ส่งแล้ว"}</h1>
+      <Link className={s.main} href={LOOP_ROUTES.queue}>
+        ไปทีมต่อไป
+      </Link>
+      <Link className={s.link} href={LOOP_ROUTES.team}>
+        ดูหน้าที่ทีมเห็น
+      </Link>
+    </div>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
@@ -16,6 +15,7 @@ import { focusOf, lastNote, type LoopTeam, ONE_THING_MAX, repairOf, workStop } f
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 import { cleanLine } from "@/lib/shift-high/teams";
 
+import { Fold } from "./Fold";
 import { LineBox } from "./LineBox";
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
@@ -106,15 +106,6 @@ export function StopLesson({ n }: { n: number }) {
         </div>
       )}
     </div>
-  );
-}
-
-function Fold({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <details className={s.fold}>
-      <summary>{label}</summary>
-      {children}
-    </details>
   );
 }
 

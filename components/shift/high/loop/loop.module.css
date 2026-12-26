@@ -41,8 +41,8 @@ ol.list { list-style: decimal; }
 .note { padding: 12px 0; }
 .note + .note { border-top: 1px solid var(--line); }
 .note dl, .check dl { display: grid; gap: 10px; margin: 8px 0 0; }
-.note dt, .check dt, .summary dt { color: var(--soft); font-size: 14px; }
-.note dd, .check dd, .summary dd { margin: 0; }
+.note dt, .check dt { color: var(--soft); font-size: 14px; }
+.note dd, .check dd { margin: 0; }
 
 .progress { list-style: none; margin: 0; padding: 0; }
 .progress li + li { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -88,7 +88,8 @@ ol.list { list-style: decimal; }
 .chips button:active, .choices label:active { transform: scale(0.96); }
 .main { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; margin: 12px 0; padding: 0 18px; border: 0; border-radius: 999px; background: #fff; color: var(--navy);
   font: inherit; font-size: 17px; font-weight: 600; text-decoration: none; cursor: pointer; transition: transform 0.1s, background 0.15s; }
-.main:active { transform: scale(0.97); background: #dfe5ff; }
+.main:disabled { background: rgba(255, 255, 255, 0.18); color: #fff; cursor: default; }
+.main:not(:disabled):active { transform: scale(0.97); background: #dfe5ff; }
 .quiet { min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: none; color: #fff; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; cursor: pointer; }
 .fold { border-top: 1px solid var(--line); }
 .step > h2 + .fold { margin-top: 10px; }
@@ -99,7 +100,7 @@ ol.list { list-style: decimal; }
 .fold[open] > summary::after { transform: rotate(-135deg); }
 .fold[open] { padding-bottom: 14px; }
 .fold > summary small.record { display: flex; margin-top: 2px; }
-.fold > summary:has(.record) { padding: 8px 0; }
+.fold > summary:has(small) { padding: 10px 0; }
 .fold > summary small { display: block; color: var(--soft); font-size: 14px; font-weight: 400; }
 .sheet { display: block; width: 100%; margin-top: 12px; border-radius: 10px; font-family: var(--font-high-anuphan), sans-serif; }
 .sheetLink { display: block; color: #fff; font-weight: 600; text-decoration: none; }
@@ -120,10 +121,8 @@ ol.list { list-style: decimal; }
 /* The way in for anyone who cannot draw a loop. Quieter than the board above it. */
 .pieces { display: grid; gap: 0; color: var(--soft); font-size: 15px; margin: 10px 0 0; padding: 0; border: 0; min-inline-size: 0; }
 .pieces legend { padding: 0; color: var(--soft); font-size: 14px; }
-.pieces label, .seen label { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 10px 0; line-height: 1.5; cursor: pointer; }
-.pieces input, .seen input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: #fff; }
-.seen { margin: 14px 0 0; padding: 0; border: 0; min-inline-size: 0; }
-.seen legend { padding: 0; font-weight: 600; }
+.pieces label { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 10px 0; line-height: 1.5; cursor: pointer; }
+.pieces input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: #fff; }
 .line { display: block; margin-top: 18px; }
 
 /* ---- times and queue: plain rows */
@@ -133,19 +132,17 @@ ol.list { list-style: decimal; }
   text-align: left; cursor: pointer; transition: opacity 0.15s; }
 .rows button:active, .queue a:active { opacity: 0.6; }
 .rows span { color: var(--soft); font-size: 15px; text-decoration: underline; text-underline-offset: 5px; }
-.queue a { display: grid; gap: 2px; padding: 16px 0; color: #fff; text-decoration: none; }
-.queue b { font-size: 19px; font-weight: 600; }
-.queue p { margin: 4px 0 0; }
-.queue span[data-stuck] { color: #ffc58a; font-weight: 600; }
+.queue a { display: flex; align-items: center; gap: 18px; min-height: 80px; padding: 10px 0; color: #fff; text-decoration: none; }
+.queue a > span { min-width: 0; }
+.queue b { display: block; font-size: 19px; font-weight: 600; }
+.queue svg { flex: none; margin: 0 6px; }
+.queue li > a > span > span { color: var(--soft); font-size: 16px; }
+.queue li > a > span > span[data-stuck] { color: #ffc58a; font-weight: 600; }
+.places { margin-top: 34px; }
+.places h2 { margin: 0; font-size: 22px; font-weight: 600; }
 
-/* ---- the mentor's page */
-.summary { display: grid; gap: 12px; margin: 0 0 20px; padding: 18px; border-radius: 20px; background: #fff; color: var(--navy); }
-.summary dt { color: #33428f; }
-.big { font-size: 21px; font-weight: 600; line-height: 1.45; }
-.work { list-style: disc; margin: 8px 0 12px; padding: 12px 14px 12px 32px; border-radius: 12px; background: #f5f5f3; color: #1e1e1e; display: grid; gap: 8px; }
 .check { padding: 14px 0 6px; }
 .check + .check { margin-top: 10px; border-top: 1px solid var(--line); }
 .check h3 { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.5; }
 
-@media (min-width: 900px) { .summary { grid-template-columns: 180px 1fr; gap: 0; } .summary > div { display: contents; } .summary dt, .summary dd { padding: 6px 0; } }
 @media (prefers-reduced-motion: reduce) { .main, .chips button, .choices label, .fold > summary::after { transition: none; } }

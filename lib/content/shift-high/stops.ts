@@ -325,7 +325,7 @@ export const STOPS_COPY = {
 } as const;
 
 /** The one real place a team works with. Nobody visits it until `checked`. */
-export type Place = { name: string; checked: boolean };
+export type Place = { name: string; checked: boolean; /** Who at home or at school knows it. Never a name. */ knownBy?: string };
 
 /**
  * The steps towards a partner, each earned at a stop. A step counts only when the team says when it

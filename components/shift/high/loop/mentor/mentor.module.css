@@ -1,9 +1,19 @@
 /* The mentor side's own styles. Shared ones live in ../loop.module.css. */
 
-.summary { display: grid; gap: 12px; margin: 0 0 14px; padding: 18px; border-radius: 20px; background: #fff; color: #06166a; }
-.summary dt { color: #33428f; font-size: 14px; }
-.summary dd { margin: 0; }
-.summary small { display: block; margin-top: 2px; color: #33428f; font-size: 15px; }
+/* What the team asked for: the one white card on the page. */
+.want { margin: 0 0 22px; padding: 16px 18px; border-radius: 20px; background: #fff; color: #06166a; font-size: 19px; font-weight: 600; line-height: 1.5; }
+.want small { display: block; color: #33428f; font-size: 14px; font-weight: 400; }
+.happened { margin: 0 0 24px; font-size: 18px; line-height: 1.6; }
+.happened > p { margin: 0; font-weight: 600; }
+.happened > p:first-child { font-size: 15px; font-weight: 400; }
+.ask { margin: 0 0 20px; }
+.ask h2 { margin: 0; color: var(--soft); font-size: 15px; font-weight: 400; }
+.ask p { margin: 6px 0 0; font-size: 18px; font-weight: 600; line-height: 1.55; }
+
+/* The one safety rule for a talk, always in view. */
+.alone > summary { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 15px; font-weight: 500; line-height: 1.45; cursor: pointer; list-style: none; }
+.alone > summary::-webkit-details-marker { display: none; }
+.alone svg { flex: none; width: 24px; height: 24px; stroke-width: 1.75; }
 
 .blocks { margin: 8px 0 0; padding: 0; list-style: none; }
 .blocks li { padding: 10px 0; }
@@ -17,33 +27,13 @@
 .facts > div { display: flex; gap: 6px; }
 .facts dt { color: var(--soft); }
 .facts dd { margin: 0; font-weight: 600; }
-.summary .rule { margin-top: 4px; color: #33428f; font-size: 15px; }
 
-.verdict { margin: 16px 0 0; padding: 0; border: 0; min-inline-size: 0; }
+.verdict { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.verdict + .verdict { margin-top: 26px; }
 .verdict legend { padding: 0; font-weight: 600; }
 .why { display: block; margin-top: 8px; }
-.other { border-top: 1px solid var(--line); }
-.other > summary { min-height: 44px; padding: 10px 0; cursor: pointer; }
-.other /* How sure and how it went are two different things, so they never share a word. */
-.facts { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0 0 2px; font-size: 15px; }
-.facts > div { display: flex; gap: 6px; }
-.facts dt { color: var(--soft); }
-.facts dd { margin: 0; font-weight: 600; }
-.summary .rule { margin-top: 4px; color: #33428f; font-size: 15px; }
-
-.verdict { margin: 0 0 14px; }
-.hint { display: block; }
-
 .noteBlock { margin: 8px 0 0; font-size: 15px; }
 
-/* The form waits until after the talk. */
-.write { border-top: 1px solid var(--line); }
-.write > summary { min-height: 60px; padding: 18px 0; font-size: 19px; font-weight: 600; cursor: pointer; }
-.reaction { margin: 0; font-size: 19px; font-weight: 600; }
-.pick { margin: 16px 0 0; padding: 0; border: 0; min-inline-size: 0; }
-.pick legend { padding: 0 0 4px; font-weight: 600; }
-.pick label { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
-.pick input { flex: none; width: 20px; height: 20px; accent-color: #fff; }
 .who { margin: 8px 0 0; }
 .who > div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 0 12px; padding: 10px 0; }
 .who > div + div { border-top: 1px solid var(--line); }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
 import { type Block, blockById, FOUNDATION_COPY, LEVEL_COPY, REACTION_COPY } from "@/lib/content/shift-high/blocks";
@@ -13,6 +13,8 @@ import { type Done, FIRST_TRY, LINE_MAX, lastNote, lastSend, type LoopTeam, NEED
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 import { cleanLine } from "@/lib/shift-high/teams";
 
+import { AskScreen, LookRow, Picks, Starters } from "./Ask";
+import { askFlow, LOOK } from "./askFlow";
 import { type BlockDraft, BlockFields, changesBlock, draftOf, evidenceOf, lacksEvidence, NEEDS_EVIDENCE } from "./BlockFields";
 import { SentBoard } from "./BoardPieces";
 import { LassoBoard } from "./LassoBoard";
@@ -31,7 +33,7 @@ const DONE: { value: Done; label: string }[] = [
 const doneLabel = (done: Done | null) => DONE.find((item) => item.value === done)?.label ?? "";
 
 /** In the order a team reads them. */
-const REACTIONS: readonly Reaction[] = ["good", "lukewarm", "bad", "cant", "none"];
+const REACTIONS = (["good", "lukewarm", "bad", "cant", "none"] as const satisfies readonly Reaction[]).map((value) => ({ value, label: REACTION_COPY[value] }));
 
 /** Starters for the help line. The team can change the words. DRAFT. */
 const HELP = ["ช่วยดูว่าเราคิดข้ามอะไรไปไหม", "เลือกไม่ได้ว่าจะทำอะไรก่อน", "หาคนมาลองไม่ได้", "ติดเรื่องเครื่องมือ"];
@@ -39,11 +41,11 @@ const HELP = ["ช่วยดูว่าเราคิดข้ามอะ�
 /** The questions a piece of work must answer, one a screen, and three a team may add from the last look. */
 type Ask = "done" | "picked" | "forWho" | "reaction" | "happened" | "plan" | "changed" | "day";
 type Extra = "help" | "answer" | "block";
-type Screen = Ask | Extra | "look";
+type Screen = Ask | Extra;
+const EXTRAS: readonly Screen[] = ["help", "answer", "block"];
 
 type Draft = {
-  /** The screen that is open. Null: the first question without an answer. */
-  at: Screen | null;
+  at: Screen | typeof LOOK | null;
   done: Done | null;
   forWho: string;
   reaction: Reaction | null;
@@ -191,77 +193,42 @@ export function SendWork() {
   };
 
   const asks = asksFor(team, draft);
-  const open = (now: Draft) => asksFor(team, now).find((ask) => gapAt(now, ask) !== null) ?? "look";
-  // A screen that no longer applies (the answer before it changed) gives way to the first open question.
-  const kept = draft.at !== null && (draft.at === "look" ? open(draft) === "look" : isExtra(draft.at) || asks.includes(draft.at));
-  const at = kept ? draft.at! : open(draft);
-  const go = (screen: Screen) => {
-    setDraft({ at: screen });
-    window.scrollTo({ top: 0 });
-  };
-  /** Keeps an answer and goes on to the next question without one. */
-  const answer = (patch: Partial<Draft>) => {
-    setDraft({ ...patch, at: open({ ...draft, ...patch }) });
-    window.scrollTo({ top: 0 });
-  };
-
-  if (at === "look") return <LastLook team={team} block={block} draft={draft} asks={asks} onEdit={go} onSend={send} />;
+  const { at, go, answer } = askFlow<Draft, Screen>({ draft, setDraft, asksFor: (now) => asksFor(team, now), gapAt, extras: EXTRAS });
+  if (at === LOOK) return <LastLook team={team} block={block} draft={draft} asks={asks} onEdit={go} onSend={send} />;
   return <OneAsk key={at} team={team} block={block} draft={draft} at={at} asks={asks} setDraft={(patch) => setDraft({ ...patch, at })} go={go} answer={answer} />;
 }
-
-const EXTRAS: readonly Screen[] = ["help", "answer", "block"];
-const isExtra = (at: Screen): at is Extra => EXTRAS.includes(at);
 
 type AskProps = {
   team: LoopTeam;
   block: Block | null;
   draft: Draft;
-  at: Exclude<Screen, "look">;
+  at: Screen;
   asks: Ask[];
   setDraft: (patch: Partial<Draft>) => void;
-  go: (screen: Screen) => void;
+  go: (screen: Screen | typeof LOOK) => void;
   answer: (patch: Partial<Draft>) => void;
 };
 
 /** One question on its own screen. Picking an answer goes on by itself; writing one has a button. */
 function OneAsk({ team, block, draft, at, asks, setDraft, go, answer }: AskProps) {
-  const [tried, setTried] = useState(false);
-  const title = useRef<HTMLHeadingElement>(null);
   const place = asks.indexOf(at as Ask);
   const gap = gapAt(draft, at);
-  // The page did not change, so a screen reader is told that the question did.
-  useEffect(() => title.current?.focus({ preventScroll: true }), []);
-
-  const next = (e: FormEvent) => {
-    e.preventDefault();
-    if (gap) setTried(true);
-    else answer({});
-  };
   const back = () => {
     if (place > 0) go(asks[place - 1]);
     // An unfinished extra is dropped, never sent half filled.
     else if (gap) answer({ block: null });
-    else go("look");
+    else go(LOOK);
   };
   const box = (key: "forWho" | "happened" | "plan" | "changed" | "help" | "answer", rows = 3, placeholder?: string) => (
     <LineBox value={draft[key]} rows={rows} placeholder={placeholder} aria-labelledby="ask" onChange={(e) => setDraft({ [key]: e.target.value })} />
   );
-  const pick = <T extends string>(options: readonly { value: T; label: string }[], chosen: T | null, choose: (value: T) => void) => (
-    <div className={w.picks}>
-      {options.map(({ value, label }) => (
-        <button key={value} type="button" aria-pressed={chosen === value} onClick={() => choose(value)}>
-          {label}
-        </button>
-      ))}
-    </div>
-  );
 
   // DRAFT
-  const screens: Record<Exclude<Screen, "look">, { ask: string; under?: string; body: ReactNode }> = {
-    done: { ask: "ทำแล้วหรือยัง", under: team.focus?.text, body: pick(DONE, draft.done, (done) => answer({ done })) },
+  const screens: Record<Screen, { ask: string; under?: string; body: ReactNode }> = {
+    done: { ask: "ทำแล้วหรือยัง", under: team.focus?.text, body: <Picks options={DONE} chosen={draft.done} onPick={(done) => answer({ done })} /> },
     picked: { ask: "วงงานที่อยากให้พี่ดู", body: <LassoBoard picked={new Set(draft.picked)} onPick={(ids) => setDraft({ picked: [...ids] })} /> },
     forWho: { ask: "ทำให้ใคร", body: box("forWho", 2, "เช่น แม่ค้าที่ขายคนเดียว") },
-    reaction: { ask: "คนลองแล้วเป็นยังไง", body: pick(REACTIONS.map((value) => ({ value, label: REACTION_COPY[value] })), draft.reaction, (reaction) => answer({ reaction })) },
+    reaction: { ask: "คนลองแล้วเป็นยังไง", body: <Picks options={REACTIONS} chosen={draft.reaction} onPick={(reaction) => answer({ reaction })} /> },
     happened: { ask: RESULT_ASK, body: box("happened") },
     plan: { ask: PLAN_ASK, body: box("plan") },
     changed: { ask: STOPS_COPY.note.ask, body: box("changed", 4, "เดาว่า… แต่เห็นว่า…") },
@@ -281,13 +248,7 @@ function OneAsk({ team, block, draft, at, asks, setDraft, go, answer }: AskProps
       body: (
         <>
           {box("help", 2)}
-          <div className={s.chips}>
-            {HELP.map((text) => (
-              <button key={text} type="button" onClick={() => setDraft({ help: text })}>
-                {text}
-              </button>
-            ))}
-          </div>
+          <Starters lines={HELP} onPick={(help) => setDraft({ help })} />
         </>
       ),
     },
@@ -298,39 +259,11 @@ function OneAsk({ team, block, draft, at, asks, setDraft, go, answer }: AskProps
     },
   };
   const { ask, under, body } = screens[at];
-  // Picking moves on by itself, so those screens need no button.
   const picks = at === "done" || at === "reaction";
-
   return (
-    <form className={`${s.form} ${w.ask}`} onSubmit={next} noValidate>
-      {place === 0 ? (
-        <Back href={LOOP_ROUTES.team}>หน้าทีม</Back>
-      ) : (
-        <button type="button" className={s.back} onClick={back}>
-          ← กลับ
-        </button>
-      )}
-      {place >= 0 && (
-        <div className={w.bar} role="img" aria-label={`ข้อ ${place + 1} จาก ${asks.length}`}>
-          <i style={{ transform: `scaleX(${(place + 1) / asks.length})` }} />
-        </div>
-      )}
-      <h1 id="ask" ref={title} tabIndex={-1} className={m.title}>
-        {ask}
-      </h1>
-      {under && <p className={s.goal}>{under}</p>}
+    <AskScreen ask={ask} under={under} place={place} count={asks.length} home={{ href: LOOP_ROUTES.team, label: "หน้าทีม" }} onBack={back} gap={gap} onNext={() => answer({})} next={picks ? null : undefined}>
       {body}
-      {tried && gap && (
-        <p className={s.gap} role="alert">
-          {gap}
-        </p>
-      )}
-      {!picks && (
-        <button type="submit" className={s.main}>
-          {place >= 0 ? "ต่อไป" : "เสร็จแล้ว"}
-        </button>
-      )}
-    </form>
+    </AskScreen>
   );
 }
 
@@ -369,20 +302,5 @@ function LastLook({ team, block, draft, asks, onEdit, onSend }: LookProps) {
       </button>
       <p className={s.soft}>ทั้งทีมเห็นด้วย ไม่ใส่ชื่อจริงหรือเบอร์ของใคร</p>
     </div>
-  );
-}
-
-/** One answer, or the offer to add one that may be skipped. */
-function LookRow({ label, text, add, onEdit }: { label: string; text: string; add?: string; onEdit: () => void }) {
-  return (
-    <li>
-      <button type="button" onClick={onEdit}>
-        <span>
-          <small>{label}</small>
-          {text || `+ ${add}`}
-        </span>
-        <u>{text ? "แก้" : "ข้ามได้"}</u>
-      </button>
-    </li>
   );
 }

@@ -379,3 +379,11 @@ export function mentorQueue(teams: readonly LoopTeam[]): LoopTeam[] {
   };
   return teams.filter((team) => team.stuck || team.talk || unanswered(team)).sort((a, b) => rank(a).localeCompare(rank(b)));
 }
+
+/** Teams whose place no adult has checked yet, so they may not visit it. */
+export const placesToCheck = (teams: readonly LoopTeam[]) => teams.filter((team): team is LoopTeam & { place: Place } => team.place?.checked === false);
+
+/** The adult who checks places says this team may go. */
+export function checkPlace(team: LoopTeam): LoopTeam {
+  return team.place ? { ...team, place: { ...team.place, checked: true } } : team;
+}

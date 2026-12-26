@@ -165,7 +165,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     id: "g",
     name: "ทีมสมมติ ช",
     goal: "ช่วยคนที่ทำของหายในโรงเรียน ให้ได้ของคืนเร็วขึ้น",
-    place: { name: "ห้องปกครองโรงเรียนสมมติ", checked: false },
+    place: { name: "ห้องปกครองโรงเรียนสมมติ", checked: false, knownBy: "ครูประจำชั้น" },
     proofs: { 1: "วันอังคาร 19 ม.ค." },
     confirmed: [1],
     product: null,

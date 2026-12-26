@@ -18,4 +18,8 @@ export const LOOP_ROUTES = {
   /** A made-up product to open from the brief. A real team's link goes to its own site. */
   product: (teamId: string) => `${BASE}/product/${teamId}`,
   brief: (teamId: string) => `${BASE}/mentor/${teamId}`,
+  /** The mentor's note after a talk. */
+  note: (teamId: string) => `${BASE}/mentor/${teamId}/note`,
+  /** The adult's check of the place a team wants to visit. */
+  place: (teamId: string) => `${BASE}/mentor/${teamId}/place`,
 } as const;

@@ -90,6 +90,23 @@ school knows, even when someone else introduces them. The mentor sees which way 
 Still a guess: that a partner is easier for a student to talk to. One week after the first class, count how many
 teams on each way have talked to three people.
 
+## The mentor side (Big, 26 December: "Also build the mentor side")
+
+The same rule as for students: one thing at a time, the rest folded.
+
+- **Queue** (`/loop/mentor`): who waits and why, one line each, then the places waiting for a check.
+- **Brief** (`/loop/mentor/[team]`): what the team wants, what happened in its own words and pieces, two questions to
+  ask, one button. Each folded row shows its latest fact. The rule for a single student is always in view.
+- **Note** (`/loop/mentor/[team]/note`): one question a screen, then what the whole team will read, each line open to
+  change. Nothing is picked for the mentor. Lines to start from are offered under "not seen yet" and "one question"
+  only: what the mentor saw is always the mentor's own words, and the one thing is the team's.
+- **Place check** (`/loop/mentor/[team]/place`): three lines, and the visit opens only when all are ticked. The lines
+  come from the rules in `safety.ts`; which adult does this, and whether three is enough, is Big's call. The real
+  version must check on the server who is asking, and keep who said yes and when. There is no way yet to say no to a
+  place and tell the team why.
+
+The team's send and the mentor's note share one form (`askFlow.ts`, `Ask.tsx`).
+
 ## If Big picks this
 
 Move the content into #806, then add to the real version: the place, who checked it and when, and the lane

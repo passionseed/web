@@ -10,6 +10,10 @@
 .picks button:active { transform: scale(0.98); }
 .picks button:active, .picks button[aria-pressed="true"] { background: #fff; color: var(--navy); }
 
+.tick { display: flex; align-items: flex-start; gap: 14px; min-height: 58px; padding: 15px 0; font-size: 17px; font-weight: 500; line-height: 1.55; cursor: pointer; }
+.tick + .tick { border-top: 1px solid var(--line); }
+.tick input { flex: none; width: 24px; height: 24px; margin: 1px 0 0; accent-color: #fff; }
+
 .look { margin: 10px 0 0; padding: 0; list-style: none; }
 .look li + li { border-top: 1px solid var(--line); }
 .look button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 60px; padding: 10px 0; border: 0; background: none; color: #fff; font: inherit; font-size: 17px; font-weight: 500; line-height: 1.5;
