@@ -12,7 +12,7 @@ export const MAX_MEMBERS = 8;
 /** The most elements one answer may hold, and its largest size as JSON. */
 export const ANSWER_MAX_ELEMENTS = 500;
 const ANSWER_MAX_BYTES = 1_500_000;
-const LAST_STATION = 12;
+export const LAST_STATION = 12;
 
 export type SubmissionStatus = "pending" | "approved" | "returned" | "withdrawn";
 
