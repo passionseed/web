@@ -209,7 +209,7 @@ export function SiteNav({ cta }: { cta: LeadCta }) {
     );
     behind.forEach((el) => (el.inert = true));
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    // The menu is phone-only: widening the window past it closes it.
+    // The links need 1024px to fit on one line. Widening the window past it closes the menu.
     const wide = window.matchMedia("(min-width: 1024px)");
     const onWide = () => wide.matches && setOpen(false);
     document.documentElement.style.overflow = "hidden";
