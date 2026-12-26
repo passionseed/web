@@ -1,6 +1,7 @@
 /** @jest-environment node */
 import { NextRequest } from "next/server";
-import proxy from "./proxy";
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
+import proxy, { config } from "./proxy";
 import { headerSafePath, updateSession } from "@/utils/supabase/proxy";
 
 jest.mock("@/utils/supabase/proxy", () => ({
@@ -48,6 +49,30 @@ it("serves any other Thai address instead of crashing on it", async () => {
   const response = await proxy(new NextRequest("https://passionseed.org/communities/%E0%B8%9C"));
   expect(response.status).toBe(200);
   expect(updateSession).toHaveBeenCalled();
+});
+
+describe("matcher", () => {
+  const runs = (url: string) => unstable_doesMiddlewareMatch({ config, url });
+
+  it.each([
+    "/api/admin/users/roles",
+    "/api/admin/files/photo.png",
+    "/api/%61dmin/search",
+    "/api/studio/radar-voice",
+    "/api/tcas/programs",
+    "/api/hero-galaxy",
+    "/api/spotify/search",
+    "/hackathon/elemental",
+    "/whiteboard/abc",
+    "/",
+  ])("runs on %s", (path) => expect(runs(path)).toBe(true));
+
+  it.each([
+    "/api/whiteboards/abc",
+    "/api/whiteboards/abc/elements",
+    "/api/hackathon/elemental/lobby",
+    "/manifest.json",
+  ])("skips %s", (path) => expect(runs(path)).toBe(false));
 });
 
 describe("headerSafePath", () => {

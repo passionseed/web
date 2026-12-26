@@ -17,7 +17,7 @@ export default async function GalleryDemoPage({ searchParams }: { searchParams: 
   const { empty } = await searchParams;
   const entries = empty === "1" ? [] : DEMO_GALLERY;
   return (
-    <GalleryShell underNav>
+    <GalleryShell>
       <GalleryHero count={entries.length} />
       <DemoDayPhotos />
       {entries.length === 0 ? (

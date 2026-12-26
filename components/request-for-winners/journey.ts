@@ -68,6 +68,7 @@ export function buildCalendar(facts = RFW): CalendarWeek[] | null {
   const first = new Date(start);
   first.setUTCDate(first.getUTCDate() - ((first.getUTCDay() + 6) % 7));
 
+  const cancelled = (iso: string) => facts.cancelledOn.includes(iso);
   const inBreak = (iso: string) =>
     Boolean(facts.breakFrom && facts.breakTo && iso >= facts.breakFrom && iso <= facts.breakTo);
   const inHoliday = (iso: string) =>
@@ -81,7 +82,7 @@ export function buildCalendar(facts = RFW): CalendarWeek[] | null {
       let kind: CalendarDay["kind"] = "off";
       if (iso === demoDayOn) kind = "demo";
       else if (inBreak(iso) || inHoliday(iso)) kind = "break";
-      else if (iso >= startsOn && iso < demoDayOn && sessionWeekdays.includes(cursor.getUTCDay())) kind = "session";
+      else if (iso >= startsOn && iso < demoDayOn && !cancelled(iso) && sessionWeekdays.includes(cursor.getUTCDay())) kind = "session";
       days.push({
         iso,
         day: cursor.getUTCDate(),
@@ -112,7 +113,7 @@ export function sessionCount(weeks: CalendarWeek[]): number {
 }
 
 /**
- * "14 ครั้ง", or with a second start "เริ่ม 21 ธ.ค. 14 ครั้ง เริ่ม 4 ม.ค. 11 ครั้ง". Counts only
+ * "14 ครั้ง", or with a second start one count for each start day. Counts only
  * sessions, so the holiday and the break add nothing.
  */
 export function sessionsLineTh(weeks: CalendarWeek[], facts = RFW): string {
