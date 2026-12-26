@@ -1,17 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
-import { moveShip } from "@/app/shift-high/actions";
 import { type Belt, beltByN, MAP_INTRO, SAMPLE_SHIP, SHIP_RULE, SKILLS, skillById } from "@/lib/content/shift-high";
 import { currentLevels, newestUnseen, parseSeen, SEEN_GRANTS_KEY, type SkillGrant } from "@/lib/shift-high/progress";
+import { rocketColors } from "@/lib/shift-high/rocket";
+import type { MapTeam } from "@/lib/shift-high/teams";
+import type { TeamShip } from "@/lib/shift-high/teamShips";
 import { currentZone, skillReach } from "@/lib/shift-high/reach";
 import { beltPassage, homeStation } from "@/lib/shift-high/sky";
 
 import { onSkyFrame, requestSkyFrame, trackBox } from "./frame";
-import m from "./map.module.css";
 import s from "./sky.module.css";
 import { pointOf, ShipArt, SKY_FULL, SKY_JOURNEY, SkyDefs, SkyScene, STATION_BY_N, stationKey } from "./SkyScene";
 import { INTRO_SEEN_KEY, SkyIntro } from "./SkyIntro";
@@ -28,8 +29,15 @@ export type SkyLayer = "map" | "skills" | "both";
 
 type Props = {
   grants: SkillGrant[];
-  /** Where this student's ship is, or null when it has not been placed. */
+  /** Where the ship is: the team's station, or null when there is no team (or it is not shown). */
   station: number | null;
+  /**
+   * The viewer's own team (PS-343). Its ship moves only when a mentor approves the team's answer,
+   * so there is no button to move it here. A team in the black hole parks its ship there.
+   */
+  team?: MapTeam | null;
+  /** Every other team's ship on the shared map: id, name, station and rocket seed, nothing else. */
+  others?: readonly TeamShip[];
   signedIn: boolean;
   initialLayer?: SkyLayer;
   /** Set when the sky belongs to someone else: hides the ship button and the mentors' evidence notes. */
@@ -43,6 +51,8 @@ type Props = {
   viewHref?: { journey: string; skills: string };
   /** Rendered under the sky: the privacy picker, or the log-in line. */
   slot?: ReactNode;
+  /** A station to open on arrival (/shift-high/map?station=N, from the board's ดูเพิ่ม). */
+  openStation?: number | null;
 };
 
 const VIEWS: { moons: boolean; label: string; key: "journey" | "skills" }[] = [
@@ -56,16 +66,15 @@ const FLING_PX = 40;
 /** Below this width the sheet rises from the bottom and covers half the screen. */
 const PHONE = "(max-width: 899px)";
 
-export function SkyMap({ grants, station, signedIn, initialLayer = "both", ownerName, projectName, viewHref, slot }: Props) {
+export function SkyMap({ grants, station, team = null, others, signedIn, initialLayer = "both", ownerName, projectName, viewHref, slot, openStation = null }: Props) {
   const [moons, setMoons] = useState(initialLayer !== "map");
   const [selected, setSelected] = useState<string | null>(null);
   /** What the sheet shows. It outlives `selected` so the sheet keeps its content while it slides away. */
   const [sheetId, setSheetId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [snap, setSnap] = useState<Snap>("half");
-  const [ship, setShip] = useState<number | null>(station);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const ship = station;
+  const danger = Boolean(team?.danger) && !ownerName;
   /** The three-card intro: shown on a first visit, and again from the link above the sky. */
   const [intro, setIntro] = useState(false);
   /** A level a mentor granted that this device has not shown yet: its moment is open. */
@@ -170,8 +179,9 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
     try {
       seen = window.localStorage.getItem(INTRO_SEEN_KEY) !== null;
     } catch {}
-    if (!seen) setIntro(true);
-  }, []);
+    // Someone who came for one station's detail gets it, not the intro.
+    if (!seen && !openStation) setIntro(true);
+  }, [openStation]);
   const closeIntro = useCallback(() => {
     setIntro(false);
     try {
@@ -222,7 +232,6 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
   const select = useCallback((id: string) => {
     setSelected(id);
     setSheetId(id);
-    setError(null);
     if (!sheet.current.open || sheet.current.snap === "peek") setSnap("half");
     setOpen(true);
     const svg = svgRef.current;
@@ -237,13 +246,10 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
     window.scrollTo({ top: window.scrollY + y - window.innerHeight * (phone ? 0.24 : 0.4), behavior: still ? "auto" : "smooth" });
   }, [sky]);
 
-  const place = (n: number) =>
-    startTransition(async () => {
-      setError(null);
-      const result = await moveShip(n);
-      if (result.ok) setShip(n);
-      else setError(result.error);
-    });
+  // ?station=N: open that station's sheet once the sky is drawn.
+  useEffect(() => {
+    if (openStation && STATION_BY_N.has(openStation)) select(stationKey(openStation));
+  }, [openStation, select]);
 
   /**
    * Through a belt's gate into the next zone: the sheet shuts, the ship flies through the ring, and
@@ -281,7 +287,7 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
 
   return (
     <>
-      <SkyDefs />
+      <SkyDefs design={team && !ownerName ? rocketColors(team.shipSeed) : undefined} />
       {/* The top of the page is a resting place too, or the snapping pulls a reader back to Earth and the title is never read. */}
       <i className={s.snapTop} aria-hidden="true" />
 
@@ -290,21 +296,26 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
         <button type="button" className={s.mine} onClick={() => select(stationKey(shipStation.n))}>
           <ShipArt className={s.mineShip} />
           <span className={s.mineText}>
-            <b>{ownerName ? `ยานของ${ownerName}อยู่สถานี ${shipStation.n}` : `ยานเราอยู่สถานี ${shipStation.n}`}</b>
-            <span>{projectName ? `${projectName} · ${shipStation.name}` : `สถานี ${shipStation.n} · ${shipStation.name}`}</span>
+            <b>{shipHeadline(shipStation.n, ownerName, danger)}</b>
+            <span>
+              {danger
+                ? `สถานี ${shipStation.n} · พี่ๆ เห็นแล้วจะเข้าไปช่วย`
+                : `${team?.name ?? projectName ?? `สถานี ${shipStation.n}`} · ${shipStation.name}`}
+            </span>
           </span>
           <svg className={s.mineGo} viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
             <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
       ) : ownerName ? null : signedIn ? (
-        <div className={s.mine} data-empty="true">
+        // No team yet: the ship is the team's, so the way in is making or joining one.
+        <Link className={s.mine} href="/shift-high/team">
           <ShipArt className={s.mineShip} />
           <span className={s.mineText}>
-            <b>ยังไม่ได้ปักยาน</b>
-            <span>แตะสถานีแรกที่ทีมยังตอบไม่ได้ แล้วกดปักยาน</span>
+            <b>ยังไม่มีทีม</b>
+            <span>สร้างทีม หรือเปิดลิงก์ชวนจากเพื่อนในทีม</span>
           </span>
-        </div>
+        </Link>
       ) : (
         // Signed out there is no ship of theirs yet: the way in is a launch.
         <LaunchButton variant="card" />
@@ -336,8 +347,7 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
       <p className={s.hint}>
         {signedIn && !ownerName && (
           <>
-            {SHIP_RULE.before}
-            <em>{SHIP_RULE.em}</em>{" "}
+            {SHIP_RULE.before} <em>{SHIP_RULE.em}</em>{" "}
           </>
         )}
         แตะสถานีเพื่อดูว่าต้องทำอะไร แตะดาวสกิลเพื่อดูว่าฝึกได้ที่ไหน{" "}
@@ -355,7 +365,18 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
           role="group"
           aria-label={label}
         >
-          <SkyScene sky={sky} levels={levels} ship={ship} zone={zone} selected={selected} here={ownerName ? `ยานของ${ownerName}` : (projectName ?? "ยานของเรา")} onSelect={select} onFocus={showFocus} />
+          <SkyScene
+            sky={sky}
+            levels={levels}
+            ship={ship}
+            danger={danger}
+            zone={zone}
+            selected={selected}
+            here={ownerName ? `ยานของ${ownerName}` : (team?.name ?? projectName ?? "ยานของเรา")}
+            others={ownerName ? undefined : others}
+            onSelect={select}
+            onFocus={showFocus}
+          />
         </svg>
         <SkyShip sky={sky} station={ship} goto={selected} sample={signedIn || ownerName ? undefined : SAMPLE_SHIP} probe={ship !== null} />
         {/* Where the page likes to rest: one invisible mark at each planet's height. */}
@@ -389,18 +410,7 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
             levels={levels}
             zone={zone}
             onSkill={select}
-            ship={
-              ownerName ? null : signedIn ? (
-                <>
-                  <button type="button" className={s.btn} disabled={pending || ship === sheetStation.n} onClick={() => place(sheetStation.n)}>
-                    {ship === sheetStation.n ? "ยานเราอยู่ที่นี่" : "ยานเราอยู่ที่สถานีนี้"}
-                  </button>
-                  {error && <p className={m.error}>{error}</p>}
-                </>
-              ) : (
-                <LaunchButton variant="pill" />
-              )
-            }
+            ship={ownerName ? null : <StationAction station={sheetStation.n} ship={ship} team={team} signedIn={signedIn} />}
           />
         )}
         {sheetSkill && (
@@ -435,5 +445,40 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
 
       <SkyIntro open={intro} onClose={closeIntro} />
     </>
+  );
+}
+
+/** The line on the ship card: whose ship, and where it is. */
+function shipHeadline(n: number, ownerName: string | undefined, danger: boolean): string {
+  if (ownerName) return `ยานของ${ownerName}อยู่สถานี ${n}`;
+  if (danger) return "ยานของทีมจอดที่หลุมดำ";
+  return `ยานเราอยู่สถานี ${n}`;
+}
+
+/**
+ * The one action under a station's sheet. The ship moves only when a mentor approves the team's
+ * answer (PS-343), so at the team's own station it is the way to the board to answer.
+ */
+function StationAction({ station, ship, team, signedIn }: { station: number; ship: number | null; team: MapTeam | null; signedIn: boolean }) {
+  if (!signedIn) return <LaunchButton variant="pill" />;
+  if (!team) {
+    return (
+      <Link className={s.btn} href="/shift-high/team">
+        สร้างทีม
+      </Link>
+    );
+  }
+  if (ship !== station) return null;
+  if (!team.boardId) {
+    return (
+      <Link className={s.btn} href="/shift-high/team">
+        ผูกไวท์บอร์ดของทีมก่อนส่งคำตอบ
+      </Link>
+    );
+  }
+  return (
+    <Link className={s.btn} href={`/whiteboard/${team.boardId}`}>
+      ส่งคำตอบบนไวท์บอร์ดทีม
+    </Link>
   );
 }

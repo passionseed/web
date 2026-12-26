@@ -6,6 +6,7 @@ import { RFW, priceLine, startsLineTh } from "../facts";
 import { RfwPaySheet } from "../RfwPaySheet";
 import { RfwTracker } from "../RfwTracker";
 
+import { MyTeamLink } from "./MyTeamLink";
 import { SceneBackdrop } from "./SceneBackdrop";
 import { ShiftHighDetails } from "./ShiftHighDetails";
 import { COPY } from "./copy";
@@ -133,6 +134,8 @@ export function ShiftHighThemeTest({ winnersFirst = false }: { winnersFirst?: bo
             <span className={styles.tagline}>{COPY.tagline}</span>
           </h1>
           <HeroFacts />
+          {/* Already in a team: straight to the team page. */}
+          <MyTeamLink />
           {/* Three ways in: paid, free for winners and finalists, and SHIFT for no project yet. */}
           <WaysIn at="hero" winnersFirst={winnersFirst} />
         </div>

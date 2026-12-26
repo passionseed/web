@@ -1218,3 +1218,21 @@
     transition: none;
   }
 }
+
+/* Already in a SHIFT High team: a plain white pill to the team page (PS-343). */
+.myTeam {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 4px;
+  min-height: 44px;
+  padding: 8px 8px 8px 18px;
+  border-radius: 999px;
+  background: #fff;
+  color: #06166a;
+  text-decoration: none;
+  font-size: 15px;
+  transition: transform 0.1s;
+}
+.myTeam:active { transform: scale(0.97); }
+.myTeam b { background: #06166a; color: #fff; border-radius: 999px; padding: 6px 14px; font-weight: 600; }

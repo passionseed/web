@@ -16,7 +16,7 @@ function fakeDb(counts: { shiftHigh: number; paidByCohort: Record<string, number
       calls.push(call);
       const q = {
         select(cols: string) { call.select = cols; return q; },
-        in(...a: unknown[]) { call.filters.push(["in", ...a]); return q; },
+        or(...a: unknown[]) { call.filters.push(["or", ...a]); return q; },
         eq(...a: unknown[]) { call.filters.push(["eq", ...a]); return q; },
         not(...a: unknown[]) { call.filters.push(["not", ...a]); return q; },
         then(resolve: (v: unknown) => void) {
@@ -52,10 +52,10 @@ test("answers with totals only for the right token", async () => {
   for (const s of body.shift) expect(Object.keys(s).sort()).toEqual(["name", "paid", "round", "startDate"]);
 });
 
-test("counts SHIFT High students marked paid or free, and SHIFT applications with a payment", async () => {
+test("counts SHIFT High students marked paid or free plus undeclined winners' form sign-ups, and SHIFT applications with a payment", async () => {
   await get(`Bearer ${TOKEN}`);
   const high = calls.find((c) => c.table === "shift_high_interest")!;
-  expect(high.filters).toEqual([["in", "status", ["paid", "free"]]]);
+  expect(high.filters).toEqual([["or", "status.in.(paid,free),and(form_name.eq.winner,status.neq.declined)"]]);
   const shift = calls.filter((c) => c.table === "shift_applications");
   expect(shift).toHaveLength(SHIFT_COHORTS.length);
   for (const c of shift) expect(c.filters).toContainEqual(["not", "paid_at", "is", null]);
