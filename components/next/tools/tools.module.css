@@ -1,0 +1,753 @@
+/*
+ * The made thing has its own face: cream paper, dark ink, large looped Thai, one accent.
+ * It should read in sunlight and look made for this shop, not like the app around it.
+ */
+.screen,
+.tool {
+  --t-paper: #f7f0df;
+  --t-paper-deep: #ece0c4;
+  --t-ink: #1a1510;
+  --t-soft: #53483a;
+  --t-go: #14573a;
+  background: var(--t-paper);
+  color: var(--t-ink);
+  font-family: var(--font-libre-franklin), var(--font-noto-serif-thai), serif;
+}
+.screen {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.column {
+  max-width: 560px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 4px 16px calc(32px + env(safe-area-inset-bottom));
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--t-ink);
+  font-size: 17px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.from,
+.trying,
+.sorry {
+  margin: 0 0 8px;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--t-soft);
+  overflow-wrap: anywhere;
+}
+.trying {
+  color: var(--t-ink);
+  font-weight: 700;
+}
+.sorry {
+  margin: 48px 0 24px;
+  color: var(--t-ink);
+  font-size: 22px;
+}
+
+.tool {
+  --t-size: 19px;
+  --t-head: 26px;
+  --t-target: 56px;
+  --t-number: 40px;
+  --t-chip: 96px;
+  --t-what: 104px;
+  font-size: var(--t-size);
+  line-height: 1.55;
+  padding-top: 4px;
+}
+.big {
+  --t-size: 23px;
+  --t-head: 32px;
+  --t-target: 72px;
+  --t-number: 56px;
+  --t-chip: 100px;
+  --t-what: 128px;
+}
+.tool button:focus-visible,
+.screen a:focus-visible {
+  outline: 3px solid var(--t-ink);
+  outline-offset: 2px;
+}
+.tool .title {
+  margin: 4px 0 16px;
+  font-family: inherit;
+  font-size: var(--t-head);
+  font-weight: 700;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.tool p {
+  margin: 0;
+}
+
+.chip,
+.go,
+.done,
+.undo,
+.question,
+.minus,
+.plus,
+.round {
+  min-width: 0;
+  min-height: var(--t-target);
+  border: 2px solid var(--t-ink);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--t-ink);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.25, 1), background-color 140ms linear, color 140ms linear;
+}
+.chip:active,
+.go:active,
+.done:active,
+.undo:active,
+.question:active,
+.minus:active,
+.plus:active,
+.round:active {
+  transform: scale(0.95);
+}
+
+.form,
+.queue,
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.list {
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.whoGrid,
+.whatGrid {
+  display: grid;
+  gap: 8px;
+}
+.whoGrid {
+  grid-template-columns: repeat(auto-fill, minmax(var(--t-chip), 1fr));
+}
+.whatGrid {
+  grid-template-columns: repeat(auto-fill, minmax(var(--t-what), 1fr));
+}
+.chip {
+  padding: 4px 8px;
+}
+.whoGrid .numbered {
+  flex-direction: column;
+  align-items: center;
+  font-size: 17px;
+  line-height: 1.2;
+}
+.whoGrid .number {
+  line-height: 1;
+}
+.chip[aria-pressed="true"] {
+  background: var(--t-ink);
+  color: var(--t-paper);
+}
+.numbered {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 6px;
+}
+.number {
+  font-size: var(--t-number);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.sticky {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  padding: 8px 0;
+  background: rgb(247, 240, 223);
+}
+.go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: calc(var(--t-target) + 8px);
+  padding: 8px 16px;
+  border-color: var(--t-go);
+  background: var(--t-go);
+  color: #fffaf0;
+  font-size: 1.15em;
+  text-decoration: none;
+}
+.go:disabled {
+  border-color: var(--t-paper-deep);
+  background: var(--t-paper-deep);
+  color: var(--t-soft);
+  cursor: default;
+  transform: none;
+}
+
+.queue {
+  margin-top: 8px;
+  border-top: 3px solid var(--t-ink);
+  padding-top: 8px;
+}
+.total {
+  font-weight: 700;
+}
+.count,
+.hint,
+.empty {
+  color: var(--t-soft);
+}
+.empty {
+  padding: 16px 0;
+}
+.ticket,
+.counter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: calc(var(--t-target) + 32px);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--t-ink);
+  animation: arrive 260ms cubic-bezier(0.2, 0.8, 0.25, 1) backwards;
+}
+.leaving {
+  animation-name: leave;
+  color: var(--t-soft);
+}
+.who {
+  flex: 0 1 auto;
+  min-width: 64px;
+  max-width: 38%;
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.who .numbered {
+  flex-direction: column;
+  align-items: center;
+}
+.who .number {
+  font-size: calc(var(--t-number) * 1.5);
+  line-height: 1;
+}
+.what {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.time {
+  display: block;
+  font-size: 17px;
+  color: var(--t-soft);
+}
+/* A long order or name takes a line of its own, under the number and the buttons. */
+.long {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.long .what {
+  order: 1;
+  flex-basis: 100%;
+}
+.counter.long .what {
+  order: -1;
+}
+.long .who {
+  max-width: 60%;
+  margin-right: auto;
+}
+.done {
+  flex: none;
+  min-width: 80px;
+  padding: 0 12px;
+  border-color: var(--t-go);
+  background: var(--t-go);
+  color: #fffaf0;
+}
+.undo {
+  flex: none;
+  padding: 0 14px;
+}
+
+.question {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 12px 16px;
+  font-size: 1.15em;
+  text-align: left;
+}
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 320px;
+  animation: arrive 220ms cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+.answerFull {
+  position: fixed;
+  z-index: 55;
+  inset: 0;
+  padding: 20px 20px calc(16px + env(safe-area-inset-bottom));
+  background: rgb(247, 240, 223);
+}
+.answerBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: 520px;
+  min-height: 0;
+  margin: 0 auto;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.answer .go {
+  flex: none;
+  max-width: 520px;
+  margin: 0 auto;
+}
+.asked {
+  color: var(--t-soft);
+}
+.tool .said {
+  margin: auto 0;
+  padding: 16px 0;
+  font-weight: 700;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.minus,
+.plus {
+  flex: none;
+  font-size: 34px;
+  line-height: 1;
+}
+.minus {
+  width: 48px;
+}
+.plus {
+  width: var(--t-target);
+  border-color: var(--t-go);
+  background: var(--t-go);
+  color: #fffaf0;
+}
+.minus:disabled {
+  opacity: 0.3;
+  cursor: default;
+  transform: none;
+}
+.tally {
+  flex: none;
+  min-width: 2ch;
+  font-size: var(--t-number);
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.round {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: calc(var(--t-target) + 8px);
+  margin-bottom: 10px;
+  padding: 10px 16px;
+  text-align: left;
+}
+.round[aria-pressed="true"] {
+  border-color: var(--t-go);
+  background: var(--t-go);
+  color: #fffaf0;
+}
+.mark {
+  flex: none;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes leave {
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket,
+  .counter,
+  .answer {
+    animation: none;
+  }
+  .chip:active,
+  .go:active,
+  .done:active,
+  .undo:active,
+  .question:active,
+  .minus:active,
+  .plus:active,
+  .round:active,
+  .print:active {
+    transform: none;
+  }
+}
+
+/* The paper version. Sizes are in cqw (1% of the sheet's width), so the phone shows what prints. */
+.paper {
+  padding: 4%;
+  background: #fff;
+}
+.sheet {
+  --s-type: 4cqw;
+  container-type: inline-size;
+  color: #000;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.big .sheet {
+  --s-type: 5cqw;
+}
+/* The printed copy sits outside .nx, so the sizing rule is set here too. */
+.sheet * {
+  box-sizing: border-box;
+}
+.page {
+  min-height: 142cqw;
+  font-size: var(--s-type);
+  line-height: 1.45;
+}
+.sheet p,
+.sheet ul,
+.sheet h1,
+.sheet h2 {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sheet .slipTitle,
+.sheet .sheetTitle {
+  font-family: inherit;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.sheet .slipTitle {
+  font-size: 1em;
+  line-height: 1.25;
+}
+.sheet .sheetTitle {
+  margin-bottom: 3cqw;
+  font-size: 1.9em;
+}
+
+.slip {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2cqw;
+  min-height: calc(142cqw / var(--per));
+  padding: 1.4cqw 0;
+  border-bottom: 0.3cqw dashed #000;
+  break-inside: avoid;
+}
+.slip:last-child {
+  border-bottom: 0;
+}
+.circles {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  font-weight: 700;
+}
+.sheet .numbers,
+.sheet .names {
+  display: grid;
+  flex: 1;
+  gap: 1cqw;
+}
+.sheet .numbers {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.sheet .names {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.numbers li,
+.names li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.8em;
+  border: 0.25cqw solid #000;
+  text-align: center;
+  line-height: 1.2;
+}
+.numbers li {
+  font-size: 1.3em;
+}
+.sheet .blank {
+  display: flex;
+  align-items: flex-end;
+  gap: 3cqw;
+  font-size: 1.6em;
+  font-weight: 700;
+}
+.blank span {
+  width: 36cqw;
+  height: 1.8em;
+  border: 0.4cqw solid #000;
+}
+.sheet .ticks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6cqw 3cqw;
+}
+.ticks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 2cqw;
+}
+.box {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin-top: 0.2em;
+  border: 0.3cqw solid #000;
+}
+.sheet .more {
+  display: flex;
+  align-items: flex-end;
+  gap: 2cqw;
+  margin-top: auto;
+}
+.more::after {
+  content: "";
+  flex: 1;
+  border-bottom: 0.25cqw solid #000;
+}
+
+.posterPair {
+  padding: 3cqw 0;
+  border-top: 0.4cqw solid #000;
+  break-inside: avoid;
+}
+.sheet .posterQ {
+  font-size: 1.15em;
+}
+.sheet .posterA {
+  font-size: 1.5em;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.sheet .posterLong {
+  font-size: 1.15em;
+}
+
+.sheet .weekOf {
+  display: flex;
+  gap: 2cqw;
+  margin-bottom: 3cqw;
+}
+.weekOf::after {
+  content: "";
+  width: 40cqw;
+  border-bottom: 0.25cqw solid #000;
+}
+.week {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.week th,
+.week td {
+  height: 11cqw;
+  padding: 1cqw;
+  border: 0.25cqw solid #000;
+  font-weight: 700;
+}
+.big .week th,
+.big .week td {
+  height: 15cqw;
+}
+.week thead th {
+  height: auto;
+  text-align: center;
+}
+.big .week thead th {
+  height: auto;
+}
+.week tr > th:first-child {
+  width: 34%;
+  text-align: left;
+}
+.week tr {
+  break-inside: avoid;
+}
+
+.print {
+  width: 100%;
+  min-height: 56px;
+  margin-top: 12px;
+  border: 2px solid var(--t-ink);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--t-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+.print:active {
+  transform: scale(0.97);
+}
+.used {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+.used .go {
+  flex: 1;
+  width: auto;
+}
+.used .usedCount {
+  flex: 0 1 auto;
+  max-width: 40%;
+  font-weight: 700;
+}
+
+.printRoot {
+  display: none;
+}
+@media print {
+  html:has(.printRoot),
+  body:has(> .printRoot) {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+  body:has(> .printRoot) > :not(.printRoot) {
+    display: none !important;
+  }
+  .printRoot {
+    display: block;
+    color: #000;
+    font-family: var(--font-libre-franklin), var(--font-noto-serif-thai), serif;
+  }
+  .printRoot .page {
+    min-height: 0;
+  }
+}
+
+/* The maker's editor sits in the app, so it looks like the app: flat, no boxes. */
+.editor,
+.group,
+.pair,
+.field,
+.ask {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.editor {
+  gap: 32px;
+}
+.forms {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.group h3 {
+  margin: 0;
+}
+.group p {
+  margin: 0;
+}
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.row > .field,
+.row > input {
+  flex: 1;
+  min-width: 0;
+}
+.pair {
+  margin-bottom: 16px;
+}
+.pairButtons {
+  display: flex;
+  gap: 6px;
+}
+.small {
+  flex: none;
+  min-width: 48px;
+  min-height: 52px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--nx-radius);
+  background: var(--nx-raised-2);
+  color: var(--nx-text);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 160ms var(--nx-out);
+}
+.small:active {
+  transform: scale(0.95);
+}
+.small:disabled {
+  opacity: 0.35;
+  cursor: default;
+  transform: none;
+}
+.why {
+  color: var(--nx-stop);
+  font-size: 15px;
+}
+.kindName,
+.kindSays {
+  display: block;
+}
+.kindSays {
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .small:active {
+    transform: none;
+  }
+}

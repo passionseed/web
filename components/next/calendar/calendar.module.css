@@ -1,0 +1,172 @@
+.page {
+  --pen: #1f2f86;
+  margin: 0;
+  width: 100%;
+  padding: 16px 14px 14px;
+  background: var(--nx-paper);
+  color: var(--nx-ink);
+  border-radius: 4px;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 4px 10px;
+  font-family: var(--font-kodchasan), sans-serif;
+}
+
+.head b {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.head span {
+  font-size: 16px;
+  color: var(--nx-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.weekday {
+  padding-bottom: 4px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--nx-ink-soft);
+}
+
+.day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1 / 0.94;
+}
+
+.day i {
+  position: relative;
+  font-family: var(--font-libre-franklin), sans-serif;
+  font-size: 17px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.sunday i {
+  color: #a3243b;
+}
+
+.today i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--nx-ink);
+  color: var(--nx-paper);
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ring path {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+/* A pencil: the owner's guess. The pen is only for days somebody counted. */
+.guess path {
+  stroke: #8f8577;
+  stroke-width: 1.25;
+}
+
+.draw path {
+  stroke-dasharray: 1;
+  animation: draw 420ms cubic-bezier(0.3, 0.6, 0.3, 1) both;
+}
+
+/* Counted, and it did not happen: a short pen dash under the number. */
+.zero,
+.used {
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  width: 12px;
+  height: 2px;
+  margin-left: -6px;
+  border-radius: 2px;
+  background: var(--pen);
+}
+
+/* The team's thing was used that day. */
+.used {
+  bottom: 1px;
+  width: 22px;
+  height: 4px;
+  margin-left: -11px;
+  background: #2c6b52;
+}
+
+.small {
+  padding: 10px;
+}
+
+.small .head {
+  padding: 0 2px 4px;
+}
+
+.small .head b {
+  font-size: 15px;
+}
+
+.small .head span {
+  display: none;
+}
+
+.small .day i {
+  font-size: 0;
+}
+
+.small .day i::before {
+  content: "";
+  display: block;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--nx-ink-line);
+}
+
+.small .today i {
+  width: auto;
+  height: auto;
+  background: none;
+}
+
+.small .ring path {
+  stroke-width: 2.8;
+}
+
+.small .guess path {
+  stroke-width: 2;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+

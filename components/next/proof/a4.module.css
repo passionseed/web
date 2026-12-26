@@ -1,0 +1,283 @@
+/*
+ * One A4 sheet of the record. Same three materials as proof.module.css:
+ * printed near-black, pencil grey (the team says so), blue pen (the partner
+ * confirmed). Pen is also heavier and has a filled mark, so a black-and-white
+ * copy keeps the difference.
+ */
+@page {
+  size: A4;
+  margin: 0;
+}
+
+/* ---- Screen: the picker and the print button, over the sheet ---- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 4px;
+}
+.pick {
+  flex: 1 1 240px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 44px 0 16px;
+  border: 0;
+  border-radius: var(--nx-radius, 12px);
+  /* Safari ignores a select's height until its own look is off, so the arrow is ours. */
+  appearance: none;
+  background: var(--nx-raised, #1f1c19)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23f5f0e7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E")
+    no-repeat right 14px center;
+  color: var(--nx-text, #f5f0e7);
+  font: 600 16px/1.5 var(--font-bai-jamjuree), sans-serif;
+  cursor: pointer;
+  transition: transform 160ms var(--nx-out, ease-out);
+}
+.pick:active {
+  transform: scale(0.985);
+}
+.print {
+  flex: 1 1 240px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pick {
+    transition: none;
+  }
+}
+
+/* ---- The sheet ---- */
+.frame {
+  width: 100%;
+  overflow: hidden;
+}
+.hold {
+  margin: 0 auto;
+  overflow: hidden;
+}
+.sheet {
+  --k: 1;
+  --paper: var(--nx-paper, #f3ebdc);
+  --printed: var(--nx-ink, #1d1916);
+  --printed-soft: #524b42;
+  --pencil: #706a61;
+  --pen: #1f2f86;
+  --rule: #cfc4ae;
+  --body: max(9.5pt, calc(11pt * var(--k)));
+  --small: max(9.5pt, calc(10pt * var(--k)));
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 210mm;
+  height: 297mm;
+  padding: 14mm;
+  overflow: hidden;
+  transform-origin: top left;
+  background: var(--paper);
+  color: var(--printed);
+  font-size: var(--body);
+  line-height: 1.55;
+  text-align: left;
+  overflow-wrap: anywhere;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.sheet p,
+.sheet ul,
+.sheet h1,
+.sheet h2 {
+  margin: 0;
+  padding: 0;
+}
+.sheet [hidden] {
+  display: none !important;
+}
+.flow,
+.foot {
+  flex: none;
+}
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8mm;
+  padding-bottom: 2mm;
+}
+.head > p {
+  text-align: right;
+}
+.sheet .nick {
+  font-family: var(--font-kodchasan), var(--font-bai-jamjuree), sans-serif;
+  font-weight: 700;
+  font-size: calc(34pt * var(--k));
+  line-height: 1.5;
+}
+
+.section {
+  display: grid;
+  grid-template-columns: 37mm minmax(0, 1fr);
+  gap: 5mm;
+  margin-top: calc(2.6mm * var(--k));
+  padding-top: calc(2.6mm * var(--k));
+  border-top: 1px solid var(--rule);
+}
+.sheet .h2 {
+  font-family: var(--font-kodchasan), var(--font-bai-jamjuree), sans-serif;
+  font-weight: 700;
+  font-size: max(9.5pt, calc(12pt * var(--k)));
+  line-height: 1.55;
+}
+.content {
+  min-width: 0;
+}
+
+.list {
+  display: grid;
+  gap: calc(1.6mm * var(--k));
+  list-style: none;
+}
+.row {
+  display: grid;
+  grid-template-columns: 4.6mm minmax(0, 1fr);
+  gap: 2mm;
+}
+.sheet .mark {
+  width: 4.6mm;
+  height: 4.6mm;
+  margin-top: 0.12em;
+}
+.leadRow {
+  font-size: max(9.5pt, calc(15pt * var(--k)));
+  line-height: 1.5;
+}
+.leadRow .meta {
+  line-height: 1.6;
+}
+
+.said,
+.shown {
+  color: var(--pencil);
+  font-weight: 400;
+}
+.confirmed {
+  color: var(--pen);
+  font-weight: 600;
+}
+.disputed {
+  color: var(--pencil);
+  text-decoration: line-through;
+}
+.strong {
+  font-weight: 600;
+}
+.whole {
+  display: inline-block;
+}
+.meta {
+  color: var(--printed-soft);
+  font-size: var(--small);
+  font-weight: 400;
+}
+.sheet .more {
+  margin-top: 1mm;
+  color: var(--printed-soft);
+  font-size: var(--small);
+}
+
+/* Tally marks at the size of the text beside them. */
+.tally {
+  display: inline-block;
+  margin-left: 2.5mm;
+  vertical-align: middle;
+  zoom: 0.62;
+}
+
+.how {
+  display: flex;
+  align-items: flex-start;
+  gap: 5mm;
+}
+.how > ul {
+  flex: 1;
+  min-width: 0;
+}
+.drawings {
+  flex: 0 0 52mm;
+}
+/* Nothing beside them: give the captions room. */
+.how > .drawings:only-child {
+  flex-basis: 90mm;
+}
+.sheet .drawings > div {
+  gap: 3mm;
+  margin: 0;
+}
+.sheet .drawings figure {
+  flex: 1 1 0;
+  margin: 0;
+}
+.sheet .drawings svg {
+  background: transparent;
+}
+.sheet .drawings figcaption {
+  margin-top: 1mm;
+  color: var(--printed-soft);
+  font-size: max(9.5pt, calc(9.5pt * var(--k)));
+  line-height: 1.5;
+}
+
+.sheet .choices p {
+  font-size: var(--body);
+  line-height: 1.6;
+  padding: 0.6mm 0 1.6mm 1.6mm;
+}
+.sheet .why {
+  color: var(--pen);
+  font-size: max(9.5pt, calc(14pt * var(--k)));
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.foot {
+  margin-top: auto;
+  padding-top: 2.5mm;
+  border-top: 1px solid var(--rule);
+  color: var(--printed-soft);
+  font-size: 9.5pt;
+  line-height: 1.55;
+}
+.sheet .foot > div {
+  margin-bottom: 0.8mm;
+  font-size: 9.5pt;
+}
+
+/* ---- Paper: nothing but the sheet ---- */
+@media print {
+  :global(html):has(.sheet),
+  :global(body):has(.sheet),
+  :global(body) :has(.sheet) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  :global(body):has(.sheet) *:not(:has(.sheet)):not(.sheet):not(.sheet *) {
+    display: none !important;
+  }
+  .sheet {
+    --paper: #fff;
+    /* A hair short of the page, so rounding never starts a second one. */
+    height: 296.6mm;
+    transform: none !important;
+    visibility: visible !important;
+    break-inside: avoid;
+  }
+}

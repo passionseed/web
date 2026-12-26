@@ -1,0 +1,70 @@
+.tool {
+  display: grid;
+  gap: 16px;
+}
+
+.paper {
+  display: block;
+  width: min(100%, 256px);
+  height: auto;
+  margin: 0 auto;
+  border-radius: 3px;
+  box-shadow: 0 14px 28px rgb(0 0 0 / 0.38);
+  animation: put-up 420ms var(--nx-out) both;
+}
+
+.message {
+  display: grid;
+  gap: 4px;
+  max-width: 34ch;
+  padding: 16px 18px;
+  border-radius: 18px 18px 18px 5px;
+  background: var(--nx-paper);
+  color: var(--nx-ink);
+  font-size: 17px;
+  line-height: 1.65;
+  animation: put-up 420ms var(--nx-out) both;
+}
+
+.act {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.said {
+  min-height: 24px;
+  text-align: center;
+  font-size: 15px;
+  color: var(--nx-soft);
+}
+
+.said:empty {
+  display: none;
+}
+
+.options {
+  display: grid;
+  gap: 18px;
+}
+
+.picture {
+  display: block;
+  max-width: 100%;
+  max-height: 68dvh;
+  margin: 0 auto;
+  border-radius: 3px;
+  -webkit-touch-callout: default;
+}
+
+@keyframes put-up {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) rotate(-1.6deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -1,0 +1,236 @@
+.town {
+  position: relative;
+  overflow: hidden;
+  /* A still of the starting town, so there's a place to look at before any script has run. */
+  background: #8fae69 url("/next/town.webp") 50% 0 / 390px auto no-repeat;
+  image-rendering: pixelated;
+}
+@media (min-width: 700px) {
+  .town {
+    background-size: 585px auto;
+  }
+}
+.canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+/* The bar at the top: whose place this is, and what time it is in the town */
+.top {
+  position: fixed;
+  z-index: 30;
+  inset: 0 0 auto;
+  padding-top: env(safe-area-inset-top);
+  background: rgb(20, 18, 16);
+}
+.topRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 1100px;
+  height: 58px;
+  margin: 0 auto;
+  padding: 0 12px 0 20px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.name,
+.clock {
+  display: flex;
+  flex-direction: column;
+}
+.wordmark {
+  font-size: 19px;
+  line-height: 1.2;
+}
+.sample {
+  color: var(--nx-soft);
+}
+.clock {
+  margin-left: auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* A plain control for the preview: let a night pass. It lives in the bar, so it never covers a sign. */
+.tomorrow {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--nx-raised-2);
+  color: var(--nx-text);
+  font: 500 15px/1.4 var(--font-bai-jamjuree), sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 160ms var(--nx-out);
+}
+.tomorrow:active {
+  transform: scale(0.95);
+}
+
+/* A building is one big button */
+.place {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  border-radius: 8px;
+}
+.place:active {
+  background: rgba(255, 250, 235, 0.22);
+}
+
+/* An owner's sign, in their own words */
+.sign,
+.news {
+  position: absolute;
+  z-index: 2;
+  width: max-content;
+  max-width: 158px;
+  padding: 7px 11px 8px;
+  background: var(--nx-paper);
+  color: var(--nx-ink);
+  font-size: 15px;
+  line-height: 1.42;
+  text-align: left;
+  transform: translate(-50%, -100%);
+  transition: opacity 260ms linear;
+}
+.sign {
+  border: 0;
+  border-radius: 3px;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  animation: hang 520ms var(--nx-out) backwards;
+}
+.sign:active {
+  background: #fffaf0;
+}
+.sign::after,
+.news::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  background: inherit;
+}
+@keyframes hang {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% - 10px));
+  }
+}
+/* The last thing that happened somewhere */
+.news {
+  z-index: 3;
+  border-radius: 10px;
+  background: rgb(31, 28, 25);
+  color: var(--nx-text);
+  pointer-events: none;
+  animation: hang 420ms var(--nx-out) backwards;
+}
+
+/* What the others did while you were busy: a small sheet of town news */
+.paper {
+  position: fixed;
+  z-index: 31;
+  left: 50%;
+  bottom: calc(var(--nx-dock) + 82px + env(safe-area-inset-bottom));
+  width: min(366px, calc(100% - 24px));
+  padding: 14px 18px 8px;
+  border-radius: 4px;
+  background: var(--nx-paper);
+  color: var(--nx-ink);
+  transform: translateX(-50%);
+  /* After the night has passed */
+  animation: gateIn 520ms var(--nx-out) 2300ms backwards;
+}
+.paper h2 {
+  margin: 0;
+  font-size: 19px;
+}
+.paper ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.paper li + li {
+  border-top: 1px solid var(--nx-ink-line);
+}
+.paper button {
+  width: 100%;
+  min-height: 46px;
+  padding: 9px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: 500 16px/1.45 var(--font-bai-jamjuree), sans-serif;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.paper button:active {
+  opacity: 0.6;
+}
+.paper .fold {
+  color: var(--nx-ink-soft);
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Arriving */
+.arrive {
+  position: fixed;
+  z-index: 38;
+  inset: auto 0 0;
+  background: rgb(20, 18, 16);
+  padding: 22px 20px calc(20px + env(safe-area-inset-bottom));
+  animation: up 620ms var(--nx-out) 300ms backwards;
+}
+.arriveIn {
+  max-width: 520px;
+  margin: 0 auto;
+}
+.arrive h1 {
+  margin: 0 0 18px;
+  font-size: 25px;
+}
+@keyframes up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* The gate has opened */
+.gate {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  width: min(330px, calc(100% - 40px));
+  padding: 18px 20px 20px;
+  border-radius: 4px;
+  background: var(--nx-paper);
+  color: var(--nx-ink);
+  transform: translateX(-50%);
+  animation: gateIn 560ms var(--nx-out) backwards;
+}
+.gate h2 {
+  margin: 0 0 6px;
+}
+.gate p {
+  margin: 0 0 16px;
+}
+@keyframes gateIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 18px);
+  }
+}
