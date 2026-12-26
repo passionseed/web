@@ -17,7 +17,7 @@ import Link from "next/link";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
 
 import { DeadlineLine } from "../DeadlineLine";
-import { RFW, priceLine, startsLineTh } from "../facts";
+import { cancelledLineTh, RFW, priceLine, startsLineTh } from "../facts";
 import { buildCalendar, monthRange, sessionsLineTh, type CalendarDay } from "../journey";
 import { APPLY_LABEL } from "../parts";
 import { questions } from "../RfwQuestions";
@@ -185,7 +185,7 @@ function Calendar() {
         เจอกันวันไหน
       </h2>
       <p className={styles.body}>
-        {sessions} {RFW.scheduleTh} {RFW.formatTh}
+        {sessions} {RFW.scheduleTh} {RFW.formatTh} {cancelledLineTh()}
       </p>
       <ul className={styles.legend}>
         <li>
