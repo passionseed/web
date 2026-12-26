@@ -1,0 +1,31 @@
+/* The foundation check's own parts. Flat, split by hairlines; nothing here is red. */
+
+/* ---- the compact block under the team page's card, also used on the foundation page */
+.risk { max-width: 600px; }
+.risk h2 { margin: 0; font-size: 19px; font-weight: 600; }
+.risk p { margin: 6px 0 0; }
+.label { margin: 0 0 2px !important; color: var(--soft); font-size: 14px; font-weight: 600; }
+.trail { display: flex; flex-wrap: wrap; gap: 2px 8px; list-style: none; margin: 10px 0; padding: 0; color: var(--soft); font-size: 14px; }
+.trail li + li::before { content: "→"; margin-right: 8px; color: var(--soft); font-weight: 400; }
+.trail li[data-fix="true"] { color: var(--gold); font-weight: 600; }
+
+/* ---- the list of blocks */
+.blocks { list-style: none; margin: 8px 0 0; padding: 0; }
+.blocks > li { border-top: 1px solid var(--line); scroll-margin-top: 12px; }
+.blocks summary { display: grid; gap: 2px; min-height: 44px; padding: 14px 0; cursor: pointer; list-style: none; }
+.blocks summary::-webkit-details-marker { display: none; }
+.name { display: flex; justify-content: space-between; gap: 12px; font-size: 18px; font-weight: 600; }
+.name::after { content: "+"; color: var(--soft); font-weight: 400; }
+details[open] .name::after { content: "−"; }
+.meta { color: var(--soft); font-size: 14px; }
+.body { display: grid; gap: 10px; padding: 0 0 16px; }
+.body p { margin: 0; }
+.body > button { justify-self: start; }
+
+/* ---- level and evidence */
+.fields { display: grid; gap: 12px; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.fields legend { padding: 0; font-weight: 600; }
+.fields label { max-width: 100%; }
+.fields select { display: block; width: 100%; min-height: 44px; margin-top: 8px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 12px; background: rgba(1, 6, 43, 0.5); color: #fff; font: inherit; }
+.fields select option { color: #06166a; }
+.fields select:focus-visible, .blocks summary:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

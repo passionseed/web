@@ -5,6 +5,7 @@ import m from "@/components/shift/high/map/map.module.css";
 import { ShiftHighShell } from "@/components/shift/high/map/ShiftHighShell";
 import { CreateTeamForm, type BoardOption } from "@/components/shift/high/team/CreateTeamForm";
 import { TeamView } from "@/components/shift/high/team/TeamView";
+import { firstName } from "@/lib/shift-high/teamPage";
 import { getShiftHighViewer } from "@/lib/shift-high/viewer";
 import { listSubmissions, memberIds, teamForUser, teamShipSeed } from "@/lib/supabase/shift-high-teams";
 import { getViewer, listBoards, profilesById } from "@/lib/supabase/whiteboards";
@@ -16,11 +17,6 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = "force-dynamic";
-
-/** First name only: students are minors (as on /shift-high/u/[id]). */
-function firstName(name: string | undefined): string {
-  return name?.trim().split(/\s+/)[0] || "สมาชิก";
-}
 
 /** The team's own page: who is in it, its board, where its ship is, and what mentors said (PS-343). */
 export default async function Page() {
