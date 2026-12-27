@@ -56,6 +56,9 @@ export const PUBLIC_ROUTES: PublicRoute[] = [
   { name: "hackathon-past", path: "/hackathon/past", file: "app/hackathon/past/page.tsx" },
   { name: "hackathon-healthcare", path: "/hackathon/past/healthcare", file: "app/hackathon/past/healthcare/page.tsx" },
   { name: "login", path: "/login", file: "app/login/page.tsx" },
+  { name: "forgot-password", path: "/forgot-password", file: "app/forgot-password/page.tsx" },
+  { name: "reset-password", path: "/reset-password", file: "app/reset-password/page.tsx" },
+  { name: "auth-code-error", path: "/auth/auth-code-error", file: "app/auth/auth-code-error/page.tsx" },
   { name: "not-found", path: "/about/no-such-page", file: "app/not-found.tsx" },
 ];
 

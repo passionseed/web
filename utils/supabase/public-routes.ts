@@ -8,6 +8,11 @@ const PUBLIC_ROUTE_PREFIXES = [
   "/opengraph-image",
   "/login",
   "/auth",
+  // Someone who forgot their password is signed out by definition. The login page links here,
+  // and the wall used to send them straight back to it.
+  "/forgot-password",
+  "/reset-password",
+  "/api/auth/forgot-password",
   "/download",
   "/hackathon",
   "/hackathon-old",
