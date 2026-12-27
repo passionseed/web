@@ -67,6 +67,11 @@ const nextConfig = {
   allowedDevOrigins: ["big.lion-yo.ts.net", "*.lion-yo.ts.net", "*.ts.net", "127.0.0.1", "192.168.1.137"],
   turbopack: {
     root: process.cwd(),
+    // Cloudflare spike only (docs/operations/cloudflare-spike.md): stub the
+    // native sharp addon. Vercel, CI and CSII never set CF_SPIKE.
+    ...(process.env.CF_SPIKE === "1"
+      ? { resolveAlias: { sharp: "./lib/cf-spike/sharp-stub.js" } }
+      : {}),
   },
   typescript: {
     ignoreBuildErrors: true,

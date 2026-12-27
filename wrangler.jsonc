@@ -1,0 +1,18 @@
+// Cloudflare spike only (docs/operations/cloudflare-spike.md). Never deployed.
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"main": ".open-next/worker.js",
+	"name": "passionseed-cf-spike",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"services": [
+		{
+			"binding": "WORKER_SELF_REFERENCE",
+			"service": "passionseed-cf-spike"
+		}
+	]
+}
