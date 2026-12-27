@@ -62,7 +62,7 @@ function Week({ week }: { week: WeekData }) {
   return (
     <div className={s.week}>
       {week.status && <p className={s.status}>{week.status}</p>}
-      <p className={s.label}>สัปดาห์นี้ทำสิ่งนี้ก่อน</p>
+      <p className={s.label}>สัปดาห์นี้เริ่มตรงนี้</p>
       <h2 className={s.task}>{week.task}</h2>
       {week.sentBack && (
         <blockquote className={s.quote}>

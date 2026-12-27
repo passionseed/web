@@ -63,7 +63,7 @@ function weekFromTeam({ team, sentBackElement }: TeamFacts, state: ReturnType<ty
   const board = team.whiteboardId ? `/whiteboard/${team.whiteboardId}` : null;
   const openBoard = board ? { href: board, label: "เปิดไวท์บอร์ดทีม" } : { href: TEAM_PAGE.href, label: "สร้างไวท์บอร์ดของทีม" };
   const week: Week = {
-    status: team.dangerSince ? "ยานจอดอยู่ที่หลุมดำ พี่ๆ เห็นแล้ว" : null,
+    status: team.dangerSince ? "ยานจอดอยู่ที่หลุมดำ รอพี่ๆ มาช่วย" : null,
     task: station?.seed.now ?? "",
     why: station?.soWhat ?? null,
     sentBack: null,

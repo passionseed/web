@@ -40,7 +40,7 @@ export function MyPathSummaryCard({ summary, leads = false }: { summary: MyPathS
       )}
       <p className={s.text}>{about}</p>
       {updated && <p className={s.text}>แก้ล่าสุด {updated}</p>}
-      <h3 className={s.sub}>สิ่งที่คุณจะมีในมือเมื่อครบ {plan.timelineMonths} เดือน</h3>
+      <h3 className={s.sub}>เป้าหมายเมื่อครบ {plan.timelineMonths} เดือน</h3>
       <ul className={s.list}>
         {plan.outcomes.map((outcome) => (
           <li key={outcome.id}>{outcome.title}</li>

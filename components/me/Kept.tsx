@@ -10,7 +10,7 @@ export function Kept({ things, past }: { things: Things; past: MePast[] }) {
   const { boards, projects, certificates } = things;
   if (boards.length + projects.length + certificates.length + past.length === 0) return null;
   return (
-    <Section title="ของของคุณ">
+    <Section title="งานของคุณ">
       <ul className={s.kept}>
         {projects.map((project) => (
           <ProjectRow key={project.key} project={project} />
@@ -99,7 +99,7 @@ function ProjectLinks({ project: { name, gallery, prototype } }: { project: Proj
   return (
     <div className={s.pair}>
       {gallery && <Go link={{ href: gallery, label: "หน้าผลงาน" }} className={s.link} />}
-      {prototype && <Go link={{ href: prototype, label: "เปิดตัวที่ใช้ได้จริง" }} className={s.link} />}
+      {prototype && <Go link={{ href: prototype, label: "ลองใช้ผลงาน" }} className={s.link} />}
       {gallery && <Share path={gallery} title={name} />}
     </div>
   );

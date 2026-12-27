@@ -79,7 +79,7 @@ function Plan({ plan, leads }: { plan: MyPathSummary; leads: boolean }) {
 
 function MakePlan({ leads }: { leads: boolean }) {
   const link = { href: "/plan", label: "ทำแผนของตัวเอง" };
-  const text = "เลือกสิ่งที่สนใจกับเป้าหมาย แล้วได้แผนรายเดือนเก็บไว้ที่หน้านี้";
+  const text = "เลือกสิ่งที่สนใจและเป้าหมาย แล้วได้แผนรายเดือนเก็บไว้ที่หน้านี้";
   if (!leads) {
     return (
       <Section title="ยังไม่รู้จะเริ่มตรงไหน">

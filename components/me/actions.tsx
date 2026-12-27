@@ -31,7 +31,7 @@ export function AskAi({ prompt }: { prompt: string }) {
   };
   return (
     <div>
-      <p className={s.text}>ก๊อปไปวางใน ChatGPT, Gemini หรือ Claude ได้เลย AI จะสอนแล้วถามกลับ ไม่ทำงานแทนทีม</p>
+      <p className={s.text}>ก๊อปไปวางใน ChatGPT, Gemini หรือ Claude ได้เลย ให้ AI ช่วยสอนและถามกลับ ไม่ใช่ทำงานแทนทีม</p>
       <div className={s.pair}>
         <button type="button" className={s.quietButton} onClick={() => void copy()} aria-live="polite">
           {copied ? "ก๊อปแล้ว" : "ก๊อปคำถามให้ AI"}
