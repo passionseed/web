@@ -53,6 +53,10 @@ two that matter most in view.
   new yes. That this is the mentor's job is our pick, not yet Big's. The preview says "wait" but does not stop a team
   from reporting a meeting; the real version should also tell staff when one happened without a yes.
 - Meetings are where the person works, in opening hours, with a teammate, and with home told. Never their home or car.
+- Someone who works inside another person's home, as many carers do, is met on a group video call or at a care centre.
+- Teams on health or care ask about the carer's work, never about an illness, and write down no name, illness or
+  medicine. The carer tries the thing, never the patient. No treatment advice.
+- The lines match the class guide's safety rules 2 and 4 (27 Dec).
 - A post is answered in the comments, or in a group chat with a mentor in it. No personal numbers, and nobody from a
   post is met without the mentor's yes.
 - The preview has no way to say no except in the reply.
