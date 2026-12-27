@@ -10,7 +10,7 @@ export interface VoiceSelection {
   mode: VoiceWindowMode;
 }
 
-export function voiceHref({ cohort, day, mode }: VoiceSelection): string {
+function voiceHref({ cohort, day, mode }: VoiceSelection): string {
   const params = new URLSearchParams({ round: String(cohort.round), day, window: mode });
   return `/admin/shift/voice?${params}`;
 }

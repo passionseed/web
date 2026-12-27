@@ -44,14 +44,14 @@ export type MissionOutcomeId =
   | "interview"
   | "community";
 
-export interface MissionOutcome {
+interface MissionOutcome {
   id: MissionOutcomeId;
   title: string;
   promise: string;
   landsIn: string;
 }
 
-export interface MissionMonth {
+interface MissionMonth {
   month: number;
   phase: "foundation" | "build" | "prove" | "land";
   title: string;
@@ -60,7 +60,7 @@ export interface MissionMonth {
   outcomeIds: MissionOutcomeId[];
 }
 
-export interface MissionRedFlag {
+interface MissionRedFlag {
   title: string;
   detail: string;
 }
@@ -83,7 +83,7 @@ export interface MissionPlan {
   anchorNote: string;
 }
 
-export const MISSION_RED_FLAGS: MissionRedFlag[] = [
+const MISSION_RED_FLAGS: MissionRedFlag[] = [
   {
     title: "เปลี่ยนสายทุกสองอาทิตย์",
     detail:

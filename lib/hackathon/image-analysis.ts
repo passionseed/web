@@ -67,12 +67,12 @@ function transformToBackblazeUrl(url: string): string {
   return newUrl;
 }
 
-export type ImageAnalysisResult = {
+type ImageAnalysisResult = {
   analysis: string;
   error?: string;
 };
 
-export type FileAnalysisResult = {
+type FileAnalysisResult = {
   url: string;
   analysis: string;
   error?: string;
@@ -332,7 +332,7 @@ async function callMinimaxVlm(
 /**
  * Analyze a single image URL using MiniMax's VLM endpoint.
  */
-export async function analyzeImage(
+async function analyzeImage(
   imageUrl: string,
   activityLens?: { outcome: string; evidence: string; redFlag: string } | null,
   activityTitle?: string | null
@@ -362,7 +362,7 @@ function isImageUrl(url: string): boolean {
  * Analyze multiple file URLs in parallel. Non-image files are flagged
  * so the grader knows to rely on text only.
  */
-export async function analyzeFiles(
+async function analyzeFiles(
   fileUrls: string[],
   activityLens?: { outcome: string; evidence: string; redFlag: string } | null,
   activityTitle?: string | null

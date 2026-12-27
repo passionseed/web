@@ -135,20 +135,6 @@ export async function updateNorthStar(
 }
 
 /**
- * Delete a North Star
- */
-export async function deleteNorthStar(id: string): Promise<void> {
-  const supabase = createClient();
-
-  const { error } = await supabase.from(TABLE_NAME).delete().eq("id", id);
-
-  if (error) {
-    console.error("Error deleting North Star:", error);
-    throw new Error(`Failed to delete North Star: ${error.message}`);
-  }
-}
-
-/**
  * Update North Star position
  */
 export async function updateNorthStarPosition(

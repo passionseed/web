@@ -108,7 +108,7 @@ function detectRoleSegments(text: string, contacts: CcDecisionMaker[]): string[]
   return Array.from(deduped);
 }
 
-export function enrichCcLead(seedLead: CcSeedLead): CcEnrichedLead {
+function enrichCcLead(seedLead: CcSeedLead): CcEnrichedLead {
   const contacts = seedLead.decisionMakers || [];
   const tags = seedLead.programTags || [];
   const domain = (() => {

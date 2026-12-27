@@ -67,7 +67,7 @@ export function tint(alpha: string): string {
 export const HEADING: CSSProperties = { color: T.text, textShadow: T.headingShadow };
 
 /** Accents in the order numerals and columns cycle through them. */
-export const ACCENT_CYCLE = [T.accent1, T.accent2, T.accent3] as const;
+const ACCENT_CYCLE = [T.accent1, T.accent2, T.accent3] as const;
 
 export function accentFor(index: number): string {
   return ACCENT_CYCLE[index % ACCENT_CYCLE.length];

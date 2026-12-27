@@ -132,7 +132,7 @@ function gamesOnPage(state: GuideState, pageKey: string): GameResult[] {
     .map(([, result]) => result);
 }
 
-export function levelXp(state: GuideState, page: Pick<GuideIndexPage, "key" | "games">): number {
+function levelXp(state: GuideState, page: Pick<GuideIndexPage, "key" | "games">): number {
   const cleared = (state.cleared ?? []).includes(page.key) ? XP_RULES.levelClear : 0;
   const cap = page.games ?? 0;
   const done = gamesOnPage(state, page.key);
@@ -178,7 +178,7 @@ export type BadgeIcon =
  * When a badge is earned. `game` takes "<pageKey>:<blockId>" or
  * "<pageKey>:*" (any trackable game on the level).
  */
-export type BadgeTrigger =
+type BadgeTrigger =
   | { on: "clear"; pageKey: string }
   | { on: "game"; game: string; perfect?: boolean; allowSkip?: boolean }
   | { on: "choice"; key: string; value?: string }
@@ -194,7 +194,7 @@ export interface BadgeDef {
 }
 
 /** Matches a profile trait. A trait applies when any of its rules matches. */
-export type TraitRule =
+type TraitRule =
   | { choice: string; value?: string }
   | { fit: FitOutcome }
   | { favourite: string }
@@ -239,7 +239,7 @@ function anyGame(state: GuideState, pattern: string, test: (r: GameResult) => bo
   return Object.entries(state.games).some(([key, r]) => gameMatches(key, pattern) && test(r));
 }
 
-export function badgeEarned(
+function badgeEarned(
   def: BadgeDef,
   state: GuideState,
   pages: readonly Pick<GuideIndexPage, "key" | "games">[]
@@ -282,7 +282,7 @@ export function profileTraits(state: GuideState, traits: readonly TraitDef[], n 
 }
 
 // ---------------------------------------------------------------- level map
-export type LevelStatus = "cleared" | "current" | "ahead";
+type LevelStatus = "cleared" | "current" | "ahead";
 
 export interface LevelNode {
   key: string;
@@ -547,7 +547,7 @@ export interface StepResult {
 }
 
 /** Badges whose trigger is met but are not in `state.badges` yet. */
-export function newlyEarnedBadges(
+function newlyEarnedBadges(
   state: GuideProgress,
   ctx: StoryContext
 ): BadgeDef[] {

@@ -3,7 +3,7 @@ export type RadarWysiwygDraft = {
   cards: Array<Record<string, unknown>>;
 };
 
-export type RadarDraftReadResult<TCanonical> = {
+type RadarDraftReadResult<TCanonical> = {
   status: "draft" | "canonical";
   draft: RadarWysiwygDraft | null;
   revision: number | null;

@@ -99,7 +99,7 @@ export function SlideC2() {
   );
 }
 
-export const parentPoints = (cohort: ShiftCohort = COHORT) => [
+const parentPoints = (cohort: ShiftCohort = COHORT) => [
   {
     title: "มีพี่เลี้ยงดูแลทุกทีม",
     body: `พี่ๆ อยู่ในห้อง Discord ทุกเย็น ติดตรงไหนถามได้ทันที ผู้ปกครองทักทีมงานทาง LINE ${SHIFT_PAYMENT.lineId} ได้ตลอด`,
@@ -142,7 +142,7 @@ export function SlideC3() {
   );
 }
 
-export const APPLY_STEPS = [
+const APPLY_STEPS = [
   "คอมเมนต์ SHIFT หรือกดลิงก์ในไบโอ",
   "กรอกใบสมัคร 2 นาที",
   `โอน PromptPay แล้วส่งสลิปใน LINE ${SHIFT_PAYMENT.lineId}`,

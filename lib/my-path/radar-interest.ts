@@ -8,7 +8,7 @@
  * appends slugs, the wizard drains them into real `career_saved` events.
  */
 
-export const RADAR_INTEREST_STORAGE_KEY = "passionseed_plan_radar_interests_v1";
+const RADAR_INTEREST_STORAGE_KEY = "passionseed_plan_radar_interests_v1";
 
 export interface InterestStorage {
   getItem(key: string): string | null;

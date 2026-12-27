@@ -26,7 +26,7 @@ import { lookClass, useFunnelContext, type FunnelLook } from "./funnel-look";
 import "./guide.css";
 import "./share-pixel.css";
 
-export type SharePlacement = "mid" | "outro" | "profile";
+type SharePlacement = "mid" | "outro" | "profile";
 
 export interface ShareButtonsProps {
   fieldSlug: string;

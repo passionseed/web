@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/utils/supabase/admin";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export type EmbedJobStatus = "pending" | "processing" | "completed" | "failed";
+type EmbedJobStatus = "pending" | "processing" | "completed" | "failed";
 export type TriggerSource = "submission" | "review" | "backfill" | "manual";
 
 export interface EmbedJob {

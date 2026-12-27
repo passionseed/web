@@ -1,6 +1,6 @@
 import type { PathLabGeneratorRequest } from "@/types/pathlab-generator";
 
-export const PATHLAB_UNSAFE_TOPIC_PATTERNS = [
+const PATHLAB_UNSAFE_TOPIC_PATTERNS = [
   /self[-\s]?harm/i,
   /suicide/i,
   /weapon/i,

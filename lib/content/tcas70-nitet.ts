@@ -16,7 +16,7 @@
 
 import type { TcasDate, TcasPosterData, TcasReality, TcasSourceLink, TcasTakeaway, TcasUniversity } from "./tcas70-poster";
 
-export const TCAS_NITET_AS_OF = "2 พ.ย. 2569";
+const TCAS_NITET_AS_OF = "2 พ.ย. 2569";
 
 const CU_APPLY = "3-12 พ.ย. 69 (ปิด 16.00 น.)";
 const CU_SCORE_70 = "สัมภาษณ์ผ่าน 70/100";
@@ -32,7 +32,7 @@ const PSU_APPLY = "ช่วง 1 19 ต.ค.-5 พ.ย. 69 · ช่วง 2 6-
 const MSU_FOLIO = "ไม่เกิน 10 หน้า A4 ไม่รวมปก";
 const MSU_SCORING = "ผ่านคุณสมบัติเข้าสัมภาษณ์ · สัดส่วนไม่ระบุ";
 
-export const TCAS_NITET_UNIVERSITIES: TcasUniversity[] = [
+const TCAS_NITET_UNIVERSITIES: TcasUniversity[] = [
   {
     key: "cu",
     nameTh: "จุฬาฯ",
@@ -335,7 +335,7 @@ export const TCAS_NITET_UNIVERSITIES: TcasUniversity[] = [
 ];
 
 /** What they have in common, for a student building a portfolio project. */
-export const TCAS_NITET_TAKEAWAYS: TcasTakeaway[] = [
+const TCAS_NITET_TAKEAWAYS: TcasTakeaway[] = [
   {
     en: "Make the Brief",
     icon: "rocket",
@@ -375,7 +375,7 @@ export const TCAS_NITET_TAKEAWAYS: TcasTakeaway[] = [
 ];
 
 /** Key dates on one line, oldest first. */
-export const TCAS_NITET_DATES: TcasDate[] = [
+const TCAS_NITET_DATES: TcasDate[] = [
   { date: "5 พ.ย. 69", label: "เชียงใหม่ ปิดแล้ว", done: true },
   { date: "12 พ.ย. 69", label: "จุฬาฯ ภาคไทย ปิดรับ" },
   { date: "16 พ.ย. 69", label: "ศิลปากร ปิดรับ" },
@@ -387,7 +387,7 @@ export const TCAS_NITET_DATES: TcasDate[] = [
   { date: "15 ม.ค. 70", label: "ธรรมศาสตร์ BJM ปิดรับ" },
 ];
 
-export const TCAS_NITET_SOURCES = [
+const TCAS_NITET_SOURCES = [
   "admission.chula.ac.th",
   "iscm.commarts.chula.ac.th",
   "bjm.jc.tu.ac.th",
@@ -401,7 +401,7 @@ export const TCAS_NITET_SOURCES = [
 ];
 
 /** Applicant and interview counts from official pages. No university publishes admitted scores for this field. */
-export const TCAS_NITET_REALITY: TcasReality[] = [
+const TCAS_NITET_REALITY: TcasReality[] = [
   {
     uni: "เชียงใหม่",
     project: "ความสามารถพิเศษ · ผลิตสื่อสร้างสรรค์",
@@ -428,10 +428,10 @@ export const TCAS_NITET_REALITY: TcasReality[] = [
   },
 ];
 
-export const TCAS_NITET_NO_DATA =
+const TCAS_NITET_NO_DATA =
   "ไม่พบข้อมูลคนที่ติดที่เผยแพร่: จุฬาฯ ภาคไทย 4 โครงการ · BJM ธรรมศาสตร์ · มศว · ศิลปากร · บางมด · ขอนแก่น · มหาสารคาม";
 
-export const TCAS_NITET_SOURCE_LINKS: TcasSourceLink[] = [
+const TCAS_NITET_SOURCE_LINKS: TcasSourceLink[] = [
   {
     uni: "จุฬาฯ",
     links: [

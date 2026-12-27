@@ -10,7 +10,7 @@ export interface ReadinessStepProps {
   onSelect?: (value: ReadinessLevel) => void;
 }
 
-export interface ReadinessOption {
+interface ReadinessOption {
   id: ReadinessLevel;
   title: string;
   description: string;

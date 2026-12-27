@@ -105,7 +105,7 @@ export async function getLatestMatchingEvent(): Promise<HackathonMatchingEvent |
   return (data as HackathonMatchingEvent | null) ?? null;
 }
 
-export async function getActiveMatchingEvent(): Promise<HackathonMatchingEvent | null> {
+async function getActiveMatchingEvent(): Promise<HackathonMatchingEvent | null> {
   const { data, error } = await getClient()
     .from("hackathon_matching_events")
     .select("*")

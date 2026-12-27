@@ -142,42 +142,8 @@ export function RisoHeading({
   );
 }
 
-/** Big spot-ink numeral with a soft blue plate bleeding behind it. */
-export function RisoNumeral({ index, children }: { index: number; children: ReactNode }) {
-  return (
-    <span
-      className="font-kodchasan text-6xl font-bold leading-none sm:text-7xl"
-      style={{
-        color: accentFor(index),
-        textShadow: `2px -1.5px 2px color-mix(in srgb, ${T.accent4} 60%, transparent)`,
-      }}
-    >
-      {children}
-    </span>
-  );
-}
-
 export function inkFor(index: number) {
   return accentFor(index);
-}
-
-/** Columns split by hairlines instead of cards. Stacks on mobile. */
-export function HairlineColumns({
-  children,
-  cols = 3,
-}: {
-  children: ReactNode;
-  cols?: 2 | 3;
-}) {
-  return (
-    <div
-      className={`grid gap-y-10 border-t pt-8 md:gap-y-0 md:divide-x ${HAIR} ${
-        cols === 3 ? "md:grid-cols-3" : "md:grid-cols-2"
-      } md:[&>*]:px-7 md:[&>*:first-child]:pl-0 md:[&>*:last-child]:pr-0`}
-    >
-      {children}
-    </div>
-  );
 }
 
 /** Sunrise bookend for the last section: the horizon rising from below. */

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import banner from "@/components/shift/cookieBanner.module.css";
 
-export const META_PIXEL_ID =
+const META_PIXEL_ID =
   process.env.NEXT_PUBLIC_META_PIXEL_ID ?? "1435021828557401";
 
 type Fbq = (

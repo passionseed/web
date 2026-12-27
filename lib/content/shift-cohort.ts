@@ -4,7 +4,7 @@
  * not a page rewrite.
  */
 
-export interface ShiftDay {
+interface ShiftDay {
   /** ISO date, used for ordering and for the machine-readable schedule. */
   date: string;
   /** Day number inside the 7-day sprint. */
@@ -436,11 +436,6 @@ export function firstMeetLabel(cohort: ShiftCohort, today: string = bangkokToday
 /** The round building right now, if any. */
 export function getRunningCohort(today: string = bangkokToday()): ShiftCohort | undefined {
   return SHIFT_COHORTS.find((c) => cohortStatus(c, today) === "running");
-}
-
-/** The schedule day a running round is on today, if any. */
-export function cohortToday(cohort: ShiftCohort, today: string = bangkokToday()): ShiftDay | undefined {
-  return cohort.schedule.find((d) => d.date === today);
 }
 
 /** Squads pick one card a day based on what their projects need, then teach

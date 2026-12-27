@@ -6,7 +6,7 @@
 import { SHIFT_COHORTS, bangkokToday, type ShiftCohort } from "@/lib/content/shift-cohort";
 
 /** The day the bot started recording. Earlier rounds have no voice data. */
-export const VOICE_TRACKING_SINCE = "2026-11-09";
+const VOICE_TRACKING_SINCE = "2026-11-09";
 
 /**
  * Rounds whose 7 days include today (Bangkok). Not cohortStatus(): a round

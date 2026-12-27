@@ -81,7 +81,7 @@ export type FeedbackStep = {
   questions: readonly Question[];
 };
 
-export const REASON_OPTIONS: readonly ReasonOption[] = [
+const REASON_OPTIONS: readonly ReasonOption[] = [
   { value: "real_problem", th: "ได้แก้ปัญหาจริง", side: "like" },
   { value: "team", th: "ได้ทีมดี", side: "like" },
   { value: "mentors", th: "พี่ mentor ช่วยได้จริง", side: "like" },
@@ -244,7 +244,7 @@ export function isRequired(q: Question): boolean {
   return q.kind !== "text";
 }
 
-export function isAnswered(q: Question, value: unknown): boolean {
+function isAnswered(q: Question, value: unknown): boolean {
   if (q.kind === "scale") return typeof value === "number";
   if (q.kind === "choice") return typeof value === "string" && value.length > 0;
   if (q.kind === "multi") return Array.isArray(value) && value.length > 0;
@@ -266,7 +266,7 @@ function questionSchema(q: Question): z.ZodTypeAny {
 }
 
 /** A draft: any subset of valid answers. Unknown keys are dropped, so an old form's draft never fails to save. */
-export const draftAnswersSchema = z.object(Object.fromEntries(QUESTIONS.map((q) => [q.id, questionSchema(q).optional()]))).strip();
+const draftAnswersSchema = z.object(Object.fromEntries(QUESTIONS.map((q) => [q.id, questionSchema(q).optional()]))).strip();
 
 /** The finished form: every required question answered. */
 export const finalAnswersSchema = z
