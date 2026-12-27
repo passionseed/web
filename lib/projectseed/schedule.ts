@@ -4,14 +4,6 @@ import type {
   PseedSlotRosterEntry,
 } from "@/types/projectseed";
 
-/**
- * The weekly grid. Everything is Asia/Bangkok wall-clock time — the cohort is
- * in one country and in one Discord voice channel, so a per-user timezone would
- * add conversion bugs to buy nothing. `pseed_participants.timezone` exists for
- * the day that stops being true.
- */
-export const PSEED_TIMEZONE = "Asia/Bangkok";
-
 /** 0 = Monday. Matches the order the grid renders, not ISO or JS getDay(). */
 export const PSEED_DAYS = [
   { index: 0, short: "จ.", long: "จันทร์" },
@@ -28,8 +20,8 @@ export const PSEED_DAYS = [
  * on a phone is unusable, so the grid is clipped rather than scrolled.
  * The column is stored 0–23, so widening this later needs no migration.
  */
-export const PSEED_HOUR_START = 9;
-export const PSEED_HOUR_END = 23;
+const PSEED_HOUR_START = 9;
+const PSEED_HOUR_END = 23;
 
 export const PSEED_HOURS: number[] = Array.from(
   { length: PSEED_HOUR_END - PSEED_HOUR_START + 1 },

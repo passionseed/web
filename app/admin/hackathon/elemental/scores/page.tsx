@@ -4,10 +4,13 @@ import Link from "next/link";
 import { DashSection, QuietNotice } from "@/components/admin/hackathon/elemental/ProgressMeter";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { requireAdmin } from "@/lib/admin/requireAdmin";
-import { SCORE_FIELDS, judgeLabel, scoreCriteria } from "@/lib/hackathon/elemental/final-score";
+import { SCORE_FIELDS, SCORE_MAX, judgeLabel, scoreCriteria } from "@/lib/hackathon/elemental/final-score";
 import { loadStaffScores, parseExpected } from "@/lib/hackathon/elemental/final-score-staff";
+import { OWNER_ELEMENTS } from "@/lib/hackathon/elemental/owner-link";
 
 import { setScoresLockAction, staffScoreAction } from "./actions";
+import { FinalistPicker } from "./FinalistPicker";
+import { PitchOrderEditor } from "./PitchOrderEditor";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Elemental final scores" };
@@ -16,7 +19,7 @@ const RESULTS: Record<string, string> = {
   saved: "Saved.",
   locked: "Not saved: judging is locked. Unlock it first.",
   "bad-judge": "Not saved: pick a judge.",
-  "bad-input": "Not saved: give all four scores (1 to 5).",
+  "bad-input": "Not saved: give all four scores (1 to 10).",
   "bad-team": "Not saved: that team was not found.",
   failed: "Not saved: the database refused. Try again.",
 };
@@ -29,6 +32,7 @@ const field = "h-9 rounded-md border border-input bg-background px-2 text-sm";
  * HAC-107: the judges' final scores. Per team each judge's weighted total (out
  * of 100), the mean, the count and the spread, sorted by mean; teams with fewer
  * judges than expected are flagged. Formula: lib/hackathon/elemental/final-score.ts.
+ * Staff tick the finalists here; judges see and score only those (Big, 2026-12-09).
  */
 export default async function AdminElementalScoresPage({ searchParams }: { searchParams: Promise<{ expected?: string; result?: string }> }) {
   await requireAdmin();
@@ -46,7 +50,7 @@ export default async function AdminElementalScoresPage({ searchParams }: { searc
           </h2>
           {data.status === "ok" && (
             <p className="text-sm tabular-nums text-muted-foreground">
-              {data.teams.length} teams · {data.rows.length} scores · {data.teams.filter((t) => t.short).length} short of judges ·{" "}
+              {data.picks.filter((p) => p.finalist).length} finalists · {data.teams.length} teams · {data.rows.length} scores · {data.teams.filter((t) => t.short).length} short of judges ·{" "}
               {data.lockedAt ? `locked ${new Date(data.lockedAt).toLocaleString("en-GB", { timeZone: "Asia/Bangkok" })}` : "open"}
             </p>
           )}
@@ -85,9 +89,41 @@ export default async function AdminElementalScoresPage({ searchParams }: { searc
             </form>
           </DashSection>
 
+          <DashSection id="scores-finalists" title="Finalists" meta="judges score only these">
+            {data.finalistsMigration ? (
+              <QuietNotice>The finalists column is not in this database yet ({data.finalistsMigration}). Judges see no team until it is applied and teams are ticked.</QuietNotice>
+            ) : data.picks.length === 0 ? (
+              <QuietNotice>No live team yet.</QuietNotice>
+            ) : (
+              <>
+                <p className="mb-3 text-sm text-muted-foreground">
+                  Tick a team to make it a finalist; it saves at once. Judges see only the finalists of their element (all-teams judges: every finalist), with
+                  or without a hand-in. Unticking hides the team from judges but keeps any scores they gave.
+                </p>
+                <FinalistPicker picks={data.picks} elements={OWNER_ELEMENTS} />
+              </>
+            )}
+          </DashSection>
+
+          <DashSection id="scores-pitch-order" title="Pitch order" meta="judges see teams in this order">
+            {data.pitchOrderError ? (
+              <QuietNotice>Could not read the pitch order ({data.pitchOrderError}). Judges see finalists in the order they were ticked. Reload to try again.</QuietNotice>
+            ) : data.pitchLine.length === 0 ? (
+              <QuietNotice>Tick finalists first.</QuietNotice>
+            ) : (
+              <>
+                <p className="mb-3 text-sm text-muted-foreground">
+                  Put each element&apos;s finalists in the order they pitch on Meet; every move saves. Elements are listed in judging-slot order. A team ticked
+                  later goes to the end of its element.
+                </p>
+                <PitchOrderEditor key={data.pitchLine.map((p) => p.id).join(",")} line={data.pitchLine} />
+              </>
+            )}
+          </DashSection>
+
           <DashSection id="scores-teams" title="Per team" meta="sorted by mean">
             {data.teams.length === 0 ? (
-              <QuietNotice>No team has handed in yet.</QuietNotice>
+              <QuietNotice>No finalist, hand-in or score yet.</QuietNotice>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] text-sm">
@@ -109,7 +145,8 @@ export default async function AdminElementalScoresPage({ searchParams }: { searc
                         <td className="py-2 pr-3">
                           <div>{t.label}</div>
                           {t.title && <div className="text-xs text-muted-foreground">{t.title}</div>}
-                          {!t.handedIn && <div className="text-xs text-muted-foreground">no hand-in</div>}
+                          {t.finalist && <div className="text-xs font-medium">finalist</div>}
+                          {!t.handedIn && <div className="text-xs text-muted-foreground">ยังไม่ส่งงาน</div>}
                         </td>
                         <td className="py-2 pr-3">{t.element}</td>
                         <td className="py-2 pr-3 text-right font-medium">{t.result.mean ?? "–"}</td>
@@ -145,11 +182,20 @@ export default async function AdminElementalScoresPage({ searchParams }: { searc
               <label className="flex flex-col gap-1">
                 Team
                 <select name="teamId" required className={field}>
-                  {data.teams.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.label} ({t.element})
-                    </option>
-                  ))}
+                  {[
+                    { label: "Finalists", teams: data.picks.filter((p) => p.finalist) },
+                    { label: "Other teams", teams: data.picks.filter((p) => !p.finalist) },
+                  ]
+                    .filter((g) => g.teams.length > 0)
+                    .map((g) => (
+                      <optgroup key={g.label} label={g.label}>
+                        {g.teams.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.label} ({t.element})
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
                 </select>
               </label>
               <label className="flex flex-col gap-1">
@@ -170,7 +216,7 @@ export default async function AdminElementalScoresPage({ searchParams }: { searc
                     <option value="" disabled>
                       –
                     </option>
-                    {[1, 2, 3, 4, 5].map((n) => (
+                    {Array.from({ length: SCORE_MAX }, (_, i) => i + 1).map((n) => (
                       <option key={n} value={n}>
                         {n}
                       </option>

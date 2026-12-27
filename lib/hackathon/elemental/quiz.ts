@@ -26,7 +26,7 @@ import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
 export const QUIZ_ELEMENTS = ["fire", "earth", "water", "air", "aether"] as const satisfies readonly ElementKey[];
 
-export type QuizAnswer = { element: ElementKey; th: string };
+type QuizAnswer = { element: ElementKey; th: string };
 export type QuizQuestion = { th: string; answers: readonly QuizAnswer[] };
 
 /** Answer order is mixed per question so the first answer isn't always the same element. */

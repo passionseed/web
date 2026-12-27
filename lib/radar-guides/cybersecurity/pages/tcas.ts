@@ -61,7 +61,7 @@ function card(p: SnapshotProgramme): ProgrammeCard {
 }
 
 /** Featured programmes first (in design order), then the rest of the snapshot. */
-export const TCAS_PROGRAMMES: readonly ProgrammeCard[] = [
+const TCAS_PROGRAMMES: readonly ProgrammeCard[] = [
   ...FEATURED_ORDER.map((id) => snapshot.programmes.find((p) => p.id === id)).filter(
     (p): p is SnapshotProgramme => Boolean(p)
   ),

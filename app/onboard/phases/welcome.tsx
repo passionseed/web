@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 
+import styles from "@/components/site/tool.module.css";
 import type { CollectedData, OnboardingStep } from "@/types/onboarding";
 
 interface WelcomePhaseProps {
@@ -16,7 +17,6 @@ interface WelcomePhaseProps {
 
 const CONTENT = {
   en: {
-    eyebrow: "Onboarding",
     intro: "A short setup before we shape your direction.",
     nameLabel: "What's your first name?",
     namePlaceholder: "Your name",
@@ -26,7 +26,6 @@ const CONTENT = {
     continue: "Continue",
   },
   th: {
-    eyebrow: "เริ่มต้น",
     intro: "ตั้งค่าสั้น ๆ ก่อน เราจะช่วยหาทิศทางที่เหมาะกับคุณ",
     nameLabel: "ชื่อของคุณคืออะไร?",
     namePlaceholder: "ชื่อของคุณ",
@@ -48,56 +47,43 @@ export function WelcomePhase({ data, oauthName, advance }: WelcomePhaseProps) {
   const showContinue = canContinue || isOauthUser;
 
   return (
-    <section className="mx-auto w-full max-w-lg">
-      <div className="ei-card ei-card--static relative overflow-hidden rounded-[22px] px-4 py-5 sm:rounded-[28px] sm:px-10 sm:py-8">
-        <div className="relative flex flex-col gap-6 sm:gap-8">
-          <div className="space-y-2">
-            <p className="dawn-eyebrow">{content.eyebrow}</p>
-            <h1 className="text-[1.6rem] font-semibold leading-snug tracking-tight text-white sm:text-4xl sm:leading-tight">
-              {isOauthUser
-                ? content.greeting(trimmedName || oauthName || "")
-                : content.nameLabel}
-            </h1>
-            <p className="text-sm leading-6 text-white/60 sm:text-base">
-              {isOauthUser ? content.helper : content.intro}
-            </p>
-          </div>
+    <section className="mx-auto w-full max-w-lg pt-[6svh]">
+      <h1 className={styles.title}>
+        {isOauthUser
+          ? content.greeting(trimmedName || oauthName || "")
+          : content.nameLabel}
+      </h1>
+      <p className={styles.lead}>{isOauthUser ? content.helper : content.intro}</p>
 
-          {!isOauthUser ? (
-            <label className="flex flex-col gap-2.5">
-              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-white/45">
-                {content.nameLabel}
-              </span>
-              <input
-                autoFocus
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder={content.namePlaceholder}
-                autoComplete="given-name"
-                enterKeyHint="done"
-                className="min-h-14 rounded-2xl border border-white/10 bg-white/[0.04] px-4 text-base text-white placeholder:text-white/25 focus:border-blue-400/50 focus:outline-none sm:h-14 sm:px-5 sm:text-lg"
-              />
-            </label>
-          ) : null}
+      {!isOauthUser ? (
+        <input
+          autoFocus
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder={content.namePlaceholder}
+          aria-label={content.nameLabel}
+          autoComplete="given-name"
+          enterKeyHint="done"
+          className={`${styles.input} mt-7`}
+        />
+      ) : null}
 
-          {showContinue ? (
-            <button
-              type="button"
-              disabled={!canContinue}
-              onClick={() =>
-                advance("interest", {
-                  language,
-                  name: trimmedName,
-                  mode: "wizard",
-                })
-              }
-              className="ei-button-dawn min-h-12 w-full justify-center py-3.5 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0 sm:py-3 sm:text-sm"
-            >
-              {content.continue}
-            </button>
-          ) : null}
-        </div>
-      </div>
+      {showContinue ? (
+        <button
+          type="button"
+          disabled={!canContinue}
+          onClick={() =>
+            advance("interest", {
+              language,
+              name: trimmedName,
+              mode: "wizard",
+            })
+          }
+          className="site-button mt-8 w-full"
+        >
+          {content.continue}
+        </button>
+      ) : null}
     </section>
   );
 }

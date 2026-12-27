@@ -9,6 +9,7 @@ import LangToggle from "./LangToggle";
 import WaveEntry from "./WaveEntry";
 import type { GalleryProduct } from "@/lib/hackathon/gallery";
 import { useLang, t } from "@/lib/hackathon/gallery-lang";
+import { cdnImage } from "@/lib/media/cdn";
 
 function getYouTubeId(url: string): string | null {
   const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/);
@@ -38,7 +39,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
           {/* If cover image exists, overlay it with low opacity on top of gradient */}
           {product.cover_image_url && (
             <img
-              src={product.cover_image_url}
+              src={cdnImage(product.cover_image_url)}
               alt=""
               aria-hidden="true"
               style={{
@@ -241,7 +242,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
                   {product.additional_images.map((src, i) => (
                     <img
                       key={i}
-                      src={src}
+                      src={cdnImage(src)}
                       alt={`${product.product_name} screenshot ${i + 2}`}
                       loading="lazy"
                       decoding="async"

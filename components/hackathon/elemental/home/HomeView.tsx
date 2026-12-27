@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  CalendarCheck,
   CircleCheck,
   ClipboardCheck,
   ClipboardList,
@@ -26,7 +27,8 @@ import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 import { NOT_MINE_LINK_TH, elementalNotMinePath, shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { homeFacts, type HomeData } from "@/lib/hackathon/elemental/home-facts";
 import { placeholderName, type LobbyPayload } from "@/lib/hackathon/elemental/lobby";
-import { checklist, handInShown, homePhase, nextStep, phaseLineTh, thaiWhen, type CheckKey, type NextStep } from "@/lib/hackathon/elemental/home-phase";
+import { CERTIFICATE_PATH } from "@/lib/hackathon/elemental/research";
+import { checklist, demoDayOver, handInShown, homePhase, nextStep, phaseLineTh, thaiWhen, type CheckKey, type NextStep } from "@/lib/hackathon/elemental/home-phase";
 import { GUIDEBOOK_PATH } from "@/lib/hackathon/elemental/guidebook";
 import { ORIENTATION_PATH } from "@/lib/hackathon/elemental/orientation-form";
 import { TEAM_NOTES_COPY, teamNotesHref } from "@/lib/hackathon/elemental/team-notes";
@@ -38,6 +40,7 @@ import { CONNECT_DISCORD_LABEL, ConnectDiscord } from "../ConnectDiscord";
 import { StepCardBody, stepCardFrame, type StepCardContent } from "./StepCardBody";
 import { TeamBoardCard } from "./TeamBoardCard";
 import { TeamRoomCard } from "./TeamRoomCard";
+import { DemoDayCard, demoDayStepCard } from "@/components/hackathon/elemental/demo-day-rsvp/DemoDayCard";
 import { DISCORD_OUTCOME_COPY, DiscordOutcomeNote } from "../PaidAccount";
 import { PaidInvite } from "../PaidInvite";
 import { BuddySection, joinNotes, Team, whoAndPeople } from "../PayView";
@@ -268,8 +271,14 @@ function NowCard({ step, data, now, demo }: { step: NextStep; data: HomeData; no
         <Card
           title={step.handedIn ? "ส่งผลงานแล้ว" : "ส่งผลงานวันนี้"}
           action={
-            <Link href={demo ? "/hackathon/join/demo/hand-in" : `/hackathon/join/${data.token}/hand-in`} className={bright} style={brightStyle}>
-              {step.handedIn ? "ดูหรือแก้ผลงาน" : "ส่งผลงาน"}
+            // The main hand-in (Angpao, 2026-12-10): the biggest, brightest button on the page.
+            <Link
+              href={demo ? "/hackathon/join/demo/hand-in" : `/hackathon/join/${data.token}/hand-in`}
+              className="inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-full px-6 py-4 text-xl font-bold motion-safe:transition-transform motion-safe:hover:scale-[1.02] motion-safe:active:scale-[0.98]"
+              style={{ ...brightStyle, boxShadow: `0 0 0 4px ${EL.flameCore}, 0 10px 28px ${EL.flame}80` }}
+            >
+              <Upload className="h-6 w-6" aria-hidden="true" />
+              {step.handedIn ? "ดูหรือแก้ผลงาน" : "ส่งผลงานที่นี่"}
             </Link>
           }
         >
@@ -277,6 +286,7 @@ function NowCard({ step, data, now, demo }: { step: NextStep; data: HomeData; no
             ปิดรับ {time(step.at)} · <Countdown at={step.at.toISOString()} frozenNow={frozen} prefix="อีก " doneText="ปิดรับแล้ว" />
             {step.handedIn ? " แก้ได้จนปิดรับ" : ""}
           </p>
+          <p>คลิป รูปปก ภาพหน้าจอ และเล่าปัญหากับวิธีแก้ ใช้ตัดสินและขึ้นแกลเลอรีของงาน</p>
         </Card>
       );
     case "judging":
@@ -285,6 +295,32 @@ function NowCard({ step, data, now, demo }: { step: NextStep; data: HomeData; no
           <p>{demoDayLine()}</p>
         </Card>
       );
+    case "certificate": {
+      const handInHref = demo ? "/hackathon/join/demo/hand-in" : `/hackathon/join/${data.token}/hand-in`;
+      return step.handedIn ? (
+        <Card
+          title="รับเกียรติบัตร"
+          action={
+            <Link href={CERTIFICATE_PATH} className={bright} style={brightStyle}>
+              รับเกียรติบัตร
+            </Link>
+          }
+        >
+          <p>ทีมเราส่งผลงานแล้ว ตอบแบบสอบถามสั้นๆ แล้วดาวน์โหลดเกียรติบัตรได้เลย</p>
+        </Card>
+      ) : (
+        <Card
+          title="ส่งผลงานเพื่อรับเกียรติบัตร"
+          action={
+            <Link href={handInHref} className={bright} style={brightStyle}>
+              ส่งผลงาน
+            </Link>
+          }
+        >
+          <p>ทีมเรายังไม่ได้ส่งผลงาน ยังส่งได้เพื่อขึ้นแกลเลอรีและรับเกียรติบัตร ผลงานที่ส่งตอนนี้ไม่เข้ารอบตัดสิน</p>
+        </Card>
+      );
+    }
     case "demo-day":
       return (
         <Card title={demoDayLine()} action={<DiscordAction data={data} label="ติดตามใน Discord" demo={demo} />}>
@@ -501,6 +537,8 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
             {phaseLineTh(phase, now)}
           </p>
 
+          {/* Invited teams' Demo Day form (Angpao, 2026-12-09), above the next step: it has its own deadline. */}
+          {data.demoDay && !demoDayOver(now) && <DemoDayCard state={data.demoDay.state} />}
           <NowCard step={step} data={data} now={now} demo={demo} />
           {shown && shown !== "joined" && (
             <div className="space-y-1">
@@ -513,6 +551,8 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
 
           {/* The guidebook, made to stand out, then the orientation form (Angpao, 2026-12-04): for everyone, Discord or not. DRAFT copy. */}
           <div className="space-y-3">
+            {/* The Demo Day form again, first in the list, where students look for forms (Angpao, 2026-12-09). */}
+            {data.demoDay && !demoDayOver(now) && <StepCard icon={CalendarCheck} {...demoDayStepCard(data.demoDay.state, demo)} />}
             {/* The team's Discord room (Big, 2026-12-05): students asked why they can't see it. */}
             {data.reg.team && data.teamRoom && (
               <TeamRoomCard room={data.teamRoom} />

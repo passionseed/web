@@ -2164,6 +2164,54 @@ section also offer an explicit refresh with a busy state. Keep the open sheet,
 unsent text and valid note selections while fresh data loads; never reload the
 whole document or treat a canvas edit as an approved quest.
 
+## Keepsakes: photo dissolve and parallax
+
+The house style for things people keep and share: certificates, IG stories, and
+other keepsake images. Big picked it in December 2026 as the reference taste.
+The reference build is the Elemental certificate: `fadingPhoto()` and
+`renderLayers()` in `lib/og/elemental-certificate.ts`, and
+`components/hackathon/elemental/certificate/TiltCertificate.tsx`. Try it at
+`/hackathon/elemental/certificate/demo?state=done&element=fire`.
+
+**The image.** One real photo of the place, not an illustration. It dissolves
+into warm paper instead of ending at a hard edge or fading under a white veil.
+
+**The dissolve.** Small pixel grains, and never uniform ones:
+
+- Mixed sizes (1 to 4 cells at a 3px cell), a wandering edge (a few summed sine
+  waves), and a different reach on every row.
+- The grains come from the photo. Real pieces break off, lighter areas let go
+  first and travel furthest, and the drift has a direction that fits the theme
+  (each Elemental element drifts its own way).
+- A few accent dots in the theme colours, mixed about 30% toward the photo
+  colour under them. They join the photo; they are not confetti on top.
+
+**Depth.** Pieces sit in three layers. Far pieces are small and barely move;
+near ones are large and travel furthest. On the page the image tilts in
+parallax: pointer, phone tilt (iOS asks permission on the first tap), and a
+gentle sway when idle. It pauses off screen. Reduced motion shows the flat
+image, and downloads (PNG, PDF) are always flat.
+
+**Paper and ink.**
+
+- Cream paper and dark ink type.
+- A big event logotype, and small bracketed mono labels such as
+  `[ CERTIFICATE ]`.
+- Real logo art for the organisers and a real signature.
+- A QR only when it opens something real, such as the team's published gallery
+  entry.
+
+**Avoid.** These were all tried and rejected:
+
+- A serial number in a corner.
+- A heavy white wash over the photo.
+- Blocky or evenly sized grains.
+- Dots so dense they read as noise.
+
+Privacy still comes first. On a student's keepsake, show only the name they
+typed or confirmed and the team details, with no school, contact details or
+photo of the student.
+
 ## App chrome checklist
 
 Checked rules from the whiteboard design review (HAC-119, 2026-12-07). Apply them to any tool

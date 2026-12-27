@@ -195,7 +195,7 @@ export function crocPalette(water: string) {
 }
 
 /** Small fish swimming left. */
-export const FISH = [".OOO..T", "OEOOOTT", ".OOO..T"];
+const FISH = [".OOO..T", "OEOOOTT", ".OOO..T"];
 /** Pla buek sized fish, swimming left. */
 export const BIG_FISH = [
   "..OOOOO...T",

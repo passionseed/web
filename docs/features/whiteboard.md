@@ -91,8 +91,9 @@ again afterwards.
   backoff and full jitter (2 s base, doubling, 60 s cap, reset on success; `lib/whiteboard/save-retry.ts`),
   so boards don't all retry in step after an outage. The save route gives up after 6 s, well inside
   Vercel's 10 s limit, and answers 503 with `Retry-After` (also for statement timeouts, 57014, and
-  PostgREST pool timeouts, PGRST003); the browser waits at least that long, plus jitter. Ctrl+S
-  still saves at once.
+  PostgREST pool timeouts, PGRST003); the browser waits at least that long, plus jitter. New edits
+  wait out the same pause, so drawing on does not retry early. Ctrl+S, leaving the tab and coming
+  back online still save at once.
 - **Keeping it smooth:** every Excalidraw update re-renders the whole editor, and its
   `onChange` fires on every one (each cursor, each frame of a drag). So incoming cursors and
   edits are applied at most once per animation frame, the localStorage backup runs at most
@@ -253,6 +254,12 @@ they make until they end it counts as their work for that quest. Code: `lib/whit
   `backfill-<userId>`.
 - **Reading the work:** `pnpm whiteboard:read <id>` ends with **Quest work**: per quest, per person,
   the words they wrote and how many drawings. A tag whose label was deleted is still listed.
+
+## SHIFT High team answers (lasso submit)
+
+On a SHIFT High team's own board, its members get a bar at the top: the team's station, its
+question, and **ส่งคำตอบ**, which opens a lasso to send part of the board as the team's answer for
+a mentor to approve. See [`shift-high-teams.md`](shift-high-teams.md).
 
 ## SHIFT project canvas and note versions
 

@@ -1,6 +1,6 @@
 # Demo Day guest sign-up
 
-Linear HAC-121. Guests of Demo Day (Sat 12 Dec 2026, 13:00 to 17:00, CSII building, Chulalongkorn University) sign up on a form first, so staff can print name tags and stickers and know who is in the room. The room is not confirmed, so the form and the confirmation show only the date, time and place from `ELEMENTAL.demoDay` in `components/hackathon/poster/elemental/facts.ts`.
+Linear HAC-121. Guests of Demo Day (Sat 12 Dec 2026, 13:00 to 17:00, CSII building, Chulalongkorn University) sign up on a form first, so staff can print name tags and stickers and know who is in the room. The form and the confirmation show the date, time, room (CSII Networking Lounge, agreed 27 Nov), building and a Google Maps link, all from `ELEMENTAL.demoDay` in `components/hackathon/poster/elemental/facts.ts`.
 
 ## What guests see
 
@@ -8,7 +8,7 @@ Linear HAC-121. Guests of Demo Day (Sat 12 Dec 2026, 13:00 to 17:00, CSII buildi
 
 Fields: name as it should appear on the tag, organisation (optional), guest type, email or phone (one is enough), the names of people coming along (up to 9, one tag each), a photo tick (default off; off means the "ขอไม่ถ่ายภาพ" sticker; the tick covers everyone in the party), and one optional line: who or what they would like to see.
 
-After sending, a confirmation shows the date, time and place, says that no email or SMS is sent (save a screenshot), and says to ask the coordinator who sent the link to correct a name or the party size. The form posts through the server action with `action=`, so it still POSTs (never a GET with details in the address bar) if the page has not finished loading.
+After sending, a confirmation shows the date, time, room and map, an "add to Google Calendar" link and an .ics file (`/api/hackathon/elemental/demo-day/ics`, reminders a day and two hours before), and says to ask the coordinator who sent the link to correct a name or the party size. The form posts through the server action with `action=`, so it still POSTs (never a GET with details in the address bar) if the page has not finished loading.
 
 ## Guest type to tag colour
 
@@ -51,3 +51,9 @@ pnpm lint && pnpm build
 ```
 
 The tests cover validation, the tag mapping, the CSV shape, the honeypot and rate limit, the access rules (a signed-out visitor can submit but the export answers 401, the check-in action requires an admin, and the migration text has no policy or grant for `anon`) and the migration's columns. There is no local database, so check the live flow on the CSII preview once the migration is applied: submit the form, see the row on the admin list, tick it, download the CSV.
+
+## Emails and Discord
+
+- A new sign-up posts a line to Discord #admin-chat (name, organisation, type, party size, the no-photo flag; never the contact or the wish). `DEMO_DAY_GUESTS_DISCORD_CHANNEL_ID` overrides the channel.
+- A new sign-up with an email gets a confirmation email (`lib/hackathon/elemental/demo-day-guest-email.ts`): time, room, map and calendar links, replies to events@. It carries nothing the guest typed, and the table keeps one sign-up per address, so one address gets at most one confirmation. A repeat sign-up or a phone-only one gets none.
+- The day before, staff run `pnpm elemental:demo-day-guest-reminder` (a dry run: counts only), then `pnpm elemental:demo-day-guest-reminder --send`. Running it twice the same day sends once (Resend idempotency key per row and date).

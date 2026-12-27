@@ -27,7 +27,7 @@ export const STORY_PROOF_BUCKET = "hackathon-story-proofs";
 export const MAX_STORY_PROOF_BYTES = MAX_SLIP_BYTES;
 
 /** The types the slip upload takes, and the extension each is stored with. HEIC is re-encoded in the browser first (prepareSlip). */
-export const STORY_PROOF_TYPES: Readonly<Record<string, string>> = {
+const STORY_PROOF_TYPES: Readonly<Record<string, string>> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
@@ -169,7 +169,7 @@ export function anyApprovedProof(
 }
 
 /** Two upload times are the same screenshot (Postgres keeps microseconds; compare to the millisecond). */
-export function sameUpload(a: string | null | undefined, b: string | null | undefined): boolean {
+function sameUpload(a: string | null | undefined, b: string | null | undefined): boolean {
   if (!a || !b) return false;
   const x = new Date(a).getTime();
   return Number.isFinite(x) && x === new Date(b).getTime();

@@ -1,10 +1,3 @@
-export interface LayoutOptions {
-  nodeWidth?: number;
-  nodeHeight?: number;
-  horizontalGap?: number;
-  verticalGap?: number;
-}
-
 interface LayoutNode {
   id: string;
   data: any;
@@ -18,13 +11,6 @@ interface LayoutEdge {
   target: string;
   [key: string]: any;
 }
-
-const DEFAULTS = {
-  nodeWidth: 200,
-  nodeHeight: 120,
-  horizontalGap: 80,
-  verticalGap: 150,
-};
 
 /**
  * Returns a map of node ID to its depth level based on longest path from roots.
@@ -92,47 +78,4 @@ export function getNodeDepthMap(
   }
 
   return depth;
-}
-
-/**
- * Computes top-to-bottom positions for nodes based on the prerequisite graph.
- * Returns the same nodes array with `position` set.
- */
-export function computeTopDownLayout<T extends LayoutNode>(
-  nodes: T[],
-  edges: LayoutEdge[],
-  options?: LayoutOptions
-): T[] {
-  if (nodes.length === 0) return [];
-
-  const opts = { ...DEFAULTS, ...options };
-  const depth = getNodeDepthMap(nodes, edges);
-
-  // Group nodes by level
-  const levels = new Map<number, string[]>();
-  for (const [id, d] of depth) {
-    if (!levels.has(d)) levels.set(d, []);
-    levels.get(d)!.push(id);
-  }
-
-  // Compute positions: center each level horizontally
-  const positions = new Map<string, { x: number; y: number }>();
-  const cellWidth = opts.nodeWidth + opts.horizontalGap;
-  const cellHeight = opts.nodeHeight + opts.verticalGap;
-
-  for (const [level, ids] of levels) {
-    const totalWidth = ids.length * cellWidth - opts.horizontalGap;
-    const startX = -totalWidth / 2;
-    ids.forEach((id, i) => {
-      positions.set(id, {
-        x: startX + i * cellWidth,
-        y: level * cellHeight,
-      });
-    });
-  }
-
-  return nodes.map((node) => ({
-    ...node,
-    position: positions.get(node.id) ?? { x: 0, y: 0 },
-  }));
 }

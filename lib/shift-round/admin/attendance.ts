@@ -9,7 +9,7 @@ import type { AdminStepsRow, AttendanceStatus } from "./types";
 
 export type Mark = AttendanceStatus | null;
 
-export const ATTENDANCE_CYCLE: readonly Mark[] = [null, "present", "makeup", "absent"];
+const ATTENDANCE_CYCLE: readonly Mark[] = [null, "present", "makeup", "absent"];
 
 export function nextAttendance(current: Mark): Mark {
   const i = ATTENDANCE_CYCLE.indexOf(current ?? null);

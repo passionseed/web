@@ -1,4 +1,5 @@
 import { generateObject } from "ai";
+import type { LanguageModel } from "ai";
 import { z } from "zod";
 import { getModel } from "@/lib/ai/modelRegistry";
 import { searchTeamDirections } from "./search";
@@ -51,7 +52,7 @@ Submissions: ${(snapshot?.source_text ?? "").slice(0, 500)}
   }).join("\n---\n");
 
   const { object } = await generateObject({
-    model: getModel(opts.modelName),
+    model: getModel(opts.modelName) as LanguageModel,
     schema: z.object({
       answer: z.string().describe("Comprehensive answer to the question"),
       citedTeamIds: z.array(z.string()).describe("Team IDs cited in the answer"),

@@ -45,7 +45,7 @@ export function formatDateRange(start: string, end: string, lang: Lang): string 
  * Handle by default; the legal name only when the holder opted in (A38) and a
  * legal name exists. Caps from spec 6.2.
  */
-export function holderName(snapshot: CertificateSnapshotV1): string {
+function holderName(snapshot: CertificateSnapshotV1): string {
   const { holder } = snapshot;
   if (holder.display === "legal" && holder.legal_name && holder.legal_name.trim()) {
     return truncateAtSegment(holder.legal_name, TEXT_CAPS.legal_name);

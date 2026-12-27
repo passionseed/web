@@ -13,8 +13,8 @@ import { MIN_SCORERS, rankIslandTeams, type RankZone } from "@/lib/hackathon/ele
  */
 
 export const QUIET_MS = 2 * 60 * 60_000;
-export const THIN_COLUMNS = 1;
-export const EVIDENCE_COLUMNS = 7;
+const THIN_COLUMNS = 1;
+const EVIDENCE_COLUMNS = 7;
 
 export type StandingInput = {
   slot: number;
@@ -91,7 +91,7 @@ function validScores(scores: readonly number[]): number[] {
 }
 
 /** A contact that reached the team itself (a finished talk or a team note). A memo stays among staff. */
-export function reachedTeam(c: Contact): boolean {
+function reachedTeam(c: Contact): boolean {
   return c.kind !== "memo";
 }
 
@@ -179,6 +179,8 @@ export const STANDINGS_COPY = {
   noTeams: "ยังไม่มีทีม",
   noLagging: "ตอนนี้ไม่มีทีมที่ต้องตาม",
   failed: "ตอนนี้โหลดภาพรวมไม่ได้ ลองใหม่อีกครั้งในอีกสักครู่",
+  gaps: (talks: boolean, notes: boolean) =>
+    `ตอนนี้โหลด${talks && notes ? "นัดคุยกับเมนเทอร์และคนเขียนโน้ต" : talks ? "นัดคุยกับเมนเทอร์" : "คนเขียนโน้ต"}ไม่ได้ แท็บเรื่องการคุยอาจยังไม่ครบ ลองรีเฟรชอีกครั้งในอีกสักครู่`,
   allTeams: "ภาพรวมทุกทีม",
   prev: "ทีมก่อนหน้า",
   next: "ทีมถัดไป",

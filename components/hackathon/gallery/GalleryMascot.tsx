@@ -17,6 +17,8 @@ export default function GalleryMascot({ speaking }: { speaking?: boolean } = {})
   const [mounted, setMounted] = useState(false);
   const [manifest, setManifest] = useState<MascotManifest | null>(null);
   const [loaded, setLoaded] = useState(false);
+  // The other 124 frames load only once the whale has a reason to move.
+  const [woken, setWoken] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
 
@@ -28,6 +30,7 @@ export default function GalleryMascot({ speaking }: { speaking?: boolean } = {})
   // Keep speaking ref in sync with prop
   useEffect(() => {
     isSpeakingRef.current = speaking ?? false;
+    if (speaking) setWoken(true);
   }, [speaking]);
 
   // Mark as mounted (client-only) to avoid hydration mismatch
@@ -62,7 +65,7 @@ export default function GalleryMascot({ speaking }: { speaking?: boolean } = {})
 
   // Preload and decode all frames in the background
   useEffect(() => {
-    if (!manifest || reducedMotion) return;
+    if (!manifest || !woken || reducedMotion) return;
 
     let cancelled = false;
     const urls = manifest.frames.map((f) => `${FRAMES_BASE}${f}`);
@@ -89,7 +92,7 @@ export default function GalleryMascot({ speaking }: { speaking?: boolean } = {})
       cancelled = true;
       clearTimeout(fallback);
     };
-  }, [manifest, reducedMotion]);
+  }, [manifest, woken, reducedMotion]);
 
   // Smooth requestAnimationFrame playback loop.
   // - Loops continuously while hovered.
@@ -175,6 +178,7 @@ export default function GalleryMascot({ speaking }: { speaking?: boolean } = {})
 
   const handleMouseEnter = () => {
     isHoveredRef.current = true;
+    setWoken(true);
   };
 
   const handleMouseLeave = () => {
@@ -224,7 +228,7 @@ export default function GalleryMascot({ speaking }: { speaking?: boolean } = {})
           cursor: "pointer",
         }}
       >
-        {manifest.frames.map((frame, i) => (
+        {(loaded ? manifest.frames : manifest.frames.slice(0, 1)).map((frame, i) => (
           <img
             key={frame}
             src={`${FRAMES_BASE}${frame}`}

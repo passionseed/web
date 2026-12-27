@@ -13,8 +13,6 @@ import type { ElementKey } from "./team-element";
 
 export const GUIDEBOOK_PATH = "/hackathon/elemental/guidebook";
 
-export const TBA = "แจ้งอีกครั้ง";
-
 export const GUIDE_SECTIONS = [
   { id: "about", label: "ภาพรวม" },
   { id: "elements", label: "5 ธาตุ" },
@@ -22,7 +20,7 @@ export const GUIDE_SECTIONS = [
   { id: "schedule", label: "ตารางงาน" },
   { id: "judging", label: "การตัดสิน" },
   { id: "help", label: "ขอความช่วยเหลือ" },
-  { id: "qualifier", label: "รอบออนไซต์" },
+  { id: "qualifier", label: "รอบคัดเลือก" },
   { id: "workshops", label: "เวิร์กช็อป" },
   { id: "partners", label: "พาร์ทเนอร์" },
 ] as const;
@@ -130,7 +128,7 @@ export const SCHEDULE: ScheduleDay[] = [
     ],
   },
   { day: "จ. 7 ธ.ค.", items: [{ time: "19:00", what: "เวิร์กช็อป การนำเสนอ" }] },
-  { day: "อ. 8 ธ.ค.", items: [{ time: "19:00–21:00", what: "รอบคัดเลือก ออนไซต์" }] },
+  { day: "อ. 8 ธ.ค.", items: [{ time: "19:00–21:00", what: "รอบคัดเลือก (Discord)" }] },
   { day: "พฤ. 10 ธ.ค.", items: [{ time: "18:00", what: "ส่งผลงาน" }] },
   { day: "ศ. 11 ธ.ค.", items: [{ what: "กรรมการตรวจผลงาน" }] },
   {
@@ -232,14 +230,14 @@ export const DISCORD_HELP = {
 export const QUALIFIER = {
   when: "อ. 8 ธ.ค. 19:00–21:00 น.",
   rows: [
-    { label: "สถานที่", value: "ตึก CSII จุฬาฯ" },
+    { label: "สถานที่", value: "Discord · ห้อง ⏳ Waiting ในหมวด ⚖️ Judging (ไม่ต้องเดินทาง)" },
     { label: "คัดเลือก", value: "20 ทีม ไป Demo Day ส. 12 ธ.ค." },
-    { label: "รูปแบบ", value: "คุยทีมละ 10 นาที · ตารางนัดเวลา จะส่งให้อีกที" },
+    { label: "รูปแบบ", value: "นำเสนอทีมละ 5 นาที · เวลาและห้องของทีม ส่งในห้องแชตของทีม" },
     { label: "ใครไม่ต้องมา", value: "ทีมที่ได้คุยกับเมนเทอร์แล้ว ไม่จำเป็นต้องมา" },
   ],
 };
 
-export interface WorkshopRecording {
+interface WorkshopRecording {
   title: string;
   /** Length as m:ss. */
   length: string;

@@ -10,7 +10,7 @@
 
 ### Preview
 
-<!-- The Vercel preview link, then a direct link to each changed page or state, so a reviewer lands on the change. Then one to three steps, each ending in what they should see. -->
+<!-- The CSII preview link (https://pr-<number>.passionseed.org, posted as a comment after each push), then a direct link to each changed page or state, so a reviewer lands on the change. Then one to three steps, each ending in what they should see. -->
 
 Preview:
 

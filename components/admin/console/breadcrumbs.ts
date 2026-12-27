@@ -148,7 +148,7 @@ function humanize(slug: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-export function segmentLabel(segment: string, previous?: string): string {
+function segmentLabel(segment: string, previous?: string): string {
   if (isIdSegment(segment))
     return (previous && ID_LABELS[previous]) || "Details";
   return SEGMENT_LABELS[segment] ?? humanize(decodeSegment(segment));

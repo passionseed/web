@@ -18,11 +18,6 @@ function failureCode(error: unknown): string {
   return error instanceof Error ? error.name : "unknown";
 }
 
-/** Test seam: forget what was logged. */
-export function resetTogetherLogs(): void {
-  logged = false;
-}
-
 /** shift_quest_together for a ready viewer, or null. */
 export async function togetherOf(api: QuestApi, actor: string): Promise<TogetherState | null> {
   try {
