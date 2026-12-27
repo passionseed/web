@@ -7,12 +7,12 @@ import s from "@/components/shift/high/loop/loop.module.css";
 import { Back } from "@/components/shift/high/loop/LoopShell";
 import m from "@/components/shift/high/map/map.module.css";
 import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
-import { SafetyRules } from "@/components/shift/high/stops/SafetyRules";
 import { VOYAGE_SAFETY } from "@/lib/content/shift-high/safety";
-import { CAPTAIN, planetOf, wayLabel } from "@/lib/content/shift-high/voyage";
+import { CAPTAIN, OPENER, planetOf, wayLabel } from "@/lib/content/shift-high/voyage";
 import { dayName, loopNumber, openLoop, usedIn, type Voyage } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
+import { BeforeYouGo } from "./BeforeYouGo";
 import { LoopLines, PromptsFold, Replies } from "./LoopEntry";
 import v from "./voyage.module.css";
 import { useVoyage } from "./VoyageProvider";
@@ -38,8 +38,12 @@ export function LoopPage() {
       <Link className={s.main} href={VOYAGE_ROUTES.land}>
         ไปเจอมาแล้ว
       </Link>
-      <SafetyRules rules={VOYAGE_SAFETY} />
+      <p className={v.opener}>
+        <small>{OPENER.label}</small>
+        {`“${OPENER.line}”`}
+      </p>
       <div className={s.folds}>
+        <BeforeYouGo />
         <PromptsFold />
         <Fold label="เปลี่ยนคน วัน หรือวิธี">
           <Link className={s.link} href={VOYAGE_ROUTES.plan}>

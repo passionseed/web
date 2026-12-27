@@ -42,6 +42,11 @@ Sat 9 January.
 Who has not been captain comes first in the list and a mentor sees who is left. It is not forced, so a team can go on
 when someone is away.
 
+**Who to talk to.** The choices are ours and the same for every team, because they are the safety rule. From loop 2 the
+people in the team's own log come first, one tap to go back. The rules sit in one closed row with the two that matter
+most in view, and the loop page offers a first sentence to say: the row of warning icons made talking to people look
+scary (Big, 27 Dec).
+
 **Safety.** A team can only pick people at home, at school or known by the family; there is no fourth choice. Home and
 school need no check. Any other place still waits for the adult who checks places, who has no name yet. The preview
 says so but does not hold the team back; the real version must.

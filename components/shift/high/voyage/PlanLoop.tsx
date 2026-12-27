@@ -9,12 +9,11 @@ import s from "@/components/shift/high/loop/loop.module.css";
 import w from "@/components/shift/high/loop/send.module.css";
 import m from "@/components/shift/high/map/map.module.css";
 import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
-import { SafetyRules } from "@/components/shift/high/stops/SafetyRules";
-import { VOYAGE_SAFETY } from "@/lib/content/shift-high/safety";
 import { CAPTAIN, CIRCLES, FIRST_LOOP, planetOf, PLANETS, PLANETS_A_LOOP, PROMPTS, PROMPTS_COPY, wayLabel, WAYS } from "@/lib/content/shift-high/voyage";
-import { captainsMax, dayChoices, dayName, flyLoop, ledBy, LINE_MAX, loopNumber, openLoop, type Plan, planGap, QUESTION_MAX, ROLE_MAX, usedIn, type Voyage } from "@/lib/shift-high/voyage";
+import { captainsMax, dayChoices, dayName, flyLoop, ledBy, LINE_MAX, loopNumber, openLoop, peopleMet, type Plan, planGap, QUESTION_MAX, ROLE_MAX, usedIn, type Voyage } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
+import { BeforeYouGo } from "./BeforeYouGo";
 import v from "./voyage.module.css";
 import { useVoyage, useVoyageDraft } from "./VoyageProvider";
 
@@ -29,7 +28,7 @@ const WORDS: Record<Ask, { ask: string; under?: string }> = {
   way: { ask: "ทำยังไงถึงจะรู้", under: "เลือกวิธีที่ง่ายที่สุด ไม่ต้องสร้างทุกรอบ" },
   planets: { ask: "จะใช้ดาวดวงไหน", under: `เลือก ${PLANETS_A_LOOP.min} ถึง ${PLANETS_A_LOOP.max} ดวง ไปซ้ำได้` },
   guess: { ask: "เดาว่าจะเจออะไร", under: "ผิดก็ได้ เดี๋ยวกลับมาเทียบกัน" },
-  circle: { ask: "จะไปหาใคร", under: "ไปหาได้แค่ 3 กลุ่มนี้" },
+  circle: { ask: "จะไปหาใคร", under: "เริ่มจากคนที่คุยด้วยง่ายที่สุดก่อนก็ได้" },
   role: { ask: "เขาเป็นใคร", under: "ไม่ต้องใส่ชื่อ" },
   day: { ask: "วันไหน" },
 };
@@ -129,13 +128,37 @@ export function PlanLoop() {
       {at === "guess" && <LineBox aria-label={ask} rows={3} max={LINE_MAX} value={draft.guess} onChange={(e) => setDraft({ guess: e.target.value })} />}
       {at === "circle" && (
         <>
-          <Picks options={CIRCLES} chosen={draft.circle ?? null} onPick={(circle) => answer({ circle })} />
-          <SafetyRules rules={VOYAGE_SAFETY} />
+          <PickWho team={team} draft={draft} onPick={answer} />
+          <div className={v.below}>
+            <BeforeYouGo />
+          </div>
         </>
       )}
       {at === "role" && <LineBox aria-label={ask} rows={1} max={ROLE_MAX} placeholder="เช่น เพื่อนต่างห้อง หรือ ครูที่ดูแลเรื่องนี้" value={draft.role} onChange={(e) => setDraft({ role: e.target.value })} />}
       {at === "day" && <Picks options={dayChoices(team.now).map((day) => ({ value: day, label: dayName(day) }))} chosen={draft.day || null} onPick={(day) => answer({ day })} />}
     </AskScreen>
+  );
+}
+
+/** People the team has met come first, from its own log. Then the three groups, with who that could be. */
+function PickWho({ team, draft, onPick }: { team: Voyage; draft: Draft; onPick: (who: Partial<Pick<Plan, "circle" | "role">>) => void }) {
+  const met = peopleMet(team);
+  const again = met.some(({ circle, role }) => circle === draft.circle && role === draft.role);
+  return (
+    <div className={`${w.picks} ${v.twoLines}`}>
+      {met.map(({ circle, role }) => (
+        <button key={`${circle}${role}`} type="button" aria-pressed={draft.circle === circle && draft.role === role} onClick={() => onPick({ circle, role })}>
+          {`กลับไปหา${role}`}
+          <small className={v.led}>เคยคุยกันแล้ว</small>
+        </button>
+      ))}
+      {CIRCLES.map(({ value, label, like }) => (
+        <button key={value} type="button" aria-pressed={!again && draft.circle === value} onClick={() => onPick({ circle: value, role: again ? "" : draft.role })}>
+          {label}
+          <small className={v.led}>{like}</small>
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -146,7 +169,7 @@ function PickCaptains({ team, chosen, onChange }: { team: Voyage; chosen: readon
   const toggle = (person: string) => onChange(chosen.includes(person) ? chosen.filter((item) => item !== person) : [...chosen, person].slice(-max));
   return (
     <>
-      <div className={w.picks}>
+      <div className={`${w.picks} ${v.twoLines}`}>
         {people.map((person) => {
           const led = ledBy(team, person);
           return (

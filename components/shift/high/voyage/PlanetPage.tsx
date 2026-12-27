@@ -5,13 +5,12 @@ import s from "@/components/shift/high/loop/loop.module.css";
 import { Back } from "@/components/shift/high/loop/LoopShell";
 import m from "@/components/shift/high/map/map.module.css";
 import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
-import { SafetyRules } from "@/components/shift/high/stops/SafetyRules";
-import { VOYAGE_SAFETY } from "@/lib/content/shift-high/safety";
 import { lessonHref } from "@/lib/content/shift-high/stops";
 import { type Planet, planetOf } from "@/lib/content/shift-high/voyage";
 import { openLoop, usedIn } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
+import { BeforeYouGo } from "./BeforeYouGo";
 import v from "./voyage.module.css";
 import { useVoyage } from "./VoyageProvider";
 
@@ -35,7 +34,6 @@ export function PlanetPage({ n }: { n: number }) {
         <small>{used.length > 0 ? "มาอีกรอบ ไปให้ไกลกว่าเดิม" : "ลองทำกับ 1 คน"}</small>
         {used.length > 0 ? planet.deeper : planet.first}
       </p>
-      <SafetyRules rules={VOYAGE_SAFETY} />
       <div className={s.folds}>
         {planet.how && <How how={planet.how} />}
         {planet.lessons && (
@@ -52,6 +50,7 @@ export function PlanetPage({ n }: { n: number }) {
             </ul>
           </Fold>
         )}
+        <BeforeYouGo />
         <Fold label="รู้เรื่องนี้ดีแล้ว เมื่อไหร่" hint="ไม่ต้องครบในรอบเดียว">
           <Lines lines={planet.know} />
           {planet.honest && <p>{planet.honest}</p>}

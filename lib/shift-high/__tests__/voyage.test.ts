@@ -1,6 +1,6 @@
 import { CIRCLES, FIRST_LOOP, HOLE, NO_RESULTS, PLANETS, PLANETS_A_LOOP, PROMPTS } from "@/lib/content/shift-high/voyage";
 
-import { captainsMax, closeLoop, dayChoices, dayName, finished, flyLoop, glowOf, isQuiet, type LandingDraft, leaveHole, loopNumber, mentorList, openLoop, parkShip, type Plan, planGap, replyTo, stillToLead, usedIn, type Voyage, waitsForReply } from "../voyage";
+import { captainsMax, closeLoop, dayChoices, dayName, finished, flyLoop, glowOf, isQuiet, type LandingDraft, leaveHole, loopNumber, mentorList, openLoop, parkShip, peopleMet, type Plan, planGap, replyTo, stillToLead, usedIn, type Voyage, waitsForReply } from "../voyage";
 import { SAMPLE_VOYAGES } from "../voyageSample";
 
 const teamOf = (id: string) => SAMPLE_VOYAGES.find((team) => team.id === id)!;
@@ -19,6 +19,13 @@ describe("planning a loop", () => {
 
   it("offers only people at home, at school or known by the family", () => {
     expect(CIRCLES.map((item) => item.value)).toEqual(["home", "school", "known"]);
+  });
+
+  it("offers the people the team has already met, each once, the latest first", () => {
+    expect(peopleMet(teamOf("new"))).toEqual([]);
+    expect(peopleMet(teamOf("three"))).toEqual([{ circle: "school", role: "ครูห้องสมุด" }]);
+    const team = closeLoop(flyLoop(teamOf("one"), plan({ captains: ["อี"], circle: "home", role: "พี่สาว", day: "2027-01-12" })), landing());
+    expect(peopleMet(team).map((one) => one.role)).toEqual(["พี่สาว", "เพื่อนที่เพิ่งย้ายมาเทอมนี้"]);
   });
 
   it("changes the plan of the loop being flown instead of opening a second one", () => {

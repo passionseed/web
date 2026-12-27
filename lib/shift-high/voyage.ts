@@ -68,6 +68,12 @@ export const usedIn = (team: Voyage, planet: number): number[] => finished(team)
 type Glow = 0 | 1 | 2 | 3;
 export const glowOf = (team: Voyage, planet: number): Glow => Math.min(usedIn(team, planet).length, 3) as Glow;
 
+/** The people a team has already met, the latest first: the easiest ones to go back to. */
+export function peopleMet(team: Voyage): Pick<Plan, "circle" | "role">[] {
+  const met = finished(team).map(({ circle, role }) => ({ circle, role })).reverse();
+  return met.filter((one, i) => met.findIndex((other) => other.role === one.role && other.circle === one.circle) === i);
+}
+
 /** How many may lead one loop together. */
 export const captainsMax = (team: Voyage): number => (team.people.length >= SHARE_FROM ? 2 : 1);
 

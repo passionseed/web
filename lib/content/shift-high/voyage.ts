@@ -136,11 +136,14 @@ export const planetOf = (n: number): Planet => PLANETS[n - 1];
 
 /** The only people a team may test with (./safety.ts). There is no fourth choice on purpose. */
 export const CIRCLES = [
-  { value: "home", label: "คนในบ้าน" },
-  { value: "school", label: "คนที่โรงเรียน" },
-  { value: "known", label: "คนที่ครอบครัวรู้จัก" },
+  { value: "home", label: "คนในบ้าน", like: "พ่อแม่ พี่น้อง ญาติ" },
+  { value: "school", label: "คนที่โรงเรียน", like: "เพื่อนต่างห้อง รุ่นน้อง ครู" },
+  { value: "known", label: "คนที่ครอบครัวรู้จัก", like: "เพื่อนของแม่ ร้านที่ไปประจำ" },
 ] as const;
 export type Circle = (typeof CIRCLES)[number]["value"];
+
+/** How to open the talk, so nobody has to think of the first sentence. From the class guide. */
+export const OPENER = { label: "ไม่รู้จะเริ่มยังไง พูดแบบนี้ได้เลย", line: "ขอเวลา 10 นาทีได้ไหม ไม่สะดวกก็ไม่เป็นไร หยุดตอนไหนก็ได้" } as const;
 
 /**
  * The cheapest way to find out. A loop never has to build anything. Confirmed by Big, 27 Dec; the Thai is a DRAFT.

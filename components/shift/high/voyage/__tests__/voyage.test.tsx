@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 
 import { VOYAGE_SAFETY } from "@/lib/content/shift-high/safety";
-import { FIRST_LOOP, NOT_YET, PLANETS, PROMPTS } from "@/lib/content/shift-high/voyage";
+import { FIRST_LOOP, NOT_YET, OPENER, PLANETS, PROMPTS } from "@/lib/content/shift-high/voyage";
 import { SAMPLE_VOYAGES } from "@/lib/shift-high/voyageSample";
 
 import { BlackHolePage } from "../BlackHolePage";
@@ -59,8 +59,8 @@ describe("the student side", () => {
     tap(/เอ/);
     tap("ต่อไป");
     say("ทุกคนลืมรดน้ำ");
-    expect(screen.getByLabelText("ก่อนไปเจอใคร")).toBeInTheDocument();
-    tap("คนที่โรงเรียน");
+    expect(screen.getByText(VOYAGE_SAFETY.hint).closest("summary")).not.toBeNull();
+    tap(/^คนที่โรงเรียน/);
     say("คนดูแลแปลงผัก");
     fireEvent.click(screen.getAllByRole("button").at(-1)!);
     expect(asked()).toBe(FIRST_LOOP.question);
@@ -88,6 +88,15 @@ describe("the student side", () => {
     expect(screen.getByText(PLANETS[2].deeper)).toBeInTheDocument();
     tap(/คนจริงลอง/);
     expect(screen.getByRole("button", { name: /ใครเจอปัญหา/ })).toBeDisabled();
+  });
+
+  it("goes back to someone it has met with one tap", () => {
+    as("one");
+    window.sessionStorage.setItem(VOYAGE_KEY, JSON.stringify({ mineId: "one", drafts: { "plan:one:2:false": { captains: ["อี"], question: "x", why: "y", way: "ask", planets: [2], guess: "z", at: "circle" } } }));
+    show(<PlanLoop />);
+    tap(/^กลับไปหาเพื่อนที่เพิ่งย้ายมาเทอมนี้/);
+    // Who it is is known already, so the next question is the day.
+    expect(asked()).toBe("วันไหน");
   });
 
   it("does not close a loop on praise or on nobody, and says what to do next", () => {
@@ -121,6 +130,7 @@ describe("the student side", () => {
     expect(screen.getByText("กัปตัน เอฟ").parentElement).toHaveTextContent("เพื่อนในทีมไปด้วยอย่างน้อย 1 คน");
     expect(screen.getByText(PLANETS[4].deeper)).toBeInTheDocument();
     expect(screen.getByText(PLANETS[5].first)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(OPENER.line))).toBeInTheDocument();
   });
 
   it("opens any planet on day one, with no lock and no pass", () => {

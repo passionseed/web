@@ -32,7 +32,9 @@ export const SAFETY_TOP: readonly string[] = [
  */
 const ELSEWHERE = `นอกบ้านและนอกโรงเรียน รอ${CHECKER} ตรวจที่ก่อน ${ASK_AT}`;
 export const VOYAGE_SAFETY = {
-  glance: ["ที่อื่น รอทีมงานตรวจก่อน", ...SAFETY_GLANCE.slice(1)],
+  title: "ก่อนไปเจอเขา",
+  /** In view on the closed row. Said as something to do, not as a warning (Big, 27 Dec: the icons made it scary). */
+  hint: "ชวนเพื่อนไปด้วย บอกที่บ้านก่อน",
   top: [ELSEWHERE, ...SAFETY_TOP.slice(1)],
   /** From the class guide's safety rules. */
   more: {
