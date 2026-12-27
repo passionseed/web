@@ -79,6 +79,7 @@ export function MentorBrief({ id }: { id: string }) {
           <ul className={s.list}>
             <li>ไม่ต้องบอกคำตอบ ถ้าเห็นว่าไปผิดทาง ให้ทีมเจอเอง</li>
             <li>เข้าไปช่วยเมื่อเป็นเรื่องความปลอดภัย หรือ 2 คาบแล้วยังไม่มีอะไรใหม่จากคนจริง</li>
+            <li>{OK_COPY.home}</li>
             {ONE_STUDENT.mentor.map((line) => (
               <li key={line}>{line}</li>
             ))}
