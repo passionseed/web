@@ -1,6 +1,7 @@
 import {
   ApplicationCommandOptionType,
   ButtonStyle,
+  ChannelType,
   ComponentType,
   Routes,
   type ChatInputCommandInteraction,
@@ -9,11 +10,14 @@ import {
 
 import { refusePii } from "../../../../lib/elemental/core/index";
 import { ElementalError } from "../api";
+import { enqueueTeamChannel, isLive, type TeamJson } from "../channels";
 import { notify, say, type ElCtx, type ElementalFeature, type ElementalRuntime, type RepliableInteraction } from "../context";
 import { COMMON } from "../copy/common";
 import { JOIN } from "../copy/join";
+import { WELCOME, WELCOME_HEADING, WELCOME_ROOM_NAMES, type WelcomeRooms } from "../copy/welcome";
 import { cid } from "../ids";
 import { withRetry } from "../queue";
+import { ticketButton } from "./ticket";
 import { ELEMENTS, elementRoleIds, isElement, roleId, type ElementKey, type RoleKey } from "../roles";
 
 /**
@@ -30,6 +34,10 @@ import { ELEMENTS, elementRoleIds, isElement, roleId, type ElementKey, type Role
  * elemental_bot_set_element first (claimed, not on a live team: SQL decides),
  * then swaps the element role so exactly one is held.
  *
+ * Welcome: /el welcome (Host only) edits the bot's own latest welcome in
+ * #start-here in place, or posts it when there is none. It links ถามทีมงาน,
+ * เวที and the campfire by name, as the server has them, and pings nobody.
+ *
  * Nothing the person typed is logged, echoed or sent anywhere but the claim
  * call, and only after it looks like a code.
  */
@@ -38,6 +46,10 @@ export const CLAIM_FN = "elemental_bot_claim";
 export const SET_ELEMENT_FN = "elemental_bot_set_element";
 export const MEMBER_GET_FN = "elemental_bot_member_get";
 export const PICK_ACTION = "pick";
+export const ROOM_HELP_ACTION = "roomhelp";
+
+/** The hackathon home: sign in with the sign-up email, then connect Discord (app/hackathon/elemental/home). */
+export const ELEMENTAL_HOME_URL = "https://www.passionseed.org/hackathon/elemental/home";
 
 /** What elemental_bot_claim and elemental_bot_member_get return. */
 export interface ClaimResult {
@@ -342,6 +354,135 @@ async function runPostPicker(i: ChatInputCommandInteraction, ctx: ElCtx): Promis
   await say(i, JOIN.pickerPosted(channelId));
 }
 
+// ---------------------------------------------------------------------------
+// The #start-here welcome
+// ---------------------------------------------------------------------------
+
+interface ApiChannel {
+  id: string;
+  name?: string | null;
+  type: number;
+}
+
+interface ApiMessage {
+  id: string;
+  content?: string;
+  author?: { id?: string };
+}
+
+const WELCOME_ROOM_TYPES: Record<keyof WelcomeRooms, number> = {
+  ask: ChannelType.GuildText,
+  stage: ChannelType.GuildStageVoice,
+  campfire: ChannelType.GuildVoice,
+};
+
+/** Letters, marks and digits only, lowercased: "🔥 campfire", "🔥-campfire" and "campfire" are one name. */
+function roomKey(name: string): string {
+  return name.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+}
+
+/** The welcome's rooms in this server, by name and kind of channel; null when one is missing. */
+export function welcomeRooms(channels: readonly ApiChannel[]): WelcomeRooms {
+  const find = (key: keyof WelcomeRooms) =>
+    channels.find((c) => c.type === WELCOME_ROOM_TYPES[key] && roomKey(c.name ?? "") === roomKey(WELCOME_ROOM_NAMES[key]))?.id ?? null;
+  return { ask: find("ask"), stage: find("stage"), campfire: find("campfire") };
+}
+
+/** The newest message the bot itself wrote that is a welcome, or null. */
+export function ownWelcomeId(messages: readonly ApiMessage[], botUserId: string): string | null {
+  const mine = messages.filter((m) => m.author?.id === botUserId && (m.content ?? "").startsWith(WELCOME_HEADING));
+  mine.sort((a, b) => (BigInt(b.id) > BigInt(a.id) ? 1 : -1));
+  return mine[0]?.id ?? null;
+}
+
+/** The channel's latest 100 messages and its pins (an old welcome may be pinned). Pins are best effort. */
+async function welcomeCandidates(rt: ElementalRuntime, channelId: string): Promise<ApiMessage[]> {
+  const recent = (await withRetry(() => rest(rt).get(Routes.channelMessages(channelId), { query: new URLSearchParams({ limit: "100" }) }), {
+    maxAttempts: DISCORD_ATTEMPTS,
+  })) as ApiMessage[];
+  let pinned: ApiMessage[] = [];
+  try {
+    const raw = (await rest(rt).get(Routes.channelMessagesPins(channelId))) as ApiMessage[] | { items?: { message: ApiMessage }[] };
+    pinned = Array.isArray(raw) ? raw : (raw.items ?? []).map((p) => p.message);
+  } catch {
+    // Not allowed to read pins, or none: the recent messages are enough.
+  }
+  return [...(Array.isArray(recent) ? recent : []), ...pinned];
+}
+
+function homeButton() {
+  return { type: ComponentType.Button as const, style: ButtonStyle.Link as const, label: JOIN.homeButton, url: ELEMENTAL_HOME_URL };
+}
+
+/** A private answer with the web home button under it. */
+function withHomeButton(content: string) {
+  return { content, components: [{ type: ComponentType.ActionRow as const, components: [homeButton()] }] };
+}
+
+/** Under the welcome: "can't see your team room?" (a private check), "contact staff" (features/ticket.ts) and the web home, where a seat gets its Discord. */
+export function welcomeComponents() {
+  return [
+    {
+      type: ComponentType.ActionRow as const,
+      components: [
+        { type: ComponentType.Button as const, style: ButtonStyle.Primary as const, label: JOIN.roomHelpButton, custom_id: cid(ROOM_HELP_ACTION) },
+        ticketButton(),
+        homeButton(),
+      ],
+    },
+  ];
+}
+
+/**
+ * "Can't see your team room?" (Big, 2026-12-05): students who joined the
+ * server from an invite link, not from their seat page, are in Discord but
+ * not linked to their sign-up, so no team room appears. Private answer:
+ * not linked -> the two web steps and a button to the home; linked -> their
+ * room (and the Paid role and the room's permissions re-applied), or why
+ * there is none yet.
+ */
+async function runRoomHelp(i: RepliableInteraction, ctx: ElCtx): Promise<void> {
+  const member = await ctx.api.call<ClaimResult | null>(MEMBER_GET_FN, ctx.guildId, ctx.userId);
+  if (!member) {
+    await say(i, withHomeButton(JOIN.roomHelpNotLinked(i.user.username)));
+    return;
+  }
+  if (member.is_staff) {
+    await notify(i, JOIN.roomHelpStaff);
+    return;
+  }
+  await repairPaid(ctx);
+  const team = member.team as Partial<TeamJson> | null;
+  if (!team?.team_id || !isLive(team.status)) {
+    await say(i, withHomeButton(JOIN.roomHelpNoTeam));
+    return;
+  }
+  // Re-applies the room's people and permissions in the background; the answer doesn't wait.
+  void enqueueTeamChannel(ctx.rt, ctx.guildId, team.team_id).catch(() => undefined);
+  await notify(i, team.channel_id ? JOIN.roomHelpRoom(team.channel_id) : JOIN.roomHelpPending);
+}
+
+async function runWelcome(i: ChatInputCommandInteraction, ctx: ElCtx): Promise<void> {
+  const channelId = ctx.settings.channels.start_here;
+  if (!channelId) {
+    await notify(i, WELCOME.noChannel);
+    return;
+  }
+  const botUserId = ctx.rt.client.user?.id ?? ((await rest(ctx.rt).get(Routes.user("@me"))) as { id: string }).id;
+  const channels = (await withRetry(() => rest(ctx.rt).get(Routes.guildChannels(ctx.guildId)), { maxAttempts: DISCORD_ATTEMPTS })) as ApiChannel[];
+  const rooms = welcomeRooms(Array.isArray(channels) ? channels : []);
+  // Channel links never ping; nothing else in it could.
+  const body = { content: WELCOME.post(rooms), allowed_mentions: { parse: [] }, components: welcomeComponents() };
+  const existing = ownWelcomeId(await welcomeCandidates(ctx.rt, channelId), botUserId);
+  if (existing) {
+    await withRetry(() => rest(ctx.rt).patch(Routes.channelMessage(channelId, existing), { body }), { maxAttempts: DISCORD_ATTEMPTS });
+  } else {
+    await postMessage(ctx.rt, channelId, body);
+  }
+  const missing = (Object.keys(rooms) as (keyof WelcomeRooms)[]).filter((k) => !rooms[k]).map((k) => WELCOME_ROOM_NAMES[k]);
+  await say(i, [existing ? WELCOME.edited(channelId) : WELCOME.posted(channelId), ...(missing.length ? [WELCOME.missingRooms(missing)] : [])].join("\n"));
+}
+
 async function runPick(i: RepliableInteraction, ctx: ElCtx, args: string[]): Promise<void> {
   const element = (args[0] ?? "").trim().toLowerCase();
   if (!isElement(element)) {
@@ -399,13 +540,21 @@ export const feature: ElementalFeature = {
       name: "picker",
       description: JOIN.pickerDescription,
     },
+    {
+      type: ApplicationCommandOptionType.Subcommand,
+      name: "welcome",
+      description: WELCOME.description,
+    },
   ],
   commandHandlers: {
     join: { ack: "ephemeral", run: runJoin },
     // Host only (Host always passes a gate; "host" is the only role listed).
     "el picker": { ack: "ephemeral", gate: ["host"], run: runPostPicker },
+    "el welcome": { ack: "ephemeral", gate: ["host"], run: runWelcome },
   },
   actions: {
     [PICK_ACTION]: { ack: "ephemeral", run: runPick },
+    // Anyone in the server, linked or not: the answer is private and names only their own room.
+    [ROOM_HELP_ACTION]: { ack: "ephemeral", run: runRoomHelp },
   },
 };

@@ -19,17 +19,18 @@ import { keyBetween } from "./fracIndex";
 import { type Box, SHIFT_CARD_HEIGHT, SHIFT_CARD_WIDTH, zoneSlot } from "./geometry";
 
 /** The SHIFT card kinds Elemental writes. Only existing kinds, so overview tools still read the notes. */
-export const ELEMENTAL_NOTE_KINDS = ["test", "reference", "ship"] as const;
+export const ELEMENTAL_NOTE_KINDS = ["test", "reference", "ship", "interview"] as const;
 export type ElementalNoteKind = (typeof ELEMENTAL_NOTE_KINDS)[number];
 
-/** What made the note: a /tester entry, a lesson's do-it-now, or a /handin. */
-export const ELEMENTAL_NOTE_SOURCES = ["tester", "lesson", "handin"] as const;
+/** What made the note: a /tester entry, a lesson's do-it-now, a /handin, or the interview button. */
+export const ELEMENTAL_NOTE_SOURCES = ["tester", "lesson", "handin", "interview"] as const;
 export type ElementalNoteSource = (typeof ELEMENTAL_NOTE_SOURCES)[number];
 
 export const DEFAULT_SOURCE: Record<ElementalNoteKind, ElementalNoteSource> = {
   test: "tester",
   reference: "lesson",
   ship: "handin",
+  interview: "interview",
 };
 
 /** Each kind's sticky colour, copied from SHIFT_CARDS (held equal by a parity test). */
@@ -37,6 +38,7 @@ export const NOTE_COLORS: Record<ElementalNoteKind, string> = {
   test: "#a8d8ff",
   reference: "#e3e3e3",
   ship: "#b5f0b0",
+  interview: "#ffe680",
 };
 
 /** Matches shiftCardSkeleton's label: Nunito (Excalidraw font family 6), 18 px, left and top. */
@@ -112,7 +114,7 @@ export type BuildNoteInput = {
   /** The entry the note shows (a tester entry, lesson answer or hand-in id): [A-Za-z0-9_-], up to 64 characters. */
   entryId: string;
   kind: ElementalNoteKind;
-  /** Defaults by kind: test → tester, reference → lesson, ship → handin. */
+  /** Defaults by kind: test → tester, reference → lesson, ship → handin, interview → interview. */
   source?: ElementalNoteSource;
   text: string;
   /** The team's linked project frame. */

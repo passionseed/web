@@ -252,14 +252,6 @@ async function main(): Promise<void> {
   check((await code(call(web, "shift_quest_talk_ask", S5, "stuck", "x", null))) === "help_consent",
     "without consent on file asking is refused (help_consent): the answer is a public post");
   await db.query("update public.shift_quest_settings set consent_required = false where id");
-  const nowOpen = await scalar<boolean>(db, "select public.shift_quest__talk_open(now())");
-  const pub = await code(call(web, "shift_quest_talk_ask", S5, "stuck", "x", null));
-  check(nowOpen ? pub === "ok" : pub === "talk_closed", `the website's ask follows the hours now (${nowOpen ? "open" : "closed"})`, pub);
-  if (nowOpen) {
-    const s5 = await call<Json>(web, "shift_quest_talk_state", S5);
-    check(s5?.latest?.status === "waiting" && s5.latest.kind === "stuck", "the website's ask returns the waiting request", s5);
-  }
-  await db.query("delete from public.shift_quest_help_requests where member_id = $1", [ids[S5]]);
 
   // --- "ไปเลย" ------------------------------------------------------------------------------------------
   check((await code(call(bot, "shift_quest_talk_answer", S2, k1, ROOM))) === "not_authorized", "a student cannot answer");
@@ -283,6 +275,18 @@ async function main(): Promise<void> {
   const answered = await state(S1, at("19:40"));
   check(answered?.latest?.status === "answered" && answered.latest.room_channel_id === ROOM && answered.latest.answered_at === epoch("19:36"),
     "the island shows the room once answered", answered?.latest);
+
+  // The website's ask runs at the real clock, and asking sweeps every waiting request first. Run it only
+  // now that k1 (asked "today 19:30") is answered: earlier, a CI run between 19:45 and 22:00 Bangkok
+  // swept k1 as missed at the real time and failed the checks above and the week below.
+  const nowOpen = await scalar<boolean>(db, "select public.shift_quest__talk_open(now())");
+  const pub = await code(call(web, "shift_quest_talk_ask", S5, "stuck", "x", null));
+  check(nowOpen ? pub === "ok" : pub === "talk_closed", `the website's ask follows the hours now (${nowOpen ? "open" : "closed"})`, pub);
+  if (nowOpen) {
+    const s5 = await call<Json>(web, "shift_quest_talk_state", S5);
+    check(s5?.latest?.status === "waiting" && s5.latest.kind === "stuck", "the website's ask returns the waiting request", s5);
+  }
+  await db.query("delete from public.shift_quest_help_requests where member_id = $1", [ids[S5]]);
 
   // The post's read: the teammates, only while the team shows its name.
   const read1 = await call<Json>(bot, "shift_quest_talk_post", k1);

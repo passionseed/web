@@ -14,21 +14,30 @@ function label(element: ElementKey): string {
   return ELEMENT_LABELS[element].th;
 }
 
-/** What the nightly caption shows: numbers only (elemental_bot_totals). */
+/** What the nightly caption shows: numbers only (elemental_bot_totals, and the island's plots for fullBoards). */
 export interface CaptionTotals {
   helped: number;
   helpedToday: number;
   checkedIn: number;
   teamsTotal: number;
+  /** The element with the most tests today (tester entries), or null. */
   topElement: ElementKey | null;
+  /** Filled board columns per element (the island's growth, since 20261206210000). */
   levels: Partial<Record<ElementKey, number>>;
+  /** Teams with all 7 board columns filled; the line is left out when undefined. */
+  fullBoards?: number;
 }
 
 /** Copied from facts.ts ELEMENTAL.demoDay (the bot cannot import facts.ts); schedule.test.ts holds them equal. */
 export const DEMO_DAY = { venueTh: "ตึก CSII จุฬาฯ", from: "13:00", to: "17:00" } as const;
 
 /** Where a student gets in now: their own seat page on the web, not a /join code. */
+/** The public island page on the web (app/hackathon/island): the plot list and element levels, live. */
+export const ISLAND_WEB_URL = "https://passionseed.org/hackathon/island";
 const LINK_TH = "กดปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\" ในหน้าที่นั่งของคุณบน passionseed.org (ลิงก์อยู่ในอีเมลยืนยันการสมัคร)";
+
+// [TH-REVIEW] the web island link under the nightly card and the campfire island: "See the whole island on the web".
+const SCHEDULE_ISLAND_WEB = `ดูเกาะทั้งเกาะบนเว็บ: <${ISLAND_WEB_URL}>`;
 
 export const SCHEDULE = {
   // --- Opening post (news channel, Fri 4 Dec 19:00 by default). ---
@@ -51,7 +60,7 @@ export const SCHEDULE = {
   call: (voice: string | null) =>
     voice ? `กองไฟกำลังจะเริ่ม เข้ามาที่ <#${voice}> ได้เลย` : "กองไฟกำลังจะเริ่ม",
   // [TH-REVIEW] first line in the campfire chat, above the island: how many plots are on it.
-  campfireHeader: (teams: number) => `เกาะคืนนี้: ${teams} ทีม (เลขแปลง · ธาตุ · โปรเจกต์ อยู่ด้านล่าง)`,
+  campfireHeader: (teams: number) => `เกาะคืนนี้: ${teams} ทีม (เลขแปลง · ธาตุ · โปรเจกต์ อยู่ด้านล่าง)\n${SCHEDULE_ISLAND_WEB}`,
   // [TH-REVIEW] the island has no team yet.
   campfireEmpty: "เกาะคืนนี้: ยังไม่มีทีม",
   // [TH-REVIEW] the legend went as a .txt file because it is long.
@@ -63,23 +72,59 @@ export const SCHEDULE = {
   // [TH-REVIEW] the nightly caption: totals as text (the picture has digits only).
   // The first line counts tester entries (elemental_bot_totals 'helped'), so it says tests, not people helped:
   // "Tested with real people {helped} times (today +{helpedToday})". One person can be logged twice.
+  // The island grows with the evidence on each team's board (founder decision 2026-12-06), so the
+  // element line counts filled board columns ("Board columns written so far: Water 12 · ..."), the
+  // full-board line counts teams with all 7 columns written ("Teams with all 7 board columns written:
+  // {n} of {teams}"), and the top-element line says tests, not growth ("Element with the most tests
+  // with real people today: X" / "No element has logged /tester today yet").
   caption: (t: CaptionTotals) => {
     const lines = [
       `ทดสอบกับคนจริงไปแล้ว ${t.helped} ครั้ง (วันนี้ +${t.helpedToday})`,
       `ทีมที่เช็กอินวันนี้ ${t.checkedIn} จาก ${t.teamsTotal} ทีม`,
-      t.topElement ? `ธาตุที่โตที่สุดวันนี้: ${label(t.topElement)}` : "วันนี้ยังไม่มีธาตุไหนโต",
     ];
+    if (t.fullBoards !== undefined) lines.push(`ทีมที่เขียนบอร์ดครบ 7 ช่องแล้ว ${t.fullBoards} จาก ${t.teamsTotal} ทีม`);
+    lines.push(t.topElement ? `ธาตุที่ทดสอบกับคนจริงมากที่สุดวันนี้: ${label(t.topElement)}` : "วันนี้ยังไม่มีธาตุไหนบันทึก /tester");
     const levels = (Object.keys(ELEMENT_LABELS) as ElementKey[]).map((e) => `${label(e)} ${t.levels[e] ?? 0}`);
-    lines.push(`ระดับธาตุ: ${levels.join(" · ")}`);
+    lines.push(`ช่องบนบอร์ดที่เขียนแล้ว: ${levels.join(" · ")}`);
+    lines.push(SCHEDULE_ISLAND_WEB);
     return lines.join("\n");
   },
-  // [TH-REVIEW] alt text of the nightly card.
+  // [TH-REVIEW] the leaderboard under the nightly island GIF (labels only; numbers are pixel digits).
+  // The plaques keep counting tests with real people; the element race and the top three now count
+  // filled board columns (founder decision 2026-12-06).
+  board: {
+    tests: "ทดสอบกับคนจริง (ครั้ง)",
+    today: "วันนี้",
+    checkedIn: "ทีมที่เช็กอินวันนี้",
+    ofTeams: (n: number) => `จาก ${n} ทีม`,
+    // [TH-REVIEW] "Board columns written, by element".
+    race: "ช่องบนบอร์ดที่เขียนแล้ว แยกตามธาตุ",
+    element: Object.fromEntries((Object.keys(ELEMENT_LABELS) as ElementKey[]).map((e) => [e, label(e)])) as Record<ElementKey, string>,
+    teams: (n: number) => `${n} ทีม`,
+    // [TH-REVIEW] the top three show team names (founder decision 2026-12-05), ranked by board columns
+    // written (2026-12-06): "Teams with the most complete boards".
+    top: "ทีมที่เขียนบอร์ดครบที่สุด",
+    // Before a plot number, for a top team whose name is empty.
+    plot: "แปลง",
+    // [TH-REVIEW] "No team has written on its board yet, be the first."
+    topEmpty: "ยังไม่มีทีมไหนเขียนบนบอร์ด เป็นทีมแรกได้เลย",
+  },
+  // [TH-REVIEW] alt text of the nightly card when it is one picture (staff override, web card, pixel card).
   cardAlt: "การ์ดประจำคืน Elemental",
+  // [TH-REVIEW] alt text of the nightly card's first picture: the moving island map; trees grow with
+  // the board columns each team has written.
+  cardMapAlt: "แผนที่เกาะ Elemental คืนนี้ ธงบอกธาตุของแต่ละแปลง ต้นไม้โตตามช่องบนบอร์ดที่ทีมเขียนแล้ว คนรอบกองไฟคือทีมที่เช็กอินวันนี้",
+  // [TH-REVIEW] alt text of the nightly card's second picture: the numbers panel.
+  cardBoardAlt: "ตัวเลขประจำคืน Elemental: จำนวนการทดสอบกับคนจริง ทีมที่เช็กอินวันนี้ ช่องบนบอร์ดที่เขียนแล้วของแต่ละธาตุ และทีมที่เขียนบอร์ดครบที่สุด",
 
   // --- Check-in nudge (each team's OWN channel, 21:00 from Sat 5 to Wed 9 Dec). ---
-  // [TH-REVIEW] the nudge, only for a team with no check-in today; mentions nobody, never a DM.
-  // "Your team hasn't checked in today. Type /checkin before midnight; logging someone you talked to with /tester counts too."
-  nudge: "วันนี้ทีมยังไม่ได้เช็กอิน ก่อนเที่ยงคืนพิมพ์ /checkin หรือใช้ /tester บันทึกคนที่ได้คุยวันนี้ ทั้งสองอย่างนับเป็นเช็กอิน",
+  // [TH-REVIEW] the nudge, only for a team with no check-in today (no /checkin, /tester, lesson or
+  // board edit by a member); mentions nobody, never a DM. Carries the check-in button (nudgeButton).
+  // "Your team hasn't checked in today. Any one of these counts, before midnight: work on the team
+  // board, log someone you talked to with /tester, or press the button below."
+  nudge: "วันนี้ทีมยังไม่ได้เช็กอิน ก่อนเที่ยงคืนทำอย่างใดอย่างหนึ่งก็นับแล้ว: แก้บอร์ดของทีม บันทึกคนที่ได้คุยด้วย /tester หรือกดปุ่มด้านล่าง",
+  // [TH-REVIEW] the nudge's button label: "Check in today".
+  nudgeButton: "เช็กอินวันนี้",
   // [TH-REVIEW] staff only: /el post-now kind:nudge result.
   nudgeNowDone: (sent: number, failed: number) =>
     sent === 0 && failed === 0

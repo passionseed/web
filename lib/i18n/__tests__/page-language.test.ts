@@ -9,9 +9,10 @@ test("most pages are Thai", () => {
 });
 
 test("measured English pages are English, exact path only", () => {
-  expect(pageLanguage("/contact").lang).toBe("en");
+  expect(pageLanguage("/internship").lang).toBe("en");
   expect(pageLanguage("/hackathon/gallery/").lang).toBe("en");
   expect(pageLanguage("/hackathon/gallery/submit").lang).toBe("th");
+  expect(pageLanguage("/internship").lang).toBe("en");
 });
 
 test("pages on the language switch start English and follow the switch", () => {

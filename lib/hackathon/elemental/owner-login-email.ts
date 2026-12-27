@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { Resend } from "resend";
+import { sendTransactional } from "@/lib/email/brevo-fallback";
 
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
@@ -14,9 +15,9 @@ const EMAILS_PER_HOUR = 5;
 const escape = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export const ownerLoginUrl = (token: string) => `${linkBase()}/hackathon/elemental/owner/login?t=${encodeURIComponent(token)}`;
+const ownerLoginUrl = (token: string) => `${linkBase()}/hackathon/elemental/owner/login?t=${encodeURIComponent(token)}`;
 
-export function ownerLoginEmailContent(token: string) {
+function ownerLoginEmailContent(token: string) {
   const url = ownerLoginUrl(token);
   const minutes = Math.round(LOGIN_TTL_MS / 60000);
   const subject = `ลิงก์เข้าหน้าเจ้าของโจทย์ ${ELEMENTAL.edition} Hackathon`;
@@ -29,11 +30,11 @@ export function ownerLoginEmailContent(token: string) {
   };
 }
 
-export const ownerRegisterUrl = (token: string) =>
+const ownerRegisterUrl = (token: string) =>
   `${linkBase()}/hackathon/elemental/owner/register?t=${encodeURIComponent(token)}`;
 
 /** The email that finishes a registration on the owner page. Opening the link checks the address is theirs. */
-export function ownerRegisterEmailContent(token: string) {
+function ownerRegisterEmailContent(token: string) {
   const url = ownerRegisterUrl(token);
   const hours = Math.round(REGISTER_TTL_MS / 3_600_000);
   const subject = `ยืนยันอีเมลเพื่อลงทะเบียน ${ELEMENTAL.edition} Hackathon`;
@@ -46,11 +47,11 @@ export function ownerRegisterEmailContent(token: string) {
   };
 }
 
-export const ownerEmailChangeUrl = (token: string) =>
+const ownerEmailChangeUrl = (token: string) =>
   `${linkBase()}/hackathon/elemental/owner/verify-email?t=${encodeURIComponent(token)}`;
 
 /** The email that confirms a new login email from the confirmation form. Opening the link checks the address is theirs. */
-export function ownerEmailChangeEmailContent(token: string) {
+function ownerEmailChangeEmailContent(token: string) {
   const url = ownerEmailChangeUrl(token);
   const hours = Math.round(EMAIL_CHANGE_TTL_MS / 3_600_000);
   const subject = `ยืนยันอีเมลสำหรับหน้าเจ้าของโจทย์ ${ELEMENTAL.edition} Hackathon`;
@@ -94,12 +95,13 @@ export async function sendOwnerEmail(to: string, content: { subject: string; tex
       console.warn("[elemental owner login] email skipped: hourly limit for this address");
       return false;
     }
-    const { error } = await new Resend(apiKey).emails.send({
+    const message = {
       from: `PassionSeed <${from}>`,
       to: [to],
       replyTo: "hi@passionseed.org",
       ...content,
-    });
+    };
+    const { error } = await sendTransactional(message, () => new Resend(apiKey).emails.send(message));
     if (error) {
       console.error("[elemental owner login] email failed", error.message);
       return false;

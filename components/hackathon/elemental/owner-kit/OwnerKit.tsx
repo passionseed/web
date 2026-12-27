@@ -5,6 +5,7 @@ import type { OwnerConfirmRecord } from "@/lib/hackathon/elemental/owner-confirm
 import type { OwnerElement } from "@/lib/hackathon/elemental/owner-link";
 import type { OwnerPrefill } from "@/lib/hackathon/elemental/owner-prefill";
 import { UPLOADS_WAIT_FOR_APPROVAL } from "@/lib/hackathon/elemental/owner-register";
+import type { OwnerUploadSlot } from "@/lib/hackathon/elemental/owner-upload";
 import { OWNER_QA_ROLE_DETAIL, OWNER_QA_ROLE_LABEL } from "@/lib/hackathon/elemental/owner-qa";
 
 import { Fold } from "./Fold";
@@ -160,8 +161,8 @@ function Frame({ scene, size, good, elements, accent }: { scene: SceneName; size
 function AsksBody({ accent, upload }: { accent: string; upload: boolean }) {
   const optional = [
     { k: "คลิปสั้นและรูปของพื้นที่", v: "2 ถึง 3 คลิป คลิปละ 5 ถึง 15 วินาที ตามข้อ 03" },
-    { k: "ชื่อ ตำแหน่ง และรูปคนเล่า", v: upload ? "ไว้ใส่ใต้คลิปให้ถูก พิมพ์ในช่องข้อความตอนอัปโหลดได้" : "ไว้ใส่ใต้คลิปให้ถูก" },
-    { k: "โลโก้และลิงก์เพจ", v: "ให้เราแท็กในโพสต์" },
+    { k: "ชื่อ ตำแหน่ง และรูปคนเล่า", v: upload ? "ไว้ใส่ใต้คลิปให้ถูก รูปส่งในช่อง รูปคนเล่า ชื่อพิมพ์ในช่องข้อความตอนอัปโหลด" : "ไว้ใส่ใต้คลิปให้ถูก" },
+    { k: "โลโก้และลิงก์เพจ", v: upload ? "ให้เราแท็กในโพสต์ โลโก้ส่งในช่อง โลโก้องค์กร" : "ให้เราแท็กในโพสต์" },
     {
       k: OWNER_QA_ROLE_LABEL,
       v: OWNER_QA_ROLE_DETAIL,
@@ -322,6 +323,8 @@ function LineFallback() {
 export type OwnerKitProgressData = {
   /** Problem clips (video files) already in the org's folder. */
   clips: number;
+  /** The newest portrait and logo already sent (public URLs), if any. */
+  slots?: Partial<Record<OwnerUploadSlot, string>>;
   /** False for a self-registered org staff haven't approved: no uploads until they do. */
   uploadsOpen: boolean;
   mentor: { cells: string[]; waiting: number; awaitingApproval: boolean };
@@ -410,7 +413,7 @@ export function OwnerKit({
     return (
       <OwnerFrame tag={elementTh ? `ธาตุ${elementTh}` : "เจ้าของโจทย์"}>
         <FoldHashOpener />
-        <OwnerKitProgress record={confirmed} clips={clips}>
+        <OwnerKitProgress record={confirmed} clips={clips} photos={{ portrait: Boolean(progress?.slots?.portrait), logo: Boolean(progress?.slots?.logo) }}>
           {hero}
           <OwnerKitStatus
             accent={accent}
@@ -442,7 +445,7 @@ export function OwnerKit({
             >
               <FilmGuidePointer />
               {uploadsOpen ? (
-                <ProgressUploader org={upload.org} element={element} signature={upload.signature} due={due} />
+                <ProgressUploader org={upload.org} element={element} signature={upload.signature} due={due} sentSlots={progress?.slots} />
               ) : (
                 <p className="px-4 py-3 text-[17px] leading-[1.55]" style={{ border: `1px solid ${EL.creamSoft}`, fontWeight: 300 }} role="status">
                   {UPLOADS_WAIT_FOR_APPROVAL}

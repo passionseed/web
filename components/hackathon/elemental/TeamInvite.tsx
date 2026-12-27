@@ -427,6 +427,10 @@ function TeamName({
           }}
           className="!mt-0"
         />
+        {/* The name also goes up in the lobby and on the board, for everyone to see (one team name, 2026-12-02). */}
+        <p className="text-sm" style={{ color: EL.inkSoft }}>
+          ห้ามใช้ชื่อจริงหรือชื่อเล่น ชื่อนี้ขึ้นในห้องรอให้ทุกคนเห็น
+        </p>
         {error && (
           <p role="alert" className="text-sm" style={{ color: EL.ember }}>
             {error}

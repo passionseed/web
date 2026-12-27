@@ -30,9 +30,11 @@ export const CARD_HEIGHT = 1920;
 /** The island to draw: the scene's plots, and optionally healing's health per sector (healthFor). */
 export interface CardIsland extends Pick<ElementalScene, "plots"> {
   health?: ElementalRenderOptions["health"];
+  /** A canvas and font for team names on the plots (names.ts); left out, plot numbers. */
+  names?: ElementalRenderOptions["names"];
 }
 
-/** Everything the card shows. Numbers and element keys only: no names, no text. */
+/** Everything the card shows. Numbers and element keys, and the teams' names on their plots when island.names is given. */
 export interface CardProps {
   island: CardIsland;
   /** People helped: counted tester entries (elemental_bot_totals.helped). */
@@ -154,7 +156,7 @@ function drawSea(surface: Surface, at: ReturnType<typeof cardIslandRect>): void 
 
 /** Copies the land box of the portrait island onto the card, row by row, at scale 1. */
 function drawIsland(surface: Surface, island: CardIsland, at: ReturnType<typeof cardIslandRect>): void {
-  const pixels = renderIslandPixels({ plots: island?.plots }, { layout: "portrait", health: island?.health });
+  const pixels = renderIslandPixels({ plots: island?.plots }, { layout: "portrait", health: island?.health, names: island?.names });
   const { crop } = at;
   for (let j = 0; j < crop.h; j++) {
     const from = (crop.y + j) * pixels.width + crop.x;

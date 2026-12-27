@@ -8,7 +8,7 @@ import type { OwnerUploadedFile } from "@/lib/hackathon/elemental/owner-confirm-
 import { ownerKitPath, type OwnerElement } from "@/lib/hackathon/elemental/owner-link";
 import type { OwnerMentorView } from "@/lib/hackathon/elemental/owner-mentor-store";
 import { ownerChoicesLine, UPLOADS_WAIT_FOR_APPROVAL } from "@/lib/hackathon/elemental/owner-register";
-import { formatFileSize, shortName } from "@/lib/hackathon/elemental/owner-upload";
+import { formatFileSize, latestSlotFiles, OWNER_SLOT_LABEL, ownerUploadSlot, shortName } from "@/lib/hackathon/elemental/owner-upload";
 
 import { Fold } from "./Fold";
 import { FoldHashOpener } from "./FoldHashOpener";
@@ -20,7 +20,7 @@ import { OwnerFrame, RULE, Tag } from "./OwnerFrame";
 import { DUE, Help, MENTOR_DAYS } from "./OwnerKit";
 import { OWNER_QA_PICK_TITLE } from "@/lib/hackathon/elemental/owner-qa";
 import { OwnerMentorPicker } from "./OwnerMentorPicker";
-import { clipsSentLine, IMAGE, mentorStatusLine, ownerHomeOpenItem, VIDEO, type OwnerHomeItem } from "./owner-progress";
+import { clipsSentLine, mentorStatusLine, ownerHomeOpenItem, photosDone, photosLine, photosSent, placeImages, VIDEO, type OwnerHomeItem } from "./owner-progress";
 import { OwnerUploader } from "./OwnerUploader";
 import { ElementMark } from "./PixelArt";
 import { ELEMENT_MARKS } from "./scenes";
@@ -61,17 +61,21 @@ function UploadedList({ files }: { files: OwnerUploadedFile[] }) {
   if (files.length === 0) return null;
   return (
     <ul className="mb-5">
-      {files.map((f) => (
+      {files.map((f) => {
+        const slot = ownerUploadSlot(f.key);
+        return (
         <li key={f.key} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2 text-[16px]" style={{ borderTop: RULE, fontWeight: 300 }}>
           <a href={f.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4" style={{ color: EL.cream }}>
             {shortName(f.key)}
           </a>
+          {slot && <span style={{ color: EL.toxicCyan }}>{OWNER_SLOT_LABEL[slot]}</span>}
           <span style={{ color: EL.creamSoft }}>
             {formatFileSize(f.size)}
             {f.uploadedAt ? ` · ${dayText(f.uploadedAt)}` : ""}
           </span>
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 }
@@ -122,14 +126,17 @@ export function OwnerHome({
   const roles = confirmed?.roles;
   const guide = ownerKitPath(org, element, signature);
   const videos = uploads.filter((f) => VIDEO.test(f.key));
-  const images = uploads.filter((f) => IMAGE.test(f.key));
-  const uploader = uploadsOpen ? (
-    <OwnerUploader org={org} element={element} signature={signature} due={due} />
-  ) : (
+  const images = placeImages(uploads);
+  const photos = photosSent(uploads.map((f) => f.key));
+  const slotFiles = latestSlotFiles(uploads);
+  const sentSlots = { portrait: slotFiles.portrait?.url, logo: slotFiles.logo?.url };
+  const waiting = (
     <p className="mt-3 px-4 py-3 text-[17px] leading-[1.55]" style={{ border: `1px solid ${EL.creamSoft}`, fontWeight: 300 }} role="status">
       {UPLOADS_WAIT_FOR_APPROVAL}
     </p>
   );
+  // The clip item's uploader leaves out the photo slots: they have their own item below.
+  const uploader = uploadsOpen ? <OwnerUploader org={org} element={element} signature={signature} due={due} slots="none" /> : waiting;
   const guideLink = (
     <a href={guide} className="inline-block min-h-[44px] py-2 text-[17px] underline underline-offset-4" style={{ color: EL.cream, fontWeight: 400 }}>
       วิธีถ่ายคลิป
@@ -209,6 +216,21 @@ export function OwnerHome({
     });
   }
   items.push({
+    id: "photos",
+    title: "รูปคนเล่าและโลโก้",
+    when: `ภายใน ${due}`,
+    done: photosDone(photos),
+    status: photosLine(photos),
+    body: (
+      <>
+        <p className="text-[17px] leading-[1.55]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+          ไว้ใส่ชื่อและรูปของคุณใต้คลิปให้ถูก และแท็กองค์กรในโพสต์ ส่งใหม่เมื่อไหร่ เราใช้รูปล่าสุด
+        </p>
+        {uploadsOpen ? <OwnerUploader org={org} element={element} signature={signature} due={due} slots="only" sentSlots={sentSlots} /> : waiting}
+      </>
+    ),
+  });
+  items.push({
     id: "choices",
     title: "สิ่งที่คุณเลือก",
     when: "เปลี่ยนได้ทุกเมื่อ",
@@ -226,6 +248,7 @@ export function OwnerHome({
     uploadsOpen,
     mentorCells: mentor.cells.length,
     mentorWaiting: waitingBookings,
+    photos,
   });
 
   return (

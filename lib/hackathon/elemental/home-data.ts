@@ -2,17 +2,25 @@ import "server-only";
 
 import type { User } from "@supabase/supabase-js";
 
+import type { ElementKey } from "@/lib/elemental/core/elements";
+
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { extractDiscordIdentity } from "@/lib/projectseed/discord";
-import { getRegistrationByToken, homePayTokenFor } from "@/lib/supabase/hackathon-event-registrations";
+import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
+import { loadOwnTeamBoardHref, teamBoardOnOtherAccount } from "@/lib/supabase/elemental-boards";
+import { loadTeamRoom } from "@/lib/supabase/elemental-team-room";
+import { getRegistrationByToken, homePayTokenFor, paidSeatOnOtherAccount } from "@/lib/supabase/hackathon-event-registrations";
+import { loadIslandTeam, loadWebTeamElement, teamElementNow } from "@/lib/supabase/elemental-team-element";
 import { storyProofStatus } from "@/lib/supabase/hackathon-story-proofs";
+import { studentsOpen } from "@/lib/supabase/elemental-demo-day-letters";
+import { findInvitedStudent, loadRsvp } from "@/lib/supabase/elemental-demo-day-rsvp";
 import { loadTeamStyleCard, readBoardName } from "@/lib/supabase/hackathon-team-style";
 
 import { loadBeforeStart } from "./before-start";
+import { rsvpState } from "./demo-day-rsvp";
 import { elementalCommunityLinks, elementalIslandUrl, elementalMentorsUrl, elementalTeamUpUrl } from "./community-links";
 import type { HomeData, HomeNameStyle } from "./home-facts";
 import { shareOpen } from "./share";
-import { loadTeamElement } from "./team-element";
 import { boardKey } from "./team-style-board";
 import { teamStyleEditable, type BoardYou } from "./team-style-phase";
 
@@ -25,13 +33,24 @@ export async function loadHome(user: User): Promise<HomeData | null> {
   const owner = { id: reg.id, teamId: reg.team?.id ?? null };
   const editable = teamStyleEditable();
   const shareHref = shareOpen() ? `/hackathon/join/${token}/share` : null;
-  const [named, beforeStart, element, nameStyle] = await Promise.all([
+  const [named, beforeStart, element, nameStyle, teamBoardUrl, teamRoom, demoDay] = await Promise.all([
     // Before the board columns exist, or on a hiccup: no name step rather than a broken page.
     editable ? readBoardName(owner).then((name) => ({ ok: true, name }), () => ({ ok: false, name: null })) : { ok: false, name: null },
     loadBeforeStart(token),
-    loadTeamElement({ registrationId: reg.id, teamId: owner.teamId }),
+    loadHomeElement(owner.teamId),
     loadNameStyle(reg, shareHref),
+    loadOwnTeamBoardHref(user.id, ELEMENTAL_EVENT_EDITION),
+    // On any error: no room card rather than a broken home.
+    owner.teamId
+      ? loadTeamRoom(owner.teamId, owner.id).catch((error: unknown) => {
+          console.error("[elemental home] team room", error);
+          return null;
+        })
+      : null,
+    loadDemoDay(user),
   ]);
+  // No board on this account: is the team's board on the account that holds their Discord?
+  const teamBoardOtherAccount = teamBoardUrl ? false : await teamBoardOnOtherAccount(reg.id, ELEMENTAL_EVENT_EDITION);
   return {
     token,
     reg,
@@ -40,12 +59,29 @@ export async function loadHome(user: User): Promise<HomeData | null> {
     shareHref,
     islandUrl: elementalIslandUrl(),
     mentorsUrl: elementalMentorsUrl(),
+    teamBoardUrl,
+    teamBoardOtherAccount,
     boardName: named.name,
     canName: named.ok,
     beforeStart,
     element,
     nameStyle,
+    teamRoom,
+    demoDay,
   };
+}
+
+/** The Demo Day card's state for an invited student (Angpao, 2026-12-09). Null when not invited, or on any error: the home never breaks because of it. */
+async function loadDemoDay(user: User): Promise<{ state: ReturnType<typeof rsvpState> } | null> {
+  try {
+    if (!(await studentsOpen())) return null;
+    const student = await findInvitedStudent(user);
+    if (!student) return null;
+    return { state: rsvpState(await loadRsvp(student.memberId)) };
+  } catch (error) {
+    console.error("[elemental home] demo day", error instanceof Error ? error.message : "error");
+    return null;
+  }
 }
 
 /**
@@ -95,6 +131,32 @@ export async function loadLobbyYou(user: User): Promise<BoardYou | null> {
     };
   } catch (error) {
     console.error("[elemental lobby] could not find the viewer's team", error);
+    return null;
+  }
+}
+
+/** The team's element for the home's element card (island first); null when alone, none picked, or it can't be read. */
+async function loadHomeElement(teamId: string | null): Promise<ElementKey | null> {
+  if (!teamId) return null;
+  try {
+    const [island, web] = await Promise.all([loadIslandTeam(teamId), loadWebTeamElement(teamId)]);
+    return teamElementNow(island, web);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * No seat on this account: is this email's paid seat on another account?
+ * (Signed in with Google, seat on the Discord account.) Errors read as no.
+ */
+export async function loadSeatElsewhere(user: User): Promise<{ email: string; discordUsername: string | null; discordLinked: boolean } | null> {
+  if (!user.email) return null;
+  try {
+    const seat = await paidSeatOnOtherAccount(ELEMENTAL.slug, user);
+    return seat ? { email: user.email, discordUsername: seat.discordUsername, discordLinked: seat.discordLinked } : null;
+  } catch (error) {
+    console.error("[elemental home] seat on another account", error);
     return null;
   }
 }

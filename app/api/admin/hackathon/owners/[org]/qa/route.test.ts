@@ -58,7 +58,16 @@ it("moves a session, also after the owners' deadline, but never onto another one
   expect(saveOwnerQa).not.toHaveBeenCalled();
   const ok = await post(ORG, { action: "move", date: "2026-12-08", time: "11:00", minutes: 30 });
   expect(ok.status).toBe(200);
-  expect(saveOwnerQa).toHaveBeenCalledWith(expect.objectContaining({ org: ORG, element: "air", startsAt: "2026-12-08T11:00:00+07:00", minutes: 30 }));
+  expect(saveOwnerQa).toHaveBeenCalledWith(expect.objectContaining({ org: ORG, element: "air", startsAt: "2026-12-08T11:00:00+07:00", minutes: 30, via: "staff" }));
+});
+
+it("moves a session for an org with no confirmation if it already has one (from its Q&A link), keeping its name", async () => {
+  loadOwnerConfirm.mockResolvedValue(null);
+  loadOwnerQa.mockResolvedValue({ v: 1, org: ORG, element: "earth", startsAt: "2026-12-07T14:00:00+07:00", minutes: 60, savedAt: "x", via: "link", name: "Sponsor Co" });
+  expect((await post(ORG, { action: "move", date: "2026-12-08", time: "11:00", minutes: 30 })).status).toBe(200);
+  expect(saveOwnerQa).toHaveBeenCalledWith(expect.objectContaining({ element: "earth", via: "staff", name: "Sponsor Co" }));
+  loadOwnerQa.mockResolvedValue(null);
+  expect((await post(ORG, { action: "move", date: "2026-12-08", time: "11:00", minutes: 30 })).status).toBe(404);
 });
 
 it("is for staff only, from our own pages", async () => {

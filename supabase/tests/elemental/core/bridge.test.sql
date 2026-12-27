@@ -170,7 +170,7 @@ DO $$
 DECLARE
   t_none uuid := pg_temp.hteam('Unpicked Team');
   t_empty uuid := pg_temp.hteam('Nobody Synced');
-  t_short uuid := pg_temp.hteam('AB');
+  t_short uuid := pg_temp.hteam('A');
   t_big uuid := pg_temp.hteam('Big Team');
   t_other uuid := pg_temp.hteam('Elsewhere', 'some-other-event');
   v jsonb;
@@ -193,7 +193,7 @@ BEGIN
   PERFORM public.elemental_set_team_element(t_short, 'air', 'team');
   PERFORM pg_temp.sync(pg_temp.signup('paid', pg_temp.uid(22), t_short));
   ASSERT public.elemental_import_hackathon_team('elemental-2026', t_short) ->> 'state' = 'bad_name', 'name too short';
-  ASSERT public.elemental_import_hackathon_team('elemental-2026', t_short, NULL, 'AB Crew') ->> 'state' = 'new', 'staff name';
+  ASSERT public.elemental_import_hackathon_team('elemental-2026', t_short, NULL, 'A Crew') ->> 'state' = 'new', 'staff name';
 
   PERFORM public.elemental_set_team_element(t_big, 'earth', 'team');
   FOR k IN 31 .. 36 LOOP

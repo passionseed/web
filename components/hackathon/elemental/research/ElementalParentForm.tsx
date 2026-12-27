@@ -184,7 +184,7 @@ export function ElementalParentForm({
     const done: Record<ParentDecision, string> = {
       agreed: `บันทึกความยินยอมให้ ${nickname} เข้าร่วมงานแล้วค่ะ`,
       declined: `บันทึกคำตอบแล้วค่ะ ${nickname} จะยังส่งผลงานไม่ได้ ถ้าเปลี่ยนใจ กลับมาที่ลิงก์นี้ได้${linkUntil ? `จนถึง ${linkUntil} ` : ""}นะคะ`,
-      withdrawn: `ถอนความยินยอมเรียบร้อยแล้วค่ะ มีคำถามทักไลน์ ${SHIFT_PAYMENT.lineId} ได้เลยค่ะ`,
+      withdrawn: `ถอนความยินยอมเรียบร้อยแล้วค่ะ ถ้ากดผิดหรือเปลี่ยนใจ ให้ความยินยอมอีกครั้งได้ที่ลิงก์นี้${linkUntil ? `จนถึง ${linkUntil} ` : ""}ค่ะ มีคำถามทักไลน์ ${SHIFT_PAYMENT.lineId} ได้เลยค่ะ`,
     };
     return (
       <div className="space-y-5">
@@ -221,6 +221,20 @@ export function ElementalParentForm({
         {decision === "declined" && (
           <button type="button" onClick={() => setDecision(null)} className={linkButton} style={{ color: EL.inkSoft }}>
             เปลี่ยนเป็นยินยอม
+          </button>
+        )}
+        {decision === "withdrawn" && (
+          <button
+            type="button"
+            onClick={() => {
+              // The research question is asked fresh, never pre-selected.
+              setResearch(null);
+              setDecision(null);
+            }}
+            className={linkButton}
+            style={{ color: EL.inkSoft }}
+          >
+            ให้ความยินยอมอีกครั้ง
           </button>
         )}
         {error && <ErrorText>{error}</ErrorText>}

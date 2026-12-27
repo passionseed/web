@@ -18,7 +18,7 @@ import {
 } from "./dm-copy";
 import type { RadarCommentDmRow } from "./types";
 
-export type RadarConversationOrigin = "radar" | null;
+type RadarConversationOrigin = "radar" | null;
 
 export interface RadarThreadInbound {
   conversationId: string;
@@ -134,7 +134,7 @@ export async function handleRadarThreadInbound(
 }
 
 /** Production wiring: service-role Supabase and the Send API. Imported lazily. */
-export function defaultRadarThreadDeps(): RadarThreadDeps {
+function defaultRadarThreadDeps(): RadarThreadDeps {
   const db = async () => (await import("@/utils/supabase/admin")).createAdminClient();
   return {
     async claimThreadReply(conversationId) {

@@ -10,7 +10,7 @@ import { parseScene, storySceneSrc } from "./scenes";
 import { charCount, phrases, readMs, storySeconds, STORY_TIMING } from "./timing";
 import { STORY_MOODS, STORY_SERIES, STORY_WHO, type StoryScript } from "./types";
 
-export const STORY_LIMITS = {
+const STORY_LIMITS = {
   hookChars: 28,
   lineChars: 60,
   beats: [6, 10] as const,

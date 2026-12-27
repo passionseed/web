@@ -24,7 +24,7 @@ export const GLASS: CSSProperties = {
   backdropFilter: "blur(6px)",
 };
 
-export interface LightBand {
+interface LightBand {
   top: number;
   /** px, or a CSS length such as "40%" for fluid layouts. */
   left: number | string;

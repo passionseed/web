@@ -1,0 +1,138 @@
+/* Source of beam-tall.webp and beam-wide.webp: the exhaust beam as it was drawn live until Dec 2026. */
+.beamWrap {
+  --fan: 9deg;
+  position: absolute;
+  right: calc(var(--size) * 0.03);
+  top: 0;
+  width: 0;
+  height: 0;
+}
+
+.beam,
+.beamRays,
+.beamHot,
+.dust {
+  /* the fan's point sits --pad inside the box, so the box's own edge never draws */
+  --pad: 3vmax;
+  --tip: calc(100% - var(--pad)) 50%;
+  --from: calc(270deg - var(--fan) / 2);
+  position: absolute;
+  right: calc(var(--pad) * -1);
+  top: -15vmax;
+  width: 173vmax;
+  height: 30vmax;
+}
+
+.beam {
+  background:
+    /* white near the engines, clearing with distance */
+    linear-gradient(to left, #fff 0, #fff var(--pad), rgba(255, 255, 255, 0.95) calc(var(--pad) + 6vmin), rgba(255, 255, 255, 0.5) calc(var(--pad) + 18vmin), rgba(255, 255, 255, 0) calc(var(--pad) + 40vmin)),
+    /* one continuous spectrum across the beam */
+    conic-gradient(
+      from var(--from) at var(--tip),
+      rgba(150, 80, 255, 0) 0deg,
+      #9a5cff 1.3deg,
+      #4d8dff 2.5deg,
+      #2ee6e6 3.5deg,
+      #46f07a 4.4deg,
+      #ffe94d 5.4deg,
+      #ff9a3d 6.4deg,
+      #ff3d5a 7.6deg,
+      rgba(255, 61, 90, 0) 9deg,
+      rgba(255, 61, 90, 0) 360deg
+    );
+  /* feathered edges, and the light thinning out with distance */
+  mask-image:
+    conic-gradient(from var(--from) at var(--tip), transparent 0deg, rgba(0, 0, 0, 0.9) 1.8deg, #000 3deg, #000 6deg, rgba(0, 0, 0, 0.9) 7.2deg, transparent 9deg, transparent 360deg),
+    linear-gradient(to left, transparent 0, transparent var(--pad), #000 var(--pad), rgba(0, 0, 0, 0.85) 35%, transparent 100%);
+  mask-composite: intersect;
+  filter: blur(1.5px);
+}
+
+/* The same light again, wide and soft: the glow around the beam. */
+.beamGlow {
+  filter: blur(14px);
+  opacity: 0.75;
+}
+
+/* Fine rays inside the beam. */
+.beamRays {
+  background: repeating-conic-gradient(from var(--from) at var(--tip), rgba(255, 255, 255, 0) 0deg, rgba(255, 255, 255, 0.34) 0.11deg, rgba(255, 255, 255, 0) 0.27deg, rgba(255, 255, 255, 0.16) 0.4deg, rgba(255, 255, 255, 0) 0.62deg);
+  mask-image:
+    conic-gradient(from var(--from) at var(--tip), transparent 0.8deg, #000 3deg, #000 6deg, transparent 8.2deg, transparent 360deg),
+    linear-gradient(to left, transparent 0, transparent calc(var(--pad) + 6vmin), #000 calc(var(--pad) + 30vmin), rgba(0, 0, 0, 0.7) 40%, transparent 95%);
+  mask-composite: intersect;
+  filter: blur(0.6px);
+}
+
+/* The bright middle of the beam: white the whole way at first, then only a thin hot line. */
+.beamHot {
+  background: conic-gradient(from var(--from) at var(--tip), rgba(255, 255, 255, 0) 2.4deg, rgba(255, 255, 255, 0.55) 3.8deg, rgba(255, 255, 255, 0.9) 4.5deg, rgba(255, 255, 255, 0.55) 5.2deg, rgba(255, 255, 255, 0) 6.6deg, rgba(255, 255, 255, 0) 360deg);
+  mask-image: linear-gradient(to left, transparent 0, transparent var(--pad), #000 var(--pad), rgba(0, 0, 0, 0.55) calc(var(--pad) + 30vmin), rgba(0, 0, 0, 0.18) calc(var(--pad) + 70vmin), transparent calc(var(--pad) + 120vmin));
+  filter: blur(3px);
+}
+
+/* The compact white line right behind the engines. */
+.beamCore {
+  position: absolute;
+  right: 0;
+  top: calc(var(--size) * -0.02);
+  width: 42vmin;
+  height: calc(var(--size) * 0.04);
+  border-radius: 999px;
+  background: linear-gradient(to left, #fff 0, rgba(255, 255, 255, 0.95) 30%, rgba(255, 255, 255, 0) 100%);
+  filter: blur(1.2px) drop-shadow(0 0 6px rgba(255, 255, 255, 0.9));
+}
+
+/* The glare where the light leaves the engines. */
+.flare {
+  position: absolute;
+  right: calc(var(--size) * -0.16);
+  top: calc(var(--size) * -0.17);
+  width: calc(var(--size) * 0.34);
+  height: calc(var(--size) * 0.34);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0, rgba(255, 255, 255, 0.5) 22%, rgba(214, 228, 255, 0.18) 48%, rgba(214, 228, 255, 0) 70%);
+}
+
+/* Glitter caught in the beam, drifting back at two speeds. */
+.dust {
+  overflow: hidden;
+  mask-image:
+    conic-gradient(from var(--from) at var(--tip), transparent 0.6deg, #000 2deg, #000 7deg, transparent 8.4deg, transparent 360deg),
+    linear-gradient(to left, transparent 0, transparent calc(var(--pad) + 8vmin), #000 calc(var(--pad) + 26vmin), #000 45%, transparent 95%);
+  mask-composite: intersect;
+}
+
+.dust::before,
+.dust::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: -46vmin;
+  background-repeat: repeat;
+  animation: stream 1.5s linear infinite;
+}
+
+.dust::before {
+  background-size: 46vmin 7vmin;
+  background-image:
+    radial-gradient(circle at 8% 22%, #fff 0, #fff 1px, transparent 1.7px),
+    radial-gradient(circle at 31% 71%, #fff 0, #fff 0.8px, transparent 1.4px),
+    radial-gradient(circle at 54% 38%, #fff 0, #fff 1.2px, transparent 2px),
+    radial-gradient(circle at 77% 84%, #fff 0, #fff 0.8px, transparent 1.4px),
+    radial-gradient(circle at 92% 12%, #fff 0, #fff 1px, transparent 1.7px);
+}
+
+.dust::after {
+  background-size: 46vmin 11vmin;
+  opacity: 0.75;
+  animation-duration: 2.4s;
+  background-image:
+    radial-gradient(circle at 18% 60%, #fff 0, #fff 0.7px, transparent 1.3px),
+    radial-gradient(circle at 44% 15%, #fff 0, #fff 1px, transparent 1.7px),
+    radial-gradient(circle at 66% 78%, #fff 0, #fff 0.7px, transparent 1.3px),
+    radial-gradient(circle at 86% 45%, #fff 0, #fff 0.9px, transparent 1.5px);
+}

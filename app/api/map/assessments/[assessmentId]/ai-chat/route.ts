@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateObject, generateText, NoObjectGeneratedError } from "ai";
+import { AI_LIMIT_MESSAGE, allowAiCall } from "@/lib/ai/usage-limit";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { getKimiModel } from "@/lib/ai/modelRegistry";
@@ -412,6 +413,9 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     const authorized = await getAuthorizedAssessment(assessmentId);
     if ("error" in authorized) {
       return NextResponse.json({ error: authorized.error }, { status: authorized.status });
+    }
+    if (!(await allowAiCall(authorized.user.id, "assessment-chat"))) {
+      return NextResponse.json({ error: AI_LIMIT_MESSAGE }, { status: 429 });
     }
 
     const config = resolveMapAIChatConfig(

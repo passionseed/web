@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
+import { ensureElementalMentor } from "@/lib/supabase/elemental-mentor-door";
 
 function getHackathonServiceClient() {
   return createServiceClient(
@@ -36,6 +37,8 @@ export async function POST(
     .eq("id", id);
 
   if (error) return NextResponse.json({ error: "Failed to approve mentor" }, { status: 500 });
+  // Approved mentors show to Elemental teams on their open hours for 6 to 9 Dec.
+  await ensureElementalMentor(id);
   return NextResponse.json({ ok: true });
 }
 

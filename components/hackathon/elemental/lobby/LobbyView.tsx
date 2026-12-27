@@ -202,8 +202,9 @@ function Counts({ teams, people, over, tv }: { teams: number; people: number; ov
   );
 }
 
-function Tiles({ teams, fresh, tv }: { teams: LobbyTeam[]; fresh: Map<string, number>; tv: boolean }) {
-  const shown = tv ? teams.slice(0, TV_LIMIT) : teams;
+function Tiles({ teams, fresh, tv, limit }: { teams: LobbyTeam[]; fresh: Map<string, number>; tv: boolean; limit?: number }) {
+  const max = limit ?? (tv ? TV_LIMIT : undefined);
+  const shown = max === undefined ? teams : teams.slice(0, max);
   const more = teams.length - shown.length;
   return (
     <ul className={`flex flex-wrap ${tv ? "justify-center gap-3" : "gap-2"}`} aria-label={COPY.label}>
@@ -468,5 +469,49 @@ export function LobbyView({
         </div>
       )}
     </Page>
+  );
+}
+
+/** The home's side panel shows the newest this many, then "+N ทีม". */
+const PANEL_LIMIT = 40;
+
+/**
+ * The waiting room as a side panel on the hackathon home (Big, 2026-12-02):
+ * the live counts and the newest names, on the lobby's dark ground, polling
+ * like the room itself. The viewer's own team is the home's headline, so it
+ * isn't pinned again here. Needs trirong and teamStyleFonts on a wrapper.
+ */
+export function LobbyPanel({ initial, href = "/hackathon/elemental/lobby", simulate = false }: { initial: LobbyPayload; href?: string; simulate?: boolean }) {
+  const poll = initial.state === "waiting" || initial.state === "started" || initial.state === "unavailable";
+  const { data, fresh, announce } = useRoom(initial, poll, simulate, 0);
+  if (data.state === "soon") return null;
+  return (
+    <section
+      aria-labelledby="lobby-panel-title"
+      className={`${shell.surface} rounded-2xl p-5`}
+      style={{ ...surfaceVars("ground"), backgroundColor: EL_GROUND.bg, color: EL_GROUND.text }}
+    >
+      <p className="sr-only" aria-live="polite">
+        {announce}
+      </p>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="lobby-panel-title" className="text-sm font-semibold" style={{ color: v.secondary }}>
+          ห้องรอ
+        </h2>
+        <EditorialLink href={href} size="sm">
+          ดูในห้องรอ
+        </EditorialLink>
+      </div>
+      {data.state === "unavailable" ? (
+        <Body className="mt-4">{COPY.unavailable}</Body>
+      ) : (
+        <>
+          <div className="mt-3">
+            <Counts teams={data.teams.length} people={data.people} over={data.state === "over"} tv={false} />
+          </div>
+          <div className="mt-5">{data.teams.length === 0 ? <EmptyRoom /> : <Tiles teams={data.teams} fresh={fresh} tv={false} limit={PANEL_LIMIT} />}</div>
+        </>
+      )}
+    </section>
   );
 }

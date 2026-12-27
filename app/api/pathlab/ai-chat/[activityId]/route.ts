@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { verifyEnrollmentActivity } from '@/lib/pathlab/authorization';
 import { createClient } from '@/utils/supabase/server';
 import { getModel } from '@/lib/ai/modelRegistry';
+import { AI_LIMIT_MESSAGE, allowAiCall } from '@/lib/ai/usage-limit';
 import { resolveAIChatConfig } from '@/lib/pathlab/content-block';
 import type { AIChatMetadata } from '@/types/pathlab-content';
 
@@ -44,6 +45,9 @@ export async function POST(
 
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (!(await allowAiCall(user.id, 'pathlab-chat'))) {
+      return NextResponse.json({ error: AI_LIMIT_MESSAGE }, { status: 429 });
     }
 
     const body = await request.json();

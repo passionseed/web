@@ -1,5 +1,6 @@
 import {
   elementalCommunityLinks,
+  elementalIslandUrl,
   elementalMentorsUrl,
   elementalTeamUpUrl,
   needsTeammates,
@@ -112,5 +113,15 @@ describe("payPageDiscordInvite (security review of #451)", () => {
   });
   it("is null when no invite is set up", () => {
     expect(payPageDiscordInvite(null, { hasAccount: false, viewerOwns: true })).toBeNull();
+  });
+});
+
+describe("elementalIslandUrl", () => {
+  it("is the public island page unless set to off", () => {
+    expect(elementalIslandUrl({} as NodeJS.ProcessEnv)).toBe("/hackathon/island");
+    expect(elementalIslandUrl({ ELEMENTAL_ISLAND_URL: "off" } as unknown as NodeJS.ProcessEnv)).toBeNull();
+    expect(elementalIslandUrl({ ELEMENTAL_ISLAND_URL: "/hackathon/island?screen=1" } as unknown as NodeJS.ProcessEnv)).toBe("/hackathon/island");
+    expect(elementalIslandUrl({ ELEMENTAL_ISLAND_URL: "//evil.example" } as unknown as NodeJS.ProcessEnv)).toBe("/hackathon/island");
+    expect(elementalIslandUrl({ ELEMENTAL_ISLAND_URL: "/hackathon/elemental/island" } as unknown as NodeJS.ProcessEnv)).toBe("/hackathon/island");
   });
 });

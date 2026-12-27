@@ -128,6 +128,14 @@ describe("POST /api/hackathon/elemental/owner-qa", () => {
 });
 
 describe("GET /api/hackathon/elemental/owner-qa", () => {
+  it("never gives the shared Meet room to a session students don't see (an unapproved self-registered org)", async () => {
+    (loadOwnerQa as jest.Mock).mockResolvedValue({ v: 1, org: ORG, element: "air", startsAt: "2026-12-06T10:00:00+07:00", minutes: 30, savedAt: "2026-12-02T00:00:00.000Z" });
+    (loadTakenQaSessions as jest.Mock).mockResolvedValue([OTHER]);
+    expect((await get()).status).toBe(200);
+    expect(loadQaStaff).toHaveBeenCalledWith(ORG, { fallback: false });
+  });
+
+
   it("shows the owner's session, others' times without names, and the Meet link once staff add it", async () => {
     (loadOwnerQa as jest.Mock).mockResolvedValue({ v: 1, org: ORG, element: "air", startsAt: "2026-12-06T10:00:00+07:00", minutes: 30, savedAt: "2026-12-02T00:00:00.000Z" });
     (loadTakenQaSessions as jest.Mock).mockResolvedValue([OTHER, { ...OTHER, org: ORG, startsAt: "2026-12-06T10:00:00+07:00", minutes: 30 }]);
@@ -140,6 +148,7 @@ describe("GET /api/hackathon/elemental/owner-qa", () => {
     expect(JSON.stringify(data.taken)).not.toContain("river");
     expect(data.meetUrl).toBe("https://meet.google.com/abc-defg-hij");
     expect(data.host).toBe("Pim");
+    expect(loadQaStaff).toHaveBeenCalledWith(ORG, { fallback: true });
   });
 
   it("is read-only after the deadline and needs a login", async () => {

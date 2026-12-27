@@ -49,7 +49,8 @@ export function paidInviteState({
   teamChangeOpen: boolean;
   signUpOpen: boolean;
 }): PaidInviteState {
-  // A friend joins by signing up, so once sign-up closes there is nobody left to ask.
+  // A friend joins by signing up, so once the invite link stops working there is nobody left to ask
+  // (signUpOpen: elementalTeamSignupOpen, which runs past sign-up until team changes close).
   if (!signUpOpen) return null;
   if (team) return team.spotsLeft > 0 ? "invite" : null;
   return teamChangeOpen ? "start" : null;

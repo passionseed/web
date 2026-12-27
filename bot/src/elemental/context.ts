@@ -11,6 +11,7 @@ import {
   type MessageComponentInteraction,
   type ModalSubmitInteraction,
   type RESTPostAPIChatInputApplicationCommandsJSONBody,
+  type UserContextMenuCommandInteraction,
 } from "discord.js";
 
 import { ElementalDbError, ElementalError, type ElementalApi } from "./api";
@@ -24,7 +25,7 @@ import { ELEMENTS, GateError, STAFF_ROLES, requireRole, type ElementKey, type Ro
 // elemental_bot_settings_get(guild_id text) → jsonb | null.
 // ---------------------------------------------------------------------------
 
-export const CHANNEL_KEYS = ["start_here", "news", "mirror", "reports", "campfire"] as const;
+export const CHANNEL_KEYS = ["start_here", "news", "mirror", "reports", "campfire", "learn"] as const;
 export type ChannelKey = (typeof CHANNEL_KEYS)[number];
 
 /** One event day's posting times, Bangkok wall clock "HH:MM" (or an ISO time, as SQL stores it). */
@@ -317,13 +318,20 @@ export interface ElCtx {
 export type Ack = "ephemeral" | "public" | "update" | "modal";
 
 export type ComponentOrModal = MessageComponentInteraction | ModalSubmitInteraction;
-export type RepliableInteraction = ChatInputCommandInteraction | ComponentOrModal;
+export type RepliableInteraction = ChatInputCommandInteraction | UserContextMenuCommandInteraction | ComponentOrModal;
 
 export interface CommandHandler {
   ack?: Ack;
   /** Staff roles allowed (Host always is). Omit for anyone in the guild. */
   gate?: readonly StaffRole[];
   run(i: ChatInputCommandInteraction, ctx: ElCtx): Promise<void>;
+}
+
+/** A user context-menu command: right-click a member > Apps > <name>. */
+export interface UserCommandHandler {
+  ack?: Ack;
+  gate?: readonly StaffRole[];
+  run(i: UserContextMenuCommandInteraction, ctx: ElCtx): Promise<void>;
 }
 
 export interface ActionHandler {
@@ -352,6 +360,8 @@ export interface ElementalFeature {
   /** Subcommands of the shared staff command /el. */
   staffSubcommands?: APIApplicationCommandSubcommandOption[];
   commandHandlers?: Record<string, CommandHandler>;
+  /** User context-menu commands (guild-only, staff-visible), keyed by their name. */
+  userCommands?: Record<string, UserCommandHandler>;
   actions?: Record<string, ActionHandler>;
   autocomplete?: Record<string, AutocompleteHandler>;
   events?: { [K in ElementalEventName]?: (payload: ElementalEventMap[K], rt: ElementalRuntime) => Promise<void> | void };

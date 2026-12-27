@@ -46,8 +46,9 @@ and project canvases). The rehearsal checklist is
 - **Hand-in** is on the web (by Thu 10 Dec 18:00). The bot's `/handin` is not
   registered (`ELEMENTAL_STUDENT_HANDIN` unset). **Lessons**
   (`/hackathon/island/learn`) are off (`ELEMENTAL_LESSONS` unset).
-  **Healing** stays off. The **web card** is not built; the nightly card is
-  the pixel card (`ELEMENTAL_CARD_URL` unset).
+  **Healing** stays off. The **web card** is not built (`ELEMENTAL_CARD_URL`
+  unset), so the nightly card is one message with two images: the moving
+  island map and the leaderboard PNG.
 
 **Never paste a secret on a command line**: it stays in your shell history.
 Read it into a variable instead, which prints nothing:
@@ -129,6 +130,7 @@ when it landed). CI's `elemental-sql` job checks the order.
 - `20261201230200_elemental_lessons.sql`
 - `20261201230300_elemental_team_element.sql` (a nullable `element` on `hackathon_event_teams`)
 - `20261201230400_elemental_registration_bridge.sql` (member sync and team import)
+- `20261202190000_elemental_team_boards.sql` (one private board per team; PR #530, before the Fri 4 Dec import)
 
 If `main` gains a later migration before the merge, rename these to sort
 after it (CI fails until you do).
@@ -152,6 +154,17 @@ now waits for the island's answer before it adds anyone to the server, so a
 production web with this code and without these five says "try again or
 contact staff" and adds nobody (pressing again after the push works). Once
 they exist and before `seed.ts` (no edition yet), it adds students as before.
+
+**Team voice rooms (later, `20261202170000_elemental_team_voice.sql`).**
+Additive: two nullable columns on `elemental_teams` (the voice room and the
+bot's creation record for it), `elemental_bot_team_set_voice`,
+`elemental_bot_teams_with_rooms`, and voice ids in the team the bot reads,
+`elemental_bot_team_get` and `/el dryrun-cleanup`. Push it (same steps,
+`--dry-run` lists only it) **before** redeploying the bot with voice rooms:
+a bot without the migration logs `elemental_bot_team_set_voice` errors and
+makes no room it can record. A bot from before it keeps working after it.
+Within 5 minutes of the new bot starting, its audit gives every active team
+its voice room (one Discord create each, on the channel queue).
 
 ## C. The bot's database login (right after B)
 
@@ -191,14 +204,15 @@ servers it needs these permissions (integer `2252188813478992`;
 | Bot permission (server-wide) | Why |
 |---|---|
 | Manage Roles | Paid and element roles; channel overwrites on team channels |
-| Manage Channels | Create, rename, move, lock and (rehearsal) delete team channels |
+| Manage Channels | Create, rename, move, lock and (rehearsal) delete team channels and their voice rooms |
 | Manage Events | So it can give the staff roles Manage Events, which is what shows them `/el` (section E) |
 | View Channels, Send Messages, Read Message History | Posts, invites, the picker; re-reading pins and card-override images |
 | Embed Links, Attach Files | `/report` embeds; the island, card and legend file |
 | Create Public Threads, Send Messages in Threads | One `/tester` mirror thread per element in the staff channel |
 | Create Private Threads | `#start-here` and `#news` deny it to students; a channel overwrite may only deny what the bot holds |
-| Connect, Speak, Use Voice Activity | The campfire call and the mentor rooms: their overwrites allow these to Paid and staff |
+| Connect, Speak, Use Voice Activity | The campfire call, the stage and the mentor rooms allow these to Paid and staff; team voice rooms allow them to the team and deny Connect to staff. Without them the bot makes no team voice room |
 | Pin Messages | The team welcome and the canvas link pins |
+| Move Members | The team panel's 👢 kick: disconnects people who are not on the team from its voice room. Not in `setup-guild.ts`'s list (it is not needed to set the server up); without it the kick still locks the voice room and tells the team to ask staff |
 | Add Reactions, Use Application Commands | A channel overwrite may only grant what the bot holds |
 
 - [ ] **Drag the bot's role above Paid** (Server Settings > Roles). Roles the
@@ -265,6 +279,15 @@ Integrations. Every `/el` tool still checks the member's roles itself.
 | `campfire` | `campfire` **voice** channel | Paid and staff | View, Send, Attach Files |
 | `mirror` | `#staff-testers` | **Host, Helper, Mentor only** | View, Send, Create Public Threads, Send in Threads, Read History, Attach Files |
 | `reports` | `#reports` | **Safety and Host only** | View, Send, Embed Links |
+| `stage` | `เวที` **stage** channel, in the event category | Paid listen; Host, Helper, Mentor, Safety and Judge speak | View, Send, Read History (not in `seed.json`) |
+| `questions` | `ถามเจ้าของโจทย์` **forum**, in the event category, tags น้ำ ดิน ลม ไฟ อีเธอร์ | Paid and staff: read, post, answer, react | View, Send, Send in Threads (not in `seed.json`) |
+
+Staff made `เวที` and `ถามเจ้าของโจทย์` by hand; the script finds them by
+name (or `--channel stage=ID`, `--channel questions=ID`), sets the
+overwrites above, adds any element tag the forum lacks and keeps every tag
+already there. It never renames or moves them; it warns when one is not in
+the event category (the category `#start-here` is in). The bot does not
+read them, so they are not in `seed.json`.
 
 **Mentor rooms.** A "Mentor rooms" category with voice channels `mentor-1` to
 `mentor-6`, for booked mentor talks (the owner page's "ห้อง Discord ที่ N" is
@@ -274,10 +297,58 @@ in order, go in `seed.json` as `channel_ids.mentor_rooms`; the bot reads them
 as `settings.mentorRooms` (room N is entry N - 1).
 
 **Categories.** One private category per element, "Water teams" and so on
-(@everyone denied View). The bot makes `fire-07`-style channels in them, each
-with its own overwrites (the team, Host, Helper, Mentor). A category holds 50
-channels. The script warns if anyone outside this plan can see a private
-channel.
+(@everyone denied View). The bot makes one text channel per team in them,
+named after the team's project (a lowercase slug, Thai kept, e.g.
+`rain-catcher`; two teams with the same name both get their plot as a suffix,
+`rocket-03`), with the plot name (`fire-07`) in the channel topic so staff can
+still find a team by plot. A rename (`/el team-rename`) renames both rooms at
+once; the 5-minute audit catches any other rename. Each channel has its own
+overwrites (the team, Host, Helper, Mentor), and next to it a **voice room**
+named after the project as typed: only the team's students may connect
+(at least 2; with fewer it is locked to the bot). Host, Helper and Mentor
+may join every team's voice room, locked or not (Big, 2026-12-06), and a
+Judge does not see it. **Safeguarding exception, decided by Big:** there is
+no presence guard, so an adult can end up in voice with a single student.
+A
+category holds 50 channels, so **25 teams** now that each has two. If an
+element passes 25 teams, make a second category for it ("Fire teams 2",
+@everyone denied View, the bot's overwrite as the first) and add its id
+after the first in that element's `element_category_ids` (section G). The
+script warns if anyone outside this plan can see a private channel.
+
+**Team room panel (Big, 2026-12-04).** The bot pins one control panel in each
+team channel. Only that team's members (and Host or Safety) can press it;
+every answer is private, except the one line a voice press posts.
+
+- The text channel is **always private** to the team and its staff (Big,
+  2026-12-06): other teams never read a team's chat. Only the voice room
+  opens. A text channel still holding the Paid overwrite from the old text
+  toggle is closed by the next channel audit.
+- 🔒/🔓 voice lock (Big, 2026-12-05): **unlocked** lets every Paid student
+  join the voice room. Staff rules do not change: Host, Helper and Mentor
+  may always join, Judges and Safety never see it. Locked is
+  the default and means only the team can connect. The state is the Paid
+  role's overwrite on the voice room (no database flag), so syncs and the
+  audit keep it. A staff account that also holds Paid gets a member
+  overwrite that keeps it out (Judge, Safety), but only if it is linked as
+  staff (`/el link`), so **staff accounts should not hold Paid**.
+- 📣 Call staff (Big, 2026-12-06): any team member may press it. The bot
+  posts in the staff mirror channel (else #reports), pinging the Host,
+  Helper and Mentor roles with a link to the team's voice room. The first of
+  them to press 🙋 ฉันรับเอง takes it: the button goes, and the team chat
+  says who is coming. One call per team every 3 minutes. Needs `mirror` or
+  `reports` in `channel_ids`, or the team is told the call failed.
+- 👢 kick outsiders (Big, 2026-12-05): any team member may press it. It
+  locks the voice room first, then disconnects everyone in it who is not on
+  the team (needs Move Members, above).
+- Each voice press posts one line in the team channel saying who pressed it
+  (a mention that never pings), and the pinned panel shows the new state.
+  Older pinned panels (with the old text toggle, or without the voice
+  buttons) are updated in place by the channel audit, once per team after
+  the bot restarts.
+- 🧭 element picker (optional): the same move as `/el team-set-element`
+  (new plot, category, board). It locks once the team has run `/handin`;
+  after that only `/el team-set-element` can change it.
 
 ## F. Element boards (made by seed.ts)
 
@@ -287,6 +358,45 @@ whiteboard per element ("Elemental Fire 1", "Elemental rehearsal Fire 1"; link
 access edit), owned by `board_owner` (the staff account's user id or sign-in
 email). If an element passes 15 teams, make another board and list the ids for
 that element instead of `"auto"`.
+
+### F2. Team boards (made by the bot, from 20261202190000_elemental_team_boards.sql)
+
+Each live team gets its own private board, `Elemental water-03`, the first
+time the bot syncs its team channel (on the Fri 4 Dec import, or any later
+team). Nothing to run. The board holds one frame with six columns of
+fill-in notes, from finding the people the team helps to whether they want it
+(`lib/elemental/board/frame.ts`), and is linked as the team's canvas, so
+`/tester` notes land in its ให้เขาลองใช้ column with no `/canvas link`; the
+link is pinned in the team channel. The element boards above stay: the first
+one's owner owns every team board, so seed must have run.
+
+The layout is drawn once, when the bot makes a board. A board made by an older
+bot keeps its old layout, so turn team boards on only once the bot runs the
+layout you want: `ELEMENTAL_TEAM_BOARDS=off` in `bot.env` holds them (no
+boards made, no canvases auto-linked); remove the line and redeploy from `main`
+to turn them on, and boards appear within 5 minutes.
+
+Who is on a team board follows the team channel, re-checked every 5 minutes:
+
+| Who | Board |
+|---|---|
+| The team's students (in the server, with Paid), 2 or more | Edit |
+| The students of a team with fewer than 2 | View only |
+| Host, Safety | Edit (to remove a note) |
+| Helper, Mentor | View |
+| Judge, problem owners without a staff role, other teams | No access |
+
+- [ ] A person gets in only once they sign in to passionseed.org with Discord
+      (the seat page's "เข้า Discord ด้วยบัญชีของเรา"). Staff too: every Host,
+      Helper, Mentor and Safety needs that sign-in **and** an `is_staff`
+      member row (`/el link` as staff). The bot logs how many people it could
+      not map, never who.
+- [ ] Site admins can open any board read-only from `/admin`.
+- [ ] An element change (`/el team-set-element`, or the web until it closes)
+      keeps the same board: the bot renames it and its frame (`fire-12` to
+      `water-07`) and links it again. Nothing moves between boards.
+- [ ] A deleted frame is not remade: restore it from the board's version
+      history; the next sync links it again.
 
 ## G. Seed both servers (Wed 2 Dec, after B and E; again after any id change)
 
@@ -340,6 +450,11 @@ ELEMENTAL_QA_URL=https://www.passionseed.org/api/hackathon/elemental/owner-qa/fe
 ELEMENTAL_QA_SECRET=<same random value as on Vercel>
 ```
 
+Optional, only after Big's go: `ELEMENTAL_QA_STUDENT_REMINDER=elemental-2026`
+sends the Meet link 5 minutes before each session with the speaker's poster,
+instead of the 10-minute post (see `docs/features/elemental-owner-qa.md`).
+Leave it unset to keep the 10-minute post.
+
 What protects the SHIFT bot:
 
 - A missing or wrong `ELEMENTAL_*` value (an admin database login, a SHIFT
@@ -374,6 +489,13 @@ ssh <bot host> docker exec passionseed-discord-bot node --import tsx bot/src/ind
 
 - [ ] In each Elemental server, as Host: `/el totals` answers. `/el picker`
       posts the element buttons in `#start-here` (for students with no team).
+- [ ] As Host, `/el welcome`: it edits the bot's own welcome in `#start-here`
+      (the one posted on 22 Nov that still says to type a `/join` code) in
+      place, or posts it if the bot has none there. It links `ถามทีมงาน`,
+      `เวที` and `🔥 campfire` by their names in the server and says which it
+      could not find (those are written as plain names). It pings nobody.
+      The text is `bot/src/elemental/copy/welcome.ts`; its dates come from
+      `facts.ts`. Run it again after any change to that text.
 - [ ] In the SHIFT server, `/island` still works.
 
 **Rollback**: `bot/deploy.sh <bot host> --rollback` runs the previous image.
@@ -381,6 +503,20 @@ To turn only Elemental off, take `,elemental` out of `BOT_MODULES` and
 redeploy (or `--rollback`). Migrations are additive, so either is safe.
 
 ## I. Members and teams (Wed 2 Dec, Thu night, Fri 18:00, Sat 10:15)
+
+**Automatic web team sync (Fri 4 Dec to Sat 5 Dec 10:00).** Once migration
+`20261204200000_elemental_web_team_sync.sql` is applied, the bot runs the
+member sync and the team import itself, on start and every 30 minutes, until
+web team changes close (`ELEMENTAL.teamChangeClosesAt`), then stops
+(`bot/src/elemental/webTeamSync.ts`). On top of what the scripts below do, it
+takes members off an island team when they left that web team, renames a
+team when its web name changed (if the island accepts the name), and gives a
+new team with no element the balanced one. It never touches a member staff
+moved with `/el team-move-member`, a team staff renamed with `/el team-rename`,
+staff accounts, or anyone holding a staff role. Each run logs one line of
+counts (`[elemental] web team sync: ...`). It does not take the Paid role
+off: run `sync-members.ts` for that. Switch it off with
+`ELEMENTAL_WEB_SYNC=off` and a bot restart; the scripts below still work.
 
 **Members.** Every paid sign-up that pressed Connect Discord becomes a
 member right after linking. The backfill catches those who linked before the
@@ -408,14 +544,17 @@ pnpm exec dotenv -e .env.local -- tsx scripts/elemental/sync-members.ts
       next run. The admin page's status change syncs the seat at once; the
       Paid role comes off on the next `sync-members.ts`.
 - [ ] A relinked Discord account, or a member added after the team channel
-      exists, flags the team (`reconcile_at`); the sweep sets the channel's
-      people again within 3 minutes (the old account loses access). A change
+      exists, flags the team (`reconcile_at`); the sweep sets the people of
+      the channel and its voice room again within 3 minutes (the old account
+      loses access to both). A change
       while the bot is making the first channel is not lost either (the
       team's `roster_version`). What SQL cannot see (someone left the server,
       or gained or lost a staff role or Paid) the bot's audit finds within 5
       minutes and flags the same way. Only students who are in the server and
       hold Paid count toward a channel's two; with fewer, it is locked to
-      staff roles (or not made yet).
+      staff roles (or not made yet), and its voice room to nobody but the
+      bot. The audit also makes a voice room that is missing (a team from
+      before voice rooms, or a room someone deleted).
 
 **Teams.** Each web team's element is the team's own pick
 (`hackathon_event_teams.element`), free to change until **Fri 4 Dec 18:00**
@@ -444,13 +583,14 @@ pnpm exec dotenv -e .env.local -- tsx scripts/elemental/import-teams.ts --elemen
       connected Discord), or `NAME REFUSED` (give `--name <id>="..."`, 3 to
       60 characters). `N hold a staff role in Discord, so not on the team`
       names nobody: check the team with `/el whois` if it looks wrong.
-- [ ] The bot makes each new team's channel within 3 minutes (its sweep).
+- [ ] The bot makes each new team's channel and its voice room within 3
+      minutes (its sweep).
 - [ ] Safe to run again: it adds members who connected since and never
       changes a team already on the island. Run it once more on **Sat 5 Dec
       at 10:15**, after web team changes close at 10:00. A team whose web
       element changed after it is on the island is reported; if staff agree,
       `/el team-set-element slot:<n> element:<x>` moves its plot, channel
-      category and canvas board (the team must link a canvas on the new board).
+      category and channel; the team keeps its own board, renamed (F2).
 - [ ] Students with no team stay off every team: `/el unteamed`, then
       `/el team-create`.
 
@@ -477,7 +617,8 @@ says "already claimed".
 - [ ] Run [the checklist](elemental-dry-run.md) with 30+ people.
 - [ ] After: `/el dryrun-cleanup confirm:elemental-dryrun` in the rehearsal
       server. It touches no `elemental-2026` row, and deletes only team
-      channels the bot itself made for that team (its creation record); any
+      channels and voice rooms the bot itself made for that team (its
+      creation record for each); any
       other stored channel is skipped and counted (`ไม่ลบ N ห้อง`): check
       those by hand.
 
@@ -487,11 +628,56 @@ says "already claimed".
 |---|---|
 | Fri 4 19:00 | Opening post in news: the island, "connect Discord on your seat page", teams from the web already have a plot, solos pick an element and `/team create` |
 | 19:55, Fri 4 to Thu 10 | News: the campfire call with the voice link. Campfire chat: the island and the legend. Not sent if more than an hour late |
-| 20:30, Fri 4 to Thu 10 | The pixel card in news (or that day's `/el card-override`), totals in the caption |
+| 20:30, Fri 4 to Thu 10 | The pixel card in news (or that day's `/el card-override`), totals in the caption; with `ELEMENTAL_NEWS_DIGEST` on, the caption is the digest and the bell posts nothing ([news digest](../hackathon/elemental-news-digest.md)) |
 | 21:00, Sat 5 to Wed 9 | One line in each live team's own channel that has no check-in that day (a `/checkin`, a tester entry or a finished lesson count). No DM, no mention. Teams that checked in get nothing |
 | Fri 11 | Nothing (judges review) |
 | Sat 12 12:00 | The Demo Day post in news: the final card, how many times the island tested with real people (tester entries), invited teams see you at CSII 13:00 to 17:00 |
 | post time + 15 min | If a post is still unsent: one note in the staff channel pinging Host |
+
+**Database watchdog (from Sat 5 Dec).** Once a minute the bot reads the
+database's numbers (`elemental_bot_db_health`, migration
+`20261205090000_elemental_bot_db_health.sql`; `bot/src/elemental/dbWatch.ts`)
+and posts to the staff channel (the mirror channel, else #reports, in the
+real server only) when one of these holds for 3 minutes: the database doesn't
+answer, a read takes over 3 s, connections reach 85% of the limit, 3 or more
+queries run over 30 s, or whiteboard saves average over 2 s across the last
+5 minutes. It posts again only for a new kind of problem, once when all is
+clear for 3 minutes, and once when Postgres restarts. The ⚠️ problem notes
+tag the Host role (when it is set); the all-clear and the restart note don't.
+Numbers only. Before the migration is pushed it still reports "not answering" and
+"slow". Switch it off with `ELEMENTAL_DB_WATCH=off` and a bot restart.
+
+**Daily usage report (22:00).** Every night at 22:00 Bangkok time the bot posts
+one chart to the same staff channel: board saves per 10 minutes on this
+edition's Elemental boards (element boards and team boards) over the 24 hours
+ending at that 22:00 (22:00 the day before to 22:00 today, with a dashed line at
+midnight), with a caption giving the saves, how many people saved on how many
+boards, the busiest 10 minutes, and how many ⚠️ watchdog notes the bot posted in
+those 24 hours (counted in memory, so after a restart it says since when). No
+pings, numbers only. It reads `elemental_bot_usage_window` (migration
+`20261205180000_elemental_bot_usage_day.sql`; `bot/src/elemental/usageReport.ts`)
+and posts nothing until that migration is pushed. A restart never re-posts a
+day; a timer that wakes more than 2 hours late skips that night. It runs to `ELEMENTAL_USAGE_REPORT_UNTIL` (YYYY-MM-DD), else the last day
+of the schedule, else Sat 12 Dec. Switch it off with `ELEMENTAL_USAGE_REPORT=off`
+and a bot restart.
+
+**Board evidence sync (from 6 Dec, every 10 minutes).** The island's trees grow
+with the evidence on each team's board, not with `/tester` entries (founder
+decision 2026-12-06): a tree's stage is how many of the board's 7 columns
+(map, target, interview, problem, idea, test, pitch) hold a written note, under
+the same rule the mentors' evidence view uses (`lib/elemental/board/evidence.ts`;
+a `/tester` entry also fills the test column). Every 10 minutes, and once right
+before the nightly card, the bot reads the boards a page at a time
+(`elemental_bot_evidence_inputs`), works out each team's columns and writes the
+changes (`elemental_bot_evidence_set`; migration
+`20261206210000_elemental_board_evidence.sql`, `bot/src/elemental/evidenceSync.ts`).
+One log line per run: `evidence sync <edition>: N teams, N changed, N written,
+N with all 7 columns`. Push the migration, then deploy the bot: until the bot's
+first run every tree reads stage 0, and before the migration the sync logs a
+code and changes nothing. The judges' `/el export` reads the new
+`elemental_bot_island_evidence`, so it also needs the migration. Switch the sync
+off with `ELEMENTAL_EVIDENCE_SYNC=off` and a bot restart: the trees then keep
+the last stages written.
 
 ## M. 19:30 every night: pre-flight and fallbacks
 
@@ -511,6 +697,7 @@ says "already claimed".
 | Demo Day post missing at 12:00 on Sat 12 | Host | `/el post-now kind:demo` |
 | Legend or campfire picture missing at 19:55 | Host | `/el post-now kind:legend` or `kind:call` |
 | Notes not on the canvas | Helper | Entries still count. `/el resync` |
+| Student cannot open the team board | Helper | They must sign in to passionseed.org with Discord; access follows within 5 minutes. A team under 2 students only views |
 | Team channel not created | Host | The sweep retries every 3 minutes. Check Manage Channels, Manage Roles and that the category is not full |
 | Staff role given to a student on a team | Host | Staff can never be on a team; take the role off, or archive and remake the team |
 | `/report` not reaching `#reports` | Safety | The pinned fallback; check `channels.reports` and the bot's View/Send there |

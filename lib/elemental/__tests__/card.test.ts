@@ -2,7 +2,9 @@
  * @jest-environment node
  */
 import { createHash } from "node:crypto";
+import path from "node:path";
 
+import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
 import { PNG } from "pngjs";
 
 import { ELEMENTAL_PALETTE, ELEMENTAL_SPRITES } from "../../../bot/assets/elemental/sprites";
@@ -14,12 +16,17 @@ import { renderIslandPixels } from "../island/render";
 import { buildElementalScene, type ElementalPlotInput, type ElementalScene } from "../island/scene";
 import { SECTOR_ORDER, candidateSlots } from "../island/sectors";
 import { hexRgba, pack } from "../island/surface";
+import type { NameFont } from "../island/names";
+
+const FAMILY = "Elemental Card Test";
+GlobalFonts.registerFromPath(path.join(process.cwd(), "lib/shift-round/certificate/fonts/BaiJamjuree-Bold.ttf"), FAMILY);
+const font: NameFont = { createCanvas: (w, h) => createCanvas(w, h), family: FAMILY };
 
 /**
  * sha256 of the decoded RGB pixels of cardPng(props()).
  * Update only with a layout, sprite or island change you meant (and look at the PNG).
  */
-const PINNED = "a22897dfde2f8160eb06bab53c3ed174fabd5b02386750b87e1e9015f88f0dde";
+const PINNED = "a7771937ee9a37dd49acb29deb8f029a5518497b2727a3315cfac156fb629edd";
 
 const MAX_BYTES = 1.5 * 1024 * 1024;
 
@@ -125,11 +132,23 @@ describe("cardPng", () => {
     }
   });
 
-  it("keeps every plot (tree, flag, lantern, tag, pips) inside the land box, so the crop never cuts one", () => {
-    const box = elementalLayout("portrait").landBoxPx;
-    for (const p of renderIslandPixels(full(), { layout: "portrait" }).plots) {
-      expect(p.box.x >= box.x && p.box.y >= box.y && p.box.x + p.box.w <= box.x + box.w && p.box.y + p.box.h <= box.y + box.h).toBe(true);
+  it.each([
+    ["portrait", false],
+    ["portrait", true],
+    ["landscape", true],
+  ] as const)("keeps every plot (tree, flag, lantern, tag or name label, pips) inside the %s land box (names: %s), so no crop cuts one", (layout, named) => {
+    const box = elementalLayout(layout).landBoxPx;
+    // The longest names, so every label grows as wide as its room allows.
+    const long = ["Water Guardians of Chiang Mai Province", "ปุ๋ยหมักชุมชนบ้านเราเพื่อโลกที่ยั่งยืน", "Night Market Recyclers"];
+    const scene = buildElementalScene(
+      Array.from({ length: 200 }, (_, k) => ({ slot: k + 1, element: SECTOR_ORDER[k % 5], counted: 7, lit: true, badges: 5, name: long[k % long.length] }))
+    );
+    const out: string[] = [];
+    for (const p of renderIslandPixels(scene, { layout, names: named ? font : undefined }).plots) {
+      if (named) expect(p.name).not.toBeNull();
+      if (!(p.box.x >= box.x && p.box.y >= box.y && p.box.x + p.box.w <= box.x + box.w && p.box.y + p.box.h <= box.y + box.h)) out.push(`${p.slot} ${JSON.stringify(p.box)}`);
     }
+    expect(out).toEqual([]);
   });
 
   it("draws plot tag digits with 2 x 2 (or bigger) pixels", () => {
@@ -244,7 +263,8 @@ type NoFreeString<T> = [HasFreeString<T>] extends [never] ? true : false;
 
 const typeChecks: {
   keys: Equals<keyof CardProps, "island" | "helped" | "checkedIn" | "topElement" | "levels">;
-  noFreeText: NoFreeString<CardProps>;
+  // The one string on the island is each plot's team name (Big, 2026-12-05), and the names font's family.
+  noFreeText: NoFreeString<Omit<CardProps, "island"> & { island: Omit<CardProps["island"], "plots" | "names"> & { plots: Omit<CardProps["island"]["plots"][number], "name">[] } }>;
   control: Equals<keyof CardProps, "island" | "helped">;
 } = { keys: true, noFreeText: true, control: false };
 

@@ -13,6 +13,7 @@ export function ParentEmailForm({
   token,
   memberId,
   resend,
+  sameAddress,
   quiet,
   demo,
 }: {
@@ -20,6 +21,8 @@ export function ParentEmailForm({
   memberId: string;
   /** A link was sent already: offer to send again or to another address. */
   resend?: boolean;
+  /** One button that sends a new link to the address already saved, no typing: after a withdrawal. */
+  sameAddress?: boolean;
   /** An outline button: the hackathon home keeps one bright button, for the step that's next. */
   quiet?: boolean;
   demo?: boolean;
@@ -43,12 +46,38 @@ export function ParentEmailForm({
     if (demo) return;
     setError(null);
     startTransition(async () => {
-      const result = await sendParentLink({ token, memberId, parentEmail: email });
+      const result = await sendParentLink({ token, memberId, parentEmail: sameAddress ? undefined : email });
       if (result.ok) {
         setSent(true);
         router.refresh();
       } else setError(result.error);
     });
+  }
+
+  const status = (
+    <>
+      {sent && <p className="text-sm font-semibold" role="status">ส่งแล้ว บอกผู้ปกครองให้เช็กอีเมล (และกล่องสแปม)</p>}
+      {error && <ErrorText>{error}</ErrorText>}
+    </>
+  );
+
+  if (sameAddress) {
+    return (
+      <div className="space-y-2">
+        <button
+          type="button"
+          onClick={send}
+          disabled={pending || sent}
+          aria-busy={pending}
+          className={primaryClass}
+          style={quiet ? outline : filled}
+        >
+          {pending && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />}
+          ส่งลิงก์ใหม่ให้ผู้ปกครอง
+        </button>
+        {status}
+      </div>
+    );
   }
 
   return (
@@ -76,8 +105,7 @@ export function ParentEmailForm({
           ส่งลิงก์ให้ผู้ปกครอง
         </button>
       </div>
-      {sent && <p className="text-sm font-semibold" role="status">ส่งแล้ว บอกผู้ปกครองให้เช็กอีเมล (และกล่องสแปม)</p>}
-      {error && <ErrorText>{error}</ErrorText>}
+      {status}
     </div>
   );
 }

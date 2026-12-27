@@ -8,7 +8,7 @@ import { z } from "zod";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const canvasScopeSchema = z.union([
+const canvasScopeSchema = z.union([
   z.object({ all: z.literal(true) }).strict(),
   z.object({ boardId: z.string().regex(UUID), frameId: z.string().min(1).max(100) }).strict(),
 ]);
@@ -34,7 +34,7 @@ export const canvasChatRequestSchema = z
   })
   .refine(({ messages }) => messages.at(-1)?.role === "user", { message: "The last message must be the admin's" });
 
-export type CanvasChatRequest = z.infer<typeof canvasChatRequestSchema>;
+type CanvasChatRequest = z.infer<typeof canvasChatRequestSchema>;
 export type ChatMessage = CanvasChatRequest["messages"][number];
 
 /**

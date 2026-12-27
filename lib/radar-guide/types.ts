@@ -92,7 +92,7 @@ export interface GuideTracker {
 // Attribution and visits
 // ---------------------------------------------------------------------------
 
-export const UA_APPS = ["instagram", "tiktok", "line", "facebook", "other"] as const;
+const UA_APPS = ["instagram", "tiktok", "line", "facebook", "other"] as const;
 export type UaApp = (typeof UA_APPS)[number];
 
 export interface RadarAttribution {
@@ -102,11 +102,6 @@ export interface RadarAttribution {
   utm_content: string | null;
   referrer_host: string | null;
   ua_app: UaApp | null;
-}
-
-export interface RadarVisitContext {
-  visitId: string;
-  attribution: RadarAttribution;
 }
 
 // ---------------------------------------------------------------------------
@@ -147,17 +142,8 @@ export interface RadarReel {
   dmEnabled: boolean;
 }
 
-export interface RadarLink {
-  code: string;
-  fieldSlug: string | null;
-  /** The guide page key (SQL column `chapter_key`). */
-  chapterKey: GuidePageKey | null;
-  utm: { source: string; medium: string; campaign: string; content: string | null };
-  isActive: boolean;
-}
-
 export type RadarMatchedBy = "keyword" | "request_phrase" | "admin";
-export type RadarCampaignKey = "radar" | "shift" | "uni" | "port";
+type RadarCampaignKey = "radar" | "shift" | "uni" | "port";
 
 export interface CommentTarget {
   campaign: RadarCampaignKey;
@@ -173,46 +159,15 @@ export interface CommentTarget {
 // Row types for the new tables (until database.types.ts is regenerated)
 // ---------------------------------------------------------------------------
 
-/** `public.radar_visits` (one row per page visit, hub has `field_slug` NULL). */
-export interface RadarVisitRow {
-  visit_id: string;
-  session_id: string;
-  user_id: string | null;
-  field_slug: string | null;
-  utm_source: string | null;
-  utm_medium: string | null;
-  utm_campaign: string | null;
-  utm_content: string | null;
-  referrer_host: string | null;
-  ua_app: UaApp | null;
-  created_at: string;
-}
-
-/** `public.radar_guide_events`. */
-export interface RadarGuideEventRow {
-  id: string;
-  visit_id: string;
-  session_id: string;
-  user_id: string | null;
-  field_slug: string | null;
-  event_type: GuideEventType;
-  chapter_key: string | null;
-  card_id: string | null;
-  target: string | null;
-  value_int: number | null;
-  metadata: Record<string, unknown>;
-  created_at: string;
-}
-
-export const RADAR_CAREER_REQUEST_STATUSES = [
+const RADAR_CAREER_REQUEST_STATUSES = [
   "new",
   "merged",
   "planned",
   "published",
   "rejected",
 ] as const;
-export type RadarCareerRequestStatus = (typeof RADAR_CAREER_REQUEST_STATUSES)[number];
-export type RadarCareerRequestSource = "page" | "ig_comment";
+type RadarCareerRequestStatus = (typeof RADAR_CAREER_REQUEST_STATUSES)[number];
+type RadarCareerRequestSource = "page" | "ig_comment";
 
 /** `public.radar_career_requests`. Admin-only; free text from minors, no contact details. */
 export interface RadarCareerRequestRow {
@@ -290,17 +245,6 @@ export interface RadarLinkRow {
   updated_at: string;
 }
 
-/** `public.radar_link_clicks`. `code` is not an FK, so alias clicks log too. */
-export interface RadarLinkClickRow {
-  id: string;
-  code: string;
-  field_slug: string | null;
-  /** Guide page from a typed `<alias>-<page>` code (migration 20261111100300). */
-  page_key: string | null;
-  ua_app: UaApp | null;
-  created_at: string;
-}
-
 export type RadarCommentDmMode = "auto" | "admin";
 export type RadarCommentDmStatus = "claimed" | "sent" | "failed" | "skipped";
 
@@ -340,12 +284,6 @@ export interface RadarReelInsightRow {
   profile_visits: number | null;
   raw: Record<string, unknown>;
   created_at: string;
-}
-
-/** New columns on `public.dm_conversations` (migration 20261111100300). */
-export interface DmConversationRadarColumns {
-  origin: "radar" | null;
-  radar_reply_sent_at: string | null;
 }
 
 // ---------------------------------------------------------------------------

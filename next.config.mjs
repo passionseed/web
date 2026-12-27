@@ -1,4 +1,5 @@
 import bundleAnalyzer from "@next/bundle-analyzer";
+import { buildContentSecurityPolicy } from "./lib/security/csp.mjs";
 
 const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
@@ -46,17 +47,34 @@ const nextConfig = {
         destination: "/hackathon/elemental",
         permanent: false,
       },
+      // Programs that ended or never opened (27 Dec 2026): TechSeed stopped after
+      // #5, ProjectSeed never went on sale, and PathLab camps and Talent have had
+      // no sign-up since August. The pages are still in app/. To bring one back,
+      // delete its line. Sub-pages people still use (/projectseed/hub,
+      // /projectseed/safeguarding, /pathlab/poster) are not redirected.
+      ...[
+        ["/techseed", "/shift"],
+        ["/curriculum/:program(techseed|pathlab)/:page", "/shift"],
+        ["/pathlab", "/shift"],
+        ["/pathlab/for-parents", "/shift"],
+        ["/projectseed", "/shift-high"],
+        ["/projectseed/parents", "/shift-high"],
+        ["/talent", "/hackathon/elemental/gallery"],
+        // One contact page. /support had a form that sent nothing, and /link's main button was dead.
+        ["/support", "/contact"],
+        ["/link", "/contact"],
+      ].map(([source, destination]) => ({ source, destination, permanent: false })),
       {
         source: "/hackathon/sponsor",
         destination: "/hackathon/elemental/sponsor",
         permanent: false,
       },
       // The 1st edition's admin tools moved to the archive; old bookmarks follow.
-      // "participants" is not in this list: /admin/hackathon/participants is
-      // Elemental's own Participants tab now.
+      // "participants" and "mentors" are not in this list: /admin/hackathon/participants
+      // and /admin/hackathon/mentors are Elemental's own tabs now.
       {
         source:
-          "/admin/hackathon/:section(activities|analytics|email-sender|gallery|learning|mentors|push-sender|questionnaire|team-directions|team-finder|team-submissions|teams)/:rest*",
+          "/admin/hackathon/:section(activities|analytics|email-sender|gallery|learning|push-sender|questionnaire|team-directions|team-finder|team-submissions|teams)/:rest*",
         destination: "/admin/archive/hackathon-healthcare/:section/:rest*",
         permanent: false,
       },
@@ -91,13 +109,31 @@ const nextConfig = {
   // Bundle licensed fonts for dynamic social-image handlers.
   outputFileTracingIncludes: {
     "/*": ["./lib/og/fonts/*.ttf"],
+    // Home, /about and /shift share images (lib/og/film).
+    "/opengraph-image": ["./lib/og/film/*.png"],
+    "/about/opengraph-image": ["./lib/og/film/*.png"],
+    "/shift/opengraph-image": ["./lib/og/film/*.png"],
     // SHIFT certificate images (@napi-rs/canvas reads these at runtime).
     "/c/**": ["./lib/shift-round/certificate/fonts/*.ttf"],
     "/api/shift/cert-health": ["./lib/shift-round/certificate/fonts/*.ttf"],
+    // Team names on the Elemental island picture (components/hackathon/elemental/island/picture.ts).
+    "/hackathon/island/png": ["./lib/shift-round/certificate/fonts/BaiJamjuree-Bold.ttf"],
     // Code-authored Career Radar guides read clips.json and captions from disk (registry.server).
     "/radar/**": ["./lib/radar-guides/**/clips.json", "./lib/radar-guides/**/clips/*.vtt"],
     // Elemental share page: the school list (search) and the poster without its QR code (poster maker).
     "/api/hackathon/elemental/**": ["./lib/hackathon/elemental/schools/schools.json", "./lib/hackathon/elemental/share/poster-base.*"],
+    // Demo Day invitation letters (lib/hackathon/elemental/demo-day-letter-pdf.ts) draw Thai with these fonts.
+    "/api/hackathon/elemental/demo-day/**": ["./lib/shift-round/certificate/fonts/*.ttf", "./lib/hackathon/elemental/letter-assets/*.png"],
+    "/api/admin/hackathon/demo-day/letter/**": ["./lib/shift-round/certificate/fonts/*.ttf", "./lib/hackathon/elemental/letter-assets/*.png"],
+    "/hackathon/elemental/demo-day/test-letter": ["./lib/shift-round/certificate/fonts/*.ttf", "./lib/hackathon/elemental/letter-assets/*.png"],
+    // The Elemental certificate (lib/og/elemental-certificate.ts): Thai fonts, the element photos and the logos.
+    "/hackathon/elemental/certificate/**": [
+      "./lib/shift-round/certificate/fonts/*.ttf",
+      "./public/hackathon/poster/elemental/bg/*.jpg",
+      "./public/hackathon/elemental/press/*.png",
+      "./public/hackathon/elemental/sponsor/*-trim.png",
+      "./public/hackathon/elemental/sponsor/airgradient-blue.svg",
+    ],
   },
   // Native Skia binding for the SHIFT certificate renderer: load from node_modules, never bundle.
   serverExternalPackages: ["@napi-rs/canvas"],
@@ -171,6 +207,25 @@ const nextConfig = {
           },
         ],
       },
+      // Site pictures: a browser keeps them for a day, then refreshes in the background. Without
+      // this, every visit asks the server about every picture again. Folders of files only, never
+      // a path a route answers (some routes serve private images). To replace a picture sooner
+      // than a day, give the new file a new name.
+      ...[
+        "/:file(passion-seed-logo-96.webp)",
+        "/about/:file(.+\\.webp)",
+        "/hackathon/:file(HackLogo-header.png)",
+        "/hackathon/:dir(healthcare|sponsors)/:path*",
+        "/hackathon/elemental/press/:file(.+\\.(?:png|webp|svg))",
+        "/hackathon/gallery/mascot-frames/:path*",
+        "/images/:path*",
+        "/request-for-winners/:file(.+\\.webp)",
+        "/shift/:dir(banners|globe|testimonial)/:path*",
+        "/shift-high/scene/:path*",
+      ].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      })),
       {
         source: "/hackathon/elemental/media/:path*",
         headers: [
@@ -207,6 +262,11 @@ const nextConfig = {
           {
             key: "Referrer-Policy",
             value: "origin-when-cross-origin",
+          },
+          {
+            // Report-only: blocks nothing (lib/security/csp.mjs).
+            key: "Content-Security-Policy-Report-Only",
+            value: buildContentSecurityPolicy(),
           },
         ],
       },

@@ -62,7 +62,7 @@ BEGIN
     'Not Joined', 'air', ARRAY[pg_temp.uid(4)]), 'not_claimed');
   -- Name rules: length and contacts (named field, never the text).
   PERFORM pg_temp.expect_error(format('SELECT public.elemental_bot_team_create(%L, %L, %L, %L, %L)', pg_temp.g_real(), pg_temp.uid(4),
-    'ab', 'air', ARRAY[pg_temp.uid(5)]), 'bad_project_name');
+    'a', 'air', ARRAY[pg_temp.uid(5)]), 'bad_project_name');
   PERFORM pg_temp.expect_error(format('SELECT public.elemental_bot_team_create(%L, %L, %L, %L, %L)', pg_temp.g_real(), pg_temp.uid(4),
     repeat('x', 61), 'air', ARRAY[pg_temp.uid(5)]), 'bad_project_name');
   PERFORM pg_temp.expect_error(format('SELECT public.elemental_bot_team_create(%L, %L, %L, %L, %L)', pg_temp.g_real(), pg_temp.uid(4),

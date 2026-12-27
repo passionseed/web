@@ -34,7 +34,7 @@ export interface MentorFlag {
   days?: number;
 }
 
-export const FLAG_LABEL = {
+const FLAG_LABEL = {
   no_idea: "ยังไม่เลือกไอเดีย",
   no_people: "ยังไม่มีหลักฐานคุยกับคน",
   silent: (days: number) => `เงียบ ${days} วัน`,
@@ -42,7 +42,7 @@ export const FLAG_LABEL = {
 } as const;
 
 /** Logs of `type` the counts know about, or null when no mission in this round uses the type. */
-export function partHave(counts: MissionCounts, type: EvidenceType): number | null {
+function partHave(counts: MissionCounts, type: EvidenceType): number | null {
   let found = false;
   let have = 0;
   for (const m of counts.missions) {

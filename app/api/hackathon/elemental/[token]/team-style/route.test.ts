@@ -23,7 +23,6 @@ jest.mock("@/lib/supabase/hackathon-story-proofs", () => ({
 }));
 jest.mock("@/lib/hackathon/elemental/team-style-phase", () => ({ teamStyleEditable: () => editable }));
 
-import { TEAM_STYLE_TIERS } from "@/lib/hackathon/elemental/team-style";
 
 import { POST } from "./route";
 
@@ -51,26 +50,27 @@ beforeEach(() => {
 });
 
 it("saves a board name and a style the team has unlocked, for the whole team", async () => {
-  teamLinkNumbers.mockResolvedValue({ devices: TEAM_STYLE_TIERS.effect, paid: 2 });
+  teamLinkNumbers.mockResolvedValue({ devices: 50, paid: 2 });
+  teamHasStoryProof.mockResolvedValue(true);
   const { status, json } = await save({ style: FULL, boardName: "  ไฟป่า " });
   expect(status).toBe(200);
   expect(json).toMatchObject({ style: FULL, boardName: "ไฟป่า" });
   expect(teamLinkNumbers).toHaveBeenCalledWith("elemental-2026", ["reg-1", "reg-2"]);
-  expect(saveNameStyle).toHaveBeenCalledWith("elemental-2026", { id: "reg-1", teamId: "team-1" }, { style: FULL, boardName: "ไฟป่า" });
+  expect(saveNameStyle).toHaveBeenCalledWith("elemental-2026", { id: "reg-1", teamId: "team-1" }, { style: FULL, boardName: "ไฟป่า" }, { renameTeam: false });
 });
 
 it("saves a board name alone without counting devices", async () => {
   const { status } = await save({ boardName: "ไฟป่า" });
   expect(status).toBe(200);
   expect(teamLinkNumbers).not.toHaveBeenCalled();
-  expect(saveNameStyle).toHaveBeenCalledWith("elemental-2026", { id: "reg-1", teamId: "team-1" }, { style: undefined, boardName: "ไฟป่า" });
+  expect(saveNameStyle).toHaveBeenCalledWith("elemental-2026", { id: "reg-1", teamId: "team-1" }, { style: undefined, boardName: "ไฟป่า" }, { renameTeam: false });
 });
 
-it("refuses a part the team hadn't unlocked", async () => {
-  teamLinkNumbers.mockResolvedValue({ devices: TEAM_STYLE_TIERS.font, paid: 0 });
+it("refuses a part the team hadn't unlocked: devices alone open nothing", async () => {
+  teamLinkNumbers.mockResolvedValue({ devices: 500, paid: 0 });
   const { status, json } = await save({ style: FULL });
   expect(status).toBe(403);
-  expect(json).toMatchObject({ error: "locked", parts: ["effect"] });
+  expect(json).toMatchObject({ error: "locked", parts: ["color", "font", "effect"] });
   expect(saveNameStyle).not.toHaveBeenCalled();
 });
 
@@ -81,7 +81,7 @@ it("lets a team with a member's live Instagram Story proof save every part, chec
   expect(status).toBe(200);
   expect(json).toMatchObject({ style: FULL });
   expect(teamHasStoryProof).toHaveBeenCalledWith("elemental-2026", ["reg-1", "reg-2"]);
-  expect(saveNameStyle).toHaveBeenCalledWith("elemental-2026", { id: "reg-1", teamId: "team-1" }, { style: FULL, boardName: undefined });
+  expect(saveNameStyle).toHaveBeenCalledWith("elemental-2026", { id: "reg-1", teamId: "team-1" }, { style: FULL, boardName: undefined }, { renameTeam: false });
 });
 
 it("refuses anything that isn't on the lists, a free second colour included", async () => {
@@ -105,7 +105,7 @@ it("saves a sign-up without a team on its own registration", async () => {
   const ok = await save({ style: PLAIN, boardName: "หมาป่าเดียวดาย" });
   expect(ok.status).toBe(200);
   expect(teamLinkNumbers).toHaveBeenLastCalledWith("elemental-2026", ["reg-9"]);
-  expect(saveNameStyle).toHaveBeenCalledWith("elemental-2026", { id: "reg-9", teamId: null }, { style: PLAIN, boardName: "หมาป่าเดียวดาย" });
+  expect(saveNameStyle).toHaveBeenCalledWith("elemental-2026", { id: "reg-9", teamId: null }, { style: PLAIN, boardName: "หมาป่าเดียวดาย" }, { renameTeam: false });
 });
 
 it("refuses after Demo Day, cross-site requests and cancelled sign-ups", async () => {
@@ -116,4 +116,11 @@ it("refuses after Demo Day, cross-site requests and cancelled sign-ups", async (
   getRegistrationByToken.mockResolvedValue({ id: "reg-1", status: "cancelled", team: null });
   expect((await save({ boardName: "ไฟป่า" })).status).toBe(403);
   expect(saveNameStyle).not.toHaveBeenCalled();
+});
+
+it("renames the team too only when its starter sets the board name (one team name, 2026-12-02)", async () => {
+  getRegistrationByToken.mockResolvedValue({ id: "reg-1", status: "paid", isTeamStarter: true, team: { id: "team-1", name: "ทีมมิว" } });
+  const { status } = await save({ boardName: "ไฟป่า" });
+  expect(status).toBe(200);
+  expect(saveNameStyle).toHaveBeenCalledWith("elemental-2026", { id: "reg-1", teamId: "team-1" }, { style: undefined, boardName: "ไฟป่า" }, { renameTeam: true });
 });

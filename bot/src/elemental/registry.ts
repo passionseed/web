@@ -3,13 +3,15 @@ import {
   InteractionContextType,
   PermissionFlagsBits,
   type RESTPostAPIChatInputApplicationCommandsJSONBody,
+  type RESTPostAPIContextMenuApplicationCommandsJSONBody,
 } from "discord.js";
 
-import type { ActionHandler, AutocompleteHandler, CommandHandler, ElementalFeature } from "./context";
+import type { ActionHandler, AutocompleteHandler, CommandHandler, ElementalFeature, UserCommandHandler } from "./context";
 import { feature as join } from "./features/join";
 import { feature as teams } from "./features/teams";
 import { feature as teamops } from "./features/teamops";
 import { feature as canvas } from "./features/canvas";
+import { feature as interview } from "./features/interview";
 import { feature as tester } from "./features/tester";
 import { feature as staff } from "./features/staff";
 import { feature as schedule } from "./features/schedule";
@@ -19,6 +21,19 @@ import { feature as handin } from "./features/handin";
 import { feature as powerup } from "./features/powerup";
 import { feature as report } from "./features/report";
 import { feature as mentor } from "./features/mentor";
+import { feature as teamroom } from "./features/teamroom";
+import { feature as ticket } from "./features/ticket";
+import { feature as vcboard } from "./features/vcboard";
+import { feature as teamnotes } from "./features/teamnotes";
+import { feature as learn } from "./features/learn";
+import { feature as voiceconsent } from "./features/voiceconsent";
+import { feature as voicedm } from "./features/voicedm";
+import { feature as demoday } from "./features/demoday";
+import { feature as voicelog } from "./features/voicelog";
+import { feature as teamlookup } from "./features/teamlookup";
+import { feature as mentordm } from "./features/mentordm";
+import { feature as judgerooms } from "./features/judgerooms";
+import { feature as shifthigh } from "./features/shifthigh";
 
 /**
  * The fixed list of Elemental features. Each later ticket replaces its own
@@ -31,6 +46,7 @@ export const FEATURES: readonly ElementalFeature[] = [
   teamops,
   canvas,
   tester,
+  interview,
   staff,
   schedule,
   bell,
@@ -39,6 +55,19 @@ export const FEATURES: readonly ElementalFeature[] = [
   powerup,
   report,
   mentor,
+  teamroom,
+  ticket,
+  vcboard,
+  teamnotes,
+  learn,
+  voicelog,
+  voiceconsent,
+  voicedm,
+  teamlookup,
+  mentordm,
+  judgerooms,
+  demoday,
+  shifthigh,
 ];
 
 /** The one staff command every feature's staff tools hang off: /el <tool>. */
@@ -51,12 +80,18 @@ export const STAFF_COMMAND = "el";
 export const EL_VISIBLE_PERMISSION = PermissionFlagsBits.ManageEvents;
 /** Discord's cap on subcommands per command. */
 export const MAX_SUBCOMMANDS = 25;
+/** Discord's cap on user context-menu commands per guild. */
+export const MAX_USER_COMMANDS = 5;
 
 export interface Registry {
   features: readonly ElementalFeature[];
   /** JSON bodies to register, one POST each per guild. */
   commands: RESTPostAPIChatInputApplicationCommandsJSONBody[];
+  /** User context-menu command bodies, registered after the slash commands. */
+  contextMenus: RESTPostAPIContextMenuApplicationCommandsJSONBody[];
   commandHandlers: Map<string, CommandHandler>;
+  /** User context-menu commands by name (right-click a member > Apps). */
+  userCommands: Map<string, UserCommandHandler>;
   actions: Map<string, ActionHandler>;
   autocomplete: Map<string, AutocompleteHandler>;
 }
@@ -80,6 +115,7 @@ export function buildRegistry(features: readonly ElementalFeature[]): Registry {
   const commandHandlers = new Map<string, CommandHandler>();
   const actions = new Map<string, ActionHandler>();
   const autocomplete = new Map<string, AutocompleteHandler>();
+  const userCommands = new Map<string, UserCommandHandler>();
   const commands: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [];
   const names = new Set<string>();
   const subcommands: NonNullable<ElementalFeature["staffSubcommands"]> = [];
@@ -102,6 +138,7 @@ export function buildRegistry(features: readonly ElementalFeature[]): Registry {
       subNames.add(sub.name);
       subcommands.push(sub);
     }
+    mergeInto(userCommands, feature.userCommands, "user command", feature.name);
     mergeInto(commandHandlers, feature.commandHandlers, "command handler", feature.name);
     mergeInto(actions, feature.actions, "action", feature.name);
     mergeInto(autocomplete, feature.autocomplete, "autocomplete", feature.name);
@@ -126,7 +163,19 @@ export function buildRegistry(features: readonly ElementalFeature[]): Registry {
     );
   }
 
-  return { features, commands, commandHandlers, actions, autocomplete };
+  if (userCommands.size > MAX_USER_COMMANDS) {
+    throw new Error(`${userCommands.size} user commands; Discord allows ${MAX_USER_COMMANDS}`);
+  }
+  // No description for a user command. Shown only to staff with Manage Events, like /el;
+  // the handler's gate is what actually decides.
+  const contextMenus = [...userCommands.keys()].map((name) => ({
+    name,
+    type: ApplicationCommandType.User as const,
+    contexts: [InteractionContextType.Guild],
+    default_member_permissions: EL_VISIBLE_PERMISSION.toString(),
+  }));
+
+  return { features, commands, contextMenus, commandHandlers, userCommands, actions, autocomplete };
 }
 
 let built: Registry | null = null;

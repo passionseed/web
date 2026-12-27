@@ -10,7 +10,9 @@ import type { OwnerPrefill } from "@/lib/hackathon/elemental/owner-prefill";
 import { DoneBox, doneMark, RULE, Tag, type DoneMark } from "./kit-ui";
 import { OWNER_DASHBOARD_PATH, OwnerConfirm } from "./OwnerConfirm";
 import { OwnerUploader } from "./OwnerUploader";
-import { clipAsked, clipsSentLine, countClips, rolesLine } from "./owner-progress";
+import type { OwnerUploadSlot } from "@/lib/hackathon/elemental/owner-upload";
+
+import { clipAsked, clipsSentLine, countClips, photosDone, photosLine, photosSent, rolesLine, type PhotosSent } from "./owner-progress";
 import { OWNER_QA_PICK_TITLE } from "@/lib/hackathon/elemental/owner-qa";
 
 /**
@@ -23,6 +25,7 @@ import { OWNER_QA_PICK_TITLE } from "@/lib/hackathon/elemental/owner-qa";
 type Progress = {
   record: OwnerConfirmRecord | null;
   clips: number;
+  photos: PhotosSent;
   setRecord: (record: OwnerConfirmRecord) => void;
   addUploads: (keys: string[]) => void;
 };
@@ -35,11 +38,25 @@ function useProgress(): Progress {
   return value;
 }
 
-export function OwnerKitProgress({ record: initialRecord, clips: initialClips, children }: { record: OwnerConfirmRecord | null; clips: number; children: ReactNode }) {
+export function OwnerKitProgress({
+  record: initialRecord,
+  clips: initialClips,
+  photos: initialPhotos = { portrait: false, logo: false },
+  children,
+}: {
+  record: OwnerConfirmRecord | null;
+  clips: number;
+  photos?: PhotosSent;
+  children: ReactNode;
+}) {
   const [record, setRecord] = useState(initialRecord);
   const [clips, setClips] = useState(initialClips);
-  const addUploads = (keys: string[]) => setClips((n) => n + countClips(keys));
-  return <ProgressContext.Provider value={{ record, clips, setRecord, addUploads }}>{children}</ProgressContext.Provider>;
+  const [photos, setPhotos] = useState(initialPhotos);
+  const addUploads = (keys: string[]) => {
+    setClips((n) => n + countClips(keys));
+    setPhotos((p) => photosSent(keys, p));
+  };
+  return <ProgressContext.Provider value={{ record, clips, photos, setRecord, addUploads }}>{children}</ProgressContext.Provider>;
 }
 
 type Line = { key: string; href: string; title: string; when?: string; mark: DoneMark; status: string; away?: boolean };
@@ -72,7 +89,7 @@ export function OwnerKitStatus({
   waitForApproval: string;
   mentor: { done: boolean; status: string };
 }) {
-  const { record, clips } = useProgress();
+  const { record, clips, photos } = useProgress();
   const roles = record?.roles ?? null;
   const lines: Line[] = [
     {
@@ -93,6 +110,14 @@ export function OwnerKitStatus({
       status: clipStatus(clips, uploadsOpen, waitForApproval),
     });
   }
+  lines.push({
+    key: "photos",
+    href: "#upload",
+    title: "รูปคนเล่าและโลโก้",
+    when: `ภายใน ${due}`,
+    mark: doneMark({ done: photosDone(photos) }),
+    status: uploadsOpen || photosDone(photos) ? photosLine(photos) : waitForApproval,
+  });
   if (roles?.mentor) {
     lines.push({
       key: "mentor",
@@ -169,8 +194,14 @@ export function ProgressConfirm(props: { org: string; element: OwnerElement | nu
   return <OwnerConfirm {...props} saved={record} onSaved={setRecord} />;
 }
 
-/** The upload form, counting clips into the status as they arrive. */
-export function ProgressUploader(props: { org: string; element: OwnerElement | null; signature: string; due: string }) {
+/** The upload form, counting clips and the portrait and logo into the status as they arrive. */
+export function ProgressUploader(props: {
+  org: string;
+  element: OwnerElement | null;
+  signature: string;
+  due: string;
+  sentSlots?: Partial<Record<OwnerUploadSlot, string>>;
+}) {
   const { addUploads } = useProgress();
   return <OwnerUploader {...props} onUploaded={addUploads} />;
 }

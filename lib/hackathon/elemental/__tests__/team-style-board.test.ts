@@ -12,7 +12,7 @@ import {
   type BoardRegistrationRow,
   type BoardView,
 } from "../team-style-board";
-import { DEFAULT_STYLE, TEAM_STYLE_TIERS } from "../team-style";
+import { DEFAULT_STYLE } from "../team-style";
 
 const END = new Date("2026-12-04T23:59:59+07:00");
 const BEFORE = "2026-11-30T10:00:00+07:00";
@@ -138,13 +138,12 @@ describe("building the team board", () => {
     expect(solo).toMatchObject({ solo: true, name: "หมาป่าเดียวดาย", devices: 3, paid: 1, schools: ["บดินทรเดชา"] });
   });
 
-  it("shows only the part of a style the devices unlock", () => {
-    expect(t1.devices).toBeGreaterThanOrEqual(TEAM_STYLE_TIERS.color);
-    expect(t1.devices).toBeLessThan(TEAM_STYLE_TIERS.font);
-    expect(t1.style).toEqual({ ...DEFAULT_STYLE, color: "flame" });
+  it("shows only the plain style until a Story proof, whatever the devices", () => {
+    expect(t1.devices).toBeGreaterThan(0);
+    expect(t1.style).toEqual(DEFAULT_STYLE);
   });
 
-  it("shows a team's whole style once any member's Story proof is approved by staff, and ranks it the same", () => {
+  it("shows a team's whole style once any member's Story proof is approved by staff, and ranks it", () => {
     const input = {
       teams,
       registrations,
@@ -163,10 +162,13 @@ describe("building the team board", () => {
     const key = boardKey({ teamId: T1, registrationId: id(1) });
     const soloKey = boardKey({ teamId: null, registrationId: id(4) });
     expect(withProof.find((e) => e.key === key)!.style).toEqual({ font: "chakra", color: "flame", effect: "solid", pair: DEFAULT_STYLE.pair });
-    expect(plain.find((e) => e.key === key)!.style).toEqual({ ...DEFAULT_STYLE, color: "flame" });
+    expect(plain.find((e) => e.key === key)!.style).toEqual(DEFAULT_STYLE);
     expect(withProof.find((e) => e.key === soloKey)!.style).toEqual(plain.find((e) => e.key === soloKey)!.style);
-    // Looks only: the ranking ignores proofs.
-    expect(rankBoard(withProof).map((e) => [e.key, e.rank])).toEqual(rankBoard(plain).map((e) => [e.key, e.rank]));
+    // The approved proof ranks T1 (Big, 2026-12-02); the revoked one doesn't rank the solo sign-up.
+    expect(withProof.find((e) => e.key === key)!.storyProofAt).toBe("2026-12-01T09:00:00+07:00");
+    expect(withProof.find((e) => e.key === soloKey)!.storyProofAt).toBeNull();
+    expect(rankBoard(withProof).find((e) => e.key === key)!.rank).toBe(1);
+    expect(rankBoard(plain).every((e) => e.rank === null)).toBe(true);
   });
 
   it("never trusts a proof staff haven't approved: a pending screenshot unlocks nothing", () => {
@@ -209,43 +211,46 @@ describe("building the team board", () => {
 });
 
 describe("ranking the team board", () => {
-  it("ranks by paid seats, then devices", () => {
+  it("ranks only teams with an approved Story proof, first approved first, whatever their paid seats or devices", () => {
     const ranked = rankBoard([
-      entry({ key: "a", name: "A", paid: 1, devices: 90 }),
-      entry({ key: "b", name: "B", paid: 3, devices: 5 }),
-      entry({ key: "c", name: "C", paid: 1, devices: 120 }),
+      entry({ key: "a", name: "A", paid: 9, devices: 900 }),
+      entry({ key: "b", name: "B", storyProofAt: "2026-12-01T12:00:00Z" }),
+      entry({ key: "c", name: "C", paid: 0, devices: 0, storyProofAt: "2026-12-01T09:00:00Z" }),
     ]);
     expect(ranked.map((e) => [e.key, e.rank])).toEqual([
-      ["b", 1],
-      ["c", 2],
-      ["a", 3],
+      ["c", 1],
+      ["b", 2],
+      ["a", null],
     ]);
   });
 
-  it("gives teams level on both the same rank, listed by name", () => {
+  it("lists unranked teams after the ranked ones, in the order they set their name", () => {
     const ranked = rankBoard([
-      entry({ key: "z", name: "ไฟ", paid: 2, devices: 10 }),
-      entry({ key: "y", name: "ดิน", paid: 2, devices: 10 }),
-      entry({ key: "x", name: "น้ำ", paid: 5, devices: 1 }),
-      entry({ key: "w", name: "ลม", paid: 0, devices: 3 }),
+      entry({ key: "z", name: "ไฟ", nameSetAt: "2026-11-30T09:00:00Z" }),
+      entry({ key: "y", name: "ดิน", nameSetAt: "2026-11-29T09:00:00Z" }),
+      entry({ key: "x", name: "น้ำ", storyProofAt: "2026-12-01T09:00:00Z", nameSetAt: "2026-12-01T08:00:00Z" }),
     ]);
     expect(ranked.map((e) => [e.name, e.rank])).toEqual([
       ["น้ำ", 1],
-      ["ดิน", 2],
-      ["ไฟ", 2],
-      ["ลม", 4],
+      ["ดิน", null],
+      ["ไฟ", null],
     ]);
   });
 
-  it("shows only named teams with at least one device that aren't hidden", () => {
+  it("shows every named team that isn't hidden, with or without devices", () => {
     const ranked = rankBoard([
       entry({ key: "a", devices: 0, paid: 0 }),
       entry({ key: "b", devices: 1 }),
-      entry({ key: "c", devices: 50, paid: 4, hidden: true }),
-      entry({ key: "d", devices: 80, paid: 9, name: null }),
+      entry({ key: "c", devices: 50, paid: 4, hidden: true, storyProofAt: "2026-12-01T09:00:00Z" }),
+      entry({ key: "d", devices: 80, paid: 9, name: null, storyProofAt: "2026-12-01T09:00:00Z" }),
     ]);
-    expect(ranked.map((e) => e.key)).toEqual(["b"]);
-    expect(ranked[0].rank).toBe(1);
+    expect(ranked.map((e) => e.key).sort()).toEqual(["a", "b"]);
+  });
+
+  it("never puts paid seats or devices on a public row", () => {
+    const [row] = rankBoard([entry({ key: "a", paid: 3, devices: 40 })]);
+    expect(row).not.toHaveProperty("paid");
+    expect(row).not.toHaveProperty("devices");
   });
 });
 

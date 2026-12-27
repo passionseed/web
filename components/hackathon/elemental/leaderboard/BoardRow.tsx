@@ -5,24 +5,23 @@ import type { CSSProperties } from "react";
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import type { TeamNameStyle } from "@/lib/hackathon/elemental/team-style";
 
-import { Fine, RollingNumber, Tag } from "../share/ui";
+import { Fine, Tag } from "../share/ui";
 import { StyledTeamName } from "../team-style/StyledTeamName";
 import styles from "./board.module.css";
 
 /**
  * One team on the board, as the board draws it and as the team editor
  * previews it (TeamEditor shows the team's own row with the draft name).
- * Board names, schools and two numbers: never a person's name. Every number
- * is Trirong (Bai Jamjuree digits aren't all one width). The team name is the
- * only loud thing; the first rank is in flameCore. Ground surface only.
+ * Board names and schools only: never a person's name, and no counts (Big,
+ * 2026-12-02: the board ranks by approved Instagram Story proof). Ranks are
+ * Trirong. The team name is the only loud thing; the first rank is in
+ * flameCore. Ground surface only.
  */
 
 // copy: placeholder — Angpao rewrites
 export const ROW_COPY = {
-  paid: "จ่ายแล้ว",
-  devices: "เครื่อง",
-  paidShort: "จ่าย",
   rankTeam: "อันดับ · ทีม",
+  unranked: "ยังไม่ลงสตอรี่ IG",
   solo: "มาคนเดียว",
   you: "ทีมคุณ",
   noName: "ยังไม่มีชื่อ",
@@ -32,14 +31,12 @@ export const ROW_COPY = {
 
 export type BoardRowEntry = {
   key: string;
-  /** Null: not on the board yet (the editor's preview). */
+  /** Null: listed but not ranked yet (no approved Story proof). */
   rank: number | null;
   name: string | null;
   style: TeamNameStyle;
   schools: string[];
   solo: boolean;
-  paid: number;
-  devices: number;
 };
 
 const fine: CSSProperties = { fontFamily: EL_FONT.body, fontSize: 13, lineHeight: "20px", color: "var(--el-fine)" };
@@ -70,16 +67,6 @@ function Schools({ entry, you }: { entry: BoardRowEntry; you: boolean }) {
         </Fine>
       )}
     </div>
-  );
-}
-
-/** "9 จ่ายแล้ว": a Trirong number and a quiet label (the top three). */
-function Stat({ value, label, strong }: { value: number; label: string; strong?: boolean }) {
-  return (
-    <span className="inline-flex items-baseline gap-1.5">
-      <RollingNumber value={value} align="start" style={{ ...trirong(strong ? 400 : 300, 28), color: strong ? "var(--el-number)" : "var(--el-secondary)" }} />
-      <span style={{ fontFamily: EL_FONT.body, fontSize: 14, lineHeight: "22px", color: "var(--el-secondary)" }}>{label}</span>
-    </span>
   );
 }
 
@@ -115,7 +102,7 @@ export function BoardRow({
   if (top) {
     return (
       <El id={id} className={`scroll-mt-24 px-3 py-5 sm:px-4 ${rowCls}`} style={{ borderColor: "var(--el-rule)" }}>
-        <div className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-3 sm:grid-cols-[3.25rem_minmax(0,1fr)_auto] sm:items-center sm:gap-x-6">
+        <div className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-3 sm:grid-cols-[3.25rem_minmax(0,1fr)] sm:items-center sm:gap-x-6">
           <span
             className="pt-1 tabular-nums"
             style={{ ...trirong(200, 48), color: first ? EL.flameCore : "var(--el-number)" }}
@@ -127,10 +114,6 @@ export function BoardRow({
             {name}
             <Schools entry={entry} you={you} />
           </div>
-          <div className="col-start-2 mt-3 flex items-baseline gap-6 sm:col-start-3 sm:mt-0 sm:flex-col sm:items-end sm:gap-2">
-            <Stat value={entry.paid} label={ROW_COPY.paid} strong />
-            <Stat value={entry.devices} label={ROW_COPY.devices} />
-          </div>
         </div>
       </El>
     );
@@ -139,7 +122,7 @@ export function BoardRow({
   return (
     <El
       id={id}
-      className={`scroll-mt-24 grid grid-cols-[2rem_minmax(0,1fr)_2.75rem_3.25rem] items-baseline gap-x-3 px-3 py-4 sm:px-4 ${rowCls}`}
+      className={`scroll-mt-24 grid grid-cols-[2rem_minmax(0,1fr)] items-baseline gap-x-3 px-3 py-4 sm:px-4 ${rowCls}`}
       style={{ borderColor: "var(--el-rule)" }}
     >
       <span
@@ -153,49 +136,15 @@ export function BoardRow({
         {name}
         <Schools entry={entry} you={you} />
       </div>
-      <RollingNumber value={entry.paid} className="text-right" style={{ ...trirong(400, 20), color: "var(--el-number)" }} />
-      <RollingNumber value={entry.devices} className="text-right" style={{ ...trirong(300, 18), color: "var(--el-secondary)" }} />
     </El>
   );
 }
 
-/**
- * The column labels over the rows from fourth place down. The editor's
- * preview uses it as its stamp line: label on the left ("[ตัวอย่าง]"), and the
- * columns only when the preview row is one of those rows.
- */
-export function RestHeader({
-  as: El = "li",
-  label,
-  labelTone = "secondary",
-  columns = true,
-  compact = false,
-}: {
-  as?: "li" | "div";
-  label?: string;
-  labelTone?: "secondary" | "action";
-  columns?: boolean;
-  compact?: boolean;
-}) {
+/** The label over the ranked rows from fourth place down, or over the unranked rows. */
+export function RestHeader({ as: El = "li", label }: { as?: "li" | "div"; label?: string }) {
   return (
-    <El
-      aria-hidden="true"
-      className={`grid grid-cols-[2rem_minmax(0,1fr)_2.75rem_3.25rem] gap-x-3 px-3 sm:px-4 ${compact ? "pt-3" : "border-b pb-2 pt-8"}`}
-      style={{ borderColor: "var(--el-rule)" }}
-    >
-      <span className="col-span-2">
-        <Tag tone={labelTone}>{label ?? ROW_COPY.rankTeam}</Tag>
-      </span>
-      {columns && (
-        <>
-          <span className="text-right">
-            <Tag bracket={false}>{ROW_COPY.paidShort}</Tag>
-          </span>
-          <span className="text-right">
-            <Tag bracket={false}>{ROW_COPY.devices}</Tag>
-          </span>
-        </>
-      )}
+    <El aria-hidden="true" className="border-b px-3 pb-2 pt-8 sm:px-4" style={{ borderColor: "var(--el-rule)" }}>
+      <Tag>{label ?? ROW_COPY.rankTeam}</Tag>
     </El>
   );
 }

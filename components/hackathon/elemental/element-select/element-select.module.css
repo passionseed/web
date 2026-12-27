@@ -1,0 +1,203 @@
+/*
+ * The element-select page. Motion moves in whole steps (steps()), like the
+ * quiz's pixel effects; the video crossfade is the one smooth thing.
+ */
+
+.stage {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  background: #0c0d0c;
+  color: #f3efe6;
+}
+
+.video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+
+.videoOn {
+  opacity: 1;
+}
+
+/* Plain dark falls behind the type: top for the bar, bottom for the dock. */
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(12, 13, 12, 0.72) 0%,
+    rgba(12, 13, 12, 0.18) 22%,
+    rgba(12, 13, 12, 0.35) 42%,
+    rgba(12, 13, 12, 0.9) 66%,
+    #0c0d0c 100%
+  );
+}
+
+@media (min-width: 1024px) {
+  .scrim {
+    background:
+      linear-gradient(90deg, rgba(12, 13, 12, 0.94) 0%, rgba(12, 13, 12, 0.72) 38%, rgba(12, 13, 12, 0.1) 72%),
+      linear-gradient(180deg, rgba(12, 13, 12, 0.6) 0%, transparent 18%, transparent 62%, rgba(12, 13, 12, 0.96) 100%);
+  }
+}
+
+/* A new element's name and lines come up in four steps. No clip-path: it would cut Thai marks above the line. */
+.rise {
+  animation: rise 360ms steps(4, end) both;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* The four pixel corners round the chosen icon blink like a game cursor. */
+.corner {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-color: #f3efe6;
+  border-style: solid;
+  border-width: 0;
+  animation: blink 900ms steps(1, end) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.caret {
+  animation: bob 700ms steps(1, end) infinite;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* The pixel button: a 4 px edge with its corners notched off. */
+.pixelButton {
+  position: relative;
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  box-shadow:
+    0 -4px 0 0 var(--btn-edge),
+    0 4px 0 0 var(--btn-edge),
+    -4px 0 0 0 var(--btn-edge),
+    4px 0 0 0 var(--btn-edge);
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.pixelButton:focus-visible {
+  outline: 2px solid #ffd57a;
+  outline-offset: 8px;
+}
+
+.pixelButton:active {
+  transform: translateY(2px);
+}
+
+/* The hold bar fills in ten steps, one per build tick. */
+.fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.holding .fill {
+  animation: fill var(--hold-ms) steps(10, end) forwards;
+}
+
+@keyframes fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* A let-go too early: a two-step nudge. */
+.nudge {
+  animation: nudge 240ms steps(2, end) 2;
+}
+
+@keyframes nudge {
+  50% {
+    transform: translateX(4px);
+  }
+}
+
+/* The lock-in: one frame of the element's colour over everything. */
+.flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: flash 320ms steps(2, end) forwards;
+}
+
+@keyframes flash {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* The whole stage takes the hit when the element lands. */
+.shake {
+  animation: shake 360ms steps(6, end);
+}
+
+@keyframes shake {
+  20% {
+    transform: translate(-6px, 2px);
+  }
+  40% {
+    transform: translate(5px, -3px);
+  }
+  60% {
+    transform: translate(-3px, 1px);
+  }
+  80% {
+    transform: translate(2px, 0);
+  }
+}
+
+.rail {
+  scrollbar-width: none;
+}
+
+.rail::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .corner,
+  .caret,
+  .nudge,
+  .flash,
+  .shake {
+    animation: none;
+  }
+  .video {
+    transition: none;
+  }
+}

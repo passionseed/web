@@ -13,7 +13,8 @@ import type { BlockFormValue } from "./useCalendar";
 import { bangkokToday } from "@/lib/content/shift-cohort";
 
 const FIELD = {
-  default: "w-full rounded-lg border cal-line bg-transparent px-2.5 py-1.5 text-sm outline-none focus:border-orange-400/70",
+  default:
+    "min-h-11 w-full min-w-0 rounded-xl border border-white/[0.16] bg-[var(--site-raised)] px-3 py-2 text-base outline-none [color-scheme:dark] placeholder:text-[var(--site-muted)] focus-visible:border-[var(--site-accent)]",
   grain: "wb-input w-full px-2.5 py-1.5 text-sm",
 };
 
@@ -66,7 +67,7 @@ export function BlockForm({
 
   return (
     <form
-      className="space-y-2"
+      className={grain ? "wb-block-form space-y-2" : "space-y-3"}
       onKeyDown={(e) => e.stopPropagation()}
       onSubmit={async (e) => {
         e.preventDefault();
@@ -92,15 +93,15 @@ export function BlockForm({
             className={
               grain
                 ? `wb-pick min-h-8 px-2.5 text-xs ${form.kind === k ? "wb-pick--on" : ""}`
-                : `rounded-full border px-2.5 py-0.5 text-xs ${form.kind === k ? "border-transparent text-white" : "cal-line opacity-70"}`
+                : `inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-transform active:scale-95 ${form.kind === k ? "bg-white text-[#10111a]" : "bg-[var(--site-raised)] text-[var(--site-secondary)]"}`
             }
-            style={!grain && form.kind === k ? { background: KIND_STYLE[k].color } : undefined}
           >
+            {!grain && <span className="h-2 w-2 rounded-full" style={{ background: KIND_STYLE[k].color }} />}
             {KIND_STYLE[k].label}
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-[1fr_auto_auto] gap-1.5">
+      <div className={grain ? "grid grid-cols-[1fr_auto_auto] gap-1.5" : "grid grid-cols-2 gap-2 [&>:first-child]:col-span-2"}>
         <input type="date" required value={form.date} onChange={set("date")} className={field} />
         <input type="time" required value={form.start} onChange={set("start")} className={field} />
         <input type="time" required value={form.end} onChange={set("end")} className={field} />
@@ -119,20 +120,20 @@ export function BlockForm({
         </select>
       )}
       {!block && !(attachBoard && attach) && (
-        <label className={`flex items-start gap-2 text-xs ${grain ? "" : "opacity-80"}`}>
+        <label className={`flex items-start gap-2 ${grain ? "text-xs" : "min-h-11 text-sm text-[var(--site-secondary)]"}`}>
           <input type="checkbox" className="mt-0.5" checked={roomBoard} onChange={(e) => setRoomBoard(e.target.checked)} />
           <span>สร้างบอร์ดห้อง: มาถึง · ช่วยกัน · ปิดท้าย พร้อมการ์ดคำถาม</span>
         </label>
       )}
       {attachBoard && (
-        <label className={`flex items-center gap-2 text-xs ${grain ? "" : "opacity-80"}`}>
+        <label className={`flex items-center gap-2 ${grain ? "text-xs" : "min-h-11 text-sm text-[var(--site-secondary)]"}`}>
           <input type="checkbox" checked={attach} onChange={(e) => setAttach(e.target.checked)} />
           แนบลิงก์บอร์ด &quot;{attachBoard.title}&quot; ให้ทุกคนกดเข้ามาได้
         </label>
       )}
-      <p className={`text-xs ${grain ? "wb-soft" : "opacity-60"}`}>ทุกคนที่ล็อกอินเห็นนัดนี้และเห็นว่าใครจะมา</p>
+      <p className={grain ? "wb-soft text-xs" : "text-sm text-[var(--site-muted)]"}>ทุกคนที่ล็อกอินเห็นนัดนี้และเห็นว่าใครจะมา</p>
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel} className={grain ? "wb-btn wb-btn--quiet h-9 px-3 text-sm" : "rounded-lg px-3 py-1.5 text-sm opacity-70 hover:opacity-100"}>
+        <button type="button" onClick={onCancel} className={grain ? "wb-btn wb-btn--quiet h-9 px-3 text-sm" : "min-h-11 rounded-full px-4 text-base text-[var(--site-secondary)]"}>
           ยกเลิก
         </button>
         <button
@@ -141,7 +142,7 @@ export function BlockForm({
           className={
             grain
               ? "wb-btn wb-btn--primary wb-btn--sm inline-flex min-w-[5.5rem] items-center justify-center pl-3 pr-8 text-sm disabled:opacity-50"
-              : "rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+              : "inline-flex min-h-11 items-center rounded-full bg-white px-5 text-base font-semibold text-[#10111a] transition-transform active:scale-95 disabled:opacity-50"
           }
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : block ? "บันทึก" : "เพิ่ม"}

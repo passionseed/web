@@ -7,8 +7,9 @@ import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
  * home builds against this interface with a stub, and the chip shows only on
  * the demo (TEAM_ELEMENT_READY is false).
  *
- * To wire it: set TEAM_ELEMENT_READY to true, read the element in
- * loadTeamElement, and point ELEMENT_SAVE_PATH at the real endpoint.
+ * The home reads the element in home-data.ts (loadHomeElement, island
+ * first) and links to the element-select page (/hackathon/elemental/home/element);
+ * the chip stays off.
  */
 
 export type ElementKey = (typeof ELEMENTAL.elements)[number]["key"];
@@ -28,8 +29,3 @@ export const TEAM_ELEMENT_READY = false;
 
 /** Where the chip saves a change: POST { element } (the other pull request's route). */
 export const ELEMENT_SAVE_PATH = (token: string) => `/api/hackathon/elemental/${token}/element`;
-
-/** The team's (or a solo sign-up's) element. Stub: always "not picked" until the data lands. */
-export async function loadTeamElement(_owner: { registrationId: string; teamId: string | null }): Promise<ElementKey | null> {
-  return null;
-}

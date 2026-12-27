@@ -428,7 +428,7 @@ export default function MentorProfilePage() {
                   className="text-sm font-[family-name:var(--font-mitr)] mb-4"
                   style={{ color: "#7fa8c8", lineHeight: 1.8 }}
                 >
-                  1. เพิ่ม <strong style={{ color: "#C0D8F0" }}>@PassionSeed</strong> เป็นเพื่อนใน Line<br />
+                  1. เพิ่ม <strong style={{ color: "#C0D8F0" }}>@187nbxsu</strong> เป็นเพื่อนใน Line<br />
                   2. Bot จะส่งโค้ดให้คุณทางแชท<br />
                   3. กรอกโค้ดนั้นด้านล่าง
                 </p>

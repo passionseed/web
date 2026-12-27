@@ -12,8 +12,25 @@ function label(element: ElementKey): string {
 }
 
 export const JOIN = {
-  // [TH-REVIEW] /join command description (max 100 characters).
-  commandDescription: "ยืนยันตัวตนด้วยรหัสของคุณ เพื่อเข้าห้องอื่น ๆ ของกิจกรรม",
+  // The "can't see your team room?" button under the #start-here welcome (Big, 2026-12-05). [TH-REVIEW] every line.
+  roomHelpButton: "ไม่เห็นห้องทีม? กดตรงนี้",
+  homeButton: "เปิดหน้าหลักบนเว็บ",
+  roomHelpNotLinked: (username: string) =>
+    [
+      `Discord บัญชีนี้ (**${username}**) ยังไม่ได้เชื่อมกับการสมัครบนเว็บ บอทเลยยังไม่รู้ว่าคุณอยู่ทีมไหน`,
+      "1. กดปุ่ม \"เปิดหน้าหลักบนเว็บ\" ด้านล่าง แล้วเข้าสู่ระบบด้วยอีเมลที่ใช้สมัคร (รหัสจะส่งไปที่อีเมลนั้น)",
+      `2. กดปุ่ม "เข้า Discord ด้วยบัญชีของเรา" แล้วเลือก Discord บัญชีนี้ (**${username}**)`,
+      "เสร็จแล้วห้องทีมจะขึ้นภายในไม่กี่นาที ถ้ายังไม่ขึ้น กดปุ่มนี้อีกครั้ง",
+    ].join("\n"),
+  roomHelpStaff: "บัญชีนี้เป็นทีมงาน ทีมงานไม่มีห้องทีมของตัวเอง",
+  roomHelpNoTeam: "เชื่อมบัญชีแล้ว แต่ยังไม่มีทีม สร้างทีมหรือเข้าทีมเพื่อนได้ที่หน้าหลักบนเว็บ แล้วห้องทีมจะขึ้นเอง",
+  roomHelpRoom: (channelId: string) =>
+    `ห้องทีมของคุณ: <#${channelId}>\nถ้ากดแล้วยังเข้าไม่ได้ รอ 1-2 นาที บอทกำลังเพิ่มคุณเข้าห้อง แล้วกดปุ่มนี้อีกครั้ง`,
+  roomHelpPending: "ทีมของคุณยังไม่มีห้อง บอทกำลังสร้างให้ ลองกดปุ่มนี้อีกครั้งในอีกไม่กี่นาที",
+
+  // [TH-REVIEW] /join command description (max 100 characters). Every student sees it, and most have no code:
+  // they connect Discord on their seat page. "Only if staff gave you a code: ..."
+  commandDescription: "สำหรับคนที่ได้รหัสจากทีมงานเท่านั้น ยืนยันตัวตนเพื่อเข้าห้องอื่น ๆ ของกิจกรรม",
   // [TH-REVIEW] the code option's description.
   codeDescription: "รหัส 8 ตัวที่ได้จากทีมงาน เช่น ABCD-EFGH",
   // [TH-REVIEW] /el picker description (staff tool).
@@ -50,7 +67,9 @@ export const JOIN = {
 
   // [TH-REVIEW] the public picker message in #start-here (no mentions): for people with no team yet;
   // needs Discord connected on the seat page first.
-  pickerPost: "ยังไม่มีทีม? เลือกธาตุไว้ก่อนได้เลย (ต้องกดปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\" ในหน้าที่นั่งบน passionseed.org ก่อน) เปลี่ยนได้จนกว่าจะมีทีม",
+  pickerPost:
+    "ยังไม่มีทีม? กดเลือกธาตุที่สนใจไว้ก่อนได้เลย ทีมงานจะใช้ช่วยจัดทีมให้ (ต้องกดปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\" ในหน้าที่นั่งบน passionseed.org ก่อน)\n" +
+    "มีทีมแล้ว? ธาตุเป็นของทั้งทีม เปลี่ยนได้ที่หน้าทีมบน passionseed.org ปุ่มในห้องนี้ใช้เปลี่ยนไม่ได้",
   // [TH-REVIEW] picker button label.
   pickerButton: (element: ElementKey) => label(element),
   // [TH-REVIEW] staff: picker posted.
@@ -65,8 +84,9 @@ export const JOIN = {
     `บันทึกธาตุ ${label(element)} แล้ว แต่ตอนนี้บอทยังเปลี่ยน role ให้ไม่ได้ ทีมงานได้รับแจ้งแล้ว`,
   // [TH-REVIEW] picker click before connecting Discord on the seat page.
   notClaimed: "ไปกดปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\" ในหน้าที่นั่งของคุณบน passionseed.org ก่อน (ลิงก์อยู่ในอีเมลยืนยันการสมัคร) แล้วค่อยมาเลือกธาตุ",
-  // [TH-REVIEW] picker click while on a team (staff can change it).
-  onTeam: "คุณอยู่ในทีมแล้ว เปลี่ยนธาตุเองไม่ได้ ถ้าจำเป็นให้แจ้งทีมงาน",
+  // [TH-REVIEW] picker click while on a team: the team picks or switches its element itself until hand-in (#562).
+  onTeam:
+    "คุณอยู่ในทีมแล้ว ธาตุเป็นของทั้งทีม ทุกคนในทีมเลือกหรือเปลี่ยนได้ถึงก่อนส่งงาน ที่ https://www.passionseed.org/hackathon/elemental/home/element หรือปุ่มในห้องทีม",
 
   // [TH-REVIEW] staff alert: Discord refused a role change (role hierarchy, 403).
   staffRoleForbidden:

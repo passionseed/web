@@ -15,12 +15,12 @@ export interface MapWelcomeExperienceProps {
 }
 
 /** Stage indices: 0 bare scene → FINAL fully revealed. */
-export const FINAL_STAGE = 5;
+const FINAL_STAGE = 5;
 
 /** ms after open at which each stage appears. */
-export const STAGE_AT_MS = [0, 800, 2200, 3600, 4800, 6500] as const;
+const STAGE_AT_MS = [0, 800, 2200, 3600, 4800, 6500] as const;
 
-export const LAUNCHPAD_COPY = {
+const LAUNCHPAD_COPY = {
   keynote: "You're in.",
   eyebrow: "6-Day Startup Accelerator",
   story: [

@@ -1,12 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
-import type {
-  MentorProfile,
-  MentorAvailabilitySlot,
-  MentorBooking,
-  MentorTeamAssignment,
-  MentorSessionType,
-} from "@/types/mentor";
+import type { MentorProfile, MentorAvailabilitySlot, MentorBooking } from "@/types/mentor";
+import { bookingTeamLabel } from "@/lib/hackathon/elemental/mentor-door";
+import { loadBookingTeams } from "@/lib/supabase/elemental-mentor-door";
 
 const SESSION_EXPIRY_DAYS = 7;
 export const MENTOR_SESSION_COOKIE = "hackathon_mentor_token";
@@ -66,82 +62,17 @@ export async function findMentorById(id: string): Promise<MentorProfile | null> 
   const { data } = await getClient()
     .from("mentor_profiles")
     .select(
-      "id, user_id, full_name, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at"
+      "id, user_id, full_name, nickname, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at"
     )
     .eq("id", id)
     .single();
   return data as MentorProfile | null;
 }
 
-export async function createMentorProfile(params: {
-  full_name: string;
-  email: string;
-  password_hash: string;
-  profession?: string;
-  institution?: string;
-  bio?: string;
-  session_type?: MentorSessionType;
-}): Promise<MentorProfile> {
-  // Create a Supabase auth user (or reuse existing if already created)
-  let authUserId: string;
-  const { data: authData, error: authError } = await getClient().auth.admin.createUser({
-    email: params.email.toLowerCase(),
-    // Random password — auth is handled by our own session tokens
-    password: crypto.randomBytes(16).toString("hex"),
-    email_confirm: true,
-  });
-  if (authError) {
-    if (authError.code === "email_exists") {
-      // Auth user was created in a prior failed attempt — look it up by email
-      const { data: userData, error: userError } = await getClient()
-        .auth.admin.listUsers({ page: 1, perPage: 1000 });
-      const existingUser = userData?.users?.find(
-        (u) => u.email === params.email.toLowerCase()
-      );
-      if (userError || !existingUser) throw authError;
-      authUserId = existingUser.id;
-    } else {
-      throw authError;
-    }
-  } else {
-    authUserId = authData.user.id;
-  }
-
-  const { data, error } = await getClient()
-    .from("mentor_profiles")
-    .upsert(
-      {
-        user_id: authUserId,
-        full_name: params.full_name,
-        email: params.email.toLowerCase(),
-        password_hash: params.password_hash,
-        profession: params.profession ?? "",
-        institution: params.institution ?? "",
-        bio: params.bio ?? "",
-        session_type: params.session_type ?? "healthcare",
-      },
-      { onConflict: "user_id" }
-    )
-    .select(
-      "id, user_id, full_name, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at"
-    )
-    .single();
-  if (error) {
-    console.error("mentor_profiles upsert error:", {
-      message: error.message,
-      code: error.code,
-      details: error.details,
-      hint: error.hint,
-    });
-    throw error;
-  }
-  return data as MentorProfile;
-}
-
 export async function updateMentorProfile(
   id: string,
   updates: Partial<
-    Pick<MentorProfile, "full_name" | "profession" | "institution" | "bio" | "photo_url" | "session_type">
+    Pick<MentorProfile, "full_name" | "nickname" | "profession" | "institution" | "bio" | "photo_url" | "session_type">
   >
 ): Promise<MentorProfile> {
   const { data, error } = await getClient()
@@ -149,7 +80,7 @@ export async function updateMentorProfile(
     .update(updates)
     .eq("id", id)
     .select(
-      "id, user_id, full_name, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at"
+      "id, user_id, full_name, nickname, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at"
     )
     .single();
   if (error) throw error;
@@ -174,7 +105,7 @@ export async function getMentorBySessionToken(token: string): Promise<MentorProf
   const { data } = await getClient()
     .from("mentor_auth_sessions")
     .select(
-      "expires_at, mentor_profiles(id, user_id, full_name, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at)"
+      "expires_at, mentor_profiles(id, user_id, full_name, nickname, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at)"
     )
     .eq("token", token)
     .gt("expires_at", now)
@@ -186,7 +117,7 @@ export async function getMentorBySessionToken(token: string): Promise<MentorProf
 export async function getMentorByLineUserId(lineUserId: string): Promise<MentorProfile | null> {
   const { data } = await getClient()
     .from("mentor_profiles")
-    .select("id, user_id, full_name, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at")
+    .select("id, user_id, full_name, nickname, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at")
     .eq("line_user_id", lineUserId)
     .single();
   return (data as MentorProfile) ?? null;
@@ -313,7 +244,7 @@ export async function getMentorBookings(
   }
 
   const { data } = await query;
-  const bookings = (data ?? []) as MentorBooking[];
+  const bookings = await withElementalTeamNames((data ?? []) as MentorBooking[]);
 
   // Fetch participant names/group names for bookings that have a student_id
   const studentIds = [...new Set(bookings.map((b) => b.student_id).filter(Boolean) as string[])];
@@ -348,6 +279,21 @@ export async function getMentorBookings(
       student_name: nameMap.get(b.student_id) ?? null,
       group_name: teamMap.get(b.student_id) ?? null,
     };
+  });
+}
+
+/**
+ * An Elemental booking has no student, only the island team
+ * (elemental_team_id). Name it as the owner page does ("ทีม 07 · ธาตุไฟ ·
+ * <project>") so the mentor dashboard shows who booked. No people.
+ */
+async function withElementalTeamNames(bookings: MentorBooking[]): Promise<MentorBooking[]> {
+  const ids = bookings.filter((b) => b.elemental_team_id).map((b) => b.id);
+  if (ids.length === 0) return bookings;
+  const teams = await loadBookingTeams(ids);
+  return bookings.map((b) => {
+    const team = teams.get(b.id);
+    return team ? { ...b, group_name: bookingTeamLabel(team) } : b;
   });
 }
 
@@ -420,18 +366,10 @@ export async function assignDiscordRooms(bookings: MentorBooking[]): Promise<Men
 
 // --- Team assignments ---
 
-export async function getMentorTeamAssignments(mentorId: string): Promise<MentorTeamAssignment[]> {
-  const { data } = await getClient()
-    .from("mentor_team_assignments")
-    .select("*")
-    .eq("mentor_id", mentorId);
-  return (data ?? []) as MentorTeamAssignment[];
-}
-
 // --- Elemental problem owners as mentors (owner page, 2026-11-30) ---
 
 const MENTOR_PUBLIC_COLUMNS =
-  "id, user_id, full_name, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at";
+  "id, user_id, full_name, nickname, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at";
 
 /**
  * A mentor profile for a problem owner, who never logs in with a password:
@@ -472,6 +410,55 @@ export async function createOwnerMentorProfile(params: {
       bio: params.bio,
       session_type: "healthcare",
       is_approved: params.is_approved,
+    })
+    .select(MENTOR_PUBLIC_COLUMNS)
+    .single();
+  if (error) {
+    await client.auth.admin.deleteUser(auth.user.id).catch(() => undefined);
+    throw error;
+  }
+  return data as MentorProfile;
+}
+
+/**
+ * A mentor who signs up themselves at /hackathon/mentor/register (university
+ * level mentors for Elemental, reopened 2026-12-05). Like an owner's profile,
+ * the auth user is on a made-up noreply address, so a typed email can never
+ * create, reuse or take over a real account with that email. They log in to
+ * the mentor pages with this email and password. Starts unapproved: students
+ * see nobody until staff approve them in /admin/hackathon/mentors.
+ */
+export async function createSelfServeMentorProfile(params: {
+  full_name: string;
+  nickname?: string;
+  email: string;
+  password_hash: string;
+  profession: string;
+  institution: string;
+  bio: string;
+}): Promise<MentorProfile> {
+  const client = getClient();
+  const { data: auth, error: authError } = await client.auth.admin.createUser({
+    email: `mentor-${crypto.randomBytes(8).toString("hex")}@noreply.passionseed.org`,
+    password: crypto.randomBytes(24).toString("hex"),
+    email_confirm: true,
+    user_metadata: { kind: "hackathon-mentor" },
+  });
+  if (authError || !auth.user) throw authError ?? new Error("No auth user");
+
+  const { data, error } = await client
+    .from("mentor_profiles")
+    .insert({
+      user_id: auth.user.id,
+      full_name: params.full_name,
+      nickname: params.nickname?.trim() || null,
+      email: params.email.toLowerCase(),
+      password_hash: params.password_hash,
+      profession: params.profession,
+      institution: params.institution,
+      bio: params.bio,
+      session_type: "healthcare",
+      is_approved: false,
     })
     .select(MENTOR_PUBLIC_COLUMNS)
     .single();

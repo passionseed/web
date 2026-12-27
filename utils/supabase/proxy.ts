@@ -41,7 +41,9 @@ function shouldSkipOnboardGate(pathname: string): boolean {
  * profile row; a bounce to /onboard drops the link they came for. Pages under
  * these prefixes check access themselves (board membership, hackathon
  * session), so the onboard gate only got in the way. This also stops the
- * bounce for SHIFT students opening a whiteboard.
+ * bounce for SHIFT students opening a whiteboard, and for SHIFT High alumni
+ * (who signed up through SHIFT and never onboarded) opening a team invite link
+ * or the map: /shift-high pages check sign-in themselves (PS-343).
  *
  * Matches the decoded routing path (see routingPathname) and refuses dot
  * segments, so an escaped look-alike such as /whiteboard/%2e%2e/dashboard
@@ -49,7 +51,7 @@ function shouldSkipOnboardGate(pathname: string): boolean {
  */
 function isBoardOrHackathonPath(pathname: string): boolean {
   const path = routingPathname(pathname)
-  if (!/^\/(?:whiteboard|hackathon)(?:\/|$)/.test(path)) return false
+  if (!/^\/(?:whiteboard|hackathon|shift-high)(?:\/|$)/.test(path)) return false
   return !path.split('/').some((segment) => segment === '.' || segment === '..')
 }
 
@@ -87,8 +89,31 @@ async function needsOnboard(
       .maybeSingle(),
   ])
   if (isProfileComplete(profile, guardianConsent) && profile?.is_onboarded) return false
+  // Staff (admins and instructors) are adults who run the product, not
+  // students: the student onboard (interests, career quiz) does not apply.
+  if (await hasStaffRole(supabase, userId)) return false
   // A linked hackathon sign-up counts as a finished onboard.
   return !(await hasHackathonRegistration(supabase))
+}
+
+const STAFF_ROLES = ['admin', 'instructor']
+
+/** Whether the user holds a staff role. Any failure reads as "no", which keeps the onboard gate. */
+async function hasStaffRole(
+  supabase: ReturnType<typeof createServerClient>,
+  userId: string
+): Promise<boolean> {
+  try {
+    const { data, error } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', userId)
+      .in('role', STAFF_ROLES)
+      .limit(1)
+    return !error && Array.isArray(data) && data.length > 0
+  } catch {
+    return false
+  }
 }
 
 /** decodeURIComponent that keeps any escape it cannot decode, instead of throwing. */
@@ -124,6 +149,15 @@ export function routingPathname(pathname: string): string {
     path = decoded
   }
   return path.replace(/\/{2,}/g, '/')
+}
+
+/** The path escaped so it can travel in a header; "/" if it cannot be escaped at all. */
+export function headerSafePath(path: string): string {
+  try {
+    return encodeURI(path);
+  } catch {
+    return "/";
+  }
 }
 
 /**

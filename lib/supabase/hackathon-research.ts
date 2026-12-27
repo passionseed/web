@@ -1,11 +1,14 @@
 import "server-only";
 
-import { generateParentLinkToken, sha256Hex } from "@/lib/seedstack/tokens";
+import { sha256Hex } from "@/lib/seedstack/tokens";
+import { SHARED_LINK, parentLinkToken } from "@/lib/hackathon/elemental/parent-link";
 import { ADULT_AGE } from "@/lib/hackathon/elemental/registration";
 import type { BeforeStartAdminReg } from "@/lib/hackathon/elemental/before-start-admin";
+import type { AdminHandIn } from "@/lib/hackathon/elemental/hand-ins-admin";
 import {
   OFFLINE_CONSENT_VIA,
   RESEARCH_NOTICE_VERSION,
+  certificateAllowed,
   memberReady,
   parentLinkExpiry,
   parentLinkLive,
@@ -27,7 +30,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
 const MEMBER_RESEARCH_COLUMNS =
   "id, position, nickname, full_name, age, parent_email, parent_email_sent_at, parent_token_expires_at, parent_consented_at, parent_declined_at, parent_withdrawn_at, parent_research_opt_in, student_research_opt_in, start_answered_at, end_answered_at, parent_offline_consent_at";
 
-export type ResearchMember = MemberResearchRow & {
+type ResearchMember = MemberResearchRow & {
   id: string;
   position: number;
   nickname: string | null;
@@ -84,6 +87,8 @@ export async function getRegistrationForResearch(payToken: string): Promise<Owne
 export type TeammateReadiness = {
   name: string;
   ready: boolean;
+  /** False while a member under 20 has no parent's yes: no certificate until then. */
+  certificate: boolean;
   parent: ParentState;
   answered: boolean;
   /** False for a member of a group sign-up, who can't answer for themselves (research.ts, soloSignUp). */
@@ -109,6 +114,7 @@ export async function teamReadiness(teamId: string | null, registrationId: strin
     return members.map((m) => ({
       name: (m.nickname || m.full_name || "").trim().split(/\s+/)[0] ?? "",
       ready: memberReady(m, solo),
+      certificate: certificateAllowed(parentState(m)),
       parent: parentState(m),
       answered: Boolean(m.start_answered_at),
       needsAnswers: solo,
@@ -134,32 +140,83 @@ export function parentEmailCapReached(sentToday: number): boolean {
   return sentToday >= MAX_EMAILS_PER_ADDRESS_PER_DAY;
 }
 
+type MemberWrite = ReturnType<ReturnType<ReturnType<typeof createAdminClient>["from"]>["update"]>;
+
 /**
- * Sets the parent's address and a fresh link that works for PARENT_LINK_DAYS
- * (an old link stops working). Refused once the parent has agreed or
- * withdrawn: those answers stand. Returns the raw token for the email and
- * when it expires, or null when refused.
+ * Applies a parent write only while no yes stands: never answered, declined,
+ * or withdrew (a withdrawal keeps parent_consented_at). True when a row
+ * changed. Two updates, never one .or(): PostgREST applies an or= filter a
+ * second time to the rows an update returns, after the change, so it fails
+ * on select("id") and would hide a row the update just changed. That broke
+ * every parent link and answer on 2026-12-05 (#566). The second update runs
+ * only when the first changed nothing.
+ */
+async function updateWhileOpen(
+  patch: Record<string, unknown>,
+  scope: (query: MemberWrite) => MemberWrite,
+  failure: string,
+): Promise<boolean> {
+  const branches = [
+    (q: MemberWrite) => q.is("parent_consented_at", null),
+    (q: MemberWrite) => q.not("parent_withdrawn_at", "is", null),
+  ];
+  for (const open of branches) {
+    const query = scope(createAdminClient().from("hackathon_event_registration_members").update(patch));
+    const { data, error } = await open(query).select("id");
+    if (error) throw new Error(`${failure}: ${error.message}`);
+    if ((data?.length ?? 0) > 0) return true;
+  }
+  return false;
+}
+
+/**
+ * Sets the parent's address and its link, which works for PARENT_LINK_DAYS.
+ * The link is a permalink (parent-link.ts): sending again to the same address
+ * gives the same link and only moves its expiry, so an email the parent
+ * already has keeps working. Refused while the parent's yes stands. After a
+ * withdrawal it is allowed, so a parent who withdrew by mistake can answer
+ * again (Big, 2026-12-05); the withdrawal stands until they do, and
+ * sendParentLink keeps the address the same. Returns the raw token for the
+ * email and when it expires, or null when refused.
  */
 export async function setParentLink(
   memberId: string,
   parentEmail: string,
 ): Promise<{ token: string; expiresAt: string } | null> {
-  const token = generateParentLinkToken();
+  const token = parentLinkToken(memberId, parentEmail);
   const expiresAt = parentLinkExpiry().toISOString();
-  const { data, error } = await createAdminClient()
-    .from("hackathon_event_registration_members")
-    .update({
+  const changed = await updateWhileOpen(
+    {
       parent_email: parentEmail,
       parent_token_hash: sha256Hex(token),
       parent_token_expires_at: expiresAt,
       parent_email_sent_at: null,
-    })
-    .eq("id", memberId)
-    .is("parent_consented_at", null)
-    .is("parent_withdrawn_at", null)
-    .select("id");
-  if (error) throw new Error(`parent link update failed: ${error.message}`);
-  return (data?.length ?? 0) > 0 ? { token, expiresAt } : null;
+    },
+    (q) => q.eq("id", memberId),
+    "parent link update failed",
+  );
+  return changed ? { token, expiresAt } : null;
+}
+
+/**
+ * The parent link the student opens or shares themselves, with no email (Big,
+ * 2026-12-10). With an address on file it is that address's permalink, the
+ * same link any email carried; without one it is the member's own shared
+ * permalink (parent-link.ts, SHARED_LINK). Either way the address column is
+ * left alone and only the expiry moves. Null while the parent's yes stands.
+ */
+export async function openSharedParentLink(
+  memberId: string,
+  parentEmail: string | null,
+): Promise<{ token: string; expiresAt: string } | null> {
+  const token = parentLinkToken(memberId, parentEmail?.trim() || SHARED_LINK);
+  const expiresAt = parentLinkExpiry().toISOString();
+  const changed = await updateWhileOpen(
+    { parent_token_hash: sha256Hex(token), parent_token_expires_at: expiresAt },
+    (q) => q.eq("id", memberId),
+    "parent share link update failed",
+  );
+  return changed ? { token, expiresAt } : null;
 }
 
 export async function markParentEmailSent(memberId: string): Promise<void> {
@@ -222,7 +279,8 @@ export type ParentSignature = { parentName: string; relationship: string | null;
  * null when the parent agreed without answering the optional research
  * question; only true ever counts (research.ts, researchCounts). Open until
  * they agree: a parent who declined may change to agree; one who agreed
- * withdraws instead. False if the link is unusable or already agreed.
+ * withdraws instead; one who withdrew may answer again, and that answer
+ * replaces the withdrawal. False if the link is unusable or already agreed.
  */
 export async function recordParentDecision(
   rawToken: string,
@@ -231,25 +289,21 @@ export async function recordParentDecision(
 ): Promise<boolean> {
   if (!plausibleToken(rawToken)) return false;
   const now = new Date().toISOString();
-  const { data, error } = await createAdminClient()
-    .from("hackathon_event_registration_members")
-    .update({
+  return updateWhileOpen(
+    {
       parent_signed_name: signature.parentName,
       parent_relationship: signature.relationship,
       parent_consented_at: agree ? now : null,
       parent_declined_at: agree ? null : now,
+      parent_withdrawn_at: null,
       parent_research_opt_in: agree ? researchOptIn : false,
       parent_consent_ip: signature.ip,
       parent_consent_user_agent: signature.userAgent,
       research_notice_version: RESEARCH_NOTICE_VERSION,
-    })
-    .eq("parent_token_hash", sha256Hex(rawToken))
-    .gt("parent_token_expires_at", now)
-    .is("parent_consented_at", null)
-    .is("parent_withdrawn_at", null)
-    .select("id");
-  if (error) throw new Error(`parent decision failed: ${error.message}`);
-  return (data?.length ?? 0) > 0;
+    },
+    (q) => q.eq("parent_token_hash", sha256Hex(rawToken)).gt("parent_token_expires_at", now),
+    "parent decision failed",
+  );
 }
 
 /**
@@ -342,17 +396,28 @@ export async function setStudentResearchOptIn(memberId: string, optIn: boolean):
 
 export type HandIn = {
   projectName: string;
-  videoUrl: string;
+  projectNameEn: string | null;
+  element: string | null;
+  problemTh: string | null;
+  problemEn: string | null;
+  /** The Thai solution: what it does and for whom. */
   description: string;
+  solutionEn: string | null;
+  videoUrl: string;
   prototypeUrl: string | null;
+  coverImageUrl: string | null;
+  screenshotUrls: string[];
   submittedAt: string;
   updatedAt: string;
 };
 
+const HANDIN_COLUMNS =
+  "project_name, project_name_en, element, problem_th, problem_en, description, solution_en, video_url, prototype_url, cover_image_url, screenshot_urls, submitted_at, updated_at";
+
 export async function getHandIn(eventSlug: string, key: string): Promise<HandIn | null> {
   const { data, error } = await createAdminClient()
     .from("hackathon_event_handins")
-    .select("project_name, video_url, description, prototype_url, submitted_at, updated_at")
+    .select(HANDIN_COLUMNS)
     .eq("event_slug", eventSlug)
     .eq("team_key", key)
     .maybeSingle();
@@ -360,15 +425,27 @@ export async function getHandIn(eventSlug: string, key: string): Promise<HandIn 
   if (!data) return null;
   return {
     projectName: data.project_name,
-    videoUrl: data.video_url,
+    projectNameEn: data.project_name_en ?? null,
+    element: data.element ?? null,
+    problemTh: data.problem_th ?? null,
+    problemEn: data.problem_en ?? null,
     description: data.description,
+    solutionEn: data.solution_en ?? null,
+    videoUrl: data.video_url,
     prototypeUrl: data.prototype_url,
+    coverImageUrl: data.cover_image_url ?? null,
+    screenshotUrls: Array.isArray(data.screenshot_urls) ? data.screenshot_urls : [],
     submittedAt: data.submitted_at,
     updatedAt: data.updated_at,
   };
 }
 
-/** One hand-in per team: a later save from any teammate replaces it. */
+/**
+ * One hand-in per team: a later save from any teammate replaces it. A saved
+ * entry goes straight into the public gallery (Angpao, 2026-12-13: no staff
+ * check first, so every certificate carries the QR to its team's page). Staff
+ * can still hide one (setHandInPublished).
+ */
 export async function saveHandIn(input: {
   eventSlug: string;
   key: string;
@@ -376,9 +453,17 @@ export async function saveHandIn(input: {
   registrationId: string;
   userId: string;
   projectName: string;
-  videoUrl: string;
+  projectNameEn: string | null;
+  element: string;
+  problemTh: string;
+  problemEn: string | null;
   description: string;
+  solutionEn: string | null;
+  videoUrl: string;
+  videoKey: string | null;
   prototypeUrl: string | null;
+  coverImageUrl: string | null;
+  screenshotUrls: string[];
 }): Promise<void> {
   const { error } = await createAdminClient()
     .from("hackathon_event_handins")
@@ -390,9 +475,19 @@ export async function saveHandIn(input: {
         registration_id: input.registrationId,
         user_id: input.userId,
         project_name: input.projectName,
-        video_url: input.videoUrl,
+        project_name_en: input.projectNameEn,
+        element: input.element,
+        problem_th: input.problemTh,
+        problem_en: input.problemEn,
         description: input.description,
+        solution_en: input.solutionEn,
+        video_url: input.videoUrl,
+        ...(input.videoKey ? { video_key: input.videoKey } : {}),
         prototype_url: input.prototypeUrl,
+        cover_image_url: input.coverImageUrl,
+        screenshot_urls: input.screenshotUrls,
+        is_published: true,
+        published_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       },
       { onConflict: "event_slug,team_key" },
@@ -431,7 +526,7 @@ function offlineVia(v: string | null): OfflineConsentVia | null {
   return (OFFLINE_CONSENT_VIA as readonly string[]).includes(v ?? "") ? (v as OfflineConsentVia) : null;
 }
 
-/** Staff names for the offline sign-offs they recorded: full name, else username. */
+/** Account names (staff for offline sign-offs, students for hand-ins): full name, else username. */
 async function staffNames(ids: string[]): Promise<Map<string, string>> {
   const names = new Map<string, string>();
   if (ids.length === 0) return names;
@@ -502,6 +597,73 @@ export async function listBeforeStartForAdmin(
   return { regs, handIns: handInsResult.count ?? 0 };
 }
 
+type HandInRowDb = {
+  id: string;
+  is_published: boolean | null;
+  team_key: string;
+  team_id: string | null;
+  user_id: string | null;
+  project_name: string;
+  video_url: string;
+  description: string;
+  prototype_url: string | null;
+  submitted_at: string;
+  updated_at: string;
+};
+
+/**
+ * Staff view (/admin/hackathon/hand-ins): every hand-in of the event with the
+ * submitter's name, and the Discord /handin clips (elemental_teams.handin_url)
+ * by hackathon team id. A missing bot table only hides the clips.
+ */
+export async function listHandInsForAdmin(
+  eventSlug: string,
+): Promise<{ handIns: AdminHandIn[]; botClips: Map<string, string> }> {
+  const db = createAdminClient();
+  const [handInsResult, clipsResult] = await Promise.all([
+    db
+      .from("hackathon_event_handins")
+      .select("id, team_key, team_id, user_id, project_name, video_url, description, prototype_url, is_published, submitted_at, updated_at")
+      .eq("event_slug", eventSlug)
+      .order("updated_at", { ascending: false })
+      .range(0, 999),
+    db
+      .from("elemental_teams")
+      .select("hackathon_team_id, handin_url")
+      .eq("edition", eventSlug)
+      .neq("status", "archived")
+      .not("handin_url", "is", null)
+      .range(0, 999),
+  ]);
+  if (handInsResult.error) throw new Error(`hand-in list failed: ${handInsResult.error.message}`);
+  const botClips = new Map<string, string>();
+  if (clipsResult.error) {
+    console.error("[admin/hand-ins] bot clips lookup failed:", clipsResult.error.message);
+  } else {
+    for (const r of clipsResult.data ?? []) {
+      if (r.hackathon_team_id && r.handin_url) botClips.set(r.hackathon_team_id as string, r.handin_url as string);
+    }
+  }
+  const rows = (handInsResult.data ?? []) as HandInRowDb[];
+  const names = await staffNames([...new Set(rows.map((r) => r.user_id).filter((id): id is string => Boolean(id)))]);
+  return {
+    handIns: rows.map((r) => ({
+      id: r.id,
+      isPublished: r.is_published === true,
+      teamKey: r.team_key,
+      teamId: r.team_id,
+      projectName: r.project_name,
+      videoUrl: r.video_url,
+      description: r.description,
+      prototypeUrl: r.prototype_url,
+      submittedAt: r.submitted_at,
+      updatedAt: r.updated_at,
+      submittedBy: r.user_id ? (names.get(r.user_id) ?? null) : null,
+    })),
+    botClips,
+  };
+}
+
 /**
  * Staff record a parent's sign-off that came by LINE or on paper (from
  * /admin/hackathon/before-start). Compare-and-set: only for a member under
@@ -552,4 +714,16 @@ export async function clearOfflineParentConsent(memberId: string): Promise<boole
     .select("id");
   if (error) throw new Error(`offline parent consent undo failed: ${error.message}`);
   return (data?.length ?? 0) > 0;
+}
+
+/**
+ * Staff show or hide a hand-in in the public gallery
+ * (/hackathon/elemental/gallery). A team's next save shows it again.
+ */
+export async function setHandInPublished(id: string, published: boolean): Promise<void> {
+  const { error } = await createAdminClient()
+    .from("hackathon_event_handins")
+    .update({ is_published: published, published_at: published ? new Date().toISOString() : null })
+    .eq("id", id);
+  if (error) throw new Error(`hand-in publish failed: ${error.message}`);
 }

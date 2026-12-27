@@ -5,7 +5,7 @@ import { JoinFlow } from "@/components/hackathon/elemental/join/JoinFlow";
 import { Body, H1, Page, v } from "@/components/hackathon/elemental/share/ui";
 import { ELEMENTAL, thaiDateLine } from "@/components/hackathon/poster/elemental/facts";
 import { parseBuddyOwe } from "@/lib/hackathon/elemental/buddy-pass";
-import { elementalRegistrationOpen, normalizeSource } from "@/lib/hackathon/elemental/registration";
+import { elementalRegistrationOpen, elementalTeamSignupOpen, normalizeSource } from "@/lib/hackathon/elemental/registration";
 import { demoPagesOn, elementalShareDescription } from "@/lib/hackathon/elemental/share";
 import { teamLabel } from "@/lib/hackathon/elemental/team-name";
 import { getBuddyPass, getTeamByInviteCode, type PublicTeam } from "@/lib/supabase/hackathon-event-registrations";
@@ -54,7 +54,7 @@ export default async function ElementalJoinPage({ searchParams }: { searchParams
   // Development and PR previews only: ?demo=1 walks the flow without saving anything (see /hackathon/join/demo).
   // &team=demo and &pass=demo show the invite and buddy-pass screens with made-up data.
   const demo = demoPagesOn() && first(params.demo) === "1";
-  const open = elementalRegistrationOpen();
+  const signUpOpen = elementalRegistrationOpen();
   const inviteCode = first(params.team);
   const team =
     demo && inviteCode === "demo"
@@ -63,8 +63,12 @@ export default async function ElementalJoinPage({ searchParams }: { searchParams
         ? await getTeamByInviteCode(ELEMENTAL.slug, inviteCode, ELEMENTAL.maxGroupSize)
         : null;
   const teamFull = team !== null && team.spotsLeft === 0;
-  // A team link wins over a pass link: the two prices never mix.
-  const passCode = inviteCode ? undefined : first(params.pass);
+  // After sign-up closes, a team's invite link still works until team changes
+  // close, only to join that team (elementalTeamSignupOpen, Big, 2026-12-05).
+  const teamOnly = !signUpOpen;
+  const open = signUpOpen || (team !== null && !teamFull && elementalTeamSignupOpen());
+  // A team link wins over a pass link: the two prices never mix. No passes once sign-up closes.
+  const passCode = inviteCode || teamOnly ? undefined : first(params.pass);
   const pass =
     demo && passCode === "demo"
       ? ({ state: "available", senderName: DEMO_PASS_SENDER } as const)
@@ -101,6 +105,7 @@ export default async function ElementalJoinPage({ searchParams }: { searchParams
           source={source}
           utm={Object.keys(utm).length ? utm : undefined}
           team={team && !teamFull ? team : undefined}
+          teamOnly={teamOnly}
           buddyPass={buddyPass}
           notice={notice}
           backHref={backHref}

@@ -26,7 +26,10 @@ import { safeServerError } from "@/lib/security/route-guards";
 const SAVES_PER_ORG_PER_HOUR = 30;
 
 async function stateFor(org: string, session: OwnerQaRecord | null, now: Date): Promise<OwnerQaState> {
-  const [all, staff] = await Promise.all([loadTakenQaSessions(), session ? loadQaStaff(org).catch(() => null) : null]);
+  const all = await loadTakenQaSessions();
+  // The shared Meet room only for a session students see (loadTakenQaSessions has only those).
+  const visible = all.some((s) => s.org === org);
+  const staff = session ? await loadQaStaff(org, { fallback: visible }).catch(() => null) : null;
   return {
     open: qaPickOpen(now),
     closesAt: QA_PICK_CLOSES_AT.toISOString(),

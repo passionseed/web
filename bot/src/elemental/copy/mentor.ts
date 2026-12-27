@@ -52,7 +52,7 @@ export const MENTOR = {
   // [TH-REVIEW] menu placeholders: the team's element owner(s), then everyone else.
   ownerMenu: (element: ElementKey | null, n: number) =>
     `เจ้าของโจทย์ธาตุ${element ? ELEMENT_LABELS[element].th : "ของทีม"} (${n} ช่วงเวลา)`,
-  otherMenu: (n: number) => `เจ้าของโจทย์และ Mentor คนอื่น (${n} ช่วงเวลา)`,
+  otherMenu: (n: number) => `Mentor (${n} ช่วงเวลา)`,
   // An option: "จ. 7 ธ.ค. 14:00 · Name" (Discord caps it at 100 characters).
   option: (slot: string, name: string) => `${mentorTimeLabel(slot)} · ${oneLine(name) || "Mentor"}`.slice(0, 100),
   optionDescription: (title: string, org: string) => [oneLine(title), oneLine(org)].filter(Boolean).join(" · ").slice(0, 100),

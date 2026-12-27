@@ -62,9 +62,9 @@ const COPY = {
   describe: (m: MeterModel) =>
     m.mode === "count"
       ? `รวม ${m.devices} เครื่อง`
-      : m.next
-        ? `ทั้งทีม ${m.devices} เครื่อง อีก ${m.next.left} เครื่อง ปลดล็อก${STYLE_PART_TH[m.next.part]}`
-        : `ทั้งทีม ${m.devices} เครื่อง ปลดล็อกครบแล้ว`,
+      : m.allUnlocked
+        ? `ทั้งทีม ${m.devices} เครื่อง ปลดล็อกครบแล้ว`
+        : `ทั้งทีม ${m.devices} เครื่อง`,
   announce: (added: number, n: number) => `เพิ่ม ${added} เครื่อง รวม ${n}`,
 };
 

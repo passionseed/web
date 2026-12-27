@@ -182,10 +182,54 @@ describe("bot/deploy.sh remote variables", () => {
     expect(src).toContain('grep -qF "$APP/watchdog.py"');
   });
 
-  test("ships lib/elemental and keeps DEPS unchanged", () => {
+  test("ships lib/elemental and the leaderboard's fonts, and keeps DEPS as listed", () => {
     const src = fs.readFileSync(DEPLOY, "utf8");
-    expect(src).toMatch(/^FILES=\(bot .* lib\/elemental tsconfig\.json\)$/m);
-    expect(src).toContain("\nDEPS=(discord.js @discordjs/voice @supabase/supabase-js pg tsx gifenc)\n");
+    expect(src).toMatch(/^FILES=\(bot .* lib\/elemental lib\/shift-round\/certificate\/fonts\/BaiJamjuree-Medium\.ttf lib\/shift-round\/certificate\/fonts\/BaiJamjuree-Bold\.ttf tsconfig\.json\)$/m);
+    // @napi-rs/canvas draws the Thai labels on the nightly leaderboard GIF (bot/src/elemental/board.ts).
+    expect(src).toContain("\nDEPS=(discord.js @discordjs/voice @supabase/supabase-js pg tsx gifenc @napi-rs/canvas)\n");
+  });
+});
+
+/** Files bot/src loads at run time (value imports, require, import()), relative to ROOT. */
+function botImports(): Set<string> {
+  const found = new Set<string>();
+  const resolve = (from: string, spec: string): string | null => {
+    const base = spec.startsWith("@/") ? path.join(ROOT, spec.slice(2)) : spec.startsWith(".") ? path.resolve(path.dirname(from), spec) : null;
+    if (!base) return null;
+    for (const c of [base, `${base}.ts`, `${base}.tsx`, path.join(base, "index.ts")]) if (fs.existsSync(c) && fs.statSync(c).isFile()) return c;
+    return null;
+  };
+  const visit = (file: string) => {
+    const rel = path.relative(ROOT, file);
+    if (found.has(rel)) return;
+    found.add(rel);
+    const src = fs.readFileSync(file, "utf8");
+    for (const m of src.matchAll(/(?:import|export)\s+(type\s+)?[^'";]*?from\s+["']([^"']+)["']|require\(["']([^"']+)["']\)|import\(["']([^"']+)["']\)/g)) {
+      if (m[1]) continue;
+      const next = resolve(file, m[2] ?? m[3] ?? m[4]);
+      if (next) visit(next);
+    }
+  };
+  const walk = (dir: string) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (e.name !== "__tests__") walk(p);
+      } else if (/\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name)) visit(p);
+    }
+  };
+  walk(path.join(ROOT, "bot/src"));
+  return found;
+}
+
+describe("bot/deploy.sh FILES", () => {
+  // A file the bot imports but the image leaves out fails the smoke check on the host (5 Dec: lib/shift-island/build-art.ts).
+  test("stages every file the bot imports", () => {
+    const line = /^FILES=\((.*)\)$/m.exec(fs.readFileSync(DEPLOY, "utf8"));
+    expect(line).not.toBeNull();
+    const staged = line![1].split(/\s+/);
+    const missing = [...botImports()].filter((f) => !staged.some((s) => f === s || f.startsWith(`${s}/`)));
+    expect(missing).toEqual([]);
   });
 });
 

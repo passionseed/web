@@ -106,9 +106,11 @@ export const STAFF = {
   totalsHead: (day: string) => `ยอดรวม ${day}`,
   totalsHelped: (helped: number, today: number) => `ผู้ทดสอบที่นับแล้ว: ${helped} (วันนี้ +${today})`,
   totalsCheckedIn: (checked: number, teams: number) => `ทีมที่เช็กอินวันนี้: ${checked}/${teams}`,
-  totalsTop: (element: string | null) => `ธาตุที่โตที่สุดวันนี้: ${element ? el(element) : "-"}`,
+  // [TH-REVIEW] the element with the most tests today (tester entries, not board growth).
+  totalsTop: (element: string | null) => `ธาตุที่ทดสอบกับคนจริงมากที่สุดวันนี้: ${element ? el(element) : "-"}`,
+  // [TH-REVIEW] one element: board columns written (the island's growth), tests today, teams.
   totalsElement: (o: { element: ElementKey; level: number; delta: number; teams: number }) =>
-    `${el(o.element)}: ${o.level} (วันนี้ +${o.delta}) · ${o.teams} ทีม`,
+    `${el(o.element)}: บอร์ดเขียนแล้ว ${o.level} ช่อง · ทดสอบวันนี้ +${o.delta} · ${o.teams} ทีม`,
 
   // --- /el link ---
   // [TH-REVIEW] registration and position must come together.
@@ -140,7 +142,7 @@ export const STAFF = {
 
   // --- /el whois ---
   // [TH-REVIEW] registration id and position only; contacts are looked up in the admin page.
-  whoisNotClaimed: (userId: string) => `<@${userId}> ยังไม่ได้ /join ในกิจกรรมของเซิร์ฟเวอร์นี้`,
+  whoisNotClaimed: (userId: string) => `<@${userId}> ยังไม่ได้เชื่อม Discord กับที่นั่ง (หรือใช้ /join) ในกิจกรรมของเซิร์ฟเวอร์นี้`,
   whoisStaff: (userId: string) => `<@${userId}> เป็นบัญชีทีมงาน ไม่มีใบสมัคร`,
   whoisRehearsal: (userId: string) => `<@${userId}> ใช้รหัสทดลอง ไม่มีใบสมัคร`,
   whois: (o: { userId: string; registrationId: string; position: number | null }) =>

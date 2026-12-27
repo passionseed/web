@@ -26,6 +26,7 @@ export async function PATCH(req: NextRequest) {
     const body = await req.json();
     const allowed = [
       "full_name",
+      "nickname",
       "profession",
       "institution",
       "bio",
@@ -39,6 +40,12 @@ export async function PATCH(req: NextRequest) {
     const updates: Record<string, unknown> = {};
     for (const key of allowed) {
       if (key in body) updates[key] = body[key];
+    }
+
+    if ("nickname" in updates) {
+      // Optional, short, one line. Empty clears it.
+      const nick = typeof updates.nickname === "string" ? updates.nickname.replace(/\s+/g, " ").trim().slice(0, 40) : "";
+      updates.nickname = nick || null;
     }
 
     const updated = await updateMentorProfile(mentor.id, updates);

@@ -42,18 +42,12 @@ PassionSeed operates on the principle that the only unignorable portfolio is a *
   - *Finance & BBA Track:* Institutional-grade 1-page equity research notes, DCF valuation models, or commerce capstones.
   - *Tech & Product Track:* Zero-code micro-tools, AI agents, and SaaS prototypes deployed to real communities.
 
-### B. TechSeed (The Discovery Gateway)
-- **URL:** https://www.passionseed.org/techseed
-- **Format:** 1–2 day micro-sprints and student proof-of-work gallery.
-- **Tuition:** ฿490 – ฿790.
-- **Purpose:** Eliminate tech intimidation, foster activation energy, and filter for high-agency candidates.
-
-### C. The Next Decade Hackathon (TNDH)
+### B. The Next Decade Hackathon (TNDH)
 - **URL:** https://www.passionseed.org/hackathon
 - **Format:** 5-day team health-tech and deep-tech hackathons.
 - **Theme:** Cinematic, bioluminescent oceanic experience connecting students with medical and tech mentors.
 
-### D. PathLab (Career Decision Instruments)
+### C. PathLab (Career Decision Instruments)
 - **Concept:** Career exploration through interactive, gamified 5-day simulations.
 - **Doctrine:** A PathLab is not a course; it is a *decision instrument*. Success is a student finding out cheaply on Day 3 whether a career actually fits them.
 
@@ -94,6 +88,6 @@ PassionSeed operates on the principle that the only unignorable portfolio is a *
 ## 5. Contact & Organization Details
 - **Legal/Brand Name:** PassionSeed
 - **Website:** https://www.passionseed.org
-- **Student Gallery:** https://www.passionseed.org/techseed
+- **Student Gallery:** https://www.passionseed.org/hackathon/elemental/gallery
 - **Admissions Sandbox:** https://www.passionseed.org/shift
 - **Inquiries:** hi@passionseed.org

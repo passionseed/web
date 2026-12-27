@@ -66,6 +66,18 @@ describe("upload links for problem owners", () => {
     expect((await call(POST, body(INVITED))).status).toBe(200);
   });
 
+  it("marks a portrait or logo in the key, and refuses a clip sent as a portrait", async () => {
+    bucket([]);
+    const photo = { fileName: "me.jpg", fileType: "image/jpeg", fileSize: 1000 };
+    const portrait = await call(POST, { ...body(INVITED), ...photo, slot: "portrait" });
+    expect(portrait.status).toBe(200);
+    expect(portrait.json.key).toMatch(/_portrait-me\.jpg$/);
+    expect((await call(POST, { ...body(INVITED), ...photo, slot: "logo" })).json.key).toMatch(/_logo-me\.jpg$/);
+    // An unknown slot is just a file.
+    expect((await call(POST, { ...body(INVITED), ...photo, slot: "../x" })).json.key).toMatch(/_me\.jpg$/);
+    expect((await call(POST, { ...body(INVITED), slot: "portrait" })).status).toBe(400);
+  });
+
   it("refuses a link that isn't signed, before looking at the bucket", async () => {
     expect((await call(POST, { ...body(INVITED), s: "forged" })).status).toBe(403);
     expect(headObject).not.toHaveBeenCalled();

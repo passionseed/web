@@ -31,9 +31,9 @@ import {
  * the page. Driven by the calendar, so a new topic or date is a new poster.
  */
 
-export const ALUMNI_POSTER_ID = "shift-alumni-session";
-export const ALUMNI_POSTER_W = 1920;
-export const ALUMNI_POSTER_H = 1080;
+const ALUMNI_POSTER_ID = "shift-alumni-session";
+const ALUMNI_POSTER_W = 1920;
+const ALUMNI_POSTER_H = 1080;
 const QR_URL = `${ALUMNI_PAGE_URL}?utm_source=alumni_poster`;
 const HORIZON = 300;
 

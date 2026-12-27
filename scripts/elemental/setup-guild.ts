@@ -35,6 +35,14 @@
  * booked mentor talks ("ห้อง Discord ที่ N" on the owner page), open to every
  * Paid student and to Host, Helper and Mentor, never to a Judge alone.
  *
+ * Two channels staff first made by hand are kept reproducible here too, in
+ * the event category (the one #start-here is in), though the bot does not
+ * read them, so they are not in seed.json: the stage เวที for the opening
+ * (Paid listen, staff speak) and the forum ถามเจ้าของโจทย์ for the problem
+ * owners' questions (one tag per element; a missing tag is added, a tag a
+ * person made is kept). `--channel stage=ID` and `--channel questions=ID`
+ * adopt them by id.
+ *
  * The staff roles that use /el (Host, Helper, Mentor, Safety) get Manage
  * Events: /el is registered visible only to members with Manage Events
  * (bot/src/elemental/registry.ts), so nobody has to open Server Settings >
@@ -52,7 +60,7 @@
 import { PermissionFlagsBits } from "discord.js";
 
 import { parseGuildEntries } from "../../bot/src/elemental/env";
-import { ELEMENT_KEYS, type ElementKey } from "../../lib/elemental/core";
+import { ELEMENT_KEYS, ELEMENT_LABELS, type ElementKey } from "../../lib/elemental/core";
 
 import { UsageError, type Deps, type Env } from "./admin-db";
 import { EDITIONS, type EditionKey } from "./seed";
@@ -66,6 +74,15 @@ export const ROLE_KEYS = [...STAFF_KEYS, "paid", ...ELEMENT_KEYS] as const;
 export type RoleKey = (typeof ROLE_KEYS)[number];
 export const CHANNEL_KEYS = ["start_here", "news", "mirror", "reports", "campfire"] as const;
 export type ChannelKey = (typeof CHANNEL_KEYS)[number];
+/**
+ * Channels staff made by hand that this script keeps reproducible, but the
+ * bot does not read (so they are not in seed.json): the opening's stage and
+ * the problem owners' Q&A forum.
+ */
+export const EXTRA_CHANNEL_KEYS = ["stage", "questions"] as const;
+export type ExtraChannelKey = (typeof EXTRA_CHANNEL_KEYS)[number];
+export const SETUP_CHANNEL_KEYS = [...CHANNEL_KEYS, ...EXTRA_CHANNEL_KEYS] as const;
+export type SetupChannelKey = (typeof SETUP_CHANNEL_KEYS)[number];
 
 const TITLE: Record<ElementKey, string> = { water: "Water", earth: "Earth", air: "Air", fire: "Fire", aether: "Aether" };
 
@@ -83,14 +100,21 @@ export const ROLE_NAMES: Record<RoleKey, string> = {
 const TEXT = 0;
 const VOICE = 2;
 const CATEGORY = 4;
+const STAGE = 13;
+const FORUM = 15;
 
-export const CHANNEL_SPECS: Record<ChannelKey, { name: string; type: number }> = {
+export const CHANNEL_SPECS: Record<SetupChannelKey, { name: string; type: number }> = {
   start_here: { name: "start-here", type: TEXT },
   news: { name: "news", type: TEXT },
   mirror: { name: "staff-testers", type: TEXT },
   reports: { name: "reports", type: TEXT },
   campfire: { name: "campfire", type: VOICE },
+  stage: { name: "เวที", type: STAGE },
+  questions: { name: "ถามเจ้าของโจทย์", type: FORUM },
 };
+
+/** The Q&A forum's tags: one per element, in Thai (facts.ts element names). */
+export const QUESTION_TAGS: readonly string[] = ELEMENT_KEYS.map((e) => ELEMENT_LABELS[e].th);
 
 export const categoryName = (element: ElementKey) => `${TITLE[element]} teams`;
 
@@ -102,6 +126,8 @@ export const mentorRoomName = (n: number) => `mentor-${n}`;
 function kindName(type: number): string {
   if (type === CATEGORY) return "category";
   if (type === VOICE) return "voice channel";
+  if (type === STAGE) return "stage channel";
+  if (type === FORUM) return "forum";
   return "channel";
 }
 
@@ -159,7 +185,7 @@ export interface Overwrite {
 }
 
 /** The overwrites each channel gets (runbook section E). */
-export function channelOverwrites(key: ChannelKey): Overwrite[] {
+export function channelOverwrites(key: SetupChannelKey): Overwrite[] {
   const staff = (keys: readonly RoleKey[], allow: bigint): Overwrite[] => keys.map((who) => ({ who, allow, deny: NONE }));
   switch (key) {
     case "start_here":
@@ -199,8 +225,27 @@ export function channelOverwrites(key: ChannelKey): Overwrite[] {
         ...staff(["safety", "host"], READ | POST),
         { who: "bot", allow: BOT, deny: NONE },
       ];
+    case "stage":
+      // The opening: every Paid student listens; staff (Judge included, it is the whole event) may speak.
+      return [
+        { who: "everyone", allow: NONE, deny: P.ViewChannel | P.Connect },
+        { who: "paid", allow: P.ViewChannel | P.Connect, deny: NONE },
+        ...staff(STAFF_KEYS, P.ViewChannel | P.Connect | P.Speak),
+        { who: "bot", allow: BOT, deny: NONE },
+      ];
+    case "questions":
+      // The problem owners' Q&A forum: a group space every Paid student and all staff can read and post in.
+      return [
+        { who: "everyone", allow: NONE, deny: P.ViewChannel },
+        { who: "paid", allow: FORUM_POST, deny: NONE },
+        ...staff(STAFF_KEYS, FORUM_POST),
+        { who: "bot", allow: BOT | P.SendMessagesInThreads, deny: NONE },
+      ];
   }
 }
+
+/** In the Q&A forum: read, start a post, answer in one, react. */
+const FORUM_POST = P.ViewChannel | P.ReadMessageHistory | P.SendMessages | P.SendMessagesInThreads | P.AddReactions;
 
 /**
  * The mentor rooms and their category: a group voice space every Paid student
@@ -225,7 +270,10 @@ export function categoryOverwrites(): Overwrite[] {
 }
 
 /** Private spaces: nobody outside the plan may be allowed to see them. */
-const PRIVATE: ReadonlySet<string> = new Set(["news", "campfire", "mirror", "reports"]);
+const PRIVATE: ReadonlySet<string> = new Set(["news", "campfire", "mirror", "reports", "stage", "questions"]);
+
+/** Made in the event category (where #start-here is), when there is one. */
+const IN_EVENT_CATEGORY: ReadonlySet<string> = new Set(["stage", "questions"]);
 
 // ---------------------------------------------------------------------------
 // Arguments
@@ -242,7 +290,7 @@ export const USAGE = `usage: pnpm exec dotenv -e .env.local -- tsx scripts/eleme
                        must be what ELEMENTAL_GUILD_IDS binds --guild to
   --paid-role ID       the real server's Paid role: the web's ELEMENTAL_DISCORD_ROLE_ID
   --role KEY=ID        use this existing role for KEY (${ROLE_KEYS.join(", ")})
-  --channel KEY=ID     use this existing channel for KEY (${CHANNEL_KEYS.join(", ")})
+  --channel KEY=ID     use this existing channel for KEY (${SETUP_CHANNEL_KEYS.join(", ")})
   --category EL=ID     use this existing category for an element
   --apply              make the changes (without it: a dry run that only reads the server)
 
@@ -262,7 +310,7 @@ export interface Options {
   help: boolean;
   paidRole: string | null;
   roles: Map<RoleKey, string>;
-  channels: Map<ChannelKey, string>;
+  channels: Map<SetupChannelKey, string>;
   categories: Map<ElementKey, string>;
 }
 
@@ -314,7 +362,7 @@ export function parseArgs(argv: string[]): Options {
       const [k, id] = pair(flag, value(), ROLE_KEYS);
       options.roles.set(k, id);
     } else if (flag === "--channel") {
-      const [k, id] = pair(flag, value(), CHANNEL_KEYS);
+      const [k, id] = pair(flag, value(), SETUP_CHANNEL_KEYS);
       options.channels.set(k, id);
     } else if (flag === "--category") {
       const [k, id] = pair(flag, value(), ELEMENT_KEYS);
@@ -350,6 +398,8 @@ export interface ChannelInfo {
   type: number;
   parent_id?: string | null;
   permission_overwrites?: { id: string; type: number; allow: string; deny: string }[];
+  /** A forum's tags. */
+  available_tags?: { id: string; name: string; moderated?: boolean; emoji_id?: string | null; emoji_name?: string | null }[];
 }
 
 export interface GuildState {
@@ -375,6 +425,7 @@ const route = {
   role: (g: string, r: string) => `/guilds/${g}/roles/${r}`,
   channels: (g: string) => `/guilds/${g}/channels`,
   member: (g: string, u: string) => `/guilds/${g}/members/${u}`,
+  channel: (c: string) => `/channels/${c}`,
   overwrite: (c: string, id: string) => `/channels/${c}/permissions/${id}`,
 };
 
@@ -393,8 +444,9 @@ export async function readGuild(rest: Rest, guildId: string): Promise<GuildState
 export type Step =
   | { kind: "create_role"; key: RoleKey; name: string; permissions: bigint }
   | { kind: "grant_role"; key: RoleKey; roleId: string; permissions: bigint }
-  | { kind: "create_channel"; key: string; name: string; type: number; overwrites: Overwrite[]; parentKey?: string }
-  | { kind: "overwrite"; key: string; channelId: string; overwrite: Overwrite };
+  | { kind: "create_channel"; key: string; name: string; type: number; overwrites: Overwrite[]; parentKey?: string; tags?: readonly string[] }
+  | { kind: "overwrite"; key: string; channelId: string; overwrite: Overwrite }
+  | { kind: "forum_tags"; key: string; channelId: string; tags: NonNullable<ChannelInfo["available_tags"]>; added: string[] };
 
 export interface Plan {
   steps: Step[];
@@ -403,9 +455,11 @@ export interface Plan {
   /** Refusals: nothing is changed while any is present. */
   refusals: string[];
   roleIds: Partial<Record<RoleKey, string>>;
-  channelIds: Partial<Record<ChannelKey, string>>;
+  channelIds: Partial<Record<SetupChannelKey, string>>;
   categoryIds: Partial<Record<ElementKey, string>>;
   mentorCategoryId?: string;
+  /** The category #start-here is in: where the stage and the Q&A forum are made. */
+  eventCategoryId?: string;
   /** mentor-1 to mentor-N, in order (index 0 is room 1). */
   mentorRoomIds: (string | undefined)[];
   /** What already exists and is left as it is. */
@@ -486,7 +540,7 @@ export function buildPlan(state: GuildState, options: Options, env: Env = {}): P
   }
 
   // Channels and categories: given id, else by name and type, else create.
-  const place = (key: string, given: string | undefined, name: string, type: number, overwrites: Overwrite[], parentKey?: string) => {
+  const place = (key: string, given: string | undefined, name: string, type: number, overwrites: Overwrite[], parentKey?: string, tags?: readonly string[]) => {
     let channel: ChannelInfo | undefined;
     if (given) {
       channel = state.channels.find((c) => c.id === given);
@@ -503,12 +557,21 @@ export function buildPlan(state: GuildState, options: Options, env: Env = {}): P
       channel = found[0];
     }
     if (!channel) {
-      plan.steps.push({ kind: "create_channel", key, name, type, overwrites, ...(parentKey ? { parentKey } : {}) });
+      plan.steps.push({ kind: "create_channel", key, name, type, overwrites, ...(parentKey ? { parentKey } : {}), ...(tags ? { tags } : {}) });
       return;
     }
     recordId(plan, key, channel.id);
     const current = new Map((channel.permission_overwrites ?? []).map((o) => [o.id, o]));
     let changes = 0;
+    if (tags) {
+      // Add the tags it lacks, keeping every tag (and its id) a person made.
+      const have = channel.available_tags ?? [];
+      const added = tags.filter((t) => !have.some((h) => h.name.trim() === t));
+      if (added.length) {
+        plan.steps.push({ kind: "forum_tags", key, channelId: channel.id, tags: have, added });
+        changes += 1;
+      }
+    }
     for (const o of overwrites) {
       const id = whoId(o.who, state, plan);
       if (!id) continue; // a role this run creates: set when the channel is made, or on the next run
@@ -519,6 +582,12 @@ export function buildPlan(state: GuildState, options: Options, env: Env = {}): P
       if (!now || big(now.allow) !== allow || big(now.deny) !== deny) {
         plan.steps.push({ kind: "overwrite", key, channelId: channel.id, overwrite: { ...o, allow, deny } });
         changes += 1;
+      }
+    }
+    if (channel.type === FORUM || channel.type === STAGE) {
+      // Never moved; only said, so a dry run shows where staff put it.
+      if (IN_EVENT_CATEGORY.has(key) && plan.eventCategoryId && channel.parent_id !== plan.eventCategoryId) {
+        plan.warnings.push(`${key} (#${channel.name}) is not in the event category (where #start-here is). Left where it is.`);
       }
     }
     if (PRIVATE.has(key) || key.startsWith("category:") || key.startsWith("mentor_room:")) {
@@ -536,6 +605,12 @@ export function buildPlan(state: GuildState, options: Options, env: Env = {}): P
     const spec = CHANNEL_SPECS[key];
     place(key, options.channels.get(key), spec.name, spec.type, channelOverwrites(key));
   }
+  const startHere = state.channels.find((c) => c.id === plan.channelIds.start_here);
+  if (startHere?.parent_id) plan.eventCategoryId = startHere.parent_id;
+  for (const key of EXTRA_CHANNEL_KEYS) {
+    const spec = CHANNEL_SPECS[key];
+    place(key, options.channels.get(key), spec.name, spec.type, channelOverwrites(key), "category:event", key === "questions" ? QUESTION_TAGS : undefined);
+  }
   for (const element of ELEMENT_KEYS) {
     place(`category:${element}`, options.categories.get(element), categoryName(element), CATEGORY, categoryOverwrites());
   }
@@ -551,7 +626,7 @@ function recordId(plan: Plan, key: string, id: string): void {
   if (key === "category:mentor") plan.mentorCategoryId = id;
   else if (key.startsWith("category:")) plan.categoryIds[key.slice("category:".length) as ElementKey] = id;
   else if (key.startsWith("mentor_room:")) plan.mentorRoomIds[Number(key.slice("mentor_room:".length)) - 1] = id;
-  else plan.channelIds[key as ChannelKey] = id;
+  else plan.channelIds[key as SetupChannelKey] = id;
 }
 
 function whoId(who: Overwrite["who"], state: GuildState, plan: Plan): string | null {
@@ -592,13 +667,26 @@ export async function applyPlan(rest: Rest, state: GuildState, plan: Plan): Prom
         .map((o) => ({ o, id: whoId(o.who, state, plan) }))
         .filter((x): x is { o: Overwrite; id: string } => Boolean(x.id))
         .map(({ o, id }) => overwriteBody(o, id, state.botUserId));
-      const parentId = step.parentKey === "category:mentor" ? plan.mentorCategoryId : undefined;
+      const parentId =
+        step.parentKey === "category:mentor" ? plan.mentorCategoryId : step.parentKey === "category:event" ? plan.eventCategoryId : undefined;
       const channel = (await rest.post(route.channels(state.guildId), {
-        body: { name: step.name, type: step.type, permission_overwrites: overwrites, ...(parentId ? { parent_id: parentId } : {}) },
+        body: {
+          name: step.name,
+          type: step.type,
+          permission_overwrites: overwrites,
+          ...(parentId ? { parent_id: parentId } : {}),
+          ...(step.tags ? { available_tags: step.tags.map((name) => ({ name })) } : {}),
+        },
         reason: REASON,
       })) as { id: string };
       recordId(plan, step.key, channel.id);
       done.push(`created ${kindName(step.type)} ${step.name}`);
+    } else if (step.kind === "forum_tags") {
+      await rest.patch(route.channel(step.channelId), {
+        body: { available_tags: [...step.tags, ...step.added.map((name) => ({ name }))] },
+        reason: REASON,
+      });
+      done.push(`added tags ${step.added.join(", ")} to ${step.key}`);
     } else if (step.kind === "overwrite") {
       const id = whoId(step.overwrite.who, state, plan)!;
       const { type, allow, deny } = overwriteBody(step.overwrite, id, state.botUserId);
@@ -619,6 +707,8 @@ function describe(step: Step): string {
       return `create ${kindName(step.type)} ${step.name} (${step.key})`;
     case "overwrite":
       return `set ${step.overwrite.who}'s permissions on ${step.key}`;
+    case "forum_tags":
+      return `add tags ${step.added.join(", ")} to ${step.key}`;
   }
 }
 
@@ -760,6 +850,7 @@ export async function run(argv: string[], deps: SetupDeps): Promise<number> {
       Object.assign(plan.channelIds, again.channelIds);
       Object.assign(plan.categoryIds, again.categoryIds);
       plan.mentorCategoryId = again.mentorCategoryId ?? plan.mentorCategoryId;
+      plan.eventCategoryId = again.eventCategoryId ?? plan.eventCategoryId;
       again.mentorRoomIds.forEach((id, i) => {
         if (id) plan.mentorRoomIds[i] = id;
       });

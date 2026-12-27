@@ -33,7 +33,7 @@ interface MilestoneNodeProps {
 const statusConfig: Record<
   MilestoneStatus,
   {
-    icon: React.ComponentType<{ className?: string }>;
+    icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
     color: string;
     bgColor: string;
     bgGradient: string;

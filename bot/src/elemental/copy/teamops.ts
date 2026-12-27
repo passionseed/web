@@ -16,12 +16,12 @@ function el(element: ElementKey): string {
 
 export const OPS = {
   // --- Slash command and option descriptions (max 100 characters each). ---
-  // [TH-REVIEW] /el unteamed.
-  unteamedDescription: "รายชื่อคนที่ /join แล้วแต่ยังไม่มีทีม (เฉพาะ Host)",
+  // [TH-REVIEW] /el unteamed. Members come in by connecting Discord on their seat page (or /join, the staff fallback).
+  unteamedDescription: "รายชื่อคนที่เข้ากิจกรรมแล้วแต่ยังไม่มีทีม (เฉพาะ Host)",
   // [TH-REVIEW] /el team-create.
   createDescription: "ตั้งทีมให้คนที่ยังไม่มีทีม 2-5 คน ทีมเริ่มทันที (เฉพาะ Host)",
   // [TH-REVIEW] /el team-set-element.
-  setElementDescription: "เปลี่ยนธาตุของทีม: ได้แปลงใหม่ ย้ายห้อง และต้องลิงก์แคนวาสใหม่ (เฉพาะ Host)",
+  setElementDescription: "เปลี่ยนธาตุของทีม: ได้แปลงใหม่และย้ายห้อง (เฉพาะ Host)",
   // [TH-REVIEW] /el team-rename.
   renameDescription: "เปลี่ยนชื่อโปรเจกต์ของทีม (เฉพาะ Host)",
   // [TH-REVIEW] /el team-move-member.
@@ -35,7 +35,7 @@ export const OPS = {
   optSlot: "เลขแปลงของทีม (1-200)",
   optToSlot: "เลขแปลงของทีมที่จะย้ายไป (1-200)",
   // [TH-REVIEW] option: project name.
-  optProject: "ชื่อโปรเจกต์ (3-60 ตัวอักษร ไม่ใส่ชื่อจริงหรือช่องทางติดต่อ)",
+  optProject: "ชื่อโปรเจกต์ (2-60 ตัวอักษร ไม่ใส่ชื่อจริงหรือช่องทางติดต่อ)",
   // [TH-REVIEW] option: members as mentions.
   optMembers: "สมาชิก 2-5 คน พิมพ์ @ชื่อ เว้นวรรคระหว่างคน",
   // [TH-REVIEW] option: the person to move.
@@ -68,15 +68,22 @@ export const OPS = {
   // --- /el team-set-element ---
   // [TH-REVIEW] the team already has that element.
   sameElement: (slot: number, element: ElementKey) => `แปลงที่ ${plot(slot)} เป็นธาตุ${el(element)} อยู่แล้ว ไม่มีอะไรเปลี่ยน`,
-  // [TH-REVIEW] done: new slot; the canvas link was cleared.
-  elementChanged: (o: { oldSlot: number; slot: number; from: ElementKey; to: ElementKey }) =>
-    `ย้ายทีมจากแปลง ${plot(o.oldSlot)} (ธาตุ${el(o.from)}) ไปแปลง ${plot(o.slot)} (ธาตุ${el(o.to)}) แล้ว ลิงก์แคนวาสเดิมถูกลบ ทีมต้องลิงก์แคนวาสใหม่บนบอร์ดธาตุ${el(o.to)}`,
+  // [TH-REVIEW] done: new slot; the canvas link was cleared. With team boards
+  // on, the next board sync links the team's own board again (elemental_bot_board_ensure);
+  // canvasLink: team boards are off, so the team links a canvas itself.
+  elementChanged: (o: { oldSlot: number; slot: number; from: ElementKey; to: ElementKey; canvasLink?: boolean }) =>
+    `ย้ายทีมจากแปลง ${plot(o.oldSlot)} (ธาตุ${el(o.from)}) ไปแปลง ${plot(o.slot)} (ธาตุ${el(o.to)}) แล้ว ` +
+    (o.canvasLink
+      ? `ลิงก์แคนวาสเดิมถูกลบ ทีมต้องลิงก์แคนวาสใหม่บนบอร์ดธาตุ${el(o.to)}`
+      : "บอร์ดของทีมยังเป็นอันเดิม บอทจะเชื่อมให้ใหม่เองในไม่กี่นาที"),
   // [TH-REVIEW] posted in the team's own channel after the move.
-  newBoardNotice: (o: { slot: number; element: ElementKey; memberIds: readonly string[] }) =>
+  newBoardNotice: (o: { slot: number; element: ElementKey; memberIds: readonly string[]; canvasLink?: boolean }) =>
     [
       o.memberIds.map((id) => `<@${id}>`).join(" "),
       `ทีมของคุณย้ายไปธาตุ${el(o.element)} แปลงที่ **${plot(o.slot)}** แล้ว`,
-      `สร้างแคนวาสโปรเจกต์บนบอร์ดธาตุ${el(o.element)} แล้วลิงก์ใหม่ด้วย /canvas link (ลิงก์เดิมใช้ไม่ได้แล้ว)`,
+      o.canvasLink
+        ? `สร้างแคนวาสโปรเจกต์บนบอร์ดธาตุ${el(o.element)} แล้วลิงก์ใหม่ด้วย /canvas link (ลิงก์เดิมใช้ไม่ได้แล้ว)`
+        : "บอร์ดของทีมยังเป็นอันเดิม โน้ตจาก /tester ขึ้นบนบอร์ดเหมือนเดิม",
     ]
       .filter(Boolean)
       .join("\n"),
@@ -85,7 +92,7 @@ export const OPS = {
   // [TH-REVIEW] done.
   renamed: (slot: number, name: string) => `เปลี่ยนชื่อโปรเจกต์ของแปลง ${plot(slot)} เป็น **${project(name)}** แล้ว`,
   // [TH-REVIEW] bot-side checks on the name (nothing written; the text is never echoed).
-  nameLength: "ชื่อโปรเจกต์ต้องยาว 3-60 ตัวอักษร",
+  nameLength: "ชื่อโปรเจกต์ต้องยาว 2-60 ตัวอักษร",
   namePii: "ชื่อโปรเจกต์ห้ามมีอีเมล ลิงก์ เบอร์โทร หรือไอดีโซเชียล",
 
   // --- /el team-move-member ---
@@ -96,9 +103,8 @@ export const OPS = {
     o.fromSlot === null
       ? `ย้าย <@${o.userId}> เข้าทีมแปลง ${plot(o.toSlot)} แล้ว`
       : `ย้าย <@${o.userId}> จากแปลง ${plot(o.fromSlot)} ไปแปลง ${plot(o.toSlot)} แล้ว`,
-  // [TH-REVIEW] the old team is down to one person: its channel was locked (never 1 student alone with staff).
-  leftAlone: (slot: number) =>
-    `แปลง ${plot(slot)} เหลือสมาชิก 1 คน บอทล็อกห้องทีมนั้นไว้ก่อน ย้ายคนที่เหลือไปทีมอื่น หรือใช้ /el team-archive`,
+  // [TH-REVIEW] the old team has nobody left: its channel was locked.
+  leftAlone: (slot: number) => `แปลง ${plot(slot)} ไม่มีสมาชิกเหลือแล้ว บอทล็อกห้องทีมนั้นไว้ ใช้ /el team-archive ถ้าจะปิดทีม`,
 
   // --- /el team-archive ---
   // [TH-REVIEW] confirm step (button).
@@ -140,8 +146,10 @@ export const OPS_ERRORS: Record<string, string | ((detail?: string) => string)> 
   pii: OPS.namePii,
   bad_element: "ธาตุไม่ถูกต้อง",
   bad_user: "ไอดีผู้ใช้ไม่ถูกต้อง",
-  not_claimed: (id) => (id ? `<@${id}> ยังไม่ได้ใช้ /join` : "คนนี้ยังไม่ได้ใช้ /join"),
-  invitee_not_claimed: (id) => (id ? `<@${id}> ยังไม่ได้ใช้ /join` : "บางคนยังไม่ได้ใช้ /join"),
+  // [TH-REVIEW] not a member yet: has not connected Discord on their seat page (nor used a staff /join code).
+  not_claimed: (id) => (id ? `<@${id}> ยังไม่ได้เชื่อม Discord กับที่นั่ง (หรือใช้ /join)` : "คนนี้ยังไม่ได้เชื่อม Discord กับที่นั่ง (หรือใช้ /join)"),
+  invitee_not_claimed: (id) =>
+    id ? `<@${id}> ยังไม่ได้เชื่อม Discord กับที่นั่ง (หรือใช้ /join)` : "บางคนยังไม่ได้เชื่อม Discord กับที่นั่ง (หรือใช้ /join)",
   invitee_teamed: (id) => (id ? `<@${id}> อยู่ในทีมอื่นแล้ว ใช้ /el team-move-member แทน` : "บางคนอยู่ในทีมอื่นแล้ว"),
   team_archived: "ทีมนี้ถูกยกเลิกแล้ว",
   staff_member: (id) =>

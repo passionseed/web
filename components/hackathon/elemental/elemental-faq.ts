@@ -45,7 +45,12 @@ export function workshopTimesTh(): string {
     .join(", ");
 }
 
-/** "ศ. 4 ธ.ค. 19:00": the opening on Discord, which every team joins. */
+/** Where the opening is held ("Google Meet"), from the schedule. */
+export function openingWhereTh(): string {
+  return ofKind("open")[0]?.whereTh ?? "Discord";
+}
+
+/** "ศ. 4 ธ.ค. 19:00": the opening, which every team joins. */
 export function openingTh(): string {
   const open = ofKind("open")[0];
   if (!open) throw new Error("elemental-faq: ELEMENTAL.schedule needs an opening");
@@ -86,7 +91,7 @@ export function elementalFaq(): FaqItem[] {
     },
     {
       q: "ต้องว่างทุกวันไหม",
-      a: `เปิดงาน ${openingTh()} ทาง Discord มีเวิร์กช็อปสด ${workshops.length} ครั้ง (${workshopTimesTh()}) นอกนั้นทีมนัดทำงานกันเอง ส่งผลงานภายใน ${handInTh()}`,
+      a: `ปฐมนิเทศ ${openingTh()} ทาง ${openingWhereTh()} มีเวิร์กช็อปสด ${workshops.length} ครั้ง (${workshopTimesTh()}) นอกนั้นทีมนัดทำงานกันเอง ส่งผลงานภายใน ${handInTh()}`,
     },
     {
       q: "ต้องไปจุฬาฯ ไหม",

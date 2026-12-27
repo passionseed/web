@@ -219,7 +219,7 @@ const DAYS: { day: string; events: [string | null, string, ElementalSlotKind][] 
     day: formatThaiDate(date),
     events: PROGRAM.filter((s) => s.date === date).map((s): [string | null, string, ElementalSlotKind] => [s.time ? `${s.time} น.` : null, s.th, s.kind]),
   }));
-const SLOT_COLOR: Record<ElementalSlotKind, string> = { open: EL.aetherGrey, workshop: EL.toxicCyan, build: EL.toxicCyan, due: EL.flame, demo: EL.toxicYellow };
+const SLOT_COLOR: Record<ElementalSlotKind, string> = { open: EL.aetherGrey, workshop: EL.toxicCyan, build: EL.toxicCyan, qualifier: EL.toxicCyan, due: EL.flame, demo: EL.toxicYellow };
 
 /** Why this hackathon is different: told by Angpao, 2026-11-20. */
 const SUPPORTS: [IconName, string, string][] = [

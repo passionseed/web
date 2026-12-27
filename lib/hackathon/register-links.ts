@@ -62,15 +62,19 @@ export async function getRegisterLinkByToken(token: string): Promise<RegisterLin
   return data ?? null;
 }
 
-/** Atomically claims the link. Returns false if already used (race guard). */
+/**
+ * Atomically claims the link. Returns false if already used or expired (race
+ * guard). One update per expiry case, never one .or(): PostgREST applies an
+ * or= filter again to the rows an update returns, which only carry id, so
+ * the claim always failed and every invite link answered "used".
+ */
 export async function claimRegisterLink(token: string): Promise<boolean> {
   const now = new Date().toISOString();
-  const { data } = await getClient()
-    .from("hackathon_register_links")
-    .update({ used: true })
-    .eq("token", token)
-    .eq("used", false)
-    .or(`expires_at.is.null,expires_at.gt.${now}`)
-    .select("id");
-  return Array.isArray(data) && data.length > 0;
+  const unused = () => getClient().from("hackathon_register_links").update({ used: true }).eq("token", token).eq("used", false);
+  for (const claim of [() => unused().is("expires_at", null), () => unused().gt("expires_at", now)]) {
+    const { data, error } = await claim().select("id");
+    if (error) throw new Error(`register link claim failed: ${error.message}`);
+    if ((data?.length ?? 0) > 0) return true;
+  }
+  return false;
 }

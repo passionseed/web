@@ -152,13 +152,14 @@ BEGIN
   ASSERT (public.elemental_bot_totals('elemental-2026', today - 1) ->> 'checked_in')::integer = 0, 'yesterday';
   ASSERT (public.elemental_bot_totals('elemental-2026', today) ->> 'helped')::integer = 0, 'lessons are not tester entries';
 
-  -- On the Bangkok day it was first finished: 23:59 +07 on 4 Dec is 4 Dec, and a re-finish keeps it there.
-  UPDATE public.elemental_lesson_progress SET finished_at = '2026-12-04 23:59:00+07' WHERE id = (r ->> 'progress_id')::uuid;
+  -- On the Bangkok day it was first finished: 23:59 +07 on 4 Nov is 4 Nov, and a re-finish keeps it there.
+  -- A day already past, so it is never "today" (fire's check-in): on 4 Dec 2026 a 4 Dec pin counted fire too.
+  UPDATE public.elemental_lesson_progress SET finished_at = '2026-11-04 23:59:00+07' WHERE id = (r ->> 'progress_id')::uuid;
   PERFORM pg_temp.answer(3, 'interviews', 2, 'finished again', true);
-  ASSERT (SELECT finished_at FROM public.elemental_lesson_progress WHERE id = (r ->> 'progress_id')::uuid) = '2026-12-04 23:59:00+07',
+  ASSERT (SELECT finished_at FROM public.elemental_lesson_progress WHERE id = (r ->> 'progress_id')::uuid) = '2026-11-04 23:59:00+07',
     're-finish moved finished_at';
-  ASSERT (public.elemental_bot_totals('elemental-2026', DATE '2026-12-04') ->> 'checked_in')::integer = 1, '4 Dec check-in';
-  ASSERT (public.elemental_bot_totals('elemental-2026', DATE '2026-12-05') ->> 'checked_in')::integer = 0, 'not 5 Dec';
+  ASSERT (public.elemental_bot_totals('elemental-2026', DATE '2026-11-04') ->> 'checked_in')::integer = 1, '4 Nov check-in';
+  ASSERT (public.elemental_bot_totals('elemental-2026', DATE '2026-11-05') ->> 'checked_in')::integer = 0, 'not 5 Nov';
   ASSERT EXISTS (SELECT 1 FROM public.elemental_badges WHERE team_id = water AND kind = 'lesson'), 'water badge';
 END $$;
 
@@ -167,7 +168,7 @@ DO $$
 BEGIN
   PERFORM public.elemental_bot_team_archive(pg_temp.g_real(), pg_temp.staff(), 20);
   PERFORM pg_temp.expect_error($q$SELECT pg_temp.answer(3, 'interviews', 0, 'after archive')$q$, 'no_team');
-  ASSERT (public.elemental_bot_totals('elemental-2026', DATE '2026-12-04') ->> 'checked_in')::integer = 0, 'archived team checked in';
+  ASSERT (public.elemental_bot_totals('elemental-2026', DATE '2026-11-04') ->> 'checked_in')::integer = 0, 'archived team checked in';
 END $$;
 
 -- Rehearsal answers stay in the rehearsal edition.

@@ -1,15 +1,8 @@
-import type { CSSProperties } from "react";
 import type { ShiftTestimonial } from "@/lib/content/shift-testimonials";
 
-export function TestimonialQuote({
-  card,
-  style,
-}: {
-  card: ShiftTestimonial;
-  style?: CSSProperties;
-}) {
+export function TestimonialQuote({ card }: { card: ShiftTestimonial }) {
   return (
-    <div className="relative flex-1 text-sm leading-relaxed" style={style}>
+    <div className="text-base leading-relaxed">
       <blockquote>&ldquo;{card.excerpt ?? card.quote}&rdquo;</blockquote>
       {card.excerpt && (
         <details className="mt-3">

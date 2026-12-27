@@ -50,7 +50,7 @@ const MAX_TEXT = 200;
 const MAX_NAME = 40;
 
 /** The hand-in deadline: Thu 10 Dec 18:00 Bangkok (facts.ts, kind "due"). */
-export function handinDue(): { day: string; time: string } {
+function handinDue(): { day: string; time: string } {
   // The last "due" slot: the first one is sign-up closing.
   const slot = ELEMENTAL.schedule.filter((s) => s.kind === "due" && s.en === "Hand-in").pop();
   return { day: slot?.date ?? "2026-12-10", time: slot?.time ?? "18:00" };
@@ -67,7 +67,7 @@ export function feedOpensAt(): Date {
 // ---------------------------------------------------------------------------
 
 /** One /tester entry staff haven't removed. Only the shareable fields are ever read. */
-export type FeedTesterInput = { at: string; tried: string | null; changed: string | null };
+type FeedTesterInput = { at: string; tried: string | null; changed: string | null };
 
 export type FeedBooking = { slot: string; status: "pending" | "confirmed" };
 
@@ -78,7 +78,7 @@ export type FeedTeamInput = {
   hackathonTeamId: string | null;
   boardName: string | null;
   boardHidden: boolean;
-  /** Bangkok days with a /checkin. */
+  /** Bangkok days with a /checkin or a member's edit on the team board. */
   checkinDays: string[];
   testers: FeedTesterInput[];
   /** This owner's mentor talks booked by the team. */
@@ -98,7 +98,7 @@ export type FeedInput = {
 // Output (the page and the digest render it)
 // ---------------------------------------------------------------------------
 
-export type FeedNote = { at: string; tried: string | null; changed: string | null };
+type FeedNote = { at: string; tried: string | null; changed: string | null };
 
 export type FeedTeam = {
   id: string;
@@ -200,9 +200,11 @@ export function buildOwnerFeed(input: FeedInput): OwnerFeed {
       .map((e) => ({ at: e.at, tried: safeProgressText(e.tried), changed: safeProgressText(e.changed) }))
       .filter((n) => n.tried || n.changed)
       .slice(0, OWNER_FEED_NOTES_PER_TEAM);
-    const checkedInToday = t.checkinDays.includes(today);
-    const checkedInYesterday = t.checkinDays.includes(yesterday);
+    // Checked in as the nightly card counts it: a /checkin or board edit (checkinDays), or a /tester entry that day.
     const testedToday = recent.some((e) => bangkokDay(new Date(e.at)) === today);
+    const testedYesterday = recent.some((e) => bangkokDay(new Date(e.at)) === yesterday);
+    const checkedInToday = t.checkinDays.includes(today) || testedToday;
+    const checkedInYesterday = t.checkinDays.includes(yesterday) || testedYesterday;
     const { label, named } = ownerTeamLabel(t);
     return {
       id: t.id,

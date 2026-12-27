@@ -5,6 +5,7 @@ import {
   replaceMentorAvailability,
   MENTOR_SESSION_COOKIE,
 } from "@/lib/hackathon/mentor-db";
+import { ensureElementalMentor } from "@/lib/supabase/elemental-mentor-door";
 
 async function getToken(req: NextRequest) {
   return req.cookies.get(MENTOR_SESSION_COOKIE)?.value ?? null;
@@ -46,6 +47,8 @@ export async function PUT(req: NextRequest) {
     }
 
     const updated = await replaceMentorAvailability(mentor.id, slots);
+    // Open hours on 6 to 9 Dec are what Elemental teams book (elemental__mentor_open_slots).
+    await ensureElementalMentor(mentor.id);
     return NextResponse.json({ slots: updated });
   } catch (err) {
     console.error("Availability update error:", err);

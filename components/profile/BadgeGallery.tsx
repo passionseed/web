@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Award, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import styles from "@/components/site/tool.module.css";
 import { BadgeCard } from "./BadgeCard";
 import { BadgeDetailModal } from "./BadgeDetailModal";
 import { getUserBadges, getUserBadgeCount, markBadgeSeen } from "@/lib/supabase/badges";
@@ -64,25 +65,16 @@ export function BadgeGallery({ userId, showTitle = true, maxDisplay }: BadgeGall
     if (loading) {
         return (
             <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-yellow-500" />
+                <Loader2 className="w-8 h-8 animate-spin text-[var(--site-accent)]" />
             </div>
         );
     }
 
     if (badges.length === 0) {
         return (
-            <div className="text-center py-12">
-                <motion.div
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-neutral-800 mb-4"
-                >
-                    <Award className="w-8 h-8 text-neutral-600" />
-                </motion.div>
-                <h3 className="text-lg font-semibold text-neutral-400 mb-2">No Badges Yet</h3>
-                <p className="text-sm text-neutral-500">
-                    Complete seeds to earn your first badge!
-                </p>
+            <div>
+                <h2 className={styles.subtitle}>No Badges Yet</h2>
+                <p className={`${styles.quiet} mt-1`}>Complete seeds to earn your first badge!</p>
             </div>
         );
     }
@@ -95,16 +87,11 @@ export function BadgeGallery({ userId, showTitle = true, maxDisplay }: BadgeGall
                     animate={{ opacity: 1, y: 0 }}
                     className="flex items-center justify-between"
                 >
-                    <div className="flex items-center gap-3">
-                        <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-br from-yellow-500 to-orange-500">
-                            <Award className="w-5 h-5 text-white" />
-                        </div>
-                        <div>
-                            <h2 className="text-2xl font-bold text-white">Achievements</h2>
-                            <p className="text-sm text-neutral-400">
-                                {badgeCount} {badgeCount === 1 ? 'badge' : 'badges'} earned
-                            </p>
-                        </div>
+                    <div>
+                        <h2 className={styles.subtitle}>Achievements</h2>
+                        <p className={styles.quiet}>
+                            {badgeCount} {badgeCount === 1 ? 'badge' : 'badges'} earned
+                        </p>
                     </div>
                 </motion.div>
             )}
@@ -131,7 +118,7 @@ export function BadgeGallery({ userId, showTitle = true, maxDisplay }: BadgeGall
                 >
                     <button
                         onClick={() => {/* Navigate to full badges page */ }}
-                        className="text-yellow-500 hover:text-yellow-400 font-semibold text-sm transition-colors"
+                        className="site-link"
                     >
                         View all {badgeCount} badges →
                     </button>

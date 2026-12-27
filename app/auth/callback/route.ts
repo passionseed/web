@@ -9,17 +9,22 @@ import {
 import { completeShiftJoin } from "@/lib/shift/join";
 import { isShiftPath, shiftJoinPath, tokenFromShiftJoinPath } from "@/lib/shift/joinLink";
 import { shiftDiscordAuthError } from "@/lib/shift/discordAuth";
+import { SHIFT_HIGH_DISCORD_PAGE, isShiftHighDiscordPage, shiftHighDiscordOutcome } from "@/lib/shift-high/discordLink";
 import { safeRedirectPath } from "@/lib/security/redirects";
-import { completeElementalDiscordLink } from "@/lib/hackathon/elemental/discordJoin";
+import { createClient } from "@/utils/supabase/server";
+import { completeElementalDiscordFromAccount, completeElementalDiscordLink } from "@/lib/hackathon/elemental/discordJoin";
 import {
   DISCORD_LINK_STATE_COOKIE,
   discordLinkStateCookieOptions,
 } from "@/lib/hackathon/elemental/discord-link-state";
 import {
-  elementalJoinPath,
+  ELEMENTAL_DISCORD_PAGE,
+  elementalLinkReturnPath,
+  isElementalDiscordPage,
   isHackathonPath,
   tokenFromElementalJoinPath,
 } from "@/lib/hackathon/elemental/discordLink";
+import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { hasHackathonRegistration } from "@/lib/hackathon/elemental/onboardExempt";
 
 type PendingCookie = {
@@ -45,6 +50,11 @@ function resolveAppOrigin(request: Request): string {
   }
 
   return `${protocol}://${host}`;
+}
+
+/** Supabase's 422 when the Discord is already on this same account ("…to another user" otherwise). */
+function isAlreadyLinkedToSelf(params: URLSearchParams): boolean {
+  return /^identity is already linked\.?$/i.test((params.get("error_description") ?? "").trim());
 }
 
 function redirectWithCookies(url: URL, pendingCookies: PendingCookie[]) {
@@ -126,15 +136,29 @@ export async function GET(request: Request) {
           providerToken: data.session.provider_token,
           linkState: cookieStore.getAll().find((c) => c.name === DISCORD_LINK_STATE_COOKIE)?.value ?? null,
         });
-        const target = new URL(elementalJoinPath(elementalToken), origin);
+        const target = new URL(elementalLinkReturnPath(next, elementalToken), origin);
         target.searchParams.set("discord", outcome);
         // The state is single use either way: drop the cookie.
         pendingCookies.push({ name: DISCORD_LINK_STATE_COOKIE, value: "", options: discordLinkStateCookieOptions(0) });
         return redirectWithCookies(target, pendingCookies);
       }
 
-      // SHIFT and hackathon participants sign up through Discord and never onboard.
-      if (isShiftPath(next) || isHackathonPath(next)) {
+      // The permanent Discord link (HAC-117): a Discord sign-in there finishes
+      // the account's paid sign-up (link, server, team room) in the same trip.
+      if (isElementalDiscordPage(next)) {
+        const outcome = await completeElementalDiscordFromAccount({
+          user: data.user,
+          providerToken: data.session.provider_token,
+          eventSlug: ELEMENTAL.slug,
+        });
+        const target = new URL(ELEMENTAL_DISCORD_PAGE, origin);
+        if (outcome) target.searchParams.set("discord", outcome);
+        return redirectWithCookies(target, pendingCookies);
+      }
+
+      // SHIFT and hackathon participants sign up through Discord and never onboard;
+      // nor does adding Discord to an account on SHIFT High's link page.
+      if (isShiftPath(next) || isHackathonPath(next) || isShiftHighDiscordPage(next)) {
         return redirectWithCookies(new URL(next, origin), pendingCookies);
       }
 
@@ -221,9 +245,52 @@ export async function GET(request: Request) {
   // reason it can show, instead of the generic error page.
   const failedElementalToken = tokenFromElementalJoinPath(next);
   if (failedElementalToken) {
-    const retry = new URL(elementalJoinPath(failedElementalToken), origin);
-    retry.searchParams.set("discord", "auth");
+    const retry = new URL(elementalLinkReturnPath(next, failedElementalToken), origin);
+    const reason = shiftDiscordAuthError(searchParams);
+    // Linking a Discord the signed-in account already has: nothing failed, so
+    // finish the sign-up with the session instead (no provider token, so the
+    // page offers the invite link if they aren't in the server yet).
+    const toSelf = reason === "discord_identity_exists" && isAlreadyLinkedToSelf(searchParams);
+    if (toSelf) {
+      const cookieStore = await cookies();
+      const { data } = await (await createClient()).auth.getUser();
+      if (data.user) {
+        const outcome = await completeElementalDiscordLink({
+          token: failedElementalToken,
+          user: data.user,
+          providerToken: null,
+          linkState: cookieStore.getAll().find((c) => c.name === DISCORD_LINK_STATE_COOKIE)?.value ?? null,
+        });
+        retry.searchParams.set("discord", outcome);
+        const response = NextResponse.redirect(retry);
+        response.cookies.set(DISCORD_LINK_STATE_COOKIE, "", discordLinkStateCookieOptions(0));
+        return response;
+      }
+    }
+    // A Discord account without a verified email is the common failure, and
+    // the student can fix it themselves, so it gets its own message; so does a
+    // Discord that belongs to another account (a shared device, usually).
+    retry.searchParams.set(
+      "discord",
+      reason === "discord_email" ? "email" : reason === "discord_identity_exists" && !toSelf ? "identity_taken" : "auth"
+    );
     return NextResponse.redirect(retry);
+  }
+
+  // A refused Discord sign-in on the permanent link: back there with a reason it can show.
+  if (isElementalDiscordPage(next)) {
+    const back = new URL(ELEMENTAL_DISCORD_PAGE, origin);
+    back.searchParams.set("discord", shiftDiscordAuthError(searchParams) === "discord_email" ? "email" : "auth");
+    return NextResponse.redirect(back);
+  }
+
+  // SHIFT High's link page (the Discord bot's button): back there with a reason
+  // it can show. A Discord already on this same account is no failure.
+  if (isShiftHighDiscordPage(next)) {
+    const back = new URL(SHIFT_HIGH_DISCORD_PAGE, origin);
+    const outcome = shiftHighDiscordOutcome(shiftDiscordAuthError(searchParams), isAlreadyLinkedToSelf(searchParams));
+    if (outcome) back.searchParams.set("discord", outcome);
+    return NextResponse.redirect(back);
   }
 
   const nextPath = next.split(/[?#]/)[0];

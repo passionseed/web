@@ -1,6 +1,7 @@
 import "server-only";
 
 import { Resend } from "resend";
+import { sendTransactional } from "@/lib/email/brevo-fallback";
 
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
@@ -25,12 +26,16 @@ export type AccountRow = {
   userId: string | null;
   contactEmail: string | null;
   linkedAt: string | null;
+  /** The Discord linked to the sign-up (discord_user_id), or null. */
+  discordUserId: string | null;
+  /** Only from paidRowsForEmail, read after a code checks out ("ไม่ใช่ Discord ของคุณ?" from the home). Never sent to a browser before that. */
+  payToken?: string | null;
 };
 
 export async function loadAccountRow(token: string): Promise<AccountRow | null> {
   const { data, error } = await createAdminClient()
     .from("hackathon_event_registrations")
-    .select("id, status, user_id, contact_email, linked_at")
+    .select("id, status, user_id, contact_email, linked_at, discord_user_id")
     .eq("pay_token", token)
     .maybeSingle();
   if (error) throw error;
@@ -41,6 +46,7 @@ export async function loadAccountRow(token: string): Promise<AccountRow | null> 
     userId: data.user_id,
     contactEmail: data.contact_email ? String(data.contact_email).trim().toLowerCase() : null,
     linkedAt: data.linked_at,
+    discordUserId: data.discord_user_id ?? null,
   };
 }
 
@@ -48,7 +54,7 @@ export async function loadAccountRow(token: string): Promise<AccountRow | null> 
 export async function paidRowsForEmail(eventSlug: string, email: string): Promise<AccountRow[]> {
   const { data, error } = await createAdminClient()
     .from("hackathon_event_registrations")
-    .select("id, status, user_id, contact_email, linked_at")
+    .select("id, status, user_id, contact_email, linked_at, discord_user_id, pay_token")
     .eq("event_slug", eventSlug)
     .eq("status", "paid")
     .eq("contact_email", email.trim().toLowerCase())
@@ -60,10 +66,12 @@ export async function paidRowsForEmail(eventSlug: string, email: string): Promis
     userId: d.user_id,
     contactEmail: d.contact_email ? String(d.contact_email).trim().toLowerCase() : null,
     linkedAt: d.linked_at,
+    discordUserId: d.discord_user_id ?? null,
+    payToken: d.pay_token ?? null,
   }));
 }
 
-export function accountCodeEmailContent(code: string) {
+function accountCodeEmailContent(code: string) {
   const minutes = Math.round(CODE_TTL_MS / 60000);
   const subject = `รหัสเข้า ${ELEMENTAL.edition} Hackathon: ${code}`;
   const lead = `รหัสเข้างานคือ ${code} ใส่ในหน้าที่ขอรหัสได้เลย ใช้ได้ ${minutes} นาที`;
@@ -81,12 +89,13 @@ export async function sendAccountCodeEmail(to: string, code: string): Promise<"s
   if (!apiKey) return "unavailable";
   const from = process.env.RESEND_FROM_EMAIL || "hi@noreply.passionseed.org";
   try {
-    const { error } = await new Resend(apiKey).emails.send({
+    const message = {
       from: `PassionSeed <${from}>`,
       to: [to],
       replyTo: "hi@passionseed.org",
       ...accountCodeEmailContent(code),
-    });
+    };
+    const { error } = await sendTransactional(message, () => new Resend(apiKey).emails.send(message));
     if (error) {
       console.error("[elemental account] code email failed", error.message);
       return "failed";
@@ -114,6 +123,34 @@ export async function accountLoginFor(email: string): Promise<{ userId: string; 
   if (error) throw error;
   if (!data.user?.id || !data.properties?.hashed_token) throw new Error("generateLink returned no user or token");
   return { userId: data.user.id, tokenHash: data.properties.hashed_token };
+}
+
+/**
+ * Why a code that checks out still can't sign in: the sign-up is held by an
+ * account with another email. "linked_discord" when that account signs in
+ * with Discord (a student who linked on the pay page, then tried the email
+ * code), so the page can point at the Discord button; "taken" otherwise.
+ * Null when the account for `email` itself holds it, or nobody does.
+ *
+ * Asked before accountLoginFor, which makes an account for the address when
+ * there is none: a sign-up held elsewhere must not leave an empty account behind.
+ */
+export async function heldElsewhere(holderIds: string[], email: string): Promise<"taken" | "linked_discord" | null> {
+  if (!holderIds.length) return null;
+  const admin = createAdminClient().auth.admin;
+  const holders = await Promise.all(
+    holderIds.map(async (id) => {
+      const { data, error } = await admin.getUserById(id);
+      // An account deleted since it linked holds nothing we can point at: "taken".
+      if (error?.status === 404) return null;
+      if (error) throw error;
+      return data.user;
+    }),
+  );
+  const target = email.trim().toLowerCase();
+  if (holders.some((u) => u?.email?.trim().toLowerCase() === target)) return null;
+  const discord = holders.some((u) => u?.identities?.some((i) => i.provider === "discord") || u?.app_metadata?.providers?.includes("discord"));
+  return discord ? "linked_discord" : "taken";
 }
 
 /**

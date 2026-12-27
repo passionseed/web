@@ -8,6 +8,7 @@ import { parseOwnerElement, verifyOwnerLink } from "@/lib/hackathon/elemental/ow
 import { loadOwnerMentorView } from "@/lib/hackathon/elemental/owner-mentor-store";
 import { loadOwnerPrefill } from "@/lib/hackathon/elemental/owner-prefill-store";
 import { ownerUploadsAllowed } from "@/lib/hackathon/elemental/owner-register-store";
+import { latestSlotFiles } from "@/lib/hackathon/elemental/owner-upload";
 
 /**
  * The Elemental problem-owner kit. Anyone can read the guide; the upload form
@@ -43,8 +44,10 @@ export default async function OwnerKitPage({ searchParams }: { searchParams: Pro
     // If the bucket can't say, show the uploader: the upload route checks again and refuses.
     ownerUploadsAllowed(upload.org).catch(() => true),
   ]);
+  const slotFiles = latestSlotFiles(uploads);
   const progress: OwnerKitProgressData = {
     clips: countClips(uploads.map((f) => f.key)),
+    slots: { portrait: slotFiles.portrait?.url, logo: slotFiles.logo?.url },
     uploadsOpen,
     mentor: {
       cells: mentor.cells,

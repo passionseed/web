@@ -1,4 +1,5 @@
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import type { RsvpState } from "./demo-day-rsvp";
 import type { BeforeStartData } from "@/components/hackathon/elemental/research/BeforeStart";
 import type { PublicRegistration } from "@/lib/supabase/hackathon-event-registrations";
 
@@ -9,6 +10,7 @@ import { beforeStartMemberDone } from "./research";
 import type { HomeFacts } from "./home-phase";
 import { teamChangeOpen } from "./team-change";
 import type { ElementKey } from "./team-element";
+import type { TeamRoom } from "./team-room";
 
 /** Everything the hackathon home shows, loaded on the server (home-data.ts) or made up by the demo. */
 export type HomeData = {
@@ -23,6 +25,10 @@ export type HomeData = {
   islandUrl: string | null;
   /** The mentors page (#474), once ELEMENTAL_MENTORS_LIVE is on. */
   mentorsUrl: string | null;
+  /** The team's own whiteboard, once the bot has made it and this account is on it. */
+  teamBoardUrl: string | null;
+  /** The team has a board, but on the account that holds their Discord, not this one (sign in with Discord to open it). */
+  teamBoardOtherAccount?: boolean;
   boardName: string | null;
   /** Board names can be set now (teamStyleEditable). */
   canName: boolean;
@@ -31,6 +37,10 @@ export type HomeData = {
   element: ElementKey | null;
   /** The team's name as the waiting room draws it, and what its styles can be. Null before the board launches, or when it can't load. */
   nameStyle: HomeNameStyle | null;
+  /** The team's Discord room and why it isn't open yet. Null with no team, or when it can't be read. */
+  teamRoom?: TeamRoom | null;
+  /** The Demo Day form's state for a student on an invited team; null when not invited or it can't be read. */
+  demoDay?: { state: RsvpState } | null;
 };
 
 /** What the home's waiting-room preview and style buttons need (components/hackathon/elemental/home/TeamNamePreview.tsx). */

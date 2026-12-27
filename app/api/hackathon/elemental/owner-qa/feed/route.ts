@@ -19,9 +19,14 @@ function sameSecret(given: string | null, expected: string): boolean {
  *
  * For the Discord bot only (bot/src/elemental/features/ownerqa.ts): every
  * owner Q&A session students see (owner's credit name, element, start,
- * length) with the staff's Meet link, which the bot posts in the element's
- * team channels 10 minutes before. The bot can't read the bucket or this
- * data from its database login, hence this route. No contacts, no people.
+ * length) with the staff's Meet link (the org's own, else the one shared
+ * default room), which the bot posts in the element's team channels 10
+ * minutes before, or 5 minutes before with the speaker's poster in servers
+ * where the bot has ELEMENTAL_QA_STUDENT_REMINDER on. posterPath, when the
+ * org has a published sheet (lib/hackathon/elemental/qa-posters.ts), is a
+ * path on this site; the bot fetches it from the same origin as this feed.
+ * The bot can't read the bucket or this data from its database login, hence
+ * this route. No contacts, no people.
  * 503 when ELEMENTAL_QA_SECRET isn't set on the web.
  */
 export async function GET(request: NextRequest) {

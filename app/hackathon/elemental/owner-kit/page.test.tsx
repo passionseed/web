@@ -56,7 +56,13 @@ describe("the owner kit page loads what's done and left, for signed links only",
 
   it("counts clips, waiting bookings and approval for a signed link", async () => {
     mockVerify.mockReturnValue(true);
-    mockUploads.mockResolvedValue([{ key: "a/1_x_talk.mov" }, { key: "a/2_y_place.jpg" }, { key: "a/3_z_notes.txt" }]);
+    mockUploads.mockResolvedValue([
+      { key: "a/1_x_talk.mov" },
+      { key: "a/2_y_place.jpg" },
+      { key: "a/3_z_notes.txt" },
+      { key: "a/4_p_portrait-me.jpg", url: "https://cdn.test/old.jpg" },
+      { key: "a/5_q_portrait-me2.jpg", url: "https://cdn.test/new.jpg" },
+    ]);
     mockMentor.mockResolvedValue({
       mentorId: "m1",
       approved: false,
@@ -65,7 +71,13 @@ describe("the owner kit page loads what's done and left, for signed links only",
     });
     const page = await open({ o: "org", el: "water", s: "sig" });
     expect(page.props.upload).toEqual({ org: "org", signature: "sig" });
-    expect(page.props.progress).toEqual({ clips: 1, uploadsOpen: true, mentor: { cells: ["2026-12-06T10"], waiting: 1, awaitingApproval: true } });
+    expect(page.props.progress).toEqual({
+      clips: 1,
+      // The newest portrait wins; no logo yet.
+      slots: { portrait: "https://cdn.test/new.jpg", logo: undefined },
+      uploadsOpen: true,
+      mentor: { cells: ["2026-12-06T10"], waiting: 1, awaitingApproval: true },
+    });
   });
 
   it("shows the uploader when the bucket can't say whether uploads are open", async () => {

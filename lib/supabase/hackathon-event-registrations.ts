@@ -46,6 +46,8 @@ export type PublicRegistration = {
   hasAccount: boolean;
   /** Connected a Discord account from this page (discord_user_id). An email-linked sign-up has an account but no Discord. */
   discordLinked: boolean;
+  /** The linked Discord's username, so its owner can tell whether it's theirs ("ไม่ใช่ Discord ของคุณ?"). */
+  discordUsername?: string | null;
   /** The sign-up's email, masked ("bu•••@gmail.com"), for "we'll send a code to …". Never the full address. */
   contactEmailMasked: string | null;
   /** The bot put them in the hackathon Discord server with the event role. */
@@ -141,7 +143,7 @@ export function isPayToken(token: string): boolean {
   return TOKEN_RE.test(token);
 }
 
-const firstName = (m: { nickname: string | null; full_name: string }) =>
+export const firstName = (m: { nickname: string | null; full_name: string }) =>
   m.nickname || m.full_name.split(" ")[0];
 
 type MemberName = { position: number; nickname: string | null; full_name: string };
@@ -518,7 +520,7 @@ export async function getRegistrationByToken(
   const { data, error } = await db
     .from("hackathon_event_registrations")
     .select(
-      "id, status, team_id, team_name, member_count, amount_baht, created_at, user_id, discord_user_id, contact_email, discord_joined_at, discord_error, buddy_pass_code, buddy_pass_from_registration_id, buddy_pass_owe, hackathon_event_registration_members(position, nickname, full_name)",
+      "id, status, team_id, team_name, member_count, amount_baht, created_at, user_id, discord_user_id, discord_username, contact_email, discord_joined_at, discord_error, buddy_pass_code, buddy_pass_from_registration_id, buddy_pass_owe, hackathon_event_registration_members(position, nickname, full_name)",
     )
     .eq("pay_token", token)
     .maybeSingle();
@@ -541,6 +543,7 @@ export async function getRegistrationByToken(
     teamMembers: data.team_id && teamPosition === 0 ? await teamMembersForStarter(data.team_id, data.id) : null,
     hasAccount: Boolean(data.user_id),
     discordLinked: Boolean(data.discord_user_id),
+    discordUsername: data.discord_user_id ? ((data as { discord_username?: string | null }).discord_username ?? null) : null,
     contactEmailMasked: maskContactEmail(data.contact_email),
     discordJoined: Boolean(data.discord_joined_at),
     discordConflict: (data as { discord_error?: string | null }).discord_error === ISLAND_CONFLICT_ERROR,
@@ -596,7 +599,7 @@ async function loadBuddySender(id: string, owe: string | null): Promise<{ name: 
 export type StarterTeamMember = { id: string; name: string; paid: boolean; you: boolean };
 
 /** A team's sign-ups that aren't cancelled, in the order they joined, with their ids (the starter's page only). */
-export async function teamMembersForStarter(teamId: string, selfId: string): Promise<StarterTeamMember[]> {
+async function teamMembersForStarter(teamId: string, selfId: string): Promise<StarterTeamMember[]> {
   const db = createAdminClient();
   const { data, error } = await withJoinedAt((joinedAt) =>
     db
@@ -954,6 +957,62 @@ export async function listAudienceRows(eventSlug: string): Promise<AudienceRow[]
  * (discord_user_id, when Discord came in as a second account after the email
  * code). Newest first. Null when there is none.
  */
+/**
+ * A paid sign-up made with this account's email but held by another account
+ * (usually the one the student made with Discord, while this browser is signed
+ * in with Google). The home uses it to say "sign in with Discord" instead of
+ * "not found". Only the signed-in user's own email is matched.
+ */
+export async function paidSeatOnOtherAccount(
+  eventSlug: string,
+  user: { id: string; email?: string | null },
+): Promise<{ discordUsername: string | null; discordLinked: boolean } | null> {
+  const email = user.email?.trim();
+  if (!email) return null;
+  const { data, error } = await createAdminClient()
+    .from("hackathon_event_registrations")
+    .select("discord_username, discord_user_id")
+    .eq("event_slug", eventSlug)
+    .eq("status", "paid")
+    // ilike for case only: _ and % in an email must match themselves.
+    .ilike("contact_email", email.replace(/[\\%_]/g, (c) => `\\${c}`))
+    .not("user_id", "is", null)
+    .neq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    discordUsername: (data.discord_username as string | null) ?? null,
+    discordLinked: Boolean(data.discord_user_id),
+  };
+}
+
+/**
+ * The permanent Discord link (HAC-117): a paid sign-up nobody has claimed yet
+ * (no account, no Discord) whose contact email is this account's verified
+ * email. Exactly one such sign-up, or null: a parent's email on two children's
+ * sign-ups is ambiguous, so it falls back to the email code.
+ */
+export async function unclaimedPaidTokenForEmail(eventSlug: string, email: string | null | undefined): Promise<string | null> {
+  const clean = email?.trim();
+  if (!clean) return null;
+  const { data, error } = await createAdminClient()
+    .from("hackathon_event_registrations")
+    .select("pay_token")
+    .eq("event_slug", eventSlug)
+    .eq("status", "paid")
+    .ilike("contact_email", clean.replace(/[\\%_]/g, (c) => `\\${c}`))
+    .is("user_id", null)
+    .is("discord_user_id", null)
+    .limit(2);
+  if (error) throw error;
+  if (!data || data.length !== 1) return null;
+  const token = data[0].pay_token as string | undefined;
+  return token && isPayToken(token) ? token : null;
+}
+
 export async function homePayTokenFor(
   eventSlug: string,
   userId: string,

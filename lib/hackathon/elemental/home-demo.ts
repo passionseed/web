@@ -3,8 +3,15 @@ import type { HomeData, HomeNameStyle } from "./home-facts";
 import { homeMoments } from "./home-phase";
 import type { StoryProofStatus } from "./story-proof";
 import { parseElement } from "./team-element";
+import type { TeamRoom } from "./team-room";
 import { DEFAULT_STYLE } from "./team-style";
 import { presetById } from "./team-style-presets";
+import type { RsvpState } from "./demo-day-rsvp";
+
+const RSVP_STATES: readonly string[] = ["none", "not_coming", "waiting_parent", "done"] satisfies RsvpState[];
+function isRsvpState(v: string | undefined): v is RsvpState {
+  return v !== undefined && RSVP_STATES.includes(v);
+}
 
 /**
  * Made-up homes for /hackathon/elemental/home/demo, one per phase and step,
@@ -16,7 +23,9 @@ import { presetById } from "./team-style-presets";
  * ?phase=workshops&live=1
  * ?phase=build&island=1
  * ?phase=handin&step=consent|handin|done
- * ?phase=after&step=judging|demo
+ * ?phase=after&step=judging|demo|certificate|nohandin (the day after Demo
+ * Day: the certificate for a team that handed in, the hand-in for one that
+ * didn't)
  * ?state=signedout|notfound, &element=fire|water|earth|air|aether|none
  * &island=1 and &mentors=1 turn on the island and the mentors page, so the
  * next-steps cards under the main card show. &conflict=1 shows a Discord account
@@ -32,7 +41,7 @@ import { presetById } from "./team-style-presets";
 const STORY_STATES: readonly StoryProofStatus[] = ["none", "pending", "unlocked", "revoked"];
 
 /** The made-up team's name style for the preview, by &story=. */
-export function demoNameStyle(q: DemoQuery, boardName: string | null): HomeNameStyle | null {
+function demoNameStyle(q: DemoQuery, boardName: string | null): HomeNameStyle | null {
   if (q.look === "off") return null;
   const storyProof = STORY_STATES.find((s) => s === q.story) ?? "none";
   const storyUnlocked = storyProof === "unlocked";
@@ -64,10 +73,20 @@ export function demoNow(q: DemoQuery): Date {
     case "handin":
       return new Date(m.handInAt.getTime() - 5 * HOUR);
     case "after":
+      if (q.step === "certificate" || q.step === "nohandin") return new Date(m.demoDayFrom.getTime() + DAY + 10 * HOUR);
       return q.step === "demo" ? new Date(m.demoDayFrom.getTime() + 10 * HOUR) : new Date(m.judgeFrom.getTime() + 12 * HOUR);
     default:
       return new Date(m.openAt.getTime() - 2 * DAY - 7 * HOUR);
   }
+}
+
+/** &room=open|opening|none; by default the open room, with a teammate who still has to connect Discord. */
+function demoTeamRoom(q: DemoQuery, needsTeam: boolean, noDiscord: boolean): TeamRoom | null {
+  if (q.room === "none") return null;
+  if (noDiscord) return { state: "connect" };
+  const waitingFor = needsTeam ? [] : ["ต้น"];
+  if (q.room === "opening") return { state: "opening", waitingFor };
+  return { state: "open", url: "#", waitingFor };
 }
 
 export function demoHome(q: DemoQuery): HomeData {
@@ -86,7 +105,9 @@ export function demoHome(q: DemoQuery): HomeData {
         : step === "done"
           ? demoBeforeStart("done")
           : { ...demoBeforeStart("done")!, handedIn: false }
-      : demoBeforeStart(before ? "new" : "waiting");
+      : q.phase === "after" && (step === "certificate" || step === "nohandin")
+        ? { ...demoBeforeStart("done")!, handedIn: step === "certificate" }
+        : demoBeforeStart(before ? "new" : "waiting");
   return {
     token: "demo",
     reg: {
@@ -116,10 +137,16 @@ export function demoHome(q: DemoQuery): HomeData {
     shareHref: before && q.share !== "0" ? "/hackathon/join/demo/share?s=early" : null,
     islandUrl: q.island === "1" ? "/hackathon/elemental" : null,
     mentorsUrl: q.mentors === "1" ? "/hackathon/elemental/mentors" : null,
+    // A preview never opens a real board.
+    teamBoardUrl: q.board === "1" ? "#" : null,
+    teamBoardOtherAccount: q.board === "other",
     boardName: unnamed ? null : "ไฟป่าลุกโชน",
     canName: true,
     beforeStart,
     element: q.element === "none" ? null : (parseElement(q.element) ?? "fire"),
     nameStyle: demoNameStyle(q, unnamed ? null : "ไฟป่าลุกโชน"),
+    teamRoom: demoTeamRoom(q, needsTeam, noDiscord),
+    // ?demoday=none|waiting_parent|done|not_coming previews an invited team's Demo Day cards.
+    demoDay: isRsvpState(q.demoday) ? { state: q.demoday } : null,
   };
 }

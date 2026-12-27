@@ -1,4 +1,4 @@
-import { checkStyleSave, DEFAULT_STYLE, parseStyle, TEAM_STYLE_TIERS } from "../team-style";
+import { checkStyleSave, DEFAULT_STYLE, parseStyle } from "../team-style";
 import { isFreePreset, presetById, presetLockedParts, presetOf, presetOpen, STYLE_PRESETS } from "../team-style-presets";
 
 describe("STYLE_PRESETS: a few ready-made styles from the existing options", () => {
@@ -37,10 +37,8 @@ describe("premium styles start locked and open with an approved Story proof", ()
     }
   });
 
-  it("also opens part by part with the team's share-link devices, as the full editor does", () => {
-    for (const p of premium) expect(presetOpen(p, TEAM_STYLE_TIERS.effect, false)).toBe(true);
-    // At 10 devices only colours open; every premium style also changes the font or the effect.
-    expect(premium.every((p) => !presetOpen(p, TEAM_STYLE_TIERS.color, false))).toBe(true);
+  it("stays locked on share-link devices alone: the Story is the only way (Big, 2026-12-02)", () => {
+    for (const p of premium) expect(presetOpen(p, 10_000, false)).toBe(false);
   });
 });
 

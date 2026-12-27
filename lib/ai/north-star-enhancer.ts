@@ -8,6 +8,7 @@
 
 import { GoogleGenAI } from "@google/genai";
 import { requireUser } from "@/lib/security/route-guards";
+import { AI_LIMIT_MESSAGE, allowAiCall } from "@/lib/ai/usage-limit";
 
 
 const AI_PROMPTS = {
@@ -85,6 +86,9 @@ export async function enhanceVision(
 ): Promise<EnhancementResult> {
   const auth = await requireUser();
   if (!auth.ok) return { success: false, error: "Authentication required" };
+  if (!(await allowAiCall(auth.value.userId, "north-star"))) {
+    return { success: false, error: AI_LIMIT_MESSAGE };
+  }
 
   if (!visionText.trim()) {
     return { success: false, error: "Vision text is required" };
@@ -129,6 +133,9 @@ export async function generateMilestones(
 ): Promise<EnhancementResult> {
   const auth = await requireUser();
   if (!auth.ok) return { success: false, error: "Authentication required" };
+  if (!(await allowAiCall(auth.value.userId, "north-star"))) {
+    return { success: false, error: AI_LIMIT_MESSAGE };
+  }
 
   if (!visionText.trim()) {
     return { success: false, error: "Vision text is required" };

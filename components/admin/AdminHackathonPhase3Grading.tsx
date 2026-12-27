@@ -66,8 +66,8 @@ interface Phase3Counts {
   cycles: number;
   midphase: number;
   videos: number;
-  graded: number;
-  ungraded: number;
+  graded?: number;
+  ungraded?: number;
 }
 
 interface Pagination {
@@ -125,6 +125,8 @@ interface MidphaseDetail {
   confidence_score: number | null;
   ai_score: { total?: number } | null;
   auto_draft: string | null;
+  mentor_feedback: string | null;
+  mentor_notes: string | null;
 }
 
 interface VideoDetail {
@@ -955,7 +957,7 @@ export function AdminHackathonPhase3Grading() {
                             id: "",
                             step_type: s.step_type,
                             status: s.status,
-                            submission_data: {},
+                            submission_data: {} as Record<string, any>,
                           }));
                           const allSteps = detail?.steps ?? listSteps;
                           const stepOrder = ["hypothesis", "pretotype", "test_session", "test_run", "synthesis"];

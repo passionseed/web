@@ -15,21 +15,19 @@ import {
   NAME_PAIRS,
   nameColor,
   nameStyleCss,
-  nextUnlock,
   pairColors,
-  STYLE_PART_TH,
-  TEAM_STYLE_TIERS,
   unlockedParts,
   type ColorId,
   type StylePart,
   type TeamNameStyle,
   type TeamStyleCardData,
 } from "@/lib/hackathon/elemental/team-style";
+import { STORY_PROOF_MIN_VIEWS } from "@/lib/hackathon/elemental/story-proof";
 import { BOARD_YOU_KEY } from "@/lib/hackathon/elemental/team-style-phase";
 
 import { TEAM_NAME_RUDE } from "../join/draft";
-import { BoardRow, RestHeader } from "../leaderboard/BoardRow";
 import { Body, EditorialLink, Fine, H1, ItemTitle, Page, PrimaryButton, SecondaryButton, StickyBar, Tag, TextInput, v } from "../share/ui";
+import { StyledTeamName } from "./StyledTeamName";
 import css from "./team-editor.module.css";
 
 /**
@@ -46,13 +44,10 @@ import css from "./team-editor.module.css";
 const COPY = {
   title: "custom ชื่อทีม",
   titleSolo: "custom ชื่อของฉัน",
-  count: (n: number) => `ทั้งทีม ${n} เครื่องที่เปิดลิงก์`,
-  countSolo: (n: number) => `${n} เครื่องที่เปิดลิงก์ของฉัน`,
-  next: (left: number, part: string) => `อีก ${left} เครื่อง ปลดล็อก${part}`,
-  allOpen: "ปลดล็อกครบแล้ว custom ได้ทุกแบบ",
+  unlockHow: `สี ฟอนต์ และเอฟเฟกต์ ปลดล็อกด้วยสตอรี่ IG: ลงโปสเตอร์ให้ครบ ${STORY_PROOF_MIN_VIEWS} วิว แล้วส่งภาพหน้าจอ ทีมงานตรวจผ่านแล้วจะปลดล็อกทุกแบบให้ทั้งทีม`,
   story: "ปลดล็อกครบแล้ว",
   storyTag: "จากสตอรี่ IG",
-  storyHint: "หรือลงสตอรี่ IG ปลดล็อกทุกแบบทันที",
+  storyHint: "ปลดล็อกด้วยสตอรี่ IG",
   frozen: "ปิดนับแล้ว ตัวเลขหยุดนับ custom ชื่อได้ถึงวัน Demo Day",
   preview: "ตัวอย่างบนกระดาน",
   previewLocked: "ลองดู ยังบันทึกไม่ได้",
@@ -67,8 +62,10 @@ const COPY = {
   font: "ฟอนต์",
   effect: "เอฟเฟกต์",
   pair: "คู่สี",
-  lockAt: (n: number, left: number) => `ครบ ${n} เครื่อง · อีก ${left}`,
-  tryOnly: (n: number, left: number) => `ลองดูได้ บันทึกได้เมื่อครบ ${n} เครื่อง (อีก ${left})`,
+  lockTag: "ล็อกอยู่",
+  // The preview's one status (Big, 2026-12-02): posted the Story, and checked or not.
+  storyStatus: { none: "สตอรี่ IG: ยังไม่ได้ลง", pending: "สตอรี่ IG: ส่งแล้ว รอตรวจ", unlocked: "สตอรี่ IG: ตรวจผ่านแล้ว", revoked: "สตอรี่ IG: ยังไม่ผ่าน ส่งใหม่ได้" },
+  tryOnly: "แบบนี้ยังล็อกอยู่ ดูตัวอย่างได้ แต่ยังบันทึกไม่ได้",
   save: "บันทึก",
   saving: "กำลังบันทึก…",
   saved: "บันทึกแล้ว",
@@ -126,14 +123,14 @@ export function TeamEditor({
   const { devices, solo, editable } = data;
   // A member's live Instagram Story proof opens every part at once.
   const story = Boolean(data.storyUnlocked);
+  // The team's approved Story counts as checked even when another member posted it.
+  const storyState = story ? "unlocked" : (data.storyProof ?? "none");
   const unlocked = unlockedParts(devices, story);
   const trimmed = name.replace(/\s+/g, " ").trim();
   const locked = lockedChoices(draft, devices, story);
-  const lockAt = Math.max(0, ...locked.map((p) => TEAM_STYLE_TIERS[p]));
   const nameChanged = trimmed !== (saved.boardName ?? "");
   const styleChanged = JSON.stringify(draft) !== JSON.stringify(saved.style);
   const canSave = editable && Boolean(trimmed) && locked.length === 0 && (nameChanged || styleChanged) && !saving;
-  const next = nextUnlock(devices, story);
 
   const change = (fn: () => void) => {
     setError(null);
@@ -191,7 +188,7 @@ export function TeamEditor({
             tone: "action",
           }
         : locked.length > 0
-          ? { text: COPY.tryOnly(lockAt, lockAt - devices), tone: "secondary" }
+          ? { text: COPY.tryOnly, tone: "secondary" }
           : !trimmed
             ? { text: COPY.nameFirst, tone: "secondary" }
             : null;
@@ -230,8 +227,6 @@ export function TeamEditor({
     <Page surface="ground" back={{ href: payHref }} bar={bar} wordmark={false}>
       <H1>{solo ? COPY.titleSolo : COPY.title}</H1>
       <Body secondary className="mt-2">
-        {(solo ? COPY.countSolo : COPY.count)(devices)}
-        {" · "}
         {!editable ? (
           COPY.closed
         ) : data.final ? (
@@ -242,30 +237,25 @@ export function TeamEditor({
             <span>{COPY.story}</span>
             <Tag tone="action">{COPY.storyTag}</Tag>
           </span>
-        ) : next ? (
-          COPY.next(next.left, STYLE_PART_TH[next.part])
         ) : (
-          COPY.allOpen
+          COPY.unlockHow
         )}
       </Body>
       {/* Still locked: the other way to open everything (the share page takes the Story screenshot). */}
-      {editable && !data.final && !story && next && data.shareHref && (
+      {editable && !data.final && !story && storyState !== "pending" && data.shareHref && (
         <EditorialLink href={data.shareHref} size="sm" tone="action" className="mt-2">
           {COPY.storyHint}
         </EditorialLink>
       )}
 
-      {/* The team's row as the board draws it, pinned while the options scroll. */}
+      {/* The name as the board draws it, pinned while the options scroll, and the one status that matters: the Story. */}
       <div className={`${css.preview} -mx-5 mt-6 border-y sm:-mx-8`} style={{ borderColor: v.rule }} aria-live="polite">
-        <div className="px-2 sm:px-4">
-          <RestHeader
-            as="div"
-            compact
-            label={locked.length ? COPY.previewLocked : COPY.preview}
-            labelTone={locked.length ? "action" : "secondary"}
-            columns={!(data.rank !== null && data.rank <= 3)}
-          />
-          <BoardRow as="div" bare entry={{ key: data.key, rank: data.rank, name: trimmed || null, style: draft, schools: [], solo, paid: data.paid, devices }} />
+        <div className="px-5 py-3 sm:px-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <Tag tone={locked.length ? "action" : "secondary"}>{locked.length ? COPY.previewLocked : COPY.preview}</Tag>
+            <Tag tone={storyState === "unlocked" ? "action" : "secondary"}>{COPY.storyStatus[storyState]}</Tag>
+          </div>
+          <StyledTeamName name={trimmed || null} style={draft} className="mt-3 block" sizeStyle={{ fontSize: 26, lineHeight: 1.35 }} />
         </div>
       </div>
 
@@ -286,11 +276,11 @@ export function TeamEditor({
           enterKeyHint="done"
         />
 
-        <Group title={COPY.color} part="color" unlocked={unlocked.color} devices={devices} note={draft.effect === "gradient" ? COPY.colorForGradient : undefined}>
+        <Group title={COPY.color} part="color" unlocked={unlocked.color} note={draft.effect === "gradient" ? COPY.colorForGradient : undefined}>
           <Swatches value={draft.color} onPick={(color) => pick({ color })} label={COPY.color} />
         </Group>
 
-        <Group title={COPY.font} part="font" unlocked={unlocked.font} devices={devices}>
+        <Group title={COPY.font} part="font" unlocked={unlocked.font}>
           <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={COPY.font}>
             {NAME_FONTS.map((f) => (
               <Tile key={f.id} on={draft.font === f.id} onClick={() => pick({ font: f.id })} label={f.label}>
@@ -302,7 +292,7 @@ export function TeamEditor({
           </div>
         </Group>
 
-        <Group title={COPY.effect} part="effect" unlocked={unlocked.effect} devices={devices}>
+        <Group title={COPY.effect} part="effect" unlocked={unlocked.effect}>
           <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={COPY.effect}>
             {NAME_EFFECTS.map((e) => (
               <Tile key={e.id} on={draft.effect === e.id} onClick={() => pick({ effect: e.id })} label={e.th}>
@@ -339,14 +329,13 @@ export function TeamEditor({
 }
 
 /** One part of a style, under a 1px rule. A locked part says what unlocks it, and its options are quieter but can be tried. */
-function Group({ title, part, unlocked, devices, note, children }: { title: string; part: StylePart; unlocked: boolean; devices: number; note?: string; children: ReactNode }) {
-  const at = TEAM_STYLE_TIERS[part];
+function Group({ title, unlocked, note, children }: { title: string; part: StylePart; unlocked: boolean; note?: string; children: ReactNode }) {
   return (
     <section className="mt-8 border-t pt-6" style={{ borderColor: v.rule }}>
       <div className="mb-4 flex items-baseline justify-between gap-3">
         <ItemTitle as="h2">{title}</ItemTitle>
         {!unlocked ? (
-          <Tag tone="action">{COPY.lockAt(at, at - devices)}</Tag>
+          <Tag tone="action">{COPY.lockTag}</Tag>
         ) : (
           note && (
             <Body secondary as="span">

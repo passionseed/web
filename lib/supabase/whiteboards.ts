@@ -135,9 +135,13 @@ export type OpenedBoard = { viewer: Viewer; board: WhiteboardDetail };
  * a row: the sign-in check and the board's rows together, then the people's
  * profiles and admin flags (the viewer's included) together. Same answer as
  * getViewer + roleFor + loadBoard. Returns "signin" when nobody is signed in,
- * null when there is no board or the viewer has no access.
+ * null when there is no board, and `denied` (with the signed-in email) when the
+ * board exists but this account has no access, so the page can say which
+ * account is signed in instead of a bare 404.
  */
-export async function openBoard(boardId: string): Promise<OpenedBoard | "signin" | null> {
+export type BoardDenied = { denied: true; email: string | null };
+
+export async function openBoard(boardId: string): Promise<OpenedBoard | BoardDenied | "signin" | null> {
   const [auth, boardRes, members] = await Promise.all([
     createClient().then((supabase) => supabase.auth.getUser()),
     db()
@@ -169,7 +173,7 @@ export async function openBoard(boardId: string): Promise<OpenedBoard | "signin"
   const mine = members.find((m) => m.user_id === user.id);
   const role: WhiteboardRole | null =
     board.owner_id === user.id ? "owner" : mine ? (mine.role as MemberRole) : isAdmin ? "viewer" : null;
-  if (!role) return null;
+  if (!role) return { denied: true, email: user.email ?? null };
 
   if (mine) {
     // Bookkeeping only: do it after the page is sent.
@@ -306,11 +310,16 @@ export async function loadBoard(boardId: string, viewer: Viewer, role: Whiteboar
  */
 export type SaveResult = { corrected: unknown[]; dropped: string[] };
 
-/** Applies a patch the caller is already allowed to make. */
-export async function patchBoard(boardId: string, patch: PatchBoard): Promise<SaveResult> {
+/**
+ * Applies a patch the caller is already allowed to make. `signal` aborts the database calls
+ * (the save route gives up after SAVE_TIMEOUT_MS rather than hang until Vercel kills it).
+ */
+export async function patchBoard(boardId: string, patch: PatchBoard, signal?: AbortSignal): Promise<SaveResult> {
   const result: SaveResult = { corrected: [], dropped: [] };
   if (patch.elements?.length) {
-    const { data, error } = await db().rpc("whiteboard_merge_elements", { p_board: boardId, p_elements: patch.elements });
+    let call = db().rpc("whiteboard_merge_elements", { p_board: boardId, p_elements: patch.elements });
+    if (signal) call = call.abortSignal(signal);
+    const { data, error } = await call;
     if (error) throw error;
     const answer = data as Partial<SaveResult> | null;
     if (Array.isArray(answer?.corrected)) result.corrected = answer.corrected;
@@ -323,14 +332,18 @@ export async function patchBoard(boardId: string, patch: PatchBoard): Promise<Sa
   if (Object.keys(fields).length === 0) return result;
   // Title and link changes count as edits; a fresh thumbnail alone does not reorder the list.
   if (patch.title !== undefined || patch.linkAccess !== undefined) fields.updated_at = new Date().toISOString();
-  const { error } = await db().from("whiteboards").update(fields).eq("id", boardId);
+  let update = db().from("whiteboards").update(fields).eq("id", boardId);
+  if (signal) update = update.abortSignal(signal);
+  const { error } = await update;
   if (error) throw error;
   return result;
 }
 
 /** The saved copy of some elements; ids not on the board are left out. The caller checked access. */
-export async function loadElements(boardId: string, ids: string[]): Promise<unknown[]> {
-  const { data, error } = await db().rpc("whiteboard_elements_by_id", { p_board: boardId, p_ids: ids });
+export async function loadElements(boardId: string, ids: string[], signal?: AbortSignal): Promise<unknown[]> {
+  let call = db().rpc("whiteboard_elements_by_id", { p_board: boardId, p_ids: ids });
+  if (signal) call = call.abortSignal(signal);
+  const { data, error } = await call;
   if (error) throw error;
   return Array.isArray(data) ? data : [];
 }
@@ -513,7 +526,7 @@ export async function setTimer(boardId: string, seconds: number | null): Promise
   return timer;
 }
 
-const live = (elements: unknown): unknown[] =>
+const live = (elements: unknown): object[] =>
   ((elements as { isDeleted?: boolean }[] | null) ?? []).filter((el) => !el.isDeleted);
 
 export type WhiteboardVersion = {

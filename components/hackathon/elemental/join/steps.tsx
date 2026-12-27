@@ -52,6 +52,8 @@ export type StepProps = {
   /** Boxes that have lost focus at least once. */
   touched: Partial<Record<keyof Draft, boolean>>;
   team?: PublicTeam;
+  /** Sign-up has closed: joining this team is the only choice (JoinFlow). */
+  teamOnly?: boolean;
   buddyPass?: BuddyPassOffer;
   /** Switch how they sign up without leaving the screen. */
   setMode: (mode: Mode) => void;
@@ -342,7 +344,7 @@ function AboutFields(p: StepProps) {
 }
 
 function AboutStep(p: StepProps) {
-  const { draft, team, buddyPass, setMode, demo } = p;
+  const { draft, team, teamOnly, buddyPass, setMode, demo } = p;
   const mode = modeOf(draft);
   const invite = mode === "join" && team ? team : null;
   const pass = mode === "buddy" && buddyPass ? buddyPass : null;
@@ -376,7 +378,7 @@ function AboutStep(p: StepProps) {
       {/* What the friend is invited to; on a wide screen it's the panel beside the form. */}
       {(invite || pass) && <WhatItIs className="mt-10 lg:hidden" />}
 
-      {invite && <AltChoice onClick={() => setMode("create")}>ไม่ใช่ทีมนี้? สร้างทีมใหม่หรือมาคนเดียว</AltChoice>}
+      {invite && !teamOnly && <AltChoice onClick={() => setMode("create")}>ไม่ใช่ทีมนี้? สร้างทีมใหม่หรือมาคนเดียว</AltChoice>}
       {pass && <AltChoice onClick={() => setMode("create")}>ไม่ใช้บัตรนี้? สมัครแบบปกติ</AltChoice>}
       {!invite && team && <AltChoice onClick={() => setMode("join")}>กลับไปเข้า{teamLabel(team.name)}</AltChoice>}
       {!pass && buddyPass && (

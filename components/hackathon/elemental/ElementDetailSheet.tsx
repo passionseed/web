@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import {
   ANY_PROBLEM_NOTE,
   type CaseImage,
+  type CreditedClip,
   type ElementCase,
   type ElementDetail,
   type ProblemOwner,
@@ -78,15 +79,17 @@ function OwnerClip({
   ownerName,
   clip,
   color,
+  className = "mt-5",
 }: {
   ownerName: string;
   clip: NonNullable<ProblemOwner["clip"]>;
   color: string;
+  className?: string;
 }) {
   const [playing, setPlaying] = useState(false);
   const label = `คลิปจาก ${ownerName} (${clipLength(clip.durationSec)})`;
   return (
-    <div className="relative mt-5 aspect-[9/16] w-full max-w-[280px] overflow-hidden bg-black">
+    <div className={`relative ${className} aspect-[9/16] w-full max-w-[280px] overflow-hidden bg-black`}>
       {playing ? (
         <video
           src={clip.src}
@@ -182,6 +185,37 @@ function OwnerBlock({ owner, elementTh, color }: { owner: ProblemOwner; elementT
       </div>
       {owner.clip ? <OwnerClip ownerName={owner.name} clip={owner.clip} color={color} /> : null}
     </div>
+  );
+}
+
+/**
+ * Someone else's clip about the problem (a news outlet's), with their
+ * credit and a link to their original. Same player as the owner's clip.
+ */
+function NewsClipBlock({ clip, color }: { clip: CreditedClip; color: string }) {
+  return (
+    <figure className="mt-5">
+      <p className="text-xs" style={{ fontFamily: EL_FONT.mono, color }}>
+        คลิปประกอบโจทย์
+      </p>
+      <OwnerClip ownerName={clip.by} clip={clip} color={color} className="mt-2" />
+      <figcaption
+        className="mt-2 max-w-[280px] text-xs leading-relaxed text-[#cfc9bd]"
+        style={{ fontFamily: BODY_FONT }}
+      >
+        <span className="block text-sm text-[#faf8f4]">{clip.captionTh}</span>
+        คลิปจาก{" "}
+        <a
+          href={clip.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#faf8f4] underline underline-offset-4 hover:opacity-80"
+        >
+          {clip.by}
+        </a>{" "}
+        “{clip.titleTh}” ({clip.dateTh}) ตัดให้สั้นลง ใช้โดยได้รับอนุญาต
+      </figcaption>
+    </figure>
   );
 }
 
@@ -371,6 +405,7 @@ export function ElementDetailSheet({
             {detail.owner ? (
               <OwnerBlock owner={detail.owner} elementTh={elementLabel(chapter.th)} color={chapter.color} />
             ) : null}
+            {detail.newsClip ? <NewsClipBlock clip={detail.newsClip} color={chapter.color} /> : null}
             <LearnDeeper
               prompt={buildLearnPrompt(chapter.key, elementLabel(chapter.th))}
               keywords={ELEMENT_KEYWORDS[chapter.key]}

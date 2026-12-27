@@ -279,7 +279,7 @@ export interface WaterField {
 }
 
 /** The distance runs on blocks this many px square: a quarter of the work; the dither hides the 2 px steps. */
-export const WATER_BLOCK = 2;
+const WATER_BLOCK = 2;
 /** Levels of shallows, the deepest first. */
 export const SHALLOW_LEVELS = 4;
 /** `level` value for wet sand. */

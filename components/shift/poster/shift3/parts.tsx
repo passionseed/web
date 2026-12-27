@@ -167,7 +167,7 @@ export function WhoChips({ k = 1 }: { k?: number }) {
 }
 
 /** Seven evenings on a dotted line, the last one Demo Day in sol. */
-export function EveningTrack({ k = 1 }: { k?: number }) {
+function EveningTrack({ k = 1 }: { k?: number }) {
   const days = SHIFT3.weekdays;
   const dot = 14 * k;
   return (

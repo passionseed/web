@@ -640,7 +640,8 @@ async function seedSettings(client: DbClient, guild: GuildSeed, schedule: Schedu
  */
 export async function autoBoards(client: DbClient, guild: GuildSeed, owner: string | null): Promise<Record<ElementKey, string[]>> {
   const { rows: existing } = await client.query(
-    "SELECT board_id::text AS id, element FROM public.elemental_boards WHERE edition = $1 ORDER BY element, board_id",
+    // Team boards (team_id set, made by the bot) are never element boards.
+    "SELECT board_id::text AS id, element FROM public.elemental_boards WHERE edition = $1 AND team_id IS NULL ORDER BY element, board_id",
     [guild.edition],
   );
   const boards = Object.fromEntries(ELEMENT_KEYS.map((el) => [el, existing.filter((r) => r.element === el).map((r) => String(r.id))])) as Record<
@@ -704,7 +705,7 @@ async function seedBoards(client: DbClient, guild: GuildSeed, warn: (line: strin
   );
   const { rows: extra } = await client.query(
     `SELECT board_id::text AS id, element FROM public.elemental_boards
-     WHERE edition = $1 AND NOT (board_id = ANY ($2::uuid[])) ORDER BY element, board_id`,
+     WHERE edition = $1 AND team_id IS NULL AND NOT (board_id = ANY ($2::uuid[])) ORDER BY element, board_id`,
     [guild.edition, ids],
   );
   for (const row of extra) {

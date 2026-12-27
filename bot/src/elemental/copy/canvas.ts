@@ -1,3 +1,4 @@
+import { BOARD_COPY } from "../../../../lib/elemental/board/copy";
 import { ELEMENT_LABELS, type ElementKey } from "../../../../lib/elemental/core/index";
 import { COMMON } from "./common";
 import { plot } from "./teams";
@@ -20,7 +21,11 @@ export type CanvasUrlProblem = "garbage" | "host" | "invite" | "not_board" | "mi
 // [TH-REVIEW] how to get the right link: the frame's own link ends with ?focus= (or Excalidraw's ?element=).
 const HOW_TO_COPY = "คลิกขวาที่กรอบแคนวาสโปรเจกต์ของทีม เลือกคัดลอกลิงก์ของวัตถุ (Copy link to object) แล้ววางลิงก์นั้นใน /canvas link";
 
+/** The team board pin's first words; the bot finds its own team board pins by them. */
+const TEAM_BOARD_HEAD = "**ไวท์บอร์ดของทีม**";
+
 export const CANVAS = {
+  teamBoardHead: TEAM_BOARD_HEAD,
   // [TH-REVIEW] /canvas command description (max 100 characters).
   commandDescription: "แคนวาสโปรเจกต์ของทีมบนไวท์บอร์ด",
   // [TH-REVIEW] /canvas link subcommand description (max 100 characters).
@@ -56,13 +61,26 @@ export const CANVAS = {
   pinFailed: "ปักหมุดลิงก์ในห้องนี้ไม่ได้ แต่แคนวาสเชื่อมแล้วตามปกติ",
 
   // [TH-REVIEW] the pinned message in the team channel; {who} is a mention that pings nobody.
-  pinPost: (o: { slot: number | null; url: string; who: string | null }) =>
-    [
-      o.slot ? `แคนวาสของทีม แปลงที่ ${plot(o.slot)}` : "แคนวาสของทีม",
-      `<${o.url}>`,
-      ...(o.who ? [`เชื่อมโดย ${o.who}`] : []),
-      "โน้ตใหม่จากบอทจะเห็นบนบอร์ดหลังจากรีโหลดหน้าบอร์ด",
-    ].join("\n"),
+  pinPost: (o: { slot: number | null; url: string; who: string | null; teamBoard?: boolean; icon?: string }) =>
+    o.teamBoard
+      ? // [TH-REVIEW] the team's own board, made by the bot: Big's line as a quote under the PassionSeed icon, how to use the board, and who can open it.
+        [
+          o.slot ? `${TEAM_BOARD_HEAD} · แปลงที่ ${plot(o.slot)}` : TEAM_BOARD_HEAD,
+          `<${o.url}>`,
+          "",
+          `> ${o.icon ?? "🌱"} ${BOARD_COPY.use.quote}`,
+          "",
+          `📝 ${BOARD_COPY.use.meeting}`,
+          `🙌 ${BOARD_COPY.use.onsite}`,
+          "🧪 โน้ตจาก /tester ขึ้นบนบอร์ดให้เอง",
+          "🔒 เปิดได้แค่ทีมเรากับทีมงาน ล็อกอิน passionseed.org ด้วยปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\"",
+        ].join("\n")
+      : [
+          o.slot ? `แคนวาสของทีม แปลงที่ ${plot(o.slot)}` : "แคนวาสของทีม",
+          `<${o.url}>`,
+          ...(o.who ? [`เชื่อมโดย ${o.who}`] : []),
+          "โน้ตใหม่จากบอทจะเห็นบนบอร์ดหลังจากรีโหลดหน้าบอร์ด",
+        ].join("\n"),
 } as const;
 
 /**

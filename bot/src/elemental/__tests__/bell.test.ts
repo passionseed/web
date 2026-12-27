@@ -11,7 +11,7 @@ import { ElementalError, type ElementalApi } from "../api";
 import type { ElementalEventMap, ElementalRuntime } from "../context";
 import { BELL } from "../copy/bell";
 import { BELL_KIND, RETRY_DELAYS_MS, bellFor, bellNonce, feature, standingTarget, type Bell } from "../features/bell";
-import { healthSettings, healthTotalsOfPlots } from "../features/schedule";
+import { healthSettings, healthTotalsOfPlots, islandNames } from "../features/schedule";
 import { createRuntime } from "../index";
 import { registry } from "../registry";
 
@@ -203,11 +203,12 @@ function fakeDiscord() {
   };
 }
 
-function setup(opts: { news?: string | null } = {}) {
+function setup(opts: { news?: string | null; newsDigest?: string[] } = {}) {
   const clock = { now: Date.UTC(2026, 11, 4, 13, 0, 0) };
   const db = fakeDb(opts);
   const discord = fakeDiscord();
-  const runtime = (): ElementalRuntime => createRuntime({ client: discord.client, api: db.api, env: ENV });
+  const env = opts.newsDigest ? { ...ENV, newsDigest: opts.newsDigest } : ENV;
+  const runtime = (): ElementalRuntime => createRuntime({ client: discord.client, api: db.api, env });
   const rt = runtime();
   const bellOf = (r: ElementalRuntime = rt): Bell => bellFor(r, { now: () => clock.now, sleep: async () => undefined });
   const bell = bellOf();
@@ -227,6 +228,22 @@ beforeEach(() => {
   errorSpy = jest.spyOn(console, "error").mockImplementation(() => undefined);
 });
 afterEach(() => errorSpy.mockRestore());
+
+describe("news digest (ELEMENTAL_NEWS_DIGEST, HAC-120)", () => {
+  test("on in this server: the bell claims nothing and posts nothing, so the nightly digest names the team", async () => {
+    const s = setup({ newsDigest: [GUILD] });
+    expect(await s.bell.ring(s.first())).toBe("skip");
+    expect(s.sent).toHaveLength(0);
+    expect(s.posts.get(`${BELL_KIND}|${FIRE_TEAM}`)).toBeUndefined();
+    expect(s.bell.pending()).toBe(0);
+  });
+
+  test("on only in another server: this server's bell rings as today", async () => {
+    const s = setup({ newsDigest: [OTHER_GUILD] });
+    expect(await s.bell.ring(s.first())).toBe("sent");
+    expect(s.sent).toHaveLength(1);
+  });
+});
 
 describe("the bell rings once per team", () => {
   test("the first event posts in news; a repeated event posts nothing", async () => {
@@ -447,10 +464,15 @@ describe("the post", () => {
     const settings = (await s.rt.settings.get(GUILD))!;
     const draw = (fireLit: boolean) => {
       const plots: ElementalPlotInput[] = [
-        { slot: 3, element: "water", counted: 1, lit: true, badges: 0 },
-        { slot: 7, element: "fire", counted: 2, lit: fireLit, badges: 0 },
+        { slot: 3, element: "water", counted: 1, lit: true, badges: 0, name: "Bus Board" },
+        { slot: 7, element: "fire", counted: 2, lit: fireLit, badges: 0, name: "Canteen Map" },
       ];
-      return renderIsland(buildElementalScene(plots), { layout: "landscape", health: healthFor(healthTotalsOfPlots(plots), healthSettings(settings)) }).png;
+      // The teams' names on their plots, in place of the numbers (Big, 2026-12-05).
+      return renderIsland(buildElementalScene(plots), {
+        layout: "landscape",
+        health: healthFor(healthTotalsOfPlots(plots), healthSettings(settings)),
+        names: islandNames(),
+      }).png;
     };
     expect(file.data.equals(draw(true))).toBe(true);
     expect(file.data.equals(draw(false))).toBe(false);

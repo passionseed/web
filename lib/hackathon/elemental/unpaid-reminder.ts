@@ -57,8 +57,8 @@ export function pickUnpaidReminders(
 const escape = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-/** "ศ. 4 ธ.ค. 23:59 น.": when sign-up closes, from the programme. */
-function closesTh(): string {
+/** "ศ. 4 ธ.ค. 23:59 น.": when sign-up closes, from the programme. Also in the Discord nudge (discord-nudge.ts). */
+export function closesTh(): string {
   const slot = ELEMENTAL.schedule.find((s) => s.kind === "due" && s.date === ELEMENTAL.registrationClosesOn);
   return `${formatThaiDate(ELEMENTAL.registrationClosesOn)}${slot?.time ? ` ${slot.time} น.` : ""}`;
 }

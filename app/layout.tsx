@@ -231,7 +231,7 @@ export default async function RootLayout({
         "description":
           "Empowering young people to break free from passive compliance, build real things through authentic experimentation, and take ownership of their own trajectory.",
         "sameAs": [
-          "https://www.instagram.com/passionseed",
+          "https://www.instagram.com/passion_seed.th",
           "https://github.com/passionseed"
         ],
         "address": {

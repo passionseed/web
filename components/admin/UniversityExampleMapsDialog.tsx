@@ -102,7 +102,7 @@ export function UniversityExampleMapsDialog({
   const handleEditPersona = (mapId: string) => {
     const map = exampleMaps.find(m => m.id === mapId);
     if (map) {
-      setEditingPersona(map.persona || null);
+      setEditingPersona((map.persona as StudentPersona | undefined) || null);
       setEditingMapId(mapId);
       setShowPersonaDialog(true);
     }

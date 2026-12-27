@@ -1,4 +1,4 @@
-import { canvasZones, isShiftCardKind, isZone, SHIFT_CARD_HEIGHT, type ShiftCardKind, ZONE_PAD } from "./shift-cards";
+import { canvasZones, isShiftCardKind, isZone, SHIFT_CARD_HEIGHT, type ShiftCardKind, ZONE_PAD, zoneMinHeight } from "./shift-cards";
 
 /**
  * Rows of a SHIFT canvas that grow and shrink with their notes.
@@ -80,7 +80,8 @@ export function fitCanvas(
     let needed = 0;
     for (const zone of row.zones) {
       const kind = zone.customData?.zone;
-      needed = Math.max(needed, isShiftCardKind(kind) ? (TEMPLATE_HEIGHT.get(kind) ?? 0) : 0);
+      // A zone that names its own least height (an Elemental column) keeps it; SHIFT zones keep their template's.
+      needed = Math.max(needed, zoneMinHeight(zone) ?? (isShiftCardKind(kind) ? (TEMPLATE_HEIGHT.get(kind) ?? 0) : 0));
       // A note belongs to the zone its top-left corner is in.
       const mine = content.filter(
         (el) => el.y >= zone.y && el.y < zone.y + zone.height && el.x + el.width / 2 >= zone.x && el.x + el.width / 2 <= zone.x + zone.width,

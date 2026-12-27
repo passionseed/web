@@ -48,6 +48,16 @@ export function elementalRegistrationOpen(now: Date = new Date()): boolean {
   return now.getTime() <= closesAt.getTime();
 }
 
+/**
+ * A friend can still sign up through a team's invite link, only to join that
+ * team, after sign-up closes and until team changes close
+ * (ELEMENTAL.teamChangeClosesAt; Big, 2026-12-05: teams still inviting
+ * friends can add them).
+ */
+export function elementalTeamSignupOpen(now: Date = new Date()): boolean {
+  return elementalRegistrationOpen(now) || now.getTime() <= new Date(ELEMENTAL.teamChangeClosesAt).getTime();
+}
+
 const trimmed = (max: number) => z.string().trim().min(1).max(max);
 const optionalTrimmed = (max: number) =>
   z
