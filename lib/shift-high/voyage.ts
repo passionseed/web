@@ -37,7 +37,15 @@ export type Plan = {
 /** What came of it: what they did or told, and what the team thinks now. */
 export type Landing = { did: string; think: string; at: string };
 export type Reply = { mentor: string; text: string; at: string };
-export type Loop = Plan & { /** Null while the loop is being flown. */ landing: Landing | null; replies: Reply[] };
+export type Loop = Plan & {
+  /** Null while the loop is being flown. */
+  landing: Landing | null;
+  replies: Reply[];
+  /** The mentor who said the team may go and meet someone new. Null: nobody yet. */
+  okBy: string | null;
+};
+/** Someone the team met before it came to us, and what that showed. */
+export type Before = Pick<Plan, "circle" | "role"> & Pick<Landing, "did" | "think">;
 
 export type Voyage = {
   id: string;
@@ -46,6 +54,8 @@ export type Voyage = {
   /** First names only: students are minors. */
   people: string[];
   mentors: string[];
+  /** Null: the team starts with us, on our loop 1. */
+  before: Before | null;
   /** Oldest first. Only the last may be open. */
   loops: Loop[];
   /** Parked in the black hole, with the team's own line. Null: flying. */
@@ -68,9 +78,22 @@ export const usedIn = (team: Voyage, planet: number): number[] => finished(team)
 type Glow = 0 | 1 | 2 | 3;
 export const glowOf = (team: Voyage, planet: number): Glow => Math.min(usedIn(team, planet).length, 3) as Glow;
 
+/** Loop 1 is picked for the team, unless it met real people before it came to us. */
+export const isGuided = (team: Voyage): boolean => loopNumber(team) === 1 && team.before === null;
+
+/** Keeps what a team already knew. All four lines, or nothing. */
+export function startAhead(team: Voyage, before: Before): Voyage {
+  const [role, did, think] = [cleanLine(before.role, ROLE_MAX), cleanLine(before.did, LINE_MAX), cleanLine(before.think, LINE_MAX)];
+  return before.circle && role && did && think ? { ...team, before: { circle: before.circle, role, did, think } } : team;
+}
+
+/** Someone new is met only after the team's mentor says yes. A post is not a meeting. */
+export const waitsForOk = (loop: Loop): boolean => loop.landing === null && loop.circle === "work" && loop.okBy === null;
+export const giveOk = (team: Voyage, mentor: string): Voyage => ({ ...team, loops: team.loops.map((loop) => (waitsForOk(loop) ? { ...loop, okBy: mentor } : loop)) });
+
 /** The people a team has already met, the latest first: the easiest ones to go back to. */
 export function peopleMet(team: Voyage): Pick<Plan, "circle" | "role">[] {
-  const met = finished(team).map(({ circle, role }) => ({ circle, role })).reverse();
+  const met = [...(team.before ? [team.before] : []), ...finished(team)].map(({ circle, role }) => ({ circle, role })).reverse();
   return met.filter((one, i) => met.findIndex((other) => other.role === one.role && other.circle === one.circle) === i);
 }
 
@@ -94,7 +117,7 @@ export function planGap(team: Voyage, plan: Partial<Plan>, at: keyof Plan): stri
     case "question":
       return cleanLine(plan.question, QUESTION_MAX) ? null : "เขียนคำถาม 1 ข้อก่อน";
     case "why":
-      return loopNumber(team) === 1 || cleanLine(plan.why, LINE_MAX) ? null : "บอกว่าเพราะอะไร";
+      return isGuided(team) || cleanLine(plan.why, LINE_MAX) ? null : "บอกว่าเพราะอะไร";
     case "way":
       return plan.way ? null : "เลือก 1 วิธี";
     case "planets": {
@@ -131,7 +154,10 @@ const tidy = (plan: Plan): Plan => ({
 export function flyLoop(team: Voyage, plan: Plan): Voyage {
   if (PLAN_KEYS.some((key) => planGap(team, plan, key) !== null)) return team;
   const open = openLoop(team);
-  const next: Loop = { ...tidy(plan), landing: null, replies: open?.replies ?? [] };
+  const tidied = tidy(plan);
+  // A yes was for this person on this day. Another one needs asking again.
+  const same = open?.circle === tidied.circle && open.role === tidied.role && open.day === tidied.day;
+  const next: Loop = { ...tidied, landing: null, replies: open?.replies ?? [], okBy: same ? open.okBy : null };
   return { ...team, loops: [...finished(team), next] };
 }
 
@@ -176,15 +202,16 @@ export const isQuiet = (team: Voyage): boolean => {
   return open !== undefined && team.now.slice(0, 10) > open.day;
 };
 
-/** Who a mentor opens first: stuck, then quiet, then a finished loop to read. Others are only flying. */
+/** Who a mentor opens first: stuck, then waiting for a yes to meet someone, then quiet, then a finished loop to read. Others are only flying. */
 export function mentorList(teams: readonly Voyage[]): { waiting: Voyage[]; flying: Voyage[] } {
   const rank = (team: Voyage) => {
     if (team.stuck) return 0;
-    if (isQuiet(team)) return 1;
-    return waitsForReply(team) ? 2 : 3;
+    if (team.loops.some(waitsForOk)) return 1;
+    if (isQuiet(team)) return 2;
+    return waitsForReply(team) ? 3 : 4;
   };
   const sorted = [...teams].sort((a, b) => rank(a) - rank(b));
-  return { waiting: sorted.filter((team) => rank(team) < 3), flying: sorted.filter((team) => rank(team) === 3) };
+  return { waiting: sorted.filter((team) => rank(team) < 4), flying: sorted.filter((team) => rank(team) === 4) };
 }
 
 /** The days a team can pick, from today, without the breaks. */

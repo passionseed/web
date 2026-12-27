@@ -42,14 +42,23 @@ Sat 9 January.
 Who has not been captain comes first in the list and a mentor sees who is left. It is not forced, so a team can go on
 when someone is away.
 
-**Who to talk to.** The choices are ours and the same for every team, because they are the safety rule. From loop 2 the
-people in the team's own log come first, one tap to go back. The rules sit in one closed row with the two that matter
-most in view, and the loop page offers a first sentence to say: the row of warning icons made talking to people look
-scary (Big, 27 Dec).
+**Real people first.** Big, 27 Dec: "real people yes! not just their inner circle. expose to real world". This replaces
+the older rule that students only talk to people at home, at school or known by the family. A team picks someone who
+meets the problem at work, a post in a group, or someone close, in that order. People it has already met come first.
 
-**Safety.** A team can only pick people at home, at school or known by the family; there is no fourth choice. Home and
-school need no check. Any other place still waits for the adult who checks places, who has no name yet. The preview
-says so but does not hold the team back; the real version must.
+**How it stays safe** (`VOYAGE_SAFETY`; the lines are drafts). The rules say how to do it, in one closed row with the
+two that matter most in view.
+
+- A first meeting with someone at work waits for the team's own mentor to say yes. A new person or a new day needs a
+  new yes. That this is the mentor's job is our pick, not yet Big's. The preview says "wait" but does not stop a team
+  from reporting a meeting; the real version should also tell staff when one happened without a yes.
+- Meetings are where the person works, in opening hours, with a teammate, and with home told. Never their home or car.
+- A post is answered in the comments, or in a group chat with a mentor in it. No personal numbers, and nobody from a
+  post is met without the mentor's yes.
+- The preview has no way to say no except in the reply.
+
+**Teams that are ahead.** A team that met real people before it came to us writes what the one who taught it most
+showed it, skips our loop 1 and picks its own. That entry sits above loop 1 in the log and counts as no loop.
 
 ## What the real version needs (listed, not run)
 
@@ -58,6 +67,7 @@ New tables, all with RLS on and service role only. Nothing existing changes: `st
 1. `shift_high_loops`: team, number, question, why, way, planets (1 to 3), guess, circle, role (never a name), day,
    what they did, what the team thinks now, opened and closed times. At most one open loop a team.
 2. `shift_high_loop_captains`: loop and student account.
+   Also on a loop: which mentor said yes to a first meeting, and when. On a team: what it knew before loop 1.
 3. `shift_high_loop_replies`: loop, mentor account, text, time.
 4. Two functions, to open and to close a loop. Closing is refused without a result, on the server.
 5. The black hole uses the columns teams already have (`danger_since`, `danger_note`).

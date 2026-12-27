@@ -5,6 +5,8 @@ export const VOYAGE_ROUTES = {
   sky: BASE,
   /** Plans the next loop, or changes the plan of the one being flown. */
   plan: `${BASE}/plan`,
+  /** What the team learned from real people before it came to us. */
+  before: `${BASE}/before`,
   /** The loop being flown. */
   loop: `${BASE}/loop`,
   /** What a real person did or said, which closes the loop. */

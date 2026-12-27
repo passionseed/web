@@ -27,22 +27,44 @@ export const SAFETY_TOP: readonly string[] = [
 ];
 
 /**
- * For the voyage, where most talks are at home or at school: those need no check, any other place still does
- * (r1-curriculum, section 5: staff look at each place before the first visit). The other three rules are the same. DRAFT
+ * For the voyage. Teams meet real people, not only their inner circle (Big, 27 Dec: "real people yes! expose to real
+ * world"), so the rules say how to do it safely instead of who is not allowed. The team's own mentor says yes before a
+ * first meeting; that this is the mentor's job is our pick, not yet Big's. Every line is a DRAFT.
  */
-const ELSEWHERE = `นอกบ้านและนอกโรงเรียน รอ${CHECKER} ตรวจที่ก่อน ${ASK_AT}`;
 export const VOYAGE_SAFETY = {
-  title: "ก่อนไปเจอเขา",
-  /** In view on the closed row. Said as something to do, not as a warning (Big, 27 Dec: the icons made it scary). */
-  hint: "ชวนเพื่อนไปด้วย บอกที่บ้านก่อน",
-  top: [ELSEWHERE, ...SAFETY_TOP.slice(1)],
-  /** From the class guide's safety rules. */
-  more: {
-    label: "ขอก่อนทุกครั้ง",
-    lines: ["บอกเขาว่าไม่สะดวกก็ไม่เป็นไร หยุดตอนไหนก็ได้", "ถ้าเป็นเด็ก ขอผู้ปกครองของเขาด้วย", "ไม่ถามเรื่องสุขภาพ การถูกทำร้าย หรือปัญหาเงินในบ้าน", "ถ้าเขาเล่าเรื่องน่าเป็นห่วง ไม่ต้องถามต่อ บอกพี่วันนั้นเลย"],
-  },
-  /** Said on a loop with someone the family knows, who may be anywhere. */
-  elsewhere: ELSEWHERE,
+  /** The closed row. Said as something to do, not as a warning (Big, 27 Dec: the icons made it scary). */
+  meet: { title: "ก่อนไปเจอเขา", hint: "ชวนเพื่อนไปด้วย บอกที่บ้านก่อน" },
+  post: { title: "ก่อนโพสต์", hint: "คุยในคอมเมนต์ ไม่บอกข้อมูลส่วนตัว" },
+  groups: [
+    {
+      label: "ไปเจอคนใหม่",
+      lines: [
+        "บอกพี่ก่อน แล้วรอพี่ตอบว่าไปได้",
+        SAFETY_TOP[1],
+        "เจอที่ที่เขาทำงาน หรือที่ที่มีคนอื่นอยู่ ในเวลาทำการ ไม่ไปบ้านเขา ไม่ขึ้นรถเขา",
+        "บอกที่บ้านว่าไปไหน กี่โมง กับใคร กลับยังไง",
+        ...SAFETY_TOP.slice(2),
+      ],
+    },
+    {
+      label: "โพสต์ถาม",
+      lines: [
+        "คุยในคอมเมนต์ หรือในกลุ่มแชตที่มีพี่อยู่ด้วย",
+        "ไม่บอกเบอร์ ไลน์ส่วนตัว โรงเรียน หรือที่อยู่ของใครในทีม",
+        "มีคนทักส่วนตัวมา ชวนเขาเข้ากลุ่ม หรือไม่ต้องตอบ แล้วบอกพี่",
+        "ไม่ไปเจอคนจากโพสต์ ถ้าพี่ยังไม่ได้บอกว่าไปได้",
+      ],
+    },
+    {
+      /** From the class guide's safety rules. */
+      label: "ขอก่อนทุกครั้ง",
+      lines: ["บอกเขาว่าไม่สะดวกก็ไม่เป็นไร หยุดตอนไหนก็ได้", "ถ้าเป็นเด็ก ขอผู้ปกครองของเขาด้วย", "ขอก่อนถ่ายรูป อัดเสียง หรือเอ่ยชื่อเขา", "ไม่ถามเรื่องสุขภาพ การถูกทำร้าย หรือปัญหาเงินในบ้าน", "ถ้าเขาเล่าเรื่องน่าเป็นห่วง ไม่ต้องถามต่อ บอกพี่วันนั้นเลย"],
+    },
+    {
+      label: "ไม่ทำเด็ดขาด",
+      lines: ["ไม่เซ็นอะไร และไม่รับเงิน ถ้าเขาให้ ถามที่บ้านก่อน", "ไม่เอาชื่อจริง เบอร์ หรือข้อมูลส่วนตัวของใครมาใส่ที่นี่หรือบนบอร์ด"],
+    },
+  ],
 } as const;
 
 /** The rest, folded right under them, in the order a student needs them. At most four short lines each. */

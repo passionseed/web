@@ -10,12 +10,12 @@ import { Back } from "@/components/shift/high/loop/LoopShell";
 import c from "@/components/shift/high/loop/mentor/mentor.module.css";
 import m from "@/components/shift/high/map/map.module.css";
 import { ONE_STUDENT } from "@/lib/content/shift-high/safety";
-import { CIRCLES, MENTOR_ASKS, wayLabel } from "@/lib/content/shift-high/voyage";
-import { dayName, LINE_MAX, type Loop, loopToAnswer, replyTo, stillToLead, type Voyage } from "@/lib/shift-high/voyage";
+import { BEFORE, circleOf, MENTOR_ASKS, OK_COPY, wayLabel } from "@/lib/content/shift-high/voyage";
+import { dayName, giveOk, LINE_MAX, type Loop, loopToAnswer, replyTo, stillToLead, type Voyage, waitsForOk } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 import { VOYAGE_MENTOR } from "@/lib/shift-high/voyageSample";
 
-import { LoopLines, PlanetRow, PromptsFold, Replies } from "./LoopEntry";
+import { BeforeEntry, LoopLines, PlanetRow, PromptsFold, Replies } from "./LoopEntry";
 import v from "./voyage.module.css";
 import { useVoyage } from "./VoyageProvider";
 
@@ -39,6 +39,7 @@ export function MentorBrief({ id }: { id: string }) {
           {team.stuck}
         </p>
       )}
+      {loop && waitsForOk(loop) && <MayGo id={team.id} loop={loop} />}
       {loop ? <LoopNow loop={loop} n={at + 1} /> : <p className={s.strong}>ยังไม่ได้เริ่มรอบแรก</p>}
       <section className={c.ask}>
         <h2>ลองถาม</h2>
@@ -52,6 +53,13 @@ export function MentorBrief({ id }: { id: string }) {
         {ONE_STUDENT.glance}
       </p>
       <div className={s.folds}>
+        {team.before && (
+          <Fold label={BEFORE.title} hint={team.before.role}>
+            <div className={v.log}>
+              <BeforeEntry before={team.before} />
+            </div>
+          </Fold>
+        )}
         {others.length > 0 && (
           <Fold label="รอบอื่น" hint={`${others.length} รอบ`}>
             <ol className={v.log}>
@@ -81,9 +89,25 @@ export function MentorBrief({ id }: { id: string }) {
   );
 }
 
+/** The one yes a mentor gives: this team may go and meet this person on this day. A no goes in the reply. */
+function MayGo({ id, loop }: { id: string; loop: Loop }) {
+  const { update } = useVoyage();
+  return (
+    <section className={v.mayGo}>
+      <p className={c.want}>
+        <small>{OK_COPY.ask}</small>
+        {`${loop.role} · ${dayName(loop.day)}`}
+      </p>
+      <p className={s.soft}>{OK_COPY.check}</p>
+      <button type="button" className={s.main} onClick={() => update(id, (team) => giveOk(team, VOYAGE_MENTOR))}>
+        {OK_COPY.yes}
+      </button>
+    </section>
+  );
+}
+
 /** A loop as a mentor reads it: the question and why the team picked it, how it finds out, and the log's lines. */
 function LoopNow({ loop, n }: { loop: Loop; n: number }) {
-  const circle = CIRCLES.find((item) => item.value === loop.circle)?.label;
   return (
     <section className={v.loopNow}>
       <header>
@@ -93,7 +117,7 @@ function LoopNow({ loop, n }: { loop: Loop; n: number }) {
       <h2>{loop.question}</h2>
       {loop.why && <p className={s.soft}>{`เลือกเพราะ ${loop.why}`}</p>}
       <LoopLines loop={loop} />
-      <p className={s.soft}>{`กัปตัน ${loop.captains.join(" และ ")} ไปหา ${loop.role} (${circle}) · ${dayName(loop.day)}`}</p>
+      <p className={s.soft}>{`กัปตัน ${loop.captains.join(" และ ")} ไปหา ${loop.role} (${circleOf(loop.circle)?.label}) · ${dayName(loop.day)}`}</p>
       <Replies loop={loop} />
     </section>
   );

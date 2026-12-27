@@ -7,9 +7,8 @@ import s from "@/components/shift/high/loop/loop.module.css";
 import { Back } from "@/components/shift/high/loop/LoopShell";
 import m from "@/components/shift/high/map/map.module.css";
 import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
-import { VOYAGE_SAFETY } from "@/lib/content/shift-high/safety";
-import { CAPTAIN, OPENER, planetOf, wayLabel } from "@/lib/content/shift-high/voyage";
-import { dayName, loopNumber, openLoop, usedIn, type Voyage } from "@/lib/shift-high/voyage";
+import { CAPTAIN, DONE, OK_COPY, OPENERS, planetOf, wayLabel } from "@/lib/content/shift-high/voyage";
+import { dayName, loopNumber, openLoop, usedIn, type Voyage, waitsForOk } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
 import { BeforeYouGo } from "./BeforeYouGo";
@@ -31,19 +30,20 @@ export function LoopPage() {
       <Replies loop={loop} />
       <p className={v.captain}>
         <b>{`กัปตัน ${loop.captains.join(" และ ")}`}</b>
-        {loop.circle === "home" ? CAPTAIN.home : CAPTAIN.together}
+        {CAPTAIN.with[loop.circle]}
       </p>
-      {loop.circle === "known" && <p className={s.wait}>{VOYAGE_SAFETY.elsewhere}</p>}
+      {waitsForOk(loop) && <p className={s.wait}>{OK_COPY.waiting}</p>}
+      {loop.okBy && <p className={s.strong}>{OK_COPY.given}</p>}
       <PlanetLinks team={team} planets={loop.planets} />
       <Link className={s.main} href={VOYAGE_ROUTES.land}>
-        ไปเจอมาแล้ว
+        {DONE[loop.circle]}
       </Link>
       <p className={v.opener}>
-        <small>{OPENER.label}</small>
-        {`“${OPENER.line}”`}
+        <small>{OPENERS[loop.circle].label}</small>
+        {`“${OPENERS[loop.circle].line}”`}
       </p>
       <div className={s.folds}>
-        <BeforeYouGo />
+        <BeforeYouGo circle={loop.circle} />
         <PromptsFold />
         <Fold label="เปลี่ยนคน วัน หรือวิธี">
           <Link className={s.link} href={VOYAGE_ROUTES.plan}>

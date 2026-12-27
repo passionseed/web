@@ -2,9 +2,10 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 
 import { VOYAGE_SAFETY } from "@/lib/content/shift-high/safety";
-import { FIRST_LOOP, NOT_YET, OPENER, PLANETS, PROMPTS } from "@/lib/content/shift-high/voyage";
+import { FIRST_LOOP, NOT_YET, OK_COPY, OPENERS, PLANETS, PROMPTS } from "@/lib/content/shift-high/voyage";
 import { SAMPLE_VOYAGES } from "@/lib/shift-high/voyageSample";
 
+import { BeforeLoop } from "../BeforeLoop";
 import { BlackHolePage } from "../BlackHolePage";
 import { LandLoop } from "../LandLoop";
 import { LoopPage } from "../LoopPage";
@@ -37,15 +38,16 @@ const say = (text: string) => {
 };
 const asked = () => screen.getByRole("heading", { level: 1 }).textContent;
 const saved = (id: string) => JSON.parse(window.sessionStorage.getItem(VOYAGE_KEY)!).teams.find((team: { id: string }) => team.id === id);
-/** The letters in view before anything is opened. */
-const letters = (container: HTMLElement) => {
+/** What is in view before anything is opened. */
+const inView = (container: HTMLElement) => {
   const copy = container.cloneNode(true) as HTMLElement;
   for (const el of copy.querySelectorAll("details > :not(summary)")) el.remove();
-  return copy.textContent!.replace(/\s/g, "").length;
+  return copy.textContent!;
 };
+const letters = (container: HTMLElement) => inView(container).replace(/\s/g, "").length;
 
 describe("the student side", () => {
-  it.each(["new", "one", "three", "stuck"])("opens on the sky of team %s: every planet open, one button, few words", (id) => {
+  it.each(["new", "real", "one", "three", "stuck"])("opens on the sky of team %s: every planet open, one button, few words", (id) => {
     as(id);
     const { container } = show(<VoyageHome />);
     for (const { n, name } of PLANETS) expect(screen.getByRole("link", { name: new RegExp(`^${name}`) })).toHaveAttribute("href", `/shift-high/voyage/planet/${n}`);
@@ -59,13 +61,13 @@ describe("the student side", () => {
     tap(/เอ/);
     tap("ต่อไป");
     say("ทุกคนลืมรดน้ำ");
-    expect(screen.getByText(VOYAGE_SAFETY.hint).closest("summary")).not.toBeNull();
-    tap(/^คนที่โรงเรียน/);
+    expect(screen.getByText(VOYAGE_SAFETY.meet.hint).closest("summary")).not.toBeNull();
+    tap(/^คนใกล้ตัว/);
     say("คนดูแลแปลงผัก");
     fireEvent.click(screen.getAllByRole("button").at(-1)!);
     expect(asked()).toBe(FIRST_LOOP.question);
     tap("ออกบิน");
-    expect(saved("new").loops[0]).toMatchObject({ way: "build", planets: [1, 3, 5], captains: ["เอ"], circle: "school", landing: null });
+    expect(saved("new").loops[0]).toMatchObject({ way: "build", planets: [1, 3, 5], captains: ["เอ"], circle: "near", landing: null });
   });
 
   it("lets a team pick everything from loop 2 on, at most three planets, whoever has not led yet first", () => {
@@ -104,9 +106,9 @@ describe("the student side", () => {
     show(<LandLoop />);
     tap("มีแต่เรื่องที่เคยคุยไว้ก่อนหน้านี้");
     expect(screen.getByRole("status")).toHaveTextContent(NOT_YET.old);
-    tap("เขาบอกว่าดี น่าใช้");
+    tap(/^เขาบอกว่าดี/);
     expect(screen.getByRole("status")).toHaveTextContent(NOT_YET.praise);
-    tap("ยังไม่ได้เจอใคร");
+    tap(/^ยังไม่ได้เจอใคร/);
     expect(screen.getByRole("link", { name: "เปลี่ยนคน วัน หรือวิธี" })).toHaveAttribute("href", "/shift-high/voyage/plan");
     expect(saved("three").loops[3].landing).toBeNull();
     tap("เราเห็นเขาทำ");
@@ -127,16 +129,16 @@ describe("the student side", () => {
   it("sends the captain with a teammate, and asks for a further step on a planet used before", () => {
     as("three");
     show(<LoopPage />);
-    expect(screen.getByText("กัปตัน เอฟ").parentElement).toHaveTextContent("เพื่อนในทีมไปด้วยอย่างน้อย 1 คน");
+    expect(screen.getByText("กัปตัน เอฟ").parentElement).toHaveTextContent("ชวนเพื่อนไปด้วย");
     expect(screen.getByText(PLANETS[4].deeper)).toBeInTheDocument();
     expect(screen.getByText(PLANETS[5].first)).toBeInTheDocument();
-    expect(screen.getByText(new RegExp(OPENER.line))).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(OPENERS.near.line))).toBeInTheDocument();
   });
 
   it("opens any planet on day one, with no lock and no pass", () => {
     const { container } = show(<PlanetPage n={7} />);
     expect(screen.getByText(PLANETS[6].first)).toBeInTheDocument();
-    expect(container.textContent).not.toMatch(/ผ่าน|รอพี่|ล็อก/);
+    expect(inView(container)).not.toMatch(/ผ่าน|รอพี่|ล็อก/);
   });
 
   it("parks in the black hole with one line, and leaves when the team says so", () => {
@@ -152,27 +154,51 @@ describe("the student side", () => {
   });
 });
 
-describe("the safety rules", () => {
-  const flyTo = (circle: string) => {
-    const teams = SAMPLE_VOYAGES.map((team) => (team.id === "three" ? { ...team, loops: team.loops.map((loop) => ({ ...loop, circle })) } : team));
-    window.sessionStorage.setItem(VOYAGE_KEY, JSON.stringify({ mineId: "three", teams }));
+describe("meeting real people", () => {
+  it("says to wait for a yes, and the mentor's tap turns it", () => {
+    as("real");
+    const team = show(<LoopPage />);
+    expect(screen.getByText(OK_COPY.waiting)).toBeInTheDocument();
+    team.unmount();
+    const mentor = show(<MentorBrief id="real" />);
+    tap(OK_COPY.yes);
+    expect(saved("real").loops[0].okBy).toBe("พี่สมมติ 2");
+    expect(screen.queryByText(OK_COPY.ask)).toBeNull();
+    mentor.unmount();
     show(<LoopPage />);
-  };
-  it("ask staff to check a place only when it may be outside home and school", () => {
-    flyTo("known");
-    expect(screen.getAllByText(VOYAGE_SAFETY.elsewhere).some((el) => !el.closest("details"))).toBe(true);
+    expect(screen.getByText(OK_COPY.given)).toBeInTheDocument();
   });
-  it("need no check at school, and no teammate for someone's own home", () => {
-    flyTo("home");
-    expect(screen.getAllByText(VOYAGE_SAFETY.elsewhere).every((el) => el.closest("details"))).toBe(true);
-    expect(screen.getByText("กัปตัน เอฟ").parentElement).toHaveTextContent("คุยกับคนในบ้านตัวเอง ไปคนเดียวได้");
+
+  it("keeps every rule one tap away, for meeting and for posting", () => {
+    as("real");
+    show(<LoopPage />);
+    for (const { lines } of VOYAGE_SAFETY.groups) for (const line of lines) expect(screen.getByText(line).closest("details")).not.toBeNull();
+  });
+
+  it("lets a team that already met people skip our loop 1", () => {
+    const home = show(<VoyageHome />);
+    expect(screen.getByRole("link", { name: "คุยกับคนจริงมาแล้ว" })).toHaveAttribute("href", "/shift-high/voyage/before");
+    home.unmount();
+    const form = show(<BeforeLoop />);
+    tap(/เจอเรื่องนี้ในงานจริง/);
+    tap("ต่อไป");
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    say("คนดูแลสวนของเทศบาล");
+    say("รดเฉพาะแปลงที่สายยางถึง");
+    say("ปัญหาคือน้ำไปไม่ถึง");
+    expect(saved("new").before).toMatchObject({ circle: "work", role: "คนดูแลสวนของเทศบาล" });
+    form.unmount();
+    show(<PlanLoop />);
+    tap(/^เอ/);
+    tap("ต่อไป");
+    expect(asked()).toContain("ข้อไหนที่เรายังเดาอยู่");
   });
 });
 
 describe("the mentor side", () => {
   it("says who to talk to first and folds the rest", () => {
     show(<MentorTeams />);
-    expect(asked()).toBe("คุยกับ 3 ทีมนี้ก่อน");
+    expect(asked()).toBe("คุยกับ 4 ทีมนี้ก่อน");
     expect(screen.getAllByRole("link")[0]).toHaveAttribute("href", "/shift-high/voyage/mentor/stuck");
     expect(screen.getByRole("link", { name: /ทีมสมมติ ค/, hidden: true }).closest("details")).not.toBeNull();
   });

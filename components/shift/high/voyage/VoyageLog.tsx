@@ -8,7 +8,7 @@ import m from "@/components/shift/high/map/map.module.css";
 import { finished, loopNumber, openLoop } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
-import { LoopLines, PlanetRow, Replies } from "./LoopEntry";
+import { BeforeEntry, LoopLines, PlanetRow, Replies } from "./LoopEntry";
 import v from "./voyage.module.css";
 import { useVoyage } from "./VoyageProvider";
 
@@ -21,8 +21,13 @@ export function VoyageLog() {
     <div className={s.form}>
       <Back href={VOYAGE_ROUTES.sky}>ท้องฟ้าของทีม</Back>
       <h1 className={m.title}>บันทึกการเดินทาง</h1>
-      {loops.length === 0 && <p className={s.goal}>บินครบรอบแรกเมื่อไหร่ เรื่องแรกจะอยู่ตรงนี้</p>}
+      {loops.length === 0 && !team.before && <p className={s.goal}>บินครบรอบแรกเมื่อไหร่ เรื่องแรกจะอยู่ตรงนี้</p>}
       <ol className={v.log}>
+        {team.before && (
+          <li>
+            <BeforeEntry before={team.before} />
+          </li>
+        )}
         {loops.map((loop, i) => (
           <li key={i}>
             <header>

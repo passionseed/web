@@ -1,10 +1,10 @@
 import { CIRCLES, FIRST_LOOP, HOLE, NO_RESULTS, PLANETS, PLANETS_A_LOOP, PROMPTS } from "@/lib/content/shift-high/voyage";
 
-import { captainsMax, closeLoop, dayChoices, dayName, finished, flyLoop, glowOf, isQuiet, type LandingDraft, leaveHole, loopNumber, mentorList, openLoop, parkShip, peopleMet, type Plan, planGap, replyTo, stillToLead, usedIn, type Voyage, waitsForReply } from "../voyage";
+import { captainsMax, closeLoop, dayChoices, dayName, finished, flyLoop, giveOk, glowOf, isGuided, isQuiet, type LandingDraft, leaveHole, loopNumber, mentorList, openLoop, parkShip, peopleMet, type Plan, planGap, replyTo, startAhead, stillToLead, usedIn, type Voyage, waitsForOk, waitsForReply } from "../voyage";
 import { SAMPLE_VOYAGES } from "../voyageSample";
 
 const teamOf = (id: string) => SAMPLE_VOYAGES.find((team) => team.id === id)!;
-const plan = (part: Partial<Plan> = {}): Plan => ({ captains: ["เอ"], question: "มีใครเจอจริงไหม", why: "ไม่มีใครเจอก็จบ", way: "ask", planets: [1, 3], guess: "ทุกคนลืม", circle: "school", role: "คนดูแลแปลง", day: "2027-01-06", ...part });
+const plan = (part: Partial<Plan> = {}): Plan => ({ captains: ["เอ"], question: "มีใครเจอจริงไหม", why: "ไม่มีใครเจอก็จบ", way: "ask", planets: [1, 3], guess: "ทุกคนลืม", circle: "near", role: "คนดูแลแปลง", day: "2027-01-06", ...part });
 const landing = (part: Partial<LandingDraft> = {}): LandingDraft => ({ proof: "result", did: "รดน้ำแค่แปลงใกล้ก๊อก", think: "ที่ยากคือน้ำไปไม่ถึง", ...part });
 const flown = (team: Voyage, planets: number[]) => closeLoop(flyLoop(team, plan({ planets })), landing());
 
@@ -17,14 +17,14 @@ describe("planning a loop", () => {
     expect(planGap(team, plan({ planets: [2, 2, 2] }), "planets")).toBeNull();
   });
 
-  it("offers only people at home, at school or known by the family", () => {
-    expect(CIRCLES.map((item) => item.value)).toEqual(["home", "school", "known"]);
+  it("puts people who live the problem at work first, and the inner circle last", () => {
+    expect(CIRCLES.map((item) => item.value)).toEqual(["work", "post", "near"]);
   });
 
   it("offers the people the team has already met, each once, the latest first", () => {
     expect(peopleMet(teamOf("new"))).toEqual([]);
-    expect(peopleMet(teamOf("three"))).toEqual([{ circle: "school", role: "ครูห้องสมุด" }]);
-    const team = closeLoop(flyLoop(teamOf("one"), plan({ captains: ["อี"], circle: "home", role: "พี่สาว", day: "2027-01-12" })), landing());
+    expect(peopleMet(teamOf("three"))).toEqual([{ circle: "near", role: "ครูห้องสมุด" }]);
+    const team = closeLoop(flyLoop(teamOf("one"), plan({ captains: ["อี"], circle: "near", role: "พี่สาว", day: "2027-01-12" })), landing());
     expect(peopleMet(team).map((one) => one.role)).toEqual(["พี่สาว", "เพื่อนที่เพิ่งย้ายมาเทอมนี้"]);
   });
 
@@ -93,6 +93,40 @@ describe("closing a loop", () => {
   });
 });
 
+describe("meeting someone new", () => {
+  const shop = plan({ circle: "work", role: "เจ้าของร้าน" });
+
+  it("waits for a mentor's yes, which a post or someone close does not", () => {
+    const waits = (circle: Plan["circle"]) => waitsForOk(openLoop(flyLoop(teamOf("new"), plan({ circle })))!);
+    expect([waits("work"), waits("post"), waits("near")]).toEqual([true, false, false]);
+    expect(openLoop(giveOk(flyLoop(teamOf("new"), shop), "พี่"))!.okBy).toBe("พี่");
+  });
+
+  it("asks again when the person or the day changes, and not when only the guess does", () => {
+    const allowed = giveOk(flyLoop(teamOf("new"), shop), "พี่");
+    expect(openLoop(flyLoop(allowed, { ...shop, guess: "เดาใหม่" }))!.okBy).toBe("พี่");
+    for (const part of [{ role: "เจ้าของร้านอื่น" }, { day: "2027-01-07" }]) expect(waitsForOk(openLoop(flyLoop(allowed, { ...shop, ...part }))!)).toBe(true);
+  });
+});
+
+describe("a team that is ahead", () => {
+  const before = { circle: "work" as const, role: "เจ้าของร้าน", did: "ชี้โต๊ะที่เต็ม", think: "ร้านก็เสียลูกค้า" };
+
+  it("keeps what it knew, skips our loop 1 and can go back to that person", () => {
+    const team = startAhead(teamOf("new"), before);
+    expect(isGuided(teamOf("new"))).toBe(true);
+    expect(isGuided(team)).toBe(false);
+    expect(finished(team)).toHaveLength(0);
+    expect(peopleMet(team)).toEqual([{ circle: "work", role: "เจ้าของร้าน" }]);
+    // It picks its own question, so it says why.
+    expect(flyLoop(team, plan({ why: "" })).loops).toHaveLength(0);
+  });
+
+  it("has to write all of it", () => {
+    for (const part of [{ role: " " }, { did: "" }, { think: "" }]) expect(startAhead(teamOf("new"), { ...before, ...part }).before).toBeNull();
+  });
+});
+
 describe("planets", () => {
   it("light only when a finished loop used them, and more each time", () => {
     const start = teamOf("new");
@@ -126,7 +160,7 @@ describe("the black hole", () => {
 describe("the mentor side", () => {
   it("lists stuck teams, then quiet ones, then finished loops without a reply", () => {
     const { waiting, flying } = mentorList(SAMPLE_VOYAGES);
-    expect(waiting.map((team) => team.id)).toEqual(["stuck", "quiet", "one"]);
+    expect(waiting.map((team) => team.id)).toEqual(["stuck", "real", "quiet", "one"]);
     expect(flying.map((team) => team.id)).toEqual(["new", "three"]);
     expect(isQuiet(teamOf("quiet"))).toBe(true);
   });

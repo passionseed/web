@@ -9,8 +9,8 @@ import s from "@/components/shift/high/loop/loop.module.css";
 import w from "@/components/shift/high/loop/send.module.css";
 import m from "@/components/shift/high/map/map.module.css";
 import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
-import { CAPTAIN, CIRCLES, FIRST_LOOP, planetOf, PLANETS, PLANETS_A_LOOP, PROMPTS, PROMPTS_COPY, wayLabel, WAYS } from "@/lib/content/shift-high/voyage";
-import { captainsMax, dayChoices, dayName, flyLoop, ledBy, LINE_MAX, loopNumber, openLoop, peopleMet, type Plan, planGap, QUESTION_MAX, ROLE_MAX, usedIn, type Voyage } from "@/lib/shift-high/voyage";
+import { CAPTAIN, CIRCLES, circleOf, FIRST_LOOP, planetOf, PLANETS, PLANETS_A_LOOP, PROMPTS, PROMPTS_COPY, wayLabel, WAYS } from "@/lib/content/shift-high/voyage";
+import { captainsMax, dayChoices, dayName, flyLoop, isGuided, ledBy, LINE_MAX, loopNumber, openLoop, peopleMet, type Plan, planGap, QUESTION_MAX, ROLE_MAX, usedIn, type Voyage } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
 import { BeforeYouGo } from "./BeforeYouGo";
@@ -28,13 +28,13 @@ const WORDS: Record<Ask, { ask: string; under?: string }> = {
   way: { ask: "ทำยังไงถึงจะรู้", under: "เลือกวิธีที่ง่ายที่สุด ไม่ต้องสร้างทุกรอบ" },
   planets: { ask: "จะใช้ดาวดวงไหน", under: `เลือก ${PLANETS_A_LOOP.min} ถึง ${PLANETS_A_LOOP.max} ดวง ไปซ้ำได้` },
   guess: { ask: "เดาว่าจะเจออะไร", under: "ผิดก็ได้ เดี๋ยวกลับมาเทียบกัน" },
-  circle: { ask: "จะไปหาใคร", under: "เริ่มจากคนที่คุยด้วยง่ายที่สุดก่อนก็ได้" },
+  circle: { ask: "จะไปหาใคร", under: "ยิ่งเจอเรื่องนี้จริง ยิ่งบอกเราได้เยอะ" },
   role: { ask: "เขาเป็นใคร", under: "ไม่ต้องใส่ชื่อ" },
   day: { ask: "วันไหน" },
 };
 
 /** The first loop is picked for the team, so it only writes its guess, who and when. */
-const asksOf = (team: Voyage): Ask[] => (loopNumber(team) === 1 ? ["captains", "guess", "circle", "role", "day"] : ["captains", "question", "way", "planets", "guess", "circle", "role", "day"]);
+const asksOf = (team: Voyage): Ask[] => (isGuided(team) ? ["captains", "guess", "circle", "role", "day"] : ["captains", "question", "way", "planets", "guess", "circle", "role", "day"]);
 
 function emptyPlan(team: Voyage): Draft {
   const open = openLoop(team);
@@ -42,7 +42,7 @@ function emptyPlan(team: Voyage): Draft {
     const { captains, question, why, way, planets, guess, circle, role, day } = open;
     return { captains, question, why, way, planets, guess, circle, role, day, at: LOOK };
   }
-  const first = loopNumber(team) === 1;
+  const first = isGuided(team);
   // Opens on a named screen: without one, the first answer would jump on before a second captain is picked.
   return { captains: [], question: first ? FIRST_LOOP.question : "", why: "", way: first ? FIRST_LOOP.way : undefined, planets: first ? [...FIRST_LOOP.planets] : [], guess: "", circle: undefined, role: "", day: "", at: "captains" };
 }
@@ -81,7 +81,7 @@ export function PlanLoop() {
           {asks.includes("planets") && <LookRow label="ดาว" text={draft.planets.map((planet) => planetOf(planet).name).join(", ")} onEdit={() => go("planets")} />}
           <LookRow label="วิธี" text={wayLabel(draft.way)} onEdit={() => go("way")} />
           <LookRow label="เราเดาว่า" text={draft.guess} onEdit={() => go("guess")} />
-          <LookRow label="ไปหา" text={`${draft.role} (${CIRCLES.find((item) => item.value === draft.circle)?.label})`} onEdit={() => go("circle")} />
+          <LookRow label="ไปหา" text={`${draft.role} (${circleOf(draft.circle)?.label})`} onEdit={() => go("circle")} />
           <LookRow label="วัน" text={dayName(draft.day)} onEdit={() => go("day")} />
         </ul>
         <button type="button" className={s.main} onClick={fly}>
@@ -134,13 +134,13 @@ export function PlanLoop() {
           </div>
         </>
       )}
-      {at === "role" && <LineBox aria-label={ask} rows={1} max={ROLE_MAX} placeholder="เช่น เพื่อนต่างห้อง หรือ ครูที่ดูแลเรื่องนี้" value={draft.role} onChange={(e) => setDraft({ role: e.target.value })} />}
+      {at === "role" && <LineBox aria-label={ask} rows={1} max={ROLE_MAX} placeholder={circleOf(draft.circle)?.role} value={draft.role} onChange={(e) => setDraft({ role: e.target.value })} />}
       {at === "day" && <Picks options={dayChoices(team.now).map((day) => ({ value: day, label: dayName(day) }))} chosen={draft.day || null} onPick={(day) => answer({ day })} />}
     </AskScreen>
   );
 }
 
-/** People the team has met come first, from its own log. Then the three groups, with who that could be. */
+/** People the team has met come first, from its own log. Then who else it could be, real people first. */
 function PickWho({ team, draft, onPick }: { team: Voyage; draft: Draft; onPick: (who: Partial<Pick<Plan, "circle" | "role">>) => void }) {
   const met = peopleMet(team);
   const again = met.some(({ circle, role }) => circle === draft.circle && role === draft.role);

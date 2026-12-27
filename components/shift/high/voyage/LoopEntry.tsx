@@ -1,7 +1,7 @@
 import { Fold } from "@/components/shift/high/loop/Fold";
 import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
-import { LOG_LINES, planetOf, PROMPTS, PROMPTS_COPY } from "@/lib/content/shift-high/voyage";
-import type { Loop } from "@/lib/shift-high/voyage";
+import { BEFORE, LOG_LINES, planetOf, PROMPTS, PROMPTS_COPY } from "@/lib/content/shift-high/voyage";
+import type { Before, Loop } from "@/lib/shift-high/voyage";
 
 import v from "./voyage.module.css";
 
@@ -16,6 +16,10 @@ export function LoopLines({ loop }: { loop: Loop }) {
         ]
       : []),
   ];
+  return <Lines lines={lines} />;
+}
+
+function Lines({ lines }: { lines: { label: string; text: string }[] }) {
   return (
     <dl className={v.lines}>
       {lines.map(({ label, text }) => (
@@ -25,6 +29,16 @@ export function LoopLines({ loop }: { loop: Loop }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** What the team learned before it came to us, above loop 1. */
+export function BeforeEntry({ before }: { before: Before }) {
+  return (
+    <>
+      <h2>{BEFORE.title}</h2>
+      <Lines lines={[{ label: before.role, text: before.did }, { label: LOG_LINES.think, text: before.think }]} />
+    </>
   );
 }
 

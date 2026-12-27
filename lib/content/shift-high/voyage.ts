@@ -25,11 +25,14 @@ export const PLANETS_A_LOOP = { min: 1, max: 3 } as const;
  */
 export const SHARE_FROM = 4;
 
-/** What a captain does, said on the way to a real person. At home nobody else has to come along. */
+/** What a captain does, and who comes along. */
 export const CAPTAIN = {
   does: "กัปตันเลือกคำถาม และเป็นคนคุยกับคนจริง",
-  together: "เพื่อนในทีมไปด้วยอย่างน้อย 1 คน",
-  home: "คุยกับคนในบ้านตัวเอง ไปคนเดียวได้",
+  with: {
+    work: "เพื่อนในทีมไปด้วยอย่างน้อย 1 คน",
+    post: "ให้เพื่อนอ่านโพสต์ก่อน แล้วช่วยกันอ่านคำตอบ",
+    near: "ชวนเพื่อนไปด้วย ถ้าเป็นคนในบ้านตัวเอง คุยคนเดียวได้",
+  } satisfies Record<Circle, string>,
 } as const;
 
 export type Planet = {
@@ -134,16 +137,34 @@ export const PLANETS: readonly Planet[] = [
 
 export const planetOf = (n: number): Planet => PLANETS[n - 1];
 
-/** The only people a team may test with (./safety.ts). There is no fourth choice on purpose. */
+/** Who a team goes to. Real people first: the inner circle is the last choice, not the only one (Big, 27 Dec). */
 export const CIRCLES = [
-  { value: "home", label: "คนในบ้าน", like: "พ่อแม่ พี่น้อง ญาติ" },
-  { value: "school", label: "คนที่โรงเรียน", like: "เพื่อนต่างห้อง รุ่นน้อง ครู" },
-  { value: "known", label: "คนที่ครอบครัวรู้จัก", like: "เพื่อนของแม่ ร้านที่ไปประจำ" },
+  { value: "work", label: "คนที่เจอเรื่องนี้ในงานจริง", like: "เจ้าของร้าน พนักงาน คนดูแล", role: "เช่น เจ้าของร้านกาแฟหน้าโรงเรียน" },
+  { value: "post", label: "โพสต์ถามในกลุ่ม", like: "Facebook ที่คนเจอเรื่องนี้อยู่กัน", role: "เช่น กลุ่มคนปลูกต้นไม้บนระเบียง" },
+  { value: "near", label: "คนใกล้ตัว", like: "ที่โรงเรียน ที่บ้าน หรือคนที่บ้านรู้จัก", role: "เช่น เพื่อนต่างห้อง หรือ ครูที่ดูแลเรื่องนี้" },
 ] as const;
 export type Circle = (typeof CIRCLES)[number]["value"];
+export const circleOf = (circle: Circle | undefined) => CIRCLES.find((item) => item.value === circle);
 
-/** How to open the talk, so nobody has to think of the first sentence. From the class guide. */
-export const OPENER = { label: "ไม่รู้จะเริ่มยังไง พูดแบบนี้ได้เลย", line: "ขอเวลา 10 นาทีได้ไหม ไม่สะดวกก็ไม่เป็นไร หยุดตอนไหนก็ได้" } as const;
+/** The first sentence, ready to say or post, so nobody has to think of it. */
+export const OPENERS: Record<Circle, { label: string; line: string }> = {
+  work: { label: "ไม่รู้จะเริ่มยังไง พูดแบบนี้ได้เลย", line: "พวกเราเป็นนักเรียน กำลังทำโปรเจกต์เรื่องนี้ ขอเวลา 10 นาทีได้ไหม ไม่สะดวกก็ไม่เป็นไร หยุดตอนไหนก็ได้" },
+  post: { label: "โพสต์แบบนี้ได้เลย", line: "พวกเรากำลังทำโปรเจกต์เรื่อง ... ใครเคยเจอบ้าง ครั้งล่าสุดเป็นยังไง เล่าในคอมเมนต์ได้เลย" },
+  near: { label: "ไม่รู้จะเริ่มยังไง พูดแบบนี้ได้เลย", line: "ขอเวลา 10 นาทีได้ไหม ไม่สะดวกก็ไม่เป็นไร หยุดตอนไหนก็ได้" },
+};
+
+/** Before a first meeting with someone at work, the team's mentor says yes. */
+export const OK_COPY = {
+  waiting: "บอกพี่แล้ว รอพี่ตอบว่าไปได้",
+  given: "พี่บอกว่าไปได้แล้ว",
+  /** On the mentor's page. */
+  ask: "จะไปเจอคนใหม่",
+  check: "ถามก่อนตอบ: ไปที่ไหน มีคนอื่นอยู่ไหม ใครไปด้วย ที่บ้านรู้หรือยัง",
+  yes: "ไปได้ พี่รู้แล้ว",
+} as const;
+
+/** For a team that met real people before it came to us: it writes what they showed it, and skips our loop 1. */
+export const BEFORE = { link: "คุยกับคนจริงมาแล้ว", title: "ก่อนเริ่มบิน" } as const;
 
 /**
  * The cheapest way to find out. A loop never has to build anything. Confirmed by Big, 27 Dec; the Thai is a DRAFT.
@@ -168,9 +189,11 @@ export const RESULTS: Record<FindOut, string> = {
 export type Proof = "result" | "old" | "praise" | "nobody";
 export const NO_RESULTS: readonly { value: Exclude<Proof, "result">; label: string }[] = [
   { value: "old", label: "มีแต่เรื่องที่เคยคุยไว้ก่อนหน้านี้" },
-  { value: "praise", label: "เขาบอกว่าดี น่าใช้" },
-  { value: "nobody", label: "ยังไม่ได้เจอใคร" },
+  { value: "praise", label: "เขาบอกว่าดี น่าใช้ หรือกดไลก์" },
+  { value: "nobody", label: "ยังไม่ได้เจอใคร หรือยังไม่มีใครตอบ" },
 ];
+/** The button that closes a loop. */
+export const DONE: Record<Circle, string> = { work: "ไปเจอมาแล้ว", post: "มีคนตอบแล้ว", near: "ไปเจอมาแล้ว" };
 export const RESULT_UNDER = "ของพัง หรือเขาไม่ใช้ ก็ปิดรอบได้";
 
 /** Why a loop stays open, and the next small thing. */

@@ -4,8 +4,8 @@ import { LifeBuoy, ScrollText } from "lucide-react";
 import Link from "next/link";
 
 import h from "@/components/shift/high/loop/home.module.css";
-import { FIRST_LOOP, HOLE } from "@/lib/content/shift-high/voyage";
-import { dayName, finished, loopNumber, openLoop, type Voyage } from "@/lib/shift-high/voyage";
+import { BEFORE, FIRST_LOOP, HOLE } from "@/lib/content/shift-high/voyage";
+import { dayName, finished, isGuided, loopNumber, openLoop, type Voyage } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
 import { SkyRing } from "./SkyRing";
@@ -16,8 +16,9 @@ import { useVoyage } from "./VoyageProvider";
 export function VoyageHome() {
   const { mine: team } = useVoyage();
   const { label, line, button, href } = nowOf(team);
-  const goal = openLoop(team)?.planets ?? (team.loops.length === 0 ? FIRST_LOOP.planets : []);
+  const goal = openLoop(team)?.planets ?? (isGuided(team) ? FIRST_LOOP.planets : []);
   const reply = newReply(team);
+  const ahead = isGuided(team) && !openLoop(team) && !team.stuck;
   return (
     <div className={`${h.home} ${v.home}`}>
       <p className={h.team}>{team.name}</p>
@@ -29,6 +30,11 @@ export function VoyageHome() {
         <Link className={h.go} href={href}>
           {button}
         </Link>
+        {ahead && (
+          <Link className={h.also} href={VOYAGE_ROUTES.before}>
+            {BEFORE.link}
+          </Link>
+        )}
         {reply && (
           <Link className={h.also} href={VOYAGE_ROUTES.log}>
             {reply}
@@ -62,7 +68,7 @@ function nowOf(team: Voyage): { label: string; line: string; button: string; hre
   const open = openLoop(team);
   if (team.stuck) return { label: HOLE.coming, line: HOLE.out, button: "ไปต่อ", href: VOYAGE_ROUTES.hole };
   if (open) return { label: `รอบที่ ${n} · ${dayName(open.day)}`, line: open.question, button: "ดูรอบนี้", href: VOYAGE_ROUTES.loop };
-  if (n === 1) return { label: "รอบแรก พี่เลือกให้แล้ว", line: FIRST_LOOP.question, button: "เริ่มรอบแรก", href: VOYAGE_ROUTES.plan };
+  if (isGuided(team)) return { label: "รอบแรก พี่เลือกให้แล้ว", line: FIRST_LOOP.question, button: "เริ่มรอบแรก", href: VOYAGE_ROUTES.plan };
   return { label: `รอบที่ ${n} ทีมเลือกเอง`, line: "ข้อไหนที่เรายังเดาอยู่", button: `เริ่มรอบที่ ${n}`, href: VOYAGE_ROUTES.plan };
 }
 

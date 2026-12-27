@@ -81,6 +81,8 @@
 .picked span { display: inline-flex; align-items: center; gap: 10px; }
 
 /* ---- the mentor side */
+.mayGo { margin: 0 0 26px; }
+.mayGo > p:first-child { margin-bottom: 10px; }
 .loops { display: grid; flex: none; justify-items: center; width: 48px; font-size: 28px; font-style: normal; font-weight: 600; line-height: 1.1; }
 .loops small { color: var(--soft); font-size: 13px; font-weight: 400; }
 .loopNow { margin: 0 0 22px; }
