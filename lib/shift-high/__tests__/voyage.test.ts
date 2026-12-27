@@ -193,7 +193,7 @@ describe("the mentor side", () => {
   it("lists stuck teams, then quiet ones, then finished loops without a reply", () => {
     const { waiting, flying } = mentorList(SAMPLE_VOYAGES);
     expect(waiting.map((team) => team.id)).toEqual(["stuck", "real", "quiet", "one"]);
-    expect(flying.map((team) => team.id)).toEqual(["new", "three"]);
+    expect(flying.map((team) => team.id)).toEqual(["new", "three", "eight"]);
     expect(isQuiet(teamOf("quiet"))).toBe(true);
   });
 

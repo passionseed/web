@@ -14,7 +14,7 @@ export const VOYAGE_ROUTES = {
   /** The still screen right after a loop closes. */
   landed: `${BASE}/landed`,
   log: `${BASE}/log`,
-  /** All seven in a list. */
+  /** All seven on one map, then in a list. */
   planets: `${BASE}/planets`,
   planet: (n: number) => `${BASE}/planet/${n}`,
   /** Stuck: the black hole. */

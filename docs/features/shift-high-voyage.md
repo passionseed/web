@@ -85,6 +85,13 @@ Big, 27 Dec: "a bit far away, more cinematic, like Denis Villeneuve"; "use reali
   images. 76 files, 3 MB in all; a page loads one world and the small planets it shows.
 - The camera moves deeper once after each finished loop (about 4 seconds), then stays. With reduced motion nothing moves.
 - Near planets and the giant can be tapped. All seven are in "ดาวทั้งหมด".
+- **The whole map** ("ดาวทั้งหมด"; Big, 27 Dec: "i want to view map with all stars too. not just these"): `StarMap.tsx`,
+  with places and lines in `lib/shift-high/voyageMap.ts`. Every planet keeps its place and size for every team; there is no
+  order and no number. A lit planet has been used or is in this loop, and says so in words; a dim one with no words has
+  never been used. The list under it says all three. The line has one stop a finished loop, at the first of its planets,
+  and never runs through a name. A new loop never moves what is already drawn. The camera pulls back from the home sky and
+  comes in again (about 3 seconds); with reduced motion it is a plain cut.
+- Stops on the map cannot be tapped: they sit closer together than a finger. "บันทึก" has every loop.
 - To check after a colour change: text contrast on the map and the landing screen (8:1 or better on 27 Dec, at 390 px).
 
 ## What the real version needs (listed, not run)

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 
 import { VOYAGE_SAFETY } from "@/lib/content/shift-high/safety";
@@ -18,9 +18,11 @@ import { PlanLoop } from "../PlanLoop";
 import { VoyageHome } from "../VoyageHome";
 import { VoyageLog } from "../VoyageLog";
 import { VOYAGE_KEY, VoyageProvider } from "../VoyageProvider";
+import { VoyageShell } from "../VoyageShell";
 
 const push = jest.fn();
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => "/shift-high/voyage" }));
+let mockPath = "/shift-high/voyage";
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => mockPath }));
 
 beforeAll(() => {
   window.scrollTo = jest.fn();
@@ -28,6 +30,7 @@ beforeAll(() => {
 beforeEach(() => {
   window.sessionStorage.clear();
   push.mockClear();
+  mockPath = "/shift-high/voyage";
 });
 
 const as = (mineId: string) => window.sessionStorage.setItem(VOYAGE_KEY, JSON.stringify({ mineId }));
@@ -49,7 +52,7 @@ const inView = (container: HTMLElement) => {
 const letters = (container: HTMLElement) => inView(container).replace(/\s/g, "").length;
 
 describe("the student side", () => {
-  it.each(["new", "real", "one", "three", "stuck"])("opens on the sky of team %s with one line, one button, the way to all planets and few words", (id) => {
+  it.each(["new", "real", "one", "three", "eight", "stuck"])("opens on the sky of team %s with one line, one button, the way to all planets and few words", (id) => {
     as(id);
     const { container } = show(<VoyageHome />);
     expect(screen.getByRole("link", { name: "ดาวทั้งหมด" })).toHaveAttribute("href", "/shift-high/voyage/planets");
@@ -63,7 +66,44 @@ describe("the student side", () => {
     expect(screen.queryByRole("link", { name: new RegExp(`^${PLANETS[0].name}`) })).toBeNull();
     home.unmount();
     show(<AllPlanets />);
-    for (const { n, name } of PLANETS) expect(screen.getByRole("link", { name: new RegExp(`^${name}`) })).toHaveAttribute("href", `/shift-high/voyage/planet/${n}`);
+    // Once on the map, once in the list under it.
+    for (const { n, name } of PLANETS) {
+      const links = screen.getAllByRole("link", { name: new RegExp(`^${name}`) });
+      expect(links.map((el) => el.getAttribute("href"))).toEqual(Array(2).fill(`/shift-high/voyage/planet/${n}`));
+    }
+  });
+
+  it("says in words on the map what is in this loop and how often a planet was used, and shows the way flown", () => {
+    as("three");
+    show(<AllPlanets />);
+    const map = within(screen.getByRole("navigation", { name: "แผนที่ดาวทั้งหมด" }));
+    expect(map.getByRole("link", { name: /^คนจริงลอง/ })).toHaveTextContent("อยู่ในรอบนี้ใช้แล้ว 2 รอบ");
+    expect(map.getByRole("link", { name: /^กลับมาใช้ไหม/ })).toHaveTextContent("อยู่ในรอบนี้");
+    expect(map.getByRole("link", { name: /^เล่าให้ฟัง/ })).toHaveTextContent("ยังไม่เคยใช้");
+    // Three loops and the one being flown.
+    expect(document.querySelectorAll("nav > svg path")).toHaveLength(4);
+    expect(map.queryByRole("link", { name: "หลุมดำ" })).toBeNull();
+  });
+
+  it("puts the black hole on the map only for a team that is in it", () => {
+    as("stuck");
+    show(<AllPlanets />);
+    expect(screen.getByRole("link", { name: "หลุมดำ" })).toHaveAttribute("href", "/shift-high/voyage/hole");
+  });
+
+  it("pulls the camera back from the home sky to the map, in again on the way home, and not from anywhere else", () => {
+    const at = (path: string) => {
+      mockPath = path;
+      view.rerender(<VoyageProvider><VoyageShell>x</VoyageShell></VoyageProvider>);
+      return view.container.querySelector("main")!.getAttribute("data-camera");
+    };
+    const view = render(<VoyageProvider><VoyageShell>x</VoyageShell></VoyageProvider>);
+    expect(at("/shift-high/voyage")).toBeNull();
+    expect(at("/shift-high/voyage/planets")).toBe("out");
+    expect(at("/shift-high/voyage")).toBe("in");
+    expect(at("/shift-high/voyage/planets")).toBe("out");
+    expect(at("/shift-high/voyage/planet/3")).toBeNull();
+    expect(at("/shift-high/voyage/planets")).toBeNull();
   });
 
   it("moves the camera once after a finished loop, and not again on the way back", () => {

@@ -18,16 +18,23 @@ import { useVoyage } from "./VoyageProvider";
 
 const CALM: readonly string[] = [VOYAGE_ROUTES.plan, VOYAGE_ROUTES.land, VOYAGE_ROUTES.before, VOYAGE_ROUTES.hole];
 
+/** Between the home sky and the whole map the camera pulls back, and in again. */
+function cameraFor(path: string, cameFrom: string | null): "out" | "in" | undefined {
+  if (path === VOYAGE_ROUTES.planets && cameFrom === VOYAGE_ROUTES.sky) return "out";
+  if (path === VOYAGE_ROUTES.sky && cameFrom === VOYAGE_ROUTES.planets) return "in";
+  return undefined;
+}
+
 /** The frame round every page of the preview: SHIFT High's night, and a folded strip to change sides or teams. */
 export function VoyageShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const mentor = path.startsWith(VOYAGE_ROUTES.mentor);
   // One question a screen, in still grey fog. The mentor side has no voyage of its own, so it stays in the first colour.
   const calm = CALM.some((route) => path === route);
-  const { mine, switchTeam, reset } = useVoyage();
+  const { mine, switchTeam, reset, cameFrom } = useVoyage();
   const { night, air, soft, ink } = stretchOf(mentor ? 0 : finished(mine).length);
   return (
-    <main className={`${m.page} ${s.night} ${v.voyage} ${highAnuphan.variable}`} style={{ "--bg": night, "--air": air, "--soft": soft, "--navy": ink } as CSSProperties}>
+    <main className={`${m.page} ${s.night} ${v.voyage} ${highAnuphan.variable}`} data-camera={cameraFor(path, cameFrom)} style={{ "--bg": night, "--air": air, "--soft": soft, "--navy": ink } as CSSProperties}>
       <div className={m.stars} aria-hidden="true" />
       <div className={sky.air} data-calm={calm ? "true" : undefined} aria-hidden="true" />
       <div className={m.grain} aria-hidden="true" />

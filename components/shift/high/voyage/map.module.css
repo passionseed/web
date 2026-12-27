@@ -1,0 +1,42 @@
+/* The whole map (StarMap). Its box keeps one shape on every screen, and everything in it is placed in hundredths of the
+   box's width (cqw), the same numbers as lib/shift-high/voyageMap.ts. Only the names are in pixels. */
+.map { position: relative; z-index: 0; left: 50%; width: min(100vw, 520px, max(330px, (100svh - 138px) / 1.6)); aspect-ratio: 100 / 160; container-type: inline-size; transform: translateX(-50%); }
+.map > * { position: absolute; }
+
+.way { inset: 0; width: 100%; height: 100%; overflow: visible; }
+.way path { fill: none; stroke: var(--soft); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.stop { left: calc(var(--x) * 1cqw); top: calc(var(--y) * 1cqw); width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #fff; }
+
+/* A finger's width at least, name included. The globe's middle is the planet's place. */
+.star { left: calc(var(--x) * 1cqw); top: calc((var(--y) - var(--r)) * 1cqw); display: grid; justify-items: center; align-content: start; gap: 5px; min-width: 64px; min-height: 48px; color: #fff; text-align: center; text-decoration: none; transform: translateX(-50%); }
+.star[data-side="right"] { left: calc((var(--x) - var(--r)) * 1cqw); grid-auto-flow: column; align-items: center; gap: 8px; text-align: left; transform: none; }
+.globe { position: relative; width: calc(var(--r) * 2cqw); height: calc(var(--r) * 2cqw); }
+.globe img { position: absolute; left: 50%; top: 50%; width: 100%; max-width: none; height: auto; transform: translate(-50%, -50%); filter: brightness(1.18); }
+/* Saturn's ring reaches past its globe. */
+.globe img[data-ringed] { width: 215%; }
+.globe .hole { width: 195%; }
+.name { font-size: 14px; font-weight: 500; line-height: 1.45; white-space: nowrap; }
+.name small { display: block; color: var(--soft); font-size: 13px; font-weight: 400; }
+/* Never used: far from any light. Its name stays easy to read. */
+.star[data-dim] img { filter: brightness(0.7); }
+.star[data-dim] .name { color: var(--soft); font-weight: 400; }
+.star:active { opacity: 0.75; }
+.star:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 12px; }
+
+.ship { left: calc(var(--x) * 1cqw); top: calc(var(--y) * 1cqw); width: 10.5cqw; transform: translate(-50%, -50%); pointer-events: none; }
+.ship svg { display: block; width: 100%; height: auto; overflow: visible; transform: rotate(var(--turn)); filter: saturate(0.75) brightness(1.12); }
+
+.listed { margin: 28px 0 0; font-size: 21px; font-weight: 600; }
+
+/* ---- the camera: from the home map it pulls back, once and slowly, from the world the ship is over */
+@media (prefers-reduced-motion: no-preference) {
+  [data-camera="out"] .map { transform-origin: calc(var(--x) * 1%) calc(var(--y) / 1.6 * 1%); animation: pullBack 2.8s cubic-bezier(0.3, 0, 0.12, 1) backwards; }
+  [data-camera="out"] .name { animation: show 1s 1.7s ease-out backwards; }
+  [data-camera="out"] .way, [data-camera="out"] .stop { animation: show 1.2s 1.3s ease-out backwards; }
+  [data-camera="out"] .listed, [data-camera="out"] .listed + ul { animation: show 1s 1.9s ease-out backwards; }
+}
+@keyframes pullBack {
+  from { transform: translateX(-50%) translate(calc((50 - var(--x)) * 1%), calc((130 - var(--y)) / 1.6 * 1%)) scale(var(--near)); opacity: 0; }
+  25% { opacity: 1; }
+}
+@keyframes show { from { opacity: 0; } }

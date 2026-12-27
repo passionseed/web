@@ -14,15 +14,21 @@ import { Planet } from "./Planet";
 import v from "./voyage.module.css";
 import { useVoyage } from "./VoyageProvider";
 
+function backFrom(cameFrom: string | null, flying: boolean): { href: string; label: string } {
+  if (cameFrom === VOYAGE_ROUTES.planets) return { href: VOYAGE_ROUTES.planets, label: "ดาวทั้งหมด" };
+  if (flying) return { href: VOYAGE_ROUTES.loop, label: "รอบนี้" };
+  return { href: VOYAGE_ROUTES.sky, label: "ท้องฟ้าของทีม" };
+}
+
 /** One planet: knowledge to use, open from day one. One small thing to do, the rest folded. */
 export function PlanetPage({ n }: { n: number }) {
-  const { mine: team } = useVoyage();
+  const { mine: team, cameFrom } = useVoyage();
   const planet = planetOf(n);
   const used = usedIn(team, n);
-  const flying = openLoop(team)?.planets.includes(n);
+  const back = backFrom(cameFrom, openLoop(team)?.planets.includes(n) ?? false);
   return (
     <div className={s.form}>
-      <Back href={flying ? VOYAGE_ROUTES.loop : VOYAGE_ROUTES.sky}>{flying ? "รอบนี้" : "ท้องฟ้าของทีม"}</Back>
+      <Back href={back.href}>{back.label}</Back>
       <header className={s.stopHead}>
         <Planet n={n} size={76} />
         <div>

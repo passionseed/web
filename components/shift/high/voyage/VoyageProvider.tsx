@@ -1,12 +1,13 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { loopNumber, openLoop, type Voyage } from "@/lib/shift-high/voyage";
 import { SAMPLE_VOYAGES } from "@/lib/shift-high/voyageSample";
 
 /** Kept for the browser tab only, so the student and mentor sides show the same made-up story. Sent nowhere. */
-export const VOYAGE_KEY = "shift-high:voyage-preview:6";
+export const VOYAGE_KEY = "shift-high:voyage-preview:7";
 
 type VoyageState = {
   teams: readonly Voyage[];
@@ -18,6 +19,8 @@ type VoyageState = {
   drafts: Record<string, object>;
   setDraft: (key: string, patch: object) => void;
   reset: () => void;
+  /** The page before this one, inside the preview. Null after a reload. */
+  cameFrom: string | null;
 };
 
 const VoyageContext = createContext<VoyageState | null>(null);
@@ -42,6 +45,10 @@ const START: State = { teams: SAMPLE_VOYAGES, mineId: "new", drafts: {} };
 
 export function VoyageProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(START);
+  const path = usePathname();
+  const [trip, setTrip] = useState<{ at: string; cameFrom: string | null }>({ at: path, cameFrom: null });
+  // While drawing, not after: the first frame of a page already knows where the camera comes from.
+  if (trip.at !== path) setTrip({ at: path, cameFrom: trip.at });
 
   // Read after the first paint, so the server and the browser draw the same page first.
   useEffect(() => {
@@ -70,8 +77,9 @@ export function VoyageProvider({ children }: { children: ReactNode }) {
       drafts: state.drafts,
       setDraft: (key, patch) => save((old) => ({ ...old, drafts: { ...old.drafts, [key]: { ...old.drafts[key], ...patch } } })),
       reset: () => save((old) => ({ ...START, mineId: old.mineId })),
+      cameFrom: trip.cameFrom,
     }),
-    [state, save],
+    [state, save, trip.cameFrom],
   );
   return <VoyageContext.Provider value={voyage}>{children}</VoyageContext.Provider>;
 }

@@ -60,6 +60,11 @@
   .sky[data-arriving] .stop { animation: show 0.8s 2.6s ease-out backwards; }
   .sky[data-arriving] .ship { animation: glide 4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
   .sky[data-arriving] .name { animation: show 1.2s 2.4s ease-out backwards; }
+  /* Back from the whole map: the camera comes down to where the ship is. */
+  [data-camera="in"] .sky:not([data-arriving]) .world img { animation: nearer 2.4s cubic-bezier(0.3, 0, 0.15, 1) backwards; }
+  [data-camera="in"] .sky:not([data-arriving]) .above { animation: opening 2.4s cubic-bezier(0.3, 0, 0.15, 1) backwards; }
+  [data-camera="in"] .sky:not([data-arriving]) .hole { animation: closing 2.4s cubic-bezier(0.3, 0, 0.15, 1) backwards; }
+  [data-camera="in"] .sky:not([data-arriving]) .name { animation: show 0.9s 1.5s ease-out backwards; }
   .haze .ship { animation: sink 5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
 }
 @keyframes rise { from { transform: translateY(210px) scale(1.16); opacity: 0; } }
@@ -67,6 +72,9 @@
 @keyframes recede { from { transform: translate(-50%, -50%) scale(2.6); opacity: 0; } }
 @keyframes fly { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes glide { from { transform: translate(40%, -230%) scale(1.9); opacity: 0; } }
+@keyframes nearer { from { transform: scale(0.16); opacity: 0; } 30% { opacity: 1; } }
+@keyframes opening { from { transform: translateX(-50%) scale(0.2); transform-origin: 50% 100%; opacity: 0; } to { transform-origin: 50% 100%; } }
+@keyframes closing { from { transform: translateX(-50%) scale(0.2); opacity: 0; } }
 @keyframes show { from { opacity: 0; } }
 
 /* ---- the still moment when a loop closes */
