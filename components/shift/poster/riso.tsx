@@ -69,38 +69,6 @@ export function Speckle({ opacity = 0.5 }: { opacity?: number }) {
   );
 }
 
-/**
- * Halftone dots in one ink, faded in and out by a mask so the dot field
- * thins out the way a real screen does.
- */
-export function Halftone({
-  color,
-  mask,
-  cell = 7,
-  dot = 1.7,
-  style,
-}: {
-  color: string;
-  mask: string;
-  cell?: number;
-  dot?: number;
-  style?: CSSProperties;
-}) {
-  return (
-    <div
-      className="pointer-events-none absolute"
-      aria-hidden="true"
-      style={{
-        backgroundImage: `radial-gradient(circle, ${color} ${dot}px, transparent ${dot + 0.6}px)`,
-        backgroundSize: `${cell}px ${cell}px`,
-        maskImage: mask,
-        WebkitMaskImage: mask,
-        ...style,
-      }}
-    />
-  );
-}
-
 /** [offset 0..1, ink coverage 0..1] stops for a halftone tone ramp. */
 export type ToneStop = [number, number];
 
