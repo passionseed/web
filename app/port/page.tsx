@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import { JsonLd, PortEyebrow, PortShell, PortShiftCta } from "@/components/port/PortParts";
+import { JsonLd, PortShell, PortShiftCta } from "@/components/port/PortParts";
+import styles from "@/components/site/reading.module.css";
 import { PORT_GUIDES, portGuidePath } from "@/lib/content/port-guides";
 
 /**
@@ -10,6 +11,9 @@ import { PORT_GUIDES, portGuidePath } from "@/lib/content/port-guides";
  * The written versions of the Instagram Tips PDFs, so search engines and AI
  * answer engines can read and quote them.
  */
+
+// The nav button follows what is open today, not what was open at build time.
+export const revalidate = 3600;
 
 const SITE_URL = "https://www.passionseed.org";
 const TITLE = "ทำพอร์ต TCAS รอบ 1 เริ่มยังไง: คู่มือทีละขั้น";
@@ -52,30 +56,22 @@ export default function PortIndexPage() {
   return (
     <PortShell>
       <JsonLd data={jsonLd} />
-      <PortEyebrow>Portfolio guide</PortEyebrow>
-      <h1 className="mt-3 font-kodchasan text-3xl font-bold leading-tight sm:text-4xl">{TITLE}</h1>
-      <p className="mt-4 text-lg leading-relaxed text-[#f2ead9]/80">
+      <h1 className={`${styles.title} ${styles.titleLong}`}>{TITLE}</h1>
+      <p className={styles.lede}>
         พอร์ตที่ดีคือหลักฐานว่าเราทำเรื่องนั้นได้จริง เริ่มจากขั้นที่ตรงกับเราตอนนี้ แล้วค่อยไปขั้นถัดไป
       </p>
 
-      <ol className="mt-10 space-y-3">
+      <ol className={styles.rows}>
         {PORT_GUIDES.map((guide, i) => (
           <li key={guide.slug}>
-            <Link
-              href={portGuidePath(guide)}
-              className="group flex items-start gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5 transition-colors hover:border-[#fed95c]/50 hover:bg-white/[0.06]"
-            >
-              <span className="mt-0.5 font-kodchasan text-2xl font-bold text-[#fed95c]">{i + 1}</span>
-              <span className="flex-1">
-                <span className="block text-sm text-[#f2ead9]/60">{guide.stage}</span>
-                <span className="mt-1 block text-lg font-semibold leading-snug">{guide.title}</span>
-                <span className="mt-2 block text-sm leading-relaxed text-[#f2ead9]/70">{guide.description}</span>
+            <Link href={portGuidePath(guide)} className={`${styles.row} ${styles.rowTop}`}>
+              <span className={`${styles.rowTitle} w-6 flex-none text-[var(--site-accent)]`}>{i + 1}</span>
+              <span className={styles.rowBody}>
+                <span className={styles.rowTitle}>{guide.title}</span>
+                <span className={styles.rowMeta}>{guide.stage}</span>
+                <span className={styles.rowText}>{guide.description}</span>
               </span>
-              <ArrowRight
-                size={18}
-                aria-hidden="true"
-                className="mt-1 shrink-0 text-[#f2ead9]/40 transition-transform group-hover:translate-x-0.5 group-hover:text-[#fed95c]"
-              />
+              <ArrowRight className={styles.arrow} aria-hidden="true" />
             </Link>
           </li>
         ))}

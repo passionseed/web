@@ -46,14 +46,37 @@ export const PUBLIC_ROUTES: PublicRoute[] = [
   { name: "privacy", path: "/privacy", file: "app/privacy/page.tsx" },
   { name: "terms", path: "/terms", file: "app/terms/page.tsx" },
   { name: "cookies", path: "/cookies", file: "app/cookies/page.tsx" },
+  { name: "radar-skills", path: "/radar/skills", file: "app/radar/skills/page.tsx" },
+  { name: "radar-keep", path: "/radar/keep", file: "app/radar/keep/page.tsx" },
+  { name: "faculty-radar", path: "/faculty-radar", file: "app/faculty-radar/page.tsx" },
+  { name: "faculty-cs", path: "/faculty-radar/cs", file: "app/faculty-radar/cs/page.tsx" },
+  { name: "port", path: "/port", file: "app/port/page.tsx" },
+  { name: "port-guide", path: "/port/choose-a-path", file: "app/port/[slug]/page.tsx" },
+  { name: "plan", path: "/plan", file: "app/plan/page.tsx" },
+  { name: "hackathon-past", path: "/hackathon/past", file: "app/hackathon/past/page.tsx" },
+  { name: "hackathon-healthcare", path: "/hackathon/past/healthcare", file: "app/hackathon/past/healthcare/page.tsx" },
   { name: "login", path: "/login", file: "app/login/page.tsx" },
   { name: "not-found", path: "/about/no-such-page", file: "app/not-found.tsx" },
 ];
+
+/**
+ * Pages in the same look whose address comes from the database or a private
+ * link, so the browser scripts can't open them from the list above. Exactly
+ * one part after the section: /radar/<career> and its levels stay out.
+ */
+export const PUBLIC_RECORD_PATHS = [
+  "/radar/skills/",
+  "/radar/territory/",
+  "/faculty-radar/cs/",
+  "/port/",
+  "/plan/",
+] as const;
 
 /** Whether a pathname is one of the public routes (so the old app header stays off). */
 export function usesSiteChrome(pathname: string | null | undefined): boolean {
   if (!pathname) return false;
   const path = pathname.split("?")[0].replace(/\/$/, "") || "/";
+  if (PUBLIC_RECORD_PATHS.some((base) => path.startsWith(base) && !path.slice(base.length).includes("/"))) return true;
   return PUBLIC_ROUTES.some((route) => {
     if (route.path.endsWith("/:first")) return path.startsWith(route.path.slice(0, -":first".length));
     return route.path === path;

@@ -3,13 +3,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, FileText } from "lucide-react";
 
-import { JsonLd, PortEyebrow, PortShell, PortShiftCta } from "@/components/port/PortParts";
+import { JsonLd, PortShell, PortShiftCta } from "@/components/port/PortParts";
+import styles from "@/components/site/reading.module.css";
 import { PORT_GUIDES, getPortGuide, portGuidePath } from "@/lib/content/port-guides";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
 
 const SITE_URL = "https://www.passionseed.org";
 
 type PageProps = { params: Promise<{ slug: string }> };
+
+// The nav button follows what is open today, not what was open at build time.
+export const revalidate = 3600;
 
 export const dynamicParams = false;
 
@@ -75,55 +79,45 @@ export default async function PortGuidePage({ params }: PageProps) {
     <PortShell back={{ href: "/port", label: "คู่มือทำพอร์ต" }}>
       <JsonLd data={jsonLd} />
       <article>
-        <PortEyebrow>
-          ขั้นที่ {step} จาก {PORT_GUIDES.length} · {guide.stage}
-        </PortEyebrow>
-        <h1 className="mt-3 font-kodchasan text-3xl font-bold leading-tight sm:text-4xl">{guide.title}</h1>
-        <p className="mt-4 text-lg leading-relaxed text-[#f2ead9]/80">{guide.description}</p>
-        <p className="mt-3 text-sm text-[#f2ead9]/50">
-          อัปเดต {formatThaiDate(guide.updated, false)} {year}
+        <h1 className={`${styles.title} ${styles.titleLong}`}>{guide.title}</h1>
+        <p className={styles.lede}>{guide.description}</p>
+        <p className={styles.meta}>
+          ขั้นที่ {step} จาก {PORT_GUIDES.length} · {guide.stage} · อัปเดต {formatThaiDate(guide.updated, false)} {year}
         </p>
 
         {guide.sections.map((section) => (
-          <section key={section.heading} className="mt-10">
-            <h2 className="font-kodchasan text-xl font-bold leading-snug sm:text-2xl">{section.heading}</h2>
+          <section key={section.heading} className="mt-11">
+            <h2 className={styles.h2}>{section.heading}</h2>
             {section.list && (
-              <ul className="mt-4 space-y-2.5">
+              <ul className="ml-5 list-disc marker:text-[var(--site-accent)]">
                 {section.list.map((item) => (
-                  <li key={item} className="flex gap-3 leading-relaxed text-[#f2ead9]/90">
-                    <span aria-hidden="true" className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#fed95c]" />
-                    <span>{item}</span>
+                  <li key={item} className={styles.text}>
+                    {item}
                   </li>
                 ))}
               </ul>
             )}
             {section.paragraphs?.map((p) => (
-              <p key={p} className="mt-4 leading-relaxed text-[#f2ead9]/90">
+              <p key={p} className={styles.text}>
                 {p}
               </p>
             ))}
           </section>
         ))}
 
-        <div className="mt-10 rounded-2xl border border-[#fed95c]/30 bg-[#fed95c]/[0.06] p-5">
-          <p className="text-sm font-semibold text-[#fed95c]">เป้าหมายของขั้นนี้</p>
-          <p className="mt-2 leading-relaxed">{guide.goal}</p>
-        </div>
+        <section className="mt-11 border-t border-[var(--site-hair)] pt-7">
+          <h2 className={styles.h2}>เป้าหมายของขั้นนี้</h2>
+          <p className={`${styles.text} !text-[var(--site-paper)]`}>{guide.goal}</p>
+        </section>
 
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className={styles.actions}>
           {next && (
-            <Link
-              href={portGuidePath(next)}
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-semibold transition-colors hover:bg-white/10"
-            >
+            <Link href={portGuidePath(next)} className="site-button-ghost">
               ขั้นต่อไป: {next.stage}
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
           )}
-          <Link
-            href={`/tips/${guide.tipsSlug}`}
-            className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-semibold transition-colors hover:bg-white/10"
-          >
+          <Link href={`/tips/${guide.tipsSlug}`} className="site-link">
             <FileText size={16} aria-hidden="true" />
             ดูฉบับรูปภาพ (PDF)
           </Link>
