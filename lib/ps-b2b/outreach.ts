@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { LanguageModel } from "ai";
 import type { OutreachDraft, ScoredLead } from "@/lib/ps-b2b/types";
 
 const BUZZWORDS = [
@@ -113,7 +114,7 @@ async function buildAIDraft(lead: ScoredLead): Promise<OutreachDraft | null> {
     ]);
 
     const { object } = await generateObject({
-      model: getModel("gpt-5-mini-2025-08-07"),
+      model: getModel("gpt-5-mini-2025-08-07") as LanguageModel,
       schema: outreachSchema,
       prompt,
       temperature: 0.4,

@@ -7,6 +7,7 @@ import {
   useEdgesState,
   Node,
   Edge,
+  type ConnectionLineType,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { toast } from "sonner";
@@ -494,8 +495,8 @@ export function UniversityExampleJourneyCanvas({
   } = useJourneyMapState();
 
   // React Flow node and edge state
-  const [nodes, setNodes] = useNodesState([]);
-  const [edges, setEdges] = useEdgesState([]);
+  const [nodes, setNodes] = useNodesState<Node>([]);
+  const [edges, setEdges] = useEdgesState<Edge>([]);
 
   // Paths (connections between milestones)
   const [paths, setPaths] = React.useState<any[]>([]);
@@ -966,7 +967,7 @@ export function UniversityExampleJourneyCanvas({
       }, 1000);
     } catch (error) {
       console.error("Error saving example map:", error);
-      toast.error(`Failed to save example map: ${error.message || error}`);
+      toast.error(`Failed to save example map: ${(error as Error).message || error}`);
       setShowSaveDialog(false);
     } finally {
       setIsSaving(false);
@@ -1106,7 +1107,7 @@ export function UniversityExampleJourneyCanvas({
                         animated: false,
                       }}
                       connectionMode={ConnectionMode.Loose}
-                      connectionLineType="smoothstep"
+                      connectionLineType={"smoothstep" as ConnectionLineType}
                       nodesDraggable={true}
                       nodesConnectable={false} // Disable connections for university examples
                       connectOnClick={false}

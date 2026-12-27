@@ -6,7 +6,7 @@ import { EventEmitter } from "node:events";
 import { ChannelType, Events, type Client } from "discord.js";
 
 import { QuestDbError, type QuestApi } from "../api";
-import { CAMPFIRE_SCHEMA, campfireFor, startCampfire } from "../campfire";
+import { CAMPFIRE_SCHEMA, campfireFor, startCampfire, type Campfire } from "../campfire";
 import { campersIn, voiceChange, type VoiceMember } from "../campfire-state";
 import { questCommands } from "../commands";
 import { statusView } from "../handlers/admin";
@@ -793,7 +793,7 @@ describe("campfire gate", () => {
   afterEach(() => logs.mockRestore());
 
   it("starts from schema 7 and says once when it is off", () => {
-    const start = jest.fn(() => ({ stop: async () => undefined }));
+    const start = jest.fn(() => ({ stop: async () => undefined }) as Partial<Campfire> as Campfire);
     expect(CAMPFIRE_SCHEMA).toBe(7);
     expect(campfireFor(6, start)).toBeNull();
     expect(start).not.toHaveBeenCalled();

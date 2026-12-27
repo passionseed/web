@@ -24,7 +24,7 @@ export async function PUT(req: NextRequest) {
     const body = await req.json();
     const eventId = typeof body.eventId === "string" ? body.eventId : "";
     const metParticipantIds = Array.isArray(body.metParticipantIds)
-      ? body.metParticipantIds.filter((id): id is string => typeof id === "string")
+      ? body.metParticipantIds.filter((id: unknown): id is string => typeof id === "string")
       : [];
 
     if (!eventId) {

@@ -1,3 +1,5 @@
+import type { CoachTeam } from "./coachPrompt";
+
 /**
  * Pure helpers for SHIFT High teams and their station answers (PS-343). No database, no React.
  * Tables: supabase/migrations/20261221120000_shift_high_teams.sql.
@@ -238,6 +240,8 @@ export type MapTeam = {
   boardId: string | null;
   /** The team's rocket design (lib/shift-high/rocket.ts). */
   shipSeed: number;
+  /** The viewer's own team only: what the ถาม AI prompt may say about it. */
+  coach?: CoachTeam | null;
 };
 
 export function mapTeamOf(team: Pick<Team, "name" | "station" | "dangerSince" | "whiteboardId"> | null, shipSeed = 0): MapTeam | null {

@@ -761,7 +761,7 @@ export function AdminHackathonActivities() {
           ...phase,
           hackathon_phase_activities: phase.hackathon_phase_activities.map((act) => {
             if (act.id !== activityId) return act;
-            const fetchedSubs = data.submissions ?? [];
+            const fetchedSubs: Submission[] = data.submissions ?? [];
             // Deduplicate by id to prevent duplicate key React warnings.
             const seen = new Set<string>();
             const existingKeys = new Set(
@@ -1519,7 +1519,7 @@ export function AdminHackathonActivities() {
                         {selectedActivity?.title}
                       </h3>
                       <StatusBadge status={selectedSubmission.review_status} />
-                      {selectedActivity?.assessments?.length > 0 && (
+                      {(selectedActivity?.assessments?.length ?? 0) > 0 && (
                         <button
                           type="button"
                           onClick={() => setQuestionsOpen(true)}
@@ -2458,6 +2458,9 @@ const SubmissionNav = React.memo(function SubmissionNav({
   computeSubStats: (subs: Submission[]) => { total: number; pending: number; passed: number; revision: number; aiDrafts: number };
   getSupergraderCandidates: (subs: Submission[]) => Submission[];
   groupSubmissionsByOwner: (subs: Submission[]) => SubmissionGroup[];
+  statusFilter: ReviewStatus | "all" | "improvements";
+  scopeFilter: SubmissionScope | "all";
+  search: string;
 }) {
   return (
     <aside className="xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/40">
