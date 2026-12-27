@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 
 import { VOYAGE_SAFETY } from "@/lib/content/shift-high/safety";
-import { FIRST_LOOP, NOT_YET, PLANETS } from "@/lib/content/shift-high/voyage";
+import { FIRST_LOOP, NOT_YET, PLANETS, PROMPTS } from "@/lib/content/shift-high/voyage";
 import { SAMPLE_VOYAGES } from "@/lib/shift-high/voyageSample";
 
 import { BlackHolePage } from "../BlackHolePage";
@@ -65,7 +65,7 @@ describe("the student side", () => {
     fireEvent.click(screen.getAllByRole("button").at(-1)!);
     expect(asked()).toBe(FIRST_LOOP.question);
     tap("ออกบิน");
-    expect(saved("new").loops[0]).toMatchObject({ way: "ask", planets: [1, 3, 5], captains: ["เอ"], circle: "school", landing: null });
+    expect(saved("new").loops[0]).toMatchObject({ way: "build", planets: [1, 3, 5], captains: ["เอ"], circle: "school", landing: null });
   });
 
   it("lets a team pick everything from loop 2 on, at most three planets, whoever has not led yet first", () => {
@@ -74,8 +74,12 @@ describe("the student side", () => {
     expect(screen.getAllByRole("button", { pressed: false }).map((el) => el.textContent)[0]).toContain("อี");
     tap(/^อี/);
     tap("ต่อไป");
-    expect(screen.getByText("ข้อแรกที่ยังไม่ใช่: เขาลงมือแก้เองบ้างไหม")).toBeInTheDocument();
-    tap(PLANETS[1].question);
+    // All four are offered, in no order that has to be followed, and the last one may be picked first.
+    for (const { ask } of PROMPTS) expect(screen.getByRole("button", { name: new RegExp(`^${ask}`) })).toBeEnabled();
+    tap(new RegExp(`^${PROMPTS[3].ask}`));
+    tap("ต่อไป");
+    expect(screen.getByRole("alert")).toHaveTextContent("เพราะอะไร");
+    fireEvent.change(screen.getByLabelText("เพราะอะไร"), { target: { value: "ถ้าไม่กลับมา ก็ไม่มีใครใช้" } });
     tap("ต่อไป");
     tap("ถามเขา");
     tap(/ตอนนี้แก้ยังไง/);
@@ -89,17 +93,18 @@ describe("the student side", () => {
   it("does not close a loop on praise or on nobody, and says what to do next", () => {
     as("three");
     show(<LandLoop />);
+    tap("มีแต่เรื่องที่เคยคุยไว้ก่อนหน้านี้");
+    expect(screen.getByRole("status")).toHaveTextContent(NOT_YET.old);
     tap("เขาบอกว่าดี น่าใช้");
     expect(screen.getByRole("status")).toHaveTextContent(NOT_YET.praise);
     tap("ยังไม่ได้เจอใคร");
-    expect(screen.getByRole("link", { name: "เปลี่ยนคนหรือวัน" })).toHaveAttribute("href", "/shift-high/voyage/plan");
+    expect(screen.getByRole("link", { name: "เปลี่ยนคน วัน หรือวิธี" })).toHaveAttribute("href", "/shift-high/voyage/plan");
     expect(saved("three").loops[3].landing).toBeNull();
     tap("เราเห็นเขาทำ");
     say("เปิดใช้เองตอนเช้า");
-    tap("ใช่ครบทุกข้อ");
     say("เขาใช้เองได้แล้ว");
     tap("ปิดรอบที่ 4");
-    expect(saved("three").loops[3].landing).toMatchObject({ proof: "saw", did: "เปิดใช้เองตอนเช้า", firstNo: "none" });
+    expect(saved("three").loops[3].landing).toMatchObject({ did: "เปิดใช้เองตอนเช้า", think: "เขาใช้เองได้แล้ว" });
   });
 
   it("keeps guess, what they did and what changed for every loop, the first one first", () => {
@@ -107,7 +112,7 @@ describe("the student side", () => {
     show(<VoyageLog />);
     const rounds = screen.getAllByRole("heading", { level: 2 }).map((el) => el.textContent);
     expect(rounds).toEqual(["รอบที่ 1", "รอบที่ 2", "รอบที่ 3", "รอบที่ 4 กำลังบิน"]);
-    for (const label of ["เราเดาว่า", "คนจริง", "เราเลย"]) expect(screen.getAllByText(label)).toHaveLength(3);
+    for (const label of ["เราเดาว่า", "เขาทำ", "เราเลยคิดว่า"]) expect(screen.getAllByText(label)).toHaveLength(3);
   });
 
   it("sends the captain with a teammate, and asks for a further step on a planet used before", () => {

@@ -1,17 +1,18 @@
+import { Fold } from "@/components/shift/high/loop/Fold";
 import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
-import { LOG_LINES, planetOf } from "@/lib/content/shift-high/voyage";
+import { LOG_LINES, planetOf, PROMPTS, PROMPTS_COPY } from "@/lib/content/shift-high/voyage";
 import type { Loop } from "@/lib/shift-high/voyage";
 
 import v from "./voyage.module.css";
 
-/** One loop as the log keeps it: we guessed, they did, we changed. The same for the team and its mentor. */
+/** One loop as the log keeps it: we guessed, they did, so now we think. The same for the team and its mentor. */
 export function LoopLines({ loop }: { loop: Loop }) {
   const lines = [
     { label: LOG_LINES.guess, text: loop.guess },
     ...(loop.landing
       ? [
-          { label: LOG_LINES.did, text: loop.landing.did },
-          { label: LOG_LINES.changed, text: loop.landing.changed },
+          { label: LOG_LINES.did[loop.way], text: loop.landing.did },
+          { label: LOG_LINES.think, text: loop.landing.think },
         ]
       : []),
   ];
@@ -45,4 +46,20 @@ export function Replies({ loop }: { loop: Loop }) {
       {text}
     </p>
   ));
+}
+
+/** The four questions with what to be careful about. Something to think with, never a checklist. */
+export function PromptsFold() {
+  return (
+    <Fold label={PROMPTS_COPY.title} hint={PROMPTS_COPY.hint}>
+      <ul className={v.prompts}>
+        {PROMPTS.map(({ ask, more, careful }) => (
+          <li key={ask}>
+            {[ask, more].filter(Boolean).join(" ")}
+            <small>{careful}</small>
+          </li>
+        ))}
+      </ul>
+    </Fold>
+  );
 }

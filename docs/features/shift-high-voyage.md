@@ -14,14 +14,16 @@ saved and no real team is read. The live 12-station map is untouched.
 
 ## Proposed on 27 Dec, not confirmed by Big yet
 
-These replace an earlier version (build in every loop; change people, then solution, then problem). All the words are
-in `lib/content/shift-high/voyage.ts`.
+All the words are in `lib/content/shift-high/voyage.ts`; the four questions are word for word from the class guide for
+Sat 9 January.
 
-- A loop starts with "what don't we know yet?", then the cheapest way to find out: ask, watch or build (`WAYS`). A loop
-  never has to build anything. Loop 1 starts on "ask", and the team may change it.
-- Four questions in order (`LADDER`): did it happen to them recently, did they do something about it, did they use ours
-  for something real, did they use it again without being asked. The team works on the first no. It picks that one when
-  it closes a loop, and the next plan opens with it.
+- A loop starts with what the team is still guessing, then the cheapest way to find out: ask, watch or build (`WAYS`).
+  A loop never has to build anything. Loop 1 is a "build" loop: someone tries a rough thing.
+- Four questions to think with (`PROMPTS`). They are no checklist: no order, no gate, and "we don't know yet" is an
+  answer. To start its next loop a team answers "which are we still guessing, and which would sink us if we are
+  wrong?" and says why.
+- A loop closes only with the result of what the team chose to do. An older story, praise, or nobody met keep it open.
+  Something that broke, or that nobody used, is a result.
 - A team flies as many loops as it needs. There is no last loop, and no loop is tied to a date.
 
 ## Draft rules, each easy to change
@@ -30,9 +32,9 @@ in `lib/content/shift-high/voyage.ts`.
 |---|---|
 | Loop 1's question and planets, 1 to 3 planets a loop, pairs from 4 people | top of `lib/content/shift-high/voyage.ts` |
 | A planet lights when a finished loop used it, and gets brighter up to three times | `glowOf` in `lib/shift-high/voyage.ts` |
-| A loop closes only on "we saw it" or "they told us about the last time". Praise and "nobody yet" keep it open | `PROOFS`, `closeLoop` |
+| What closes a loop, and what to say when it stays open | `RESULTS`, `NO_RESULTS`, `NOT_YET`, `closeLoop` |
 | Coming back to a planet asks for a further step, not the same one | `deeper` on each planet |
-| The log has three lines a loop: we guessed, they did, we changed | `LoopEntry.tsx` |
+| The log has three lines a loop: we guessed, they did (or told), so now we think | `LoopEntry.tsx` |
 | Nothing waits for a mentor. A mentor answers the loop in one line; there is no pass or fail | `MentorBrief.tsx` |
 | Mentors see stuck teams first, then teams gone quiet after their day, then finished loops nobody answered | `mentorList` |
 | A team leaves the black hole when it says so, or by closing a loop | `leaveHole`, `closeLoop` |
@@ -48,11 +50,11 @@ says so but does not hold the team back; the real version must.
 
 New tables, all with RLS on and service role only. Nothing existing changes: `station`, old answers and the live map stay.
 
-1. `shift_high_loops`: team, number, question, way, planets (1 to 3), guess, circle, role (never a name), day, proof, what
-   they did, the first no, what changed, opened and closed times. At most one open loop a team.
+1. `shift_high_loops`: team, number, question, why, way, planets (1 to 3), guess, circle, role (never a name), day,
+   what they did, what the team thinks now, opened and closed times. At most one open loop a team.
 2. `shift_high_loop_captains`: loop and student account.
 3. `shift_high_loop_replies`: loop, mentor account, text, time.
-4. Two functions, to open and to close a loop. Closing is refused without proof, on the server.
+4. Two functions, to open and to close a loop. Closing is refused without a result, on the server.
 5. The black hole uses the columns teams already have (`danger_since`, `danger_note`).
 6. If wanted, from #814: which mentors look after a team, and the check of a place.
 

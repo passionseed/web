@@ -29,7 +29,7 @@
 
 /* ---- a loop in three lines */
 .lines { margin: 10px 0 0; }
-.lines > div { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 0 12px; padding: 7px 0; }
+.lines > div { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 0 12px; padding: 7px 0; }
 .lines dt { color: var(--soft); font-size: 15px; line-height: 1.75; }
 .lines dd { margin: 0; font-size: 17px; font-weight: 500; line-height: 1.55; overflow-wrap: anywhere; }
 .planetRow { display: inline-flex; gap: 10px; flex: none; }
@@ -52,6 +52,13 @@
 .do small { display: block; color: #33428f; font-size: 14px; font-weight: 400; }
 .notYet { margin: 18px 0 0; color: #ffd9ad; font-size: 17px; font-weight: 500; line-height: 1.6; }
 .notYet a { display: flex; margin-top: 4px; }
+
+/* ---- the four questions */
+.prompts { margin: 0; padding: 0; list-style: none; }
+.prompts li { padding: 9px 0; font-weight: 500; line-height: 1.55; }
+.prompts small { display: block; color: var(--soft); font-size: 14.5px; font-weight: 400; }
+.field { display: block; margin-top: 18px; font-weight: 600; }
+.field textarea { font-weight: 400; }
 
 /* ---- picking captains and planets */
 .led { display: block; font-size: 14.5px; font-weight: 400; opacity: 0.8; }

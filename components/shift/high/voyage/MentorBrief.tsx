@@ -10,12 +10,12 @@ import { Back } from "@/components/shift/high/loop/LoopShell";
 import c from "@/components/shift/high/loop/mentor/mentor.module.css";
 import m from "@/components/shift/high/map/map.module.css";
 import { ONE_STUDENT } from "@/lib/content/shift-high/safety";
-import { CIRCLES, LADDER_COPY, ladderLabel, MENTOR_ASKS, PROOFS } from "@/lib/content/shift-high/voyage";
+import { CIRCLES, MENTOR_ASKS, wayLabel } from "@/lib/content/shift-high/voyage";
 import { dayName, LINE_MAX, type Loop, loopToAnswer, replyTo, stillToLead, type Voyage } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 import { VOYAGE_MENTOR } from "@/lib/shift-high/voyageSample";
 
-import { LoopLines, PlanetRow, Replies } from "./LoopEntry";
+import { LoopLines, PlanetRow, PromptsFold, Replies } from "./LoopEntry";
 import v from "./voyage.module.css";
 import { useVoyage } from "./VoyageProvider";
 
@@ -63,6 +63,7 @@ export function MentorBrief({ id }: { id: string }) {
             </ol>
           </Fold>
         )}
+        <PromptsFold />
         <Fold label="ใครยังไม่ได้เป็นกัปตัน" hint={toLead.length > 0 ? toLead.join(" ") : "เป็นครบทุกคนแล้ว"}>
           <p>ทุกคนได้เป็นกัปตันคนละ 1 รอบ ทีมตั้งแต่ 4 คนเป็นคู่ได้</p>
         </Fold>
@@ -80,20 +81,18 @@ export function MentorBrief({ id }: { id: string }) {
   );
 }
 
-/** A loop as a mentor reads it: the question, the log's lines, and how the team knows. */
+/** A loop as a mentor reads it: the question and why the team picked it, how it finds out, and the log's lines. */
 function LoopNow({ loop, n }: { loop: Loop; n: number }) {
   const circle = CIRCLES.find((item) => item.value === loop.circle)?.label;
-  const no = loop.landing && ladderLabel(loop.landing.firstNo);
-  const proof = PROOFS.find((item) => item.value === loop.landing?.proof)?.label;
   return (
     <section className={v.loopNow}>
       <header>
-        <p className={s.soft}>{loop.landing ? `รอบที่ ${n} · ${proof}` : `รอบที่ ${n} · กำลังบิน`}</p>
+        <p className={s.soft}>{`รอบที่ ${n} · ${wayLabel(loop.way)}${loop.landing ? "" : " · กำลังบิน"}`}</p>
         <PlanetRow planets={loop.planets} />
       </header>
       <h2>{loop.question}</h2>
+      {loop.why && <p className={s.soft}>{`เลือกเพราะ ${loop.why}`}</p>}
       <LoopLines loop={loop} />
-      {no && <p className={s.strong}>{`${LADDER_COPY.first}: ${no}`}</p>}
       <p className={s.soft}>{`กัปตัน ${loop.captains.join(" และ ")} ไปหา ${loop.role} (${circle}) · ${dayName(loop.day)}`}</p>
       <Replies loop={loop} />
     </section>

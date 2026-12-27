@@ -9,11 +9,11 @@ import m from "@/components/shift/high/map/map.module.css";
 import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
 import { SafetyRules } from "@/components/shift/high/stops/SafetyRules";
 import { VOYAGE_SAFETY } from "@/lib/content/shift-high/safety";
-import { CAPTAIN, LADDER, LADDER_COPY, planetOf, wayLabel } from "@/lib/content/shift-high/voyage";
+import { CAPTAIN, planetOf, wayLabel } from "@/lib/content/shift-high/voyage";
 import { dayName, loopNumber, openLoop, usedIn, type Voyage } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
-import { LoopLines, Replies } from "./LoopEntry";
+import { LoopLines, PromptsFold, Replies } from "./LoopEntry";
 import v from "./voyage.module.css";
 import { useVoyage } from "./VoyageProvider";
 
@@ -40,15 +40,8 @@ export function LoopPage() {
       </Link>
       <SafetyRules rules={VOYAGE_SAFETY} />
       <div className={s.folds}>
-        <Fold label="ไปทางไหนต่อดี">
-          <p>{LADDER_COPY.how}</p>
-          <ol className={s.list}>
-            {LADDER.map(({ value, label }) => (
-              <li key={value}>{label}</li>
-            ))}
-          </ol>
-        </Fold>
-        <Fold label="เปลี่ยนคนหรือวัน">
+        <PromptsFold />
+        <Fold label="เปลี่ยนคน วัน หรือวิธี">
           <Link className={s.link} href={VOYAGE_ROUTES.plan}>
             แก้แผนของรอบนี้
           </Link>

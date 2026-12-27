@@ -63,7 +63,7 @@ function nowOf(team: Voyage): { label: string; line: string; button: string; hre
   if (team.stuck) return { label: HOLE.coming, line: HOLE.out, button: "ไปต่อ", href: VOYAGE_ROUTES.hole };
   if (open) return { label: `รอบที่ ${n} · ${dayName(open.day)}`, line: open.question, button: "ดูรอบนี้", href: VOYAGE_ROUTES.loop };
   if (n === 1) return { label: "รอบแรก พี่เลือกให้แล้ว", line: FIRST_LOOP.question, button: "เริ่มรอบแรก", href: VOYAGE_ROUTES.plan };
-  return { label: `รอบที่ ${n} ทีมเลือกเอง`, line: "เรายังไม่รู้อะไร", button: `เริ่มรอบที่ ${n}`, href: VOYAGE_ROUTES.plan };
+  return { label: `รอบที่ ${n} ทีมเลือกเอง`, line: "ข้อไหนที่เรายังเดาอยู่", button: `เริ่มรอบที่ ${n}`, href: VOYAGE_ROUTES.plan };
 }
 
 /** Said while a mentor's words on the last finished loop are the newest thing. */

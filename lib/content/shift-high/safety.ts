@@ -34,6 +34,11 @@ const ELSEWHERE = `นอกบ้านและนอกโรงเรีย�
 export const VOYAGE_SAFETY = {
   glance: ["ที่อื่น รอทีมงานตรวจก่อน", ...SAFETY_GLANCE.slice(1)],
   top: [ELSEWHERE, ...SAFETY_TOP.slice(1)],
+  /** From the class guide's safety rules. */
+  more: {
+    label: "ขอก่อนทุกครั้ง",
+    lines: ["บอกเขาว่าไม่สะดวกก็ไม่เป็นไร หยุดตอนไหนก็ได้", "ถ้าเป็นเด็ก ขอผู้ปกครองของเขาด้วย", "ไม่ถามเรื่องสุขภาพ การถูกทำร้าย หรือปัญหาเงินในบ้าน", "ถ้าเขาเล่าเรื่องน่าเป็นห่วง ไม่ต้องถามต่อ บอกพี่วันนั้นเลย"],
+  },
   /** Said on a loop with someone the family knows, who may be anywhere. */
   elsewhere: ELSEWHERE,
 } as const;

@@ -11,7 +11,8 @@ import type { Stop } from "./stops";
 /** Loop 1 is ours, and easy. From loop 2 the team picks everything. */
 export const FIRST_LOOP: { question: string; way: FindOut; planets: readonly number[] } = {
   question: "เรื่องที่เราอยากแก้ มีใครเจอจริงไหม",
-  way: "ask",
+  // Someone tries a rough thing, so it closes with what they did, not with what they said on Monday.
+  way: "build",
   planets: [1, 3, 5],
 };
 
@@ -141,21 +142,6 @@ export const CIRCLES = [
 ] as const;
 export type Circle = (typeof CIRCLES)[number]["value"];
 
-/** What the team came back with. Only the first two close a loop: being polite is not evidence. */
-export const PROOFS = [
-  { value: "saw", label: "เราเห็นเขาทำ" },
-  { value: "told", label: "เขาเล่าครั้งล่าสุดที่เจอจริง" },
-  { value: "praise", label: "เขาบอกว่าดี น่าใช้" },
-  { value: "nobody", label: "ยังไม่ได้เจอใคร" },
-] as const;
-export type Proof = (typeof PROOFS)[number]["value"];
-
-/** Why a loop stays open, and the next small thing. */
-export const NOT_YET: Record<"praise" | "nobody", string> = {
-  praise: "คำชมยังปิดรอบไม่ได้ กลับไปถามเขาว่า “ครั้งล่าสุดที่เจอเรื่องนี้คือเมื่อไหร่”",
-  nobody: "ไม่เป็นไร รอบนี้ยังเปิดอยู่ นัดวันใหม่ หรือหาคนอื่นที่เจอเรื่องนี้",
-};
-
 /**
  * The cheapest way to find out. A loop never has to build anything. PROPOSED, waiting for Big (27 Dec).
  */
@@ -168,28 +154,49 @@ export type FindOut = (typeof WAYS)[number]["value"];
 export const wayLabel = (way: FindOut | undefined): string => WAYS.find((item) => item.value === way)?.label ?? "";
 
 /**
- * Four questions in order. The team works on the first one whose answer is no. PROPOSED, waiting for Big (27 Dec).
+ * What the team came back with. Only the result of what it chose to do closes a loop: an older story, praise or
+ * nobody met keep it open. A thing that broke, or that they did not use, is a result.
  */
-export const LADDER = [
-  { value: "recent", label: "เขาเพิ่งเจอเรื่องนี้ไหม" },
-  { value: "acted", label: "เขาลงมือแก้เองบ้างไหม" },
-  { value: "used", label: "เขาใช้ของเราทำเรื่องจริงไหม" },
-  { value: "again", label: "เขากลับมาใช้เองไหม โดยเราไม่ต้องบอก" },
-] as const;
-/** "none": every answer is yes so far. */
-export type FirstNo = (typeof LADDER)[number]["value"] | "none";
-export const LADDER_COPY = {
-  ask: "ข้อไหนยังตอบว่า “ใช่” ไม่ได้",
-  under: "ไล่จากบนลงล่าง แล้วเลือกข้อแรกที่เจอ",
-  none: "ใช่ครบทุกข้อ",
-  /** Before the question itself, on the next plan and on the mentor's page. */
-  first: "ข้อแรกที่ยังไม่ใช่",
-  how: "ไล่จากข้อแรก ข้อไหนยังไม่ใช่ ทำข้อนั้นก่อน",
-} as const;
-export const ladderLabel = (no: FirstNo): string | null => LADDER.find((step) => step.value === no)?.label ?? null;
+export const RESULTS: Record<FindOut, string> = {
+  ask: "เขาเล่าเรื่องที่เกิดกับเขาจริง",
+  watch: "เราเห็นเขาทำ",
+  build: "เขาได้ลอง เราเห็นว่าเขาทำอะไร",
+};
+export type Proof = "result" | "old" | "praise" | "nobody";
+export const NO_RESULTS: readonly { value: Exclude<Proof, "result">; label: string }[] = [
+  { value: "old", label: "มีแต่เรื่องที่เคยคุยไว้ก่อนหน้านี้" },
+  { value: "praise", label: "เขาบอกว่าดี น่าใช้" },
+  { value: "nobody", label: "ยังไม่ได้เจอใคร" },
+];
+export const RESULT_UNDER = "ของพัง หรือเขาไม่ใช้ ก็ปิดรอบได้";
 
-/** The three lines of the log, the same everywhere. */
-export const LOG_LINES = { guess: "เราเดาว่า", did: "คนจริง", changed: "เราเลย" } as const;
+/** Why a loop stays open, and the next small thing. */
+export const NOT_YET: Record<Exclude<Proof, "result">, string> = {
+  old: "เรื่องเก่ายังปิดรอบไม่ได้ ต้องเป็นผลของสิ่งที่ทีมเลือกทำในรอบนี้",
+  praise: "คำชมยังปิดรอบไม่ได้ เขาทำอะไรให้เห็นบ้างว่าชอบ",
+  nobody: "ไม่เป็นไร รอบนี้ยังเปิดอยู่ นัดวันใหม่ หรือหาคนอื่นที่เจอเรื่องนี้",
+};
+
+/**
+ * Four questions to think with. No order, no gate, and "we don't know yet" is an answer. The Thai is that of the
+ * class guide for Sat 9 Jan. PROPOSED, waiting for Big (27 Dec).
+ */
+export const PROMPTS: readonly { ask: string; more?: string; careful: string }[] = [
+  { ask: "เรื่องนี้เกิดกับเขาจริงไหม", more: "ครั้งล่าสุดเมื่อไหร่ แล้วเขาเสียอะไรไป", careful: "นานๆ เกิดที ไม่ได้แปลว่าไม่สำคัญ" },
+  { ask: "เขาทำยังไงกับมัน", more: "ถ้าไม่ได้ทำอะไร อะไรขวางอยู่", careful: "เขาอาจไม่เดือดร้อน หรืออาจอาย หรือไม่รู้ว่ามีทางช่วย" },
+  { ask: "ตอนที่เขามีโอกาสใช้ของเราจริงๆ เกิดอะไรขึ้น", careful: "ถ้ายังไม่มีโอกาสได้ใช้ แปลว่ายังไม่รู้ ไม่ใช่ว่าของไม่ดี" },
+  { ask: "พอเจอเรื่องนี้อีก เขากลับมาใช้เองไหม", careful: "ถ้ายังไม่เจออีก แปลว่ายังไม่รู้" },
+];
+export const PROMPTS_COPY = {
+  title: "4 คำถามไว้ช่วยคิด",
+  hint: "ไม่ใช่ข้อสอบ ตอบว่ายังไม่รู้ก็ได้",
+  /** How a team picks its next loop. */
+  choose: "ข้อไหนที่เรายังเดาอยู่ และถ้าเดาผิดแล้วพังทั้งโปรเจกต์",
+  why: "เพราะอะไร",
+} as const;
+
+/** The three lines of the log, the same everywhere. What they did is what they told, when the team only asked. */
+export const LOG_LINES = { guess: "เราเดาว่า", did: { ask: "เขาเล่า", watch: "เขาทำ", build: "เขาทำ" }, think: "เราเลยคิดว่า" } as const;
 
 export const HOLE = {
   name: "หลุมดำ",

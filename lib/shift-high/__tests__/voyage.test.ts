@@ -1,11 +1,11 @@
-import { CIRCLES, FIRST_LOOP, HOLE, LADDER, PLANETS, PLANETS_A_LOOP } from "@/lib/content/shift-high/voyage";
+import { CIRCLES, FIRST_LOOP, HOLE, NO_RESULTS, PLANETS, PLANETS_A_LOOP, PROMPTS } from "@/lib/content/shift-high/voyage";
 
-import { captainsMax, closeLoop, dayChoices, dayName, finished, firstNo, flyLoop, glowOf, isQuiet, type LandingDraft, leaveHole, loopNumber, mentorList, openLoop, parkShip, type Plan, planGap, replyTo, stillToLead, usedIn, type Voyage, waitsForReply } from "../voyage";
+import { captainsMax, closeLoop, dayChoices, dayName, finished, flyLoop, glowOf, isQuiet, type LandingDraft, leaveHole, loopNumber, mentorList, openLoop, parkShip, type Plan, planGap, replyTo, stillToLead, usedIn, type Voyage, waitsForReply } from "../voyage";
 import { SAMPLE_VOYAGES } from "../voyageSample";
 
 const teamOf = (id: string) => SAMPLE_VOYAGES.find((team) => team.id === id)!;
-const plan = (part: Partial<Plan> = {}): Plan => ({ captains: ["เอ"], question: "มีใครเจอจริงไหม", way: "ask", planets: [1, 3], guess: "ทุกคนลืม", circle: "school", role: "คนดูแลแปลง", day: "2027-01-06", ...part });
-const landing = (part: Partial<LandingDraft> = {}): LandingDraft => ({ proof: "saw", did: "รดน้ำแค่แปลงใกล้ก๊อก", firstNo: "acted", changed: "ดูเรื่องสายยางแทน", ...part });
+const plan = (part: Partial<Plan> = {}): Plan => ({ captains: ["เอ"], question: "มีใครเจอจริงไหม", why: "ไม่มีใครเจอก็จบ", way: "ask", planets: [1, 3], guess: "ทุกคนลืม", circle: "school", role: "คนดูแลแปลง", day: "2027-01-06", ...part });
+const landing = (part: Partial<LandingDraft> = {}): LandingDraft => ({ proof: "result", did: "รดน้ำแค่แปลงใกล้ก๊อก", think: "ที่ยากคือน้ำไปไม่ถึง", ...part });
 const flown = (team: Voyage, planets: number[]) => closeLoop(flyLoop(team, plan({ planets })), landing());
 
 describe("planning a loop", () => {
@@ -48,22 +48,25 @@ it("names a day the same way everywhere", () => {
 describe("closing a loop", () => {
   const flying = flyLoop(teamOf("new"), plan());
 
-  it("takes only what a real person did or said", () => {
-    for (const part of [{ proof: null }, { proof: "praise" as const }, { proof: "nobody" as const }, { did: "  " }, { firstNo: null }, { changed: "" }]) {
+  it("takes only the result of what the team chose to do, never an older story or praise", () => {
+    for (const part of [{ proof: null }, ...NO_RESULTS.map(({ value }) => ({ proof: value })), { did: "  " }, { think: "" }]) {
       expect(closeLoop(flying, landing(part))).toBe(flying);
     }
-    const team = closeLoop(flying, landing({ proof: "told" }));
+    const team = closeLoop(flying, landing());
     expect(finished(team)).toHaveLength(1);
     expect(loopNumber(team)).toBe(2);
     expect(openLoop(team)).toBeUndefined();
   });
 
-  it("needs nothing built, and hands the first no to the next loop", () => {
+  it("needs nothing built, whichever way the team picked", () => {
     for (const way of ["ask", "watch", "build"] as const) expect(finished(closeLoop(flyLoop(teamOf("new"), plan({ way })), landing()))).toHaveLength(1);
-    expect(LADDER.map((step) => step.value)).toEqual(["recent", "acted", "used", "again"]);
-    expect(firstNo(flying)).toBeNull();
-    expect(firstNo(closeLoop(flying, landing()))).toBe("acted");
-    expect(firstNo(closeLoop(flying, landing({ firstNo: "none" })))).toBeNull();
+  });
+
+  it("asks why this guess matters from loop 2 on, and opens on any of the four questions", () => {
+    const team = closeLoop(flying, landing());
+    expect(flyLoop(teamOf("new"), plan({ why: "" })).loops).toHaveLength(1);
+    expect(flyLoop(team, plan({ why: " " }))).toBe(team);
+    for (const { ask } of PROMPTS) expect(flyLoop(team, plan({ question: ask })).loops).toHaveLength(2);
   });
 
   it("has no last loop", () => {
@@ -132,6 +135,6 @@ describe("the mentor side", () => {
 });
 
 it("uses no em or en dashes and never says pilot", () => {
-  const words = JSON.stringify([PLANETS, HOLE, FIRST_LOOP, SAMPLE_VOYAGES]);
+  const words = JSON.stringify([PROMPTS, PLANETS, HOLE, FIRST_LOOP, SAMPLE_VOYAGES]);
   expect(words).not.toMatch(/[—–]|pilot/i);
 });
