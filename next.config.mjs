@@ -47,6 +47,23 @@ const nextConfig = {
         destination: "/hackathon/elemental",
         permanent: false,
       },
+      // Programs that ended or never opened (27 Dec 2026): TechSeed stopped after
+      // #5, ProjectSeed never went on sale, and PathLab camps and Talent have had
+      // no sign-up since August. The pages are still in app/. To bring one back,
+      // delete its line. Sub-pages people still use (/projectseed/hub,
+      // /projectseed/safeguarding, /pathlab/poster) are not redirected.
+      ...[
+        ["/techseed", "/shift"],
+        ["/curriculum/:program(techseed|pathlab)/:page", "/shift"],
+        ["/pathlab", "/shift"],
+        ["/pathlab/for-parents", "/shift"],
+        ["/projectseed", "/shift-high"],
+        ["/projectseed/parents", "/shift-high"],
+        ["/talent", "/hackathon/elemental/gallery"],
+        // One contact page. /support had a form that sent nothing, and /link's main button was dead.
+        ["/support", "/contact"],
+        ["/link", "/contact"],
+      ].map(([source, destination]) => ({ source, destination, permanent: false })),
       {
         source: "/hackathon/sponsor",
         destination: "/hackathon/elemental/sponsor",

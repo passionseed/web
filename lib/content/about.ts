@@ -147,7 +147,6 @@ export const ABOUT_TRAIL = {
     {
       when: "2568",
       title: "TechSeed",
-      href: "/techseed",
     },
     {
       when: "2568",

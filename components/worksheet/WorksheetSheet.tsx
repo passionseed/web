@@ -16,11 +16,6 @@ const needPromise: Record<string, string> = {
 };
 
 const routeCta: Record<string, { href: string; label: string; body: string }> = {
-  techseed: {
-    href: "/techseed",
-    label: "ดู TechSeed",
-    body: "ถ้าอยากลองทำโปรเจกต์แรกโดยมีรุ่นพี่นั่งอยู่ข้างๆ",
-  },
   shift: {
     href: "/shift",
     label: "ดู SHIFT",
@@ -36,7 +31,8 @@ const routeCta: Record<string, { href: string; label: string; body: string }> = 
 export function WorksheetSheet({ worksheet }: { worksheet: Worksheet }) {
   const segment = getSegment(worksheet.segmentId);
   const need = getSdtNeed(worksheet.need);
-  const cta = routeCta[segment?.route ?? "both"];
+  // A worksheet written for TechSeed (ended) points at the programs that run now.
+  const cta = routeCta[segment?.route ?? "both"] ?? routeCta.both;
 
   return (
     <article className="mx-auto w-full max-w-3xl px-5 py-12 sm:px-8 sm:py-16 print:max-w-none print:px-0 print:py-0">
