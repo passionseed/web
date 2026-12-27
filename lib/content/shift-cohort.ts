@@ -43,7 +43,7 @@ export interface ShiftCohort {
   /** The start date announced before a postponement, so posters can say
    *  "moved from" instead of leaving people to spot the change. */
   postponedFrom?: string;
-  /** 1200x630 listing banner shown on the /shift gallery card. */
+  /** 1200x630 PNG, for link previews. Pages show the WebP beside it (bannerPicture). */
   bannerSrc?: string;
   /** 1200x630 link preview for this round's register link only
    *  (/shift/apply?round=N). Falls back to bannerSrc. */
@@ -51,6 +51,11 @@ export interface ShiftCohort {
   /** Live projects the round shipped, shown once it is over. Titles only:
    *  students are minors, so no names or handles go on the public page. */
   showcase?: ShiftShowcaseProject[];
+}
+
+/** The banner as a page shows it: the WebP next to the PNG, up to 12 times smaller. */
+export function bannerPicture(bannerSrc: string): string {
+  return bannerSrc.replace(/\.png$/, ".webp");
 }
 
 export interface ShiftShowcaseProject {

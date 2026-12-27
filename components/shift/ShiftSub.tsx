@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
-import { DEMO_DAY_PHOTOS, demoDayPhotoUrl } from "@/components/hackathon/elemental/gallery/demo-day-photos";
+import { DEMO_DAY_PHOTOS, demoDayPhotoSources } from "@/components/hackathon/elemental/gallery/demo-day-photos";
 import { GALLERY_PATH } from "@/lib/content/home-winners";
 
 import styles from "./shiftSub.module.css";
@@ -92,9 +92,7 @@ export function ShiftPhoto({ id }: { id: string }) {
     <figure className={styles.picture}>
       {/* eslint-disable-next-line @next/next/no-img-element -- already sized WebP on our CDN */}
       <img
-        src={demoDayPhotoUrl(photo.id)}
-        srcSet={`${demoDayPhotoUrl(photo.id, "small")} ${Math.round(photo.width / 2)}w, ${demoDayPhotoUrl(photo.id)} ${photo.width}w`}
-        sizes="(min-width: 1024px) 600px, 92vw"
+        {...demoDayPhotoSources(photo, "(min-width: 1024px) 600px, 92vw")}
         width={photo.width}
         height={photo.height}
         alt={photo.alt}

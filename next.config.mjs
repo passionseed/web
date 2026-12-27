@@ -207,6 +207,25 @@ const nextConfig = {
           },
         ],
       },
+      // Site pictures: a browser keeps them for a day, then refreshes in the background. Without
+      // this, every visit asks the server about every picture again. Folders of files only, never
+      // a path a route answers (some routes serve private images). To replace a picture sooner
+      // than a day, give the new file a new name.
+      ...[
+        "/:file(passion-seed-logo-96.webp)",
+        "/about/:file(.+\\.webp)",
+        "/hackathon/:file(HackLogo-header.png)",
+        "/hackathon/:dir(healthcare|sponsors)/:path*",
+        "/hackathon/elemental/press/:file(.+\\.(?:png|webp|svg))",
+        "/hackathon/gallery/mascot-frames/:path*",
+        "/images/:path*",
+        "/request-for-winners/:file(.+\\.webp)",
+        "/shift/:dir(banners|globe|testimonial)/:path*",
+        "/shift-high/scene/:path*",
+      ].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      })),
       {
         source: "/hackathon/elemental/media/:path*",
         headers: [
