@@ -8,12 +8,12 @@ import { LineBox } from "@/components/shift/high/loop/LineBox";
 import s from "@/components/shift/high/loop/loop.module.css";
 import w from "@/components/shift/high/loop/send.module.css";
 import m from "@/components/shift/high/map/map.module.css";
-import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
 import { CAPTAIN, CIRCLES, circleOf, FIRST_LOOP, guessWords, planetOf, PLANETS, PLANETS_A_LOOP, PROMPTS, PROMPTS_COPY, wayLabel, WAYS } from "@/lib/content/shift-high/voyage";
 import { captainsMax, dayName, flyLoop, isGuided, ledBy, LINE_MAX, loopNumber, openLoop, peopleMet, type Plan, planGap, QUESTION_MAX, ROLE_MAX, usedIn, type Voyage } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
 import { BeforeYouGo } from "./BeforeYouGo";
+import { Planet } from "./Planet";
 import v from "./voyage.module.css";
 import { planKey, useVoyage, useVoyageDraft } from "./VoyageProvider";
 import { WeekStrip } from "./WeekStrip";
@@ -70,7 +70,7 @@ export function PlanLoop() {
         <p className={v.picked}>
           {draft.planets.map((planet) => (
             <span key={planet}>
-              <PlanetIcon station={planet} size={30} />
+              <Planet n={planet} size={30} />
               {planetOf(planet).name}
             </span>
           ))}
@@ -197,7 +197,7 @@ function PickPlanets({ team, chosen, onChange }: { team: Voyage; chosen: readonl
         const on = chosen.includes(n);
         return (
           <button key={n} type="button" aria-pressed={on} disabled={full && !on} onClick={() => toggle(n)}>
-            <PlanetIcon station={n} size={38} />
+            <Planet n={n} size={38} />
             <span>
               {name}
               {on && <small>{used > 0 ? planet.deeper : planet.first}</small>}

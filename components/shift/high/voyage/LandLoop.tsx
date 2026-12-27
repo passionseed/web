@@ -48,7 +48,7 @@ export function LandLoop() {
   if (at === LOOK) {
     const close = () => {
       update(team.id, (old) => closeLoop(old, draft));
-      router.push(VOYAGE_ROUTES.sky);
+      router.push(VOYAGE_ROUTES.landed);
     };
     return (
       <div className={s.form}>

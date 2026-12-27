@@ -1,6 +1,6 @@
 import { CIRCLES, FIRST_LOOP, HOLE, NO_RESULTS, PLANETS, PLANETS_A_LOOP, PROMPTS } from "@/lib/content/shift-high/voyage";
 
-import { beforeClass, captainsMax, closeLoop, dayName, finished, flyLoop, giveOk, glowOf, isGuided, isQuiet, type LandingDraft, leaveHole, loopNumber, mentorList, openLoop, parkShip, peopleMet, type Plan, planGap, replyTo, startAhead, stillToLead, usedIn, type Voyage, waitsForOk, waitsForReply, weekFrom } from "../voyage";
+import { beforeClass, captainsMax, closeLoop, dayName, finished, flyLoop, giveOk, isGuided, isQuiet, type LandingDraft, leaveHole, loopNumber, mentorList, openLoop, parkShip, peopleMet, type Plan, planGap, replyTo, startAhead, stillToLead, usedIn, type Voyage, waitsForOk, waitsForReply, weekFrom } from "../voyage";
 import { SAMPLE_VOYAGES } from "../voyageSample";
 
 const teamOf = (id: string) => SAMPLE_VOYAGES.find((team) => team.id === id)!;
@@ -150,16 +150,11 @@ describe("a team that is ahead", () => {
 });
 
 describe("planets", () => {
-  it("light only when a finished loop used them, and more each time", () => {
+  it("count as used only once a finished loop used them", () => {
     const start = teamOf("new");
-    expect(PLANETS.map((planet) => glowOf(start, planet.n))).toEqual([0, 0, 0, 0, 0, 0, 0]);
-    expect(glowOf(flyLoop(start, plan({ planets: [1] })), 1)).toBe(0);
-    let team = start;
-    for (const glow of [1, 2, 3, 3]) {
-      team = flown(team, [1]);
-      expect(glowOf(team, 1)).toBe(glow);
-    }
-    expect(usedIn(team, 1)).toEqual([1, 2, 3, 4]);
+    expect(PLANETS.flatMap((planet) => usedIn(start, planet.n))).toEqual([]);
+    expect(usedIn(flyLoop(start, plan({ planets: [1] })), 1)).toEqual([]);
+    expect(usedIn(flown(flown(start, [1]), [1, 3]), 1)).toEqual([1, 2]);
   });
 
   it("start the first loop on 1, 3 and 5", () => {

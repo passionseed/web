@@ -5,8 +5,10 @@ import { VOYAGE_SAFETY } from "@/lib/content/shift-high/safety";
 import { FIRST_LOOP, NOT_YET, OK_COPY, OPENERS, PLANETS, PROMPTS } from "@/lib/content/shift-high/voyage";
 import { SAMPLE_VOYAGES } from "@/lib/shift-high/voyageSample";
 
+import { AllPlanets } from "../AllPlanets";
 import { BeforeLoop } from "../BeforeLoop";
 import { BlackHolePage } from "../BlackHolePage";
+import { Landed } from "../Landed";
 import { LandLoop } from "../LandLoop";
 import { LoopPage } from "../LoopPage";
 import { MentorBrief } from "../MentorBrief";
@@ -47,11 +49,36 @@ const inView = (container: HTMLElement) => {
 const letters = (container: HTMLElement) => inView(container).replace(/\s/g, "").length;
 
 describe("the student side", () => {
-  it.each(["new", "real", "one", "three", "stuck"])("opens on the sky of team %s: every planet open, one button, few words", (id) => {
+  it.each(["new", "real", "one", "three", "stuck"])("opens on the sky of team %s with one line, one button, the way to all planets and few words", (id) => {
     as(id);
     const { container } = show(<VoyageHome />);
-    for (const { n, name } of PLANETS) expect(screen.getByRole("link", { name: new RegExp(`^${name}`) })).toHaveAttribute("href", `/shift-high/voyage/planet/${n}`);
+    expect(screen.getByRole("link", { name: "ดาวทั้งหมด" })).toHaveAttribute("href", "/shift-high/voyage/planets");
     expect(letters(container)).toBeLessThan(260);
+  });
+
+  it("brings the planets of the loop near, by name, and lists all seven with none locked", () => {
+    as("three");
+    const home = show(<VoyageHome />);
+    for (const n of [5, 6]) expect(screen.getByRole("link", { name: new RegExp(`^${PLANETS[n - 1].name}`) })).toHaveAttribute("href", `/shift-high/voyage/planet/${n}`);
+    expect(screen.queryByRole("link", { name: new RegExp(`^${PLANETS[0].name}`) })).toBeNull();
+    home.unmount();
+    show(<AllPlanets />);
+    for (const { n, name } of PLANETS) expect(screen.getByRole("link", { name: new RegExp(`^${name}`) })).toHaveAttribute("href", `/shift-high/voyage/planet/${n}`);
+  });
+
+  it("moves the camera once after a finished loop, and not again on the way back", () => {
+    as("three");
+    const first = show(<VoyageHome />);
+    expect(first.container.querySelector("[data-arriving]")).not.toBeNull();
+    first.unmount();
+    expect(show(<VoyageHome />).container.querySelector("[data-arriving]")).toBeNull();
+  });
+
+  it("shows what the team thinks now when a loop closes, then the way on", () => {
+    as("one");
+    show(<Landed />);
+    expect(asked()).toBe("ที่ขาดคือชื่อตึกในตาราง ไม่ใช่แผนที่");
+    expect(screen.getByRole("link", { name: "บินต่อ" })).toHaveAttribute("href", "/shift-high/voyage");
   });
 
   it("starts loop 1 with only a captain, a guess, who and when to fill in", () => {

@@ -1,31 +1,14 @@
 /* The voyage preview. Colours come from .page (map.module.css), shared parts from the loop preview's styles. */
-.home { max-width: 460px; }
+/* Down to the thumb: the page's own foot is pulled up under it. */
+.home.home { max-width: 460px; min-height: calc(100svh - 94px); margin-bottom: -64px; }
 
-/* ---- the team's sky: 7 planets on one ring, the ship in the middle */
-.ring { position: relative; width: 100%; max-width: 440px; }
-.ring > svg:first-child { display: block; width: 100%; height: auto; overflow: visible; }
-.orbit { fill: none; stroke: rgba(255, 255, 255, 0.2); stroke-width: 1.5; }
-.planet { cursor: pointer; outline: none; }
-.planet .globe { transition: opacity 0.4s; }
-/* Unused, used once, twice, three times or more. The number beside it says the same in words. */
-.planet[data-glow="0"] .globe { opacity: 0.4; filter: saturate(0.35); }
-.planet[data-glow="1"] .globe { opacity: 0.86; }
-.shine { fill: #fff; opacity: 0; }
-.planet[data-glow="2"] .shine { opacity: 0.2; }
-.planet[data-glow="3"] .shine { opacity: 0.38; }
-.going { fill: none; stroke: #fff; stroke-width: 2; stroke-dasharray: 5 6; stroke-linecap: round; }
-.name { fill: var(--soft); font-size: 14.5px; }
-.planet[data-going] .name { fill: #fff; font-weight: 600; }
-.used { fill: #fff; font-size: 15px; font-weight: 600; paint-order: stroke; stroke: #16308f; stroke-width: 5px; stroke-linejoin: round; }
-.planet:focus-visible .shine { opacity: 0.5; }
-.planet:focus-visible .name { text-decoration: underline; fill: #fff; }
-.planet:active .globe { opacity: 0.6; }
-.count { fill: #fff; font-size: 18px; font-weight: 600; }
-.ship { position: absolute; left: 50%; top: 42%; width: 31%; height: auto; overflow: visible; transform: translate(-50%, -50%) rotate(-28deg); animation: arrive 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards; pointer-events: none; }
-.parked { width: 17%; margin-left: -13%; transform: translate(-50%, -50%) rotate(14deg); }
-.disc { fill: none; stroke: var(--ember); stroke-width: 2.5; opacity: 0.85; }
-.core { fill: #000; stroke: rgba(255, 138, 31, 0.55); stroke-width: 1.5; }
-@keyframes arrive { from { transform: translate(-120%, 40%) rotate(-28deg); opacity: 0; } }
+/* Colours come from the stretch (VoyageShell); only the shared fields still carry the old blue. */
+.voyage.voyage textarea { background: rgba(0, 0, 0, 0.32); }
+.home section { margin-top: auto; text-align: left; }
+.home > p:first-child { align-self: flex-start; }
+.home section h1 { text-align: left; }
+.home section > p { color: #fff; }
+@media (max-height: 700px) { .home section h1 { margin-bottom: 12px; font-size: 24px; } }
 
 /* ---- a loop in three lines */
 .lines { margin: 10px 0 0; }
@@ -49,7 +32,7 @@
 .use { margin: 14px 0 18px; }
 .use.use b { font-size: 17px; }
 .do { margin: 0 0 8px; padding: 16px 18px; border-radius: 20px; background: #fff; color: var(--navy); font-size: 19px; font-weight: 600; line-height: 1.5; }
-.do small { display: block; color: #33428f; font-size: 14px; font-weight: 400; }
+.do small { display: block; color: #4a4f52; font-size: 14px; font-weight: 400; }
 .notYet { margin: 18px 0 0; color: #ffd9ad; font-size: 17px; font-weight: 500; line-height: 1.6; }
 .notYet a { display: flex; margin-top: 4px; }
 
@@ -68,7 +51,7 @@
 .week b { font-size: 21px; font-weight: 600; line-height: 1.3; }
 .week i { width: 6px; height: 6px; margin-top: 4px; border-radius: 50%; background: currentColor; }
 .week button[aria-pressed="true"] { background: #fff; color: var(--navy); }
-.week button[aria-pressed="true"] small { color: #33428f; }
+.week button[aria-pressed="true"] small { color: #4a4f52; }
 .week button:disabled { opacity: 0.35; cursor: default; }
 .week button:not(:disabled):active { transform: scale(0.94); }
 .legend { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--soft); font-size: 14px; }
@@ -95,7 +78,7 @@
 .pick button:disabled { opacity: 0.45; cursor: default; }
 .pick button:not(:disabled):active { transform: scale(0.98); }
 .pick small { display: block; color: var(--soft); font-size: 14.5px; font-weight: 400; line-height: 1.5; }
-.pick button[aria-pressed="true"] small { color: #33428f; }
+.pick button[aria-pressed="true"] small { color: #4a4f52; }
 .picked { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 12px 0 8px; font-size: 15px; }
 .picked span { display: inline-flex; align-items: center; gap: 10px; }
 
@@ -112,4 +95,4 @@
 .alone { display: flex; align-items: center; gap: 12px; margin: 6px 0 10px; font-size: 15px; font-weight: 500; line-height: 1.45; }
 .alone svg { flex: none; width: 24px; height: 24px; stroke-width: 1.75; }
 
-@media (prefers-reduced-motion: reduce) { .ship { animation: none; } .planet .globe, .pick button, .week button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pick button, .week button { transition: none; } }

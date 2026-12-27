@@ -1,0 +1,78 @@
+/* The voyage's sky. Colours come from the stretch the team flies in (VoyageShell sets them from voyageScene.ts). */
+
+/* Behind every page: the night, and a little light in the air from the upper left. */
+.air { position: absolute; inset: 0; z-index: -2; pointer-events: none; background: var(--bg); }
+.air::before { content: ""; position: absolute; inset: 0 0 auto; height: min(900px, 110svh); background: radial-gradient(120% 74% at 34% 26%, var(--air) 0%, transparent 100%); opacity: 0.8; }
+/* The question screens: fog, near grey, nothing else. */
+.air[data-calm]::before { background: radial-gradient(120% 78% at 50% 18%, #596062 0%, #34393b 42%, transparent 100%); opacity: 0.72; }
+
+.sky { position: absolute; inset: 0 0 auto; z-index: -1; height: 100svh; min-height: 620px; overflow: hidden; }
+/* From the top of the page to the giant's edge. */
+.above { position: absolute; top: 74px; left: 50%; width: min(100%, 520px); height: calc(40% - 70px); transform: translateX(-50%); }
+.above > * { position: absolute; transform: translate(-50%, -50%); }
+
+.far { max-width: none; height: auto; opacity: 0.62; }
+.far[data-used] { opacity: 0.95; }
+.path { left: 50%; top: 50%; width: 100%; height: 100%; overflow: visible; }
+.path path { fill: none; stroke: var(--soft); stroke-width: 1px; opacity: 0.75; }
+.stop { width: 5px; height: 5px; border-radius: 50%; background: #fff; }
+
+/* A finger's width at least, name included. */
+.near { display: grid; justify-items: center; align-content: start; min-width: 64px; min-height: 64px; margin-top: 10px; padding: 0 6px 6px; color: #fff; text-decoration: none; }
+.name { display: block; font-size: 14px; font-weight: 500; line-height: 1.45; text-align: center; white-space: nowrap; }
+.name small { display: block; color: var(--soft); font-size: 13px; font-weight: 400; }
+.near .name { margin-top: 5px; }
+.near:active, .world:active { opacity: 0.75; }
+.near:focus-visible, .world:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 12px; }
+
+.planet { position: relative; display: inline-block; flex: none; }
+.planet img { position: absolute; left: 50%; top: 50%; width: 100%; max-width: none; height: auto; transform: translate(-50%, -50%); filter: brightness(1.18); }
+/* In a list the globe gives way a little, so its ring clears the words. */
+.planet[data-ringed] img { width: 160%; }
+.near .planet[data-ringed] img { width: 215%; }
+
+/* The one huge world. Only its top shows, and the side nearest to us is its night. */
+.world { position: absolute; top: 40%; left: 50%; display: block; width: 960px; height: 180px; margin-left: -480px; color: #fff; text-decoration: none; }
+.world[data-lean="1"] { margin-left: -395px; }
+.world[data-lean="-1"] { margin-left: -565px; }
+.world img { position: absolute; top: 0; left: 0; width: 960px; max-width: none; height: auto; }
+.world .name { position: absolute; bottom: calc(100% - 26px); text-align: left; }
+.world[data-lean="1"] .name { right: calc(395px + min(50vw, 260px) - 24px); left: auto; transform: translateX(100%); }
+.world[data-lean="1"] .name { left: calc(395px - min(50vw, 260px) + 24px); right: auto; transform: none; }
+.world[data-lean="-1"] .name { right: calc(395px - min(50vw, 260px) + 24px); left: auto; text-align: right; }
+.hole { position: absolute; top: 9%; left: 50%; width: min(640px, 164vw); max-width: none; height: auto; transform: translateX(-50%); }
+
+/* The team's own rocket, small against all of it. */
+.ship { width: 54px; }
+.ship svg { display: block; width: 100%; height: auto; overflow: visible; transform: rotate(var(--turn)); filter: saturate(0.75) brightness(1.12); }
+
+/* Words sit low, on the night side; this makes sure of it for the brightest world. */
+.haze::after { content: ""; position: absolute; inset: 54% 0 0; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 84%, transparent) 26%, var(--bg) 60%); }
+.sky::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 72%, transparent) 24%, var(--bg) 70%); pointer-events: none; }
+
+/* ---- the camera: once after each finished loop, near things moving more than far ones */
+@media (prefers-reduced-motion: no-preference) {
+  .sky[data-arriving] .world img { animation: rise 4.2s cubic-bezier(0.16, 0.84, 0.28, 1) backwards; }
+  .sky[data-arriving] .near { animation: approach 3.8s cubic-bezier(0.16, 0.84, 0.28, 1) backwards; }
+  .sky[data-arriving] .far { animation: recede 4.4s cubic-bezier(0.16, 0.84, 0.28, 1) backwards; }
+  /* The line is uncovered from far to near. */
+  .sky[data-arriving] .path { animation: fly 3.4s 0.5s ease-in-out backwards; }
+  .sky[data-arriving] .stop { animation: show 0.8s 2.6s ease-out backwards; }
+  .sky[data-arriving] .ship { animation: glide 4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  .sky[data-arriving] .name { animation: show 1.2s 2.4s ease-out backwards; }
+  .haze .ship { animation: sink 5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+}
+@keyframes rise { from { transform: translateY(210px) scale(1.16); opacity: 0; } }
+@keyframes approach { from { transform: translate(-50%, -20%) scale(0.35); opacity: 0; } }
+@keyframes recede { from { transform: translate(-50%, -50%) scale(2.6); opacity: 0; } }
+@keyframes fly { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes glide { from { transform: translate(40%, -230%) scale(1.9); opacity: 0; } }
+@keyframes show { from { opacity: 0; } }
+
+/* ---- the still moment when a loop closes */
+.haze { position: absolute; inset: 0 0 auto; z-index: -1; height: 100svh; min-height: 620px; overflow: hidden; background: var(--bg); }
+.haze > img { position: absolute; top: 0; left: 50%; width: max(100%, 47.4svh); min-width: 390px; height: 100%; object-fit: cover; object-position: 50% 0; transform: translateX(-50%); }
+.haze .ship { position: absolute; left: 50%; top: 53%; width: 44px; transform: translate(-50%, -50%); }
+.haze .ship svg { filter: saturate(0.35) brightness(0.55); }
+@keyframes sink { from { transform: translate(60%, -420%) scale(1.6); opacity: 0; } }
+@media (min-width: 700px) { .haze > img { width: 100%; object-position: 50% 30%; } }

@@ -6,13 +6,13 @@ import { Fold } from "@/components/shift/high/loop/Fold";
 import s from "@/components/shift/high/loop/loop.module.css";
 import { Back } from "@/components/shift/high/loop/LoopShell";
 import m from "@/components/shift/high/map/map.module.css";
-import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
 import { CAPTAIN, DONE, OK_COPY, OPENERS, planetOf, wayLabel } from "@/lib/content/shift-high/voyage";
 import { dayName, loopNumber, openLoop, usedIn, type Voyage, waitsForOk } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
 import { BeforeYouGo } from "./BeforeYouGo";
 import { LoopLines, PromptsFold, Replies } from "./LoopEntry";
+import { Planet } from "./Planet";
 import v from "./voyage.module.css";
 import { planKey, useVoyage } from "./VoyageProvider";
 
@@ -70,7 +70,7 @@ function PlanetLinks({ team, planets }: { team: Voyage; planets: readonly number
         return (
           <li key={n}>
             <Link href={VOYAGE_ROUTES.planet(n)}>
-              <PlanetIcon station={n} size={44} />
+              <Planet n={n} size={44} />
               <span>
                 <b>{planet.name}</b>
                 <span>{usedIn(team, n).length > 0 ? planet.deeper : planet.first}</span>

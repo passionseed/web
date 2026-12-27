@@ -10,7 +10,7 @@ import type { Stop } from "./stops";
 
 /** Loop 1 is ours, and easy. From loop 2 the team picks everything. */
 export const FIRST_LOOP: { question: string; way: FindOut; planets: readonly number[] } = {
-  question: "เรื่องที่เราอยากแก้ มีใครเจอจริงไหม",
+  question: "เรื่องที่เราอยากแก้ มี\u2060ใครเจอจริงไหม",
   // Someone tries a rough thing, so it closes with what they did, not with what they said on Monday.
   way: "build",
   planets: [1, 3, 5],

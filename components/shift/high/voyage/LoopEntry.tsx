@@ -1,8 +1,8 @@
 import { Fold } from "@/components/shift/high/loop/Fold";
-import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
 import { BEFORE, LOG_LINES, planetOf, PROMPTS, PROMPTS_COPY } from "@/lib/content/shift-high/voyage";
 import type { Before, Loop } from "@/lib/shift-high/voyage";
 
+import { Planet } from "./Planet";
 import v from "./voyage.module.css";
 
 /** One loop as the log keeps it: we guessed, they did, so now we think. The same for the team and its mentor. */
@@ -47,7 +47,7 @@ export function PlanetRow({ planets }: { planets: readonly number[] }) {
   return (
     <span className={v.planetRow} role="img" aria-label={planets.map((n) => planetOf(n).name).join(" ")}>
       {planets.map((n) => (
-        <PlanetIcon key={n} station={n} size={26} />
+        <Planet key={n} n={n} size={26} />
       ))}
     </span>
   );

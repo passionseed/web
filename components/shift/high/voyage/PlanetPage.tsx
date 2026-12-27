@@ -4,13 +4,13 @@ import { Fold } from "@/components/shift/high/loop/Fold";
 import s from "@/components/shift/high/loop/loop.module.css";
 import { Back } from "@/components/shift/high/loop/LoopShell";
 import m from "@/components/shift/high/map/map.module.css";
-import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
 import { lessonHref } from "@/lib/content/shift-high/stops";
-import { type Planet, planetOf } from "@/lib/content/shift-high/voyage";
+import { type Planet as PlanetContent, planetOf } from "@/lib/content/shift-high/voyage";
 import { openLoop, usedIn } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
 import { BeforeYouGo } from "./BeforeYouGo";
+import { Planet } from "./Planet";
 import v from "./voyage.module.css";
 import { useVoyage } from "./VoyageProvider";
 
@@ -24,7 +24,7 @@ export function PlanetPage({ n }: { n: number }) {
     <div className={s.form}>
       <Back href={flying ? VOYAGE_ROUTES.loop : VOYAGE_ROUTES.sky}>{flying ? "รอบนี้" : "ท้องฟ้าของทีม"}</Back>
       <header className={s.stopHead}>
-        <PlanetIcon station={n} size={76} />
+        <Planet n={n} size={76} />
         <div>
           <p className={s.soft}>{used.length > 0 ? `ใช้แล้วในรอบ ${used.join(", ")}` : "ยังไม่เคยใช้"}</p>
           <h1 className={m.title}>{planet.question}</h1>
@@ -60,7 +60,7 @@ export function PlanetPage({ n }: { n: number }) {
   );
 }
 
-function How({ how }: { how: NonNullable<Planet["how"]> }) {
+function How({ how }: { how: NonNullable<PlanetContent["how"]> }) {
   return (
     <>
       <Fold label={how.label}>

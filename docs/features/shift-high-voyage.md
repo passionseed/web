@@ -31,7 +31,7 @@ Sat 9 January.
 | Rule | Where |
 |---|---|
 | Loop 1's question and planets, 1 to 3 planets a loop, pairs from 4 people | top of `lib/content/shift-high/voyage.ts` |
-| A planet lights when a finished loop used it, and gets brighter up to three times | `glowOf` in `lib/shift-high/voyage.ts` |
+| A planet counts as used once a finished loop used it. Its name then says in how many, and it sits beside the way flown | `usedIn`, `sceneOf` |
 | What closes a loop, and what to say when it stays open | `RESULTS`, `NO_RESULTS`, `NOT_YET`, `closeLoop` |
 | Coming back to a planet asks for a further step, not the same one | `deeper` on each planet |
 | The log has three lines a loop: we guessed, they did (or told), so now we think | `LoopEntry.tsx` |
@@ -68,6 +68,23 @@ after a few days (it needs the time the loop was opened).
 
 **Teams that are ahead.** A team that met real people before it came to us writes what the one who taught it most
 showed it, skips our loop 1 and picks its own. That entry sits above loop 1 in the log and counts as no loop.
+
+## How it looks
+
+Big, 27 Dec: "a bit far away, more cinematic, like Denis Villeneuve"; "use realistics"; "B+A is nice, i like a more";
+"we don't need to totally change everything, I like some parts of the old ones".
+
+- **The map (A):** one huge world below, the loop's other planets near, the rest far off, and the old rocket, small. One
+  muted colour a stretch: each finished loop moves the team on to the next (`STRETCHES`).
+- **A loop closes (B):** a still, hazy screen with what the team thinks now (`Landed.tsx`), then the map in its new colour.
+- **Question screens:** the same layout, in grey fog. Rocket, type, white button and icons are the old ones. That these
+  are the parts Big likes is our reading.
+- Every colour is in `lib/shift-high/voyageScene.ts`, with where things hang in the sky. The planets are drawn in the same
+  colours by `scripts/shift-high/render-voyage.py`: noise on a sphere and one light, no photos, film stills or generated
+  images. 76 files, 3 MB in all; a page loads one world and the small planets it shows.
+- The camera moves deeper once after each finished loop (about 4 seconds), then stays. With reduced motion nothing moves.
+- Near planets and the giant can be tapped. All seven are in "ดาวทั้งหมด".
+- To check after a colour change: text contrast on the map and the landing screen (8:1 or better on 27 Dec, at 390 px).
 
 ## What the real version needs (listed, not run)
 

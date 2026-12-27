@@ -34,7 +34,7 @@ export function MentorBrief({ id }: { id: string }) {
       <h1 className={m.title}>{team.name}</h1>
       <p className={s.goal}>{team.goal}</p>
       {team.stuck && (
-        <p className={c.want}>
+        <p className={v.do}>
           <small>อยู่ในหลุมดำ</small>
           {team.stuck}
         </p>
@@ -95,7 +95,7 @@ function MayGo({ id, loop }: { id: string; loop: Loop }) {
   const { update } = useVoyage();
   return (
     <section className={v.mayGo}>
-      <p className={c.want}>
+      <p className={v.do}>
         <small>{OK_COPY.ask}</small>
         {`${loop.role} · ${dayName(loop.day)}`}
       </p>

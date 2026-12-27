@@ -11,7 +11,11 @@ export const VOYAGE_ROUTES = {
   loop: `${BASE}/loop`,
   /** What a real person did or said, which closes the loop. */
   land: `${BASE}/land`,
+  /** The still screen right after a loop closes. */
+  landed: `${BASE}/landed`,
   log: `${BASE}/log`,
+  /** All seven in a list. */
+  planets: `${BASE}/planets`,
   planet: (n: number) => `${BASE}/planet/${n}`,
   /** Stuck: the black hole. */
   hole: `${BASE}/hole`,

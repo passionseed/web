@@ -72,11 +72,8 @@ export const finished = (team: Voyage): Loop[] => team.loops.filter((loop) => lo
 /** The number of the loop being flown, or of the next one. */
 export const loopNumber = (team: Voyage): number => finished(team).length + 1;
 
-/** In which finished loops a planet was used. The more, the brighter. Reading about it lights nothing. */
+/** In which finished loops a planet was used. Reading about it counts for nothing. */
 export const usedIn = (team: Voyage, planet: number): number[] => finished(team).flatMap((loop, i) => (loop.planets.includes(planet) ? [i + 1] : []));
-
-type Glow = 0 | 1 | 2 | 3;
-export const glowOf = (team: Voyage, planet: number): Glow => Math.min(usedIn(team, planet).length, 3) as Glow;
 
 /** Loop 1 is picked for the team, unless it met real people before it came to us. */
 export const isGuided = (team: Voyage): boolean => loopNumber(team) === 1 && team.before === null;
