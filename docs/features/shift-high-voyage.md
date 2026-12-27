@@ -12,7 +12,7 @@ saved and no real team is read. The live 12-station map is untouched.
 - Every student is captain once. Two may share a loop in a bigger team. The captain picks the question and talks to the
   real person, with a teammate there.
 
-## Proposed on 27 Dec, not confirmed by Big yet
+## The loop (Big confirmed it on 27 Dec; the Thai is still a draft)
 
 All the words are in `lib/content/shift-high/voyage.ts`; the four questions are word for word from the class guide for
 Sat 9 January.

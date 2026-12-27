@@ -143,7 +143,7 @@ export const CIRCLES = [
 export type Circle = (typeof CIRCLES)[number]["value"];
 
 /**
- * The cheapest way to find out. A loop never has to build anything. PROPOSED, waiting for Big (27 Dec).
+ * The cheapest way to find out. A loop never has to build anything. Confirmed by Big, 27 Dec; the Thai is a DRAFT.
  */
 export const WAYS = [
   { value: "ask", label: "ถามเขา" },
@@ -179,7 +179,7 @@ export const NOT_YET: Record<Exclude<Proof, "result">, string> = {
 
 /**
  * Four questions to think with. No order, no gate, and "we don't know yet" is an answer. The Thai is that of the
- * class guide for Sat 9 Jan. PROPOSED, waiting for Big (27 Dec).
+ * class guide for Sat 9 Jan. Confirmed by Big, 27 Dec; the Thai is a DRAFT.
  */
 export const PROMPTS: readonly { ask: string; more?: string; careful: string }[] = [
   { ask: "เรื่องนี้เกิดกับเขาจริงไหม", more: "ครั้งล่าสุดเมื่อไหร่ แล้วเขาเสียอะไรไป", careful: "นานๆ เกิดที ไม่ได้แปลว่าไม่สำคัญ" },
