@@ -31,6 +31,12 @@ export const PUBLIC_ROUTES: PublicRoute[] = [
   /* ":first" means the first project the gallery links to (resolved by the browser scripts). */
   { name: "gallery-project", path: "/hackathon/elemental/gallery/:first", file: "app/hackathon/elemental/gallery/[id]/page.tsx" },
   { name: "radar", path: "/radar", file: "app/radar/page.tsx" },
+  { name: "worksheet", path: "/worksheet", file: "app/worksheet/page.tsx" },
+  { name: "contact", path: "/contact", file: "app/contact/page.tsx" },
+  { name: "download", path: "/download", file: "app/download/page.tsx" },
+  { name: "privacy", path: "/privacy", file: "app/privacy/page.tsx" },
+  { name: "terms", path: "/terms", file: "app/terms/page.tsx" },
+  { name: "cookies", path: "/cookies", file: "app/cookies/page.tsx" },
   { name: "login", path: "/login", file: "app/login/page.tsx" },
   { name: "not-found", path: "/about/no-such-page", file: "app/not-found.tsx" },
 ];

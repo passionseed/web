@@ -46,9 +46,6 @@ export function Layout({ children }: LayoutProps) {
     pathname === "/" ||
     // About shares the home page's riso nav and footer (components/site)
     pathname === "/about" ||
-    pathname === "/support" ||
-    pathname === "/contact" ||
-    pathname === "/link" ||
     pathname === "/experimental-graphic" ||
     pathname === "/experimental-wall" ||
     pathname === "/business-model-canvas" ||

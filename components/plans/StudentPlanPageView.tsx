@@ -293,7 +293,7 @@ export function StudentPlanPageView({ plan }: StudentPlanPageViewProps) {
 
             <div className="pt-1">
               <Link
-                href="https://instagram.com/passionseed_official"
+                href="https://instagram.com/passion_seed.th"
                 target="_blank"
                 className="block"
               >
