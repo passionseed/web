@@ -246,3 +246,37 @@ describe("the permanent Discord link /hackathon/discord (HAC-117)", () => {
     expect(response.headers.get("location")).toBe("https://passionseed.org/hackathon/discord?discord=email");
   });
 });
+
+describe("SHIFT High's Discord link page (the bot's button)", () => {
+  const page = "/shift-high/discord";
+
+  it.each([
+    [{ error_code: "identity_already_exists", error_description: "Identity is already linked to another user" }, "identity_taken"],
+    [{ error_code: "provider_email_needs_verification" }, "email"],
+    [{ error: "access_denied" }, "auth"],
+  ])("returns a refused link to the page with a reason it can show", async (failure, expected) => {
+    const response = await callback({ next: page, ...failure });
+    expect(response.headers.get("location")).toBe(`https://passionseed.org${page}?discord=${expected}`);
+  });
+
+  it("treats a Discord already on this same account as no failure", async () => {
+    const response = await callback({ next: page, error_code: "identity_already_exists", error_description: "Identity is already linked" });
+    expect(response.headers.get("location")).toBe(`https://passionseed.org${page}`);
+  });
+
+  it("goes straight back to the page after linking, with no onboarding detour", async () => {
+    const rpc = jest.fn();
+    (createServerClient as jest.Mock).mockReturnValue({
+      auth: {
+        exchangeCodeForSession: jest.fn().mockResolvedValue({
+          data: { session: { provider_token: null }, user: { id: "existing-account", created_at: "2025-01-01T00:00:00Z" } },
+          error: null,
+        }),
+      },
+      rpc,
+    });
+    const response = await callback({ next: page, code: "test-code" });
+    expect(response.headers.get("location")).toBe(`https://passionseed.org${page}`);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});

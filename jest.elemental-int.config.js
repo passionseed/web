@@ -18,7 +18,8 @@ module.exports = createJestConfig({
     '^@/(.*)$': '<rootDir>/$1',
   },
   clearMocks: true,
-  // Each test file starts its own server; a few at a time is plenty.
-  maxWorkers: 2,
+  // Each test file starts its own server, and most of a file's time is that
+  // server booting, not the tests. Four at a time matches CI's four CPUs.
+  maxWorkers: 4,
   testTimeout: 120000,
 });

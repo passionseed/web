@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { StaffMenu } from "@/components/hackathon/elemental/staff/StaffMenu";
 import { RubricSliders } from "@/components/hackathon/elemental/team-notes/RubricSliders";
 import { TeamSwitcher } from "@/components/hackathon/elemental/team-notes/TeamSwitcher";
 import { TeamEvidenceBlocks, elementAccent } from "@/components/hackathon/elemental/team-evidence/TeamEvidenceList";
@@ -91,7 +92,7 @@ export default async function TeamNotesPage({ params, searchParams }: { params: 
   });
   const staff = found.viewer.role === "staff";
   // Staff only: every team in standings order (the switcher) and this team's board.
-  const [standings, board] = staff ? await Promise.all([loadTeamStandings(), loadBoardData(teamId, view)]) : [null, null];
+  const [standings, board] = staff ? await Promise.all([loadTeamStandings().then((s) => s?.rows ?? null), loadBoardData(teamId, view)]) : [null, null];
   // A team member has now seen every team note shown here (newest first): the whiteboard dot clears.
   if (data && found.viewer.role === "team" && data.notes.length > 0) {
     await markTeamNotesRead(teamId, found.viewer.userId, data.notes[0].createdAt).catch((error: unknown) => {
@@ -103,6 +104,7 @@ export default async function TeamNotesPage({ params, searchParams }: { params: 
     return (
       <main className="min-h-screen" style={{ background: G.bg, color: G.text, fontFamily: EL_FONT.body }}>
         <div className="mx-auto max-w-[1320px] px-5 pb-16 pt-6 lg:px-8" lang="th">
+          <StaffMenu className="mb-5" />
           {standings && (
             <TeamSwitcher teams={switcherTeams(standings)} current={teamId} boardHref={standings.find((s) => s.teamId === teamId)?.boardHref ?? null} />
           )}
@@ -145,6 +147,8 @@ export default async function TeamNotesPage({ params, searchParams }: { params: 
   return (
     <main className="min-h-screen" style={{ background: G.bg, color: G.text, fontFamily: EL_FONT.body }}>
       <div className="mx-auto max-w-[640px] px-5 pb-16 pt-8" lang="th">
+        {/* Staff only: the team's own students read this page too. */}
+        {staff && <StaffMenu className="mb-6" />}
         <p className="text-[15px]" style={{ fontFamily: EL_FONT.mono, color: G.fine }}>
           Elemental Hackathon{staff ? ` · ${C.staffKicker}` : ""}
         </p>

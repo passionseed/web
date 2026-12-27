@@ -48,8 +48,8 @@ export async function POST(request: NextRequest) {
         .eq('id', path_day_id)
         .single();
 
-      if (pathDay?.path?.seed_id) {
-        finalSeedId = pathDay.path.seed_id;
+      if ((pathDay?.path as unknown as { seed_id: string | null } | null | undefined)?.seed_id) {
+        finalSeedId = (pathDay!.path as unknown as { seed_id: string }).seed_id;
       }
     }
 

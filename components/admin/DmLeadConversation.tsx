@@ -18,7 +18,7 @@ function guessAttachmentKind(file: File): MetaAttachmentType {
   return "file";
 }
 
-export function DmLeadConversation({ conversation }: { conversation: DmConversation }) {
+export function DmLeadConversation({ conversation }: { conversation: DmConversation & { dm_messages?: DmMessage[] } }) {
   const [body, setBody] = useState("");
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);

@@ -8,8 +8,8 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export const RADAR_VOICE_BUCKET = "radar-voice";
-export const RADAR_VOICE_TABLE = "radar_voice_takes";
+const RADAR_VOICE_BUCKET = "radar-voice";
+const RADAR_VOICE_TABLE = "radar_voice_takes";
 export const SIGNED_URL_EXPIRES_SECONDS = 3600;
 
 export interface RadarVoiceTake {
@@ -47,7 +47,7 @@ export function isVoiceTakeUuid(value: unknown): value is string {
 }
 
 /** Deterministic, safe Storage key inside the private `radar-voice` bucket. */
-export function buildTakeStoragePath(
+function buildTakeStoragePath(
   storyId: string,
   beatIndex: number,
   lineHash: string,
@@ -81,30 +81,6 @@ export async function listVoiceTakes(
   const { data, error } = await query;
   if (error) {
     throw Object.assign(new Error(`Failed to list voice takes: ${error.message}`), {
-      code: error.code,
-    });
-  }
-  return (data ?? []) as RadarVoiceTake[];
-}
-
-export async function listPickedVoiceTakes(
-  client: SupabaseClient,
-  storyId?: string,
-): Promise<RadarVoiceTake[]> {
-  let query = client
-    .from(RADAR_VOICE_TABLE)
-    .select(TAKE_COLUMNS)
-    .eq("picked", true)
-    .order("story_id", { ascending: true })
-    .order("beat_index", { ascending: true });
-
-  if (storyId) {
-    query = query.eq("story_id", storyId);
-  }
-
-  const { data, error } = await query;
-  if (error) {
-    throw Object.assign(new Error(`Failed to list picked voice takes: ${error.message}`), {
       code: error.code,
     });
   }

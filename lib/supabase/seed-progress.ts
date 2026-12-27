@@ -9,7 +9,7 @@ import { createClient } from "@/utils/supabase/server";
  * Clear all progress for a user on a specific map
  * This is used when joining a new seed room to start fresh
  */
-export async function clearUserProgressForMap(userId: string, mapId: string) {
+async function clearUserProgressForMap(userId: string, mapId: string) {
     const supabase = await createClient();
 
     try {

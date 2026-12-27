@@ -27,17 +27,16 @@ export function ShiftGlobeScene({ children }: { children: ReactNode }) {
   useEffect(() => () => {
     if (navigationTimer.current) clearTimeout(navigationTimer.current);
   }, []);
-  const [route, setRoute] = useState({ current: pathname, from: "", arrived: false });
+  const [route, setRoute] = useState({ current: pathname, arrived: false });
   const [ready, setReady] = useState(false);
   if (route.current !== pathname) {
-    setRoute({ current: pathname, from: route.current ?? "", arrived: false });
+    setRoute({ current: pathname, arrived: false });
     setDeparting(false);
   }
   const onReady = useCallback(() => setReady(true), []);
   const onArrive = useCallback(() => setRoute((current) => ({ ...current, arrived: true })), []);
-  const active = ["/shift", "/shift/next", "/shift/alumni", "/shift/feedback"].includes(pathname);
-  const focusThailand = pathname === "/shift/next" || departing;
-  const animateFocus = route.from === "/shift" || departing;
+  // The other SHIFT pages wear the site look (components/site), so no globe there.
+  const active = pathname === "/shift/feedback";
   const navigateToNext = useCallback(() => {
     if (navigationTimer.current) return;
     setDeparting(true);
@@ -57,7 +56,7 @@ export function ShiftGlobeScene({ children }: { children: ReactNode }) {
         <div className={styles.persistentStage} aria-hidden="true">
           <div className={styles.orb} data-ready={ready} />
           <div className={styles.globe} data-ready={ready}>
-            <ShiftGlobe focusThailand={focusThailand} animateFocus={animateFocus} onReady={onReady} onArrive={onArrive} />
+            <ShiftGlobe focusThailand={departing} animateFocus={departing} onReady={onReady} onArrive={onArrive} />
           </div>
         </div>
         {children}

@@ -56,7 +56,7 @@ export async function GET() {
   );
 
   const teamMap = new Map(
-    (memberships ?? []).map((m: { participant_id: string; hackathon_teams: { name: string } | null }) => [
+    ((memberships ?? []) as unknown as Array<{ participant_id: string; hackathon_teams: { name: string } | null }>).map((m) => [
       m.participant_id,
       m.hackathon_teams?.name ?? null,
     ])

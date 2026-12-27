@@ -41,7 +41,7 @@ const BASE = {
 const DEBRIEF = "company-brain/shift.md, shift[1] debrief: what students said (no names, paraphrased)";
 const COHORT_SOURCE = "lib/content/shift-cohort.ts SHIFT_COHORT_3 (caption last line: name, dates, day count)";
 
-export const INTERVIEW_STORY: StudioSet = {
+const INTERVIEW_STORY: StudioSet = {
   ...BASE,
   slug: "guide-interview-story",
   title: "Guide: tell one project in 60 seconds for the TCAS round 1 interview",
@@ -152,7 +152,7 @@ export const INTERVIEW_STORY: StudioSet = {
   ],
 };
 
-export const PICK_A_PROBLEM: StudioSet = {
+const PICK_A_PROBLEM: StudioSet = {
   ...BASE,
   slug: "guide-pick-a-problem",
   title: "Guide: find one problem worth building for in 20 minutes",
@@ -269,7 +269,7 @@ export const PICK_A_PROBLEM: StudioSet = {
   ],
 };
 
-export const AI_IN_THAI: StudioSet = {
+const AI_IN_THAI: StudioSet = {
   ...BASE,
   slug: "guide-ai-in-thai",
   title: "Guide: tell the AI to reply in Thai, plus a 4-part prompt formula",

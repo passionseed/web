@@ -35,7 +35,7 @@ function pickSignalText(lead: CcScoredLead): string {
   );
 }
 
-export function createCcOutreachDraft(lead: CcScoredLead): CcOutreachDraft {
+function createCcOutreachDraft(lead: CcScoredLead): CcOutreachDraft {
   const firstName = firstNameFromContacts(lead);
   const signalText = pickSignalText(lead);
 

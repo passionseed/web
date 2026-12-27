@@ -63,5 +63,3 @@ export const LIFE_ASPECTS = [
     description: "Meaning, values, spiritual growth, life purpose",
   },
 ] as const;
-
-export type LifeAspectValue = (typeof LIFE_ASPECTS)[number]["value"];

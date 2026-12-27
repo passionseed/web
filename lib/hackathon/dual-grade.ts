@@ -14,8 +14,6 @@ const aiGradeSchema = z.object({
   reasoning: z.string().max(2000),
 });
 
-export type AiGradeResult = z.infer<typeof aiGradeSchema>;
-
 export type ModelGradeResult = {
   model: string;
   status: "passed" | "revision_required" | "pending_review";

@@ -1,6 +1,6 @@
 import { createClient } from "@/utils/supabase/server";
 
-export type FacultyTcasSummary = {
+type FacultyTcasSummary = {
   programCount: number;
   samplePrograms: string[];
 };

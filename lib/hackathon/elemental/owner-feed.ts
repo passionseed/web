@@ -50,7 +50,7 @@ const MAX_TEXT = 200;
 const MAX_NAME = 40;
 
 /** The hand-in deadline: Thu 10 Dec 18:00 Bangkok (facts.ts, kind "due"). */
-export function handinDue(): { day: string; time: string } {
+function handinDue(): { day: string; time: string } {
   // The last "due" slot: the first one is sign-up closing.
   const slot = ELEMENTAL.schedule.filter((s) => s.kind === "due" && s.en === "Hand-in").pop();
   return { day: slot?.date ?? "2026-12-10", time: slot?.time ?? "18:00" };
@@ -67,7 +67,7 @@ export function feedOpensAt(): Date {
 // ---------------------------------------------------------------------------
 
 /** One /tester entry staff haven't removed. Only the shareable fields are ever read. */
-export type FeedTesterInput = { at: string; tried: string | null; changed: string | null };
+type FeedTesterInput = { at: string; tried: string | null; changed: string | null };
 
 export type FeedBooking = { slot: string; status: "pending" | "confirmed" };
 
@@ -98,7 +98,7 @@ export type FeedInput = {
 // Output (the page and the digest render it)
 // ---------------------------------------------------------------------------
 
-export type FeedNote = { at: string; tried: string | null; changed: string | null };
+type FeedNote = { at: string; tried: string | null; changed: string | null };
 
 export type FeedTeam = {
   id: string;

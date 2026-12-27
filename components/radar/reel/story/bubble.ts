@@ -82,7 +82,7 @@ export function placeBubble(size: { w: number; h: number }, speakerX: number, he
  * way from the speaker toward the bubble's centre, so it leans to the
  * speaker, and never closer than two cells to a corner.
  */
-export function tailCells(box: Rect, speakerX: number, headY: number): Rect[] {
+function tailCells(box: Rect, speakerX: number, headY: number): Rect[] {
   const top = box.y + box.h - CELL; // overlap the bubble's last row so the join has no seam
   const tip = headY - CELL;
   const aim = Math.min(Math.max(speakerX, BUBBLE_SIDE + CELL), SAFE.right - CELL);

@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/utils/supabase/admin";
 
 /** Gives up on an event after this many failed pushes. */
-export const MAX_ATTEMPTS = 5;
+const MAX_ATTEMPTS = 5;
 
 export interface OutboxRow {
   id: string;

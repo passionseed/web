@@ -34,7 +34,6 @@ export interface Mover {
 
 /** Boat sprite size (boat and boat_1). */
 export const BOAT_W = 20;
-export const BOAT_H = 12;
 /** How far past either edge the boat turns round, out of sight. */
 const BOAT_TURN = 40;
 const BOAT_FRAMES = ["boat", "boat_1"] as const;
@@ -73,8 +72,7 @@ export function boatAt(tick: number, scene: Pick<IslandScene, "width" | "lanes" 
 }
 
 /** Gull sprite size. */
-export const GULL_W = 8;
-export const GULL_H = 5;
+const GULL_W = 8;
 const GULL_FRAMES = ["gull_0", "gull_1"] as const;
 /** Ticks the pair spends out of sight between crossings. */
 const GULL_GAP = 160;
@@ -91,7 +89,7 @@ export function gullsAt(tick: number, scene: Pick<IslandScene, "width" | "lanes"
 }
 
 /** Cloud shadow sizes. */
-export const CLOUDS = [
+const CLOUDS = [
   { name: "cloud_a", w: 48, h: 16, row: 0.3, offset: 60, gap: 96 },
   { name: "cloud_b", w: 32, h: 12, row: 0.64, offset: 260, gap: 160 },
 ] as const;

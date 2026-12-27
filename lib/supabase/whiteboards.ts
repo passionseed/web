@@ -526,7 +526,7 @@ export async function setTimer(boardId: string, seconds: number | null): Promise
   return timer;
 }
 
-const live = (elements: unknown): unknown[] =>
+const live = (elements: unknown): object[] =>
   ((elements as { isDeleted?: boolean }[] | null) ?? []).filter((el) => !el.isDeleted);
 
 export type WhiteboardVersion = {

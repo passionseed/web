@@ -138,7 +138,7 @@ export async function POST(
     );
 
     // 7. Process results
-    const processedResults = results.map(r =>
+    const processedResults: Parameters<typeof createPartialBatchError>[0] = results.map(r =>
       r.status === 'fulfilled' ? r.value : { success: false, error: r.reason, index: 0 }
     );
 

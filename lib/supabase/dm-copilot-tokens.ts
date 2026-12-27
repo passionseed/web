@@ -15,7 +15,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 export const COPILOT_TOKEN_PREFIX = "psdmlp_";
-export const COPILOT_TOKEN_BYTES = 32;
+const COPILOT_TOKEN_BYTES = 32;
 export const DEFAULT_TOKEN_TTL_DAYS = 90;
 
 export interface CopilotTokenRow {
@@ -27,12 +27,6 @@ export interface CopilotTokenRow {
   expires_at: string;
   revoked_at: string | null;
   created_at: string;
-}
-
-export interface MintedToken {
-  /** Raw bearer. Shown to the operator exactly once. Never stored. */
-  raw: string;
-  row: CopilotTokenRow;
 }
 
 /**
@@ -78,7 +72,7 @@ export function safeEqualHex(a: string, b: string): boolean {
   return timingSafeEqual(aBuf, bBuf);
 }
 
-export interface VerifiedToken {
+interface VerifiedToken {
   id: string;
   user_id: string;
 }
