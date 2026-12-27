@@ -4,7 +4,6 @@ import Link from "next/link";
 
 import s from "@/components/shift/high/loop/loop.module.css";
 import { Back } from "@/components/shift/high/loop/LoopShell";
-import m from "@/components/shift/high/map/map.module.css";
 import { PLANETS } from "@/lib/content/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
@@ -20,7 +19,6 @@ export function AllPlanets() {
   return (
     <div className={s.form}>
       <Back href={VOYAGE_ROUTES.sky}>ท้องฟ้าของทีม</Back>
-      <h1 className={m.title}>ดาวทั้งหมด</h1>
       <StarMap team={team} />
       <h2 className={w.listed}>ดูเป็นรายการ</h2>
       <ul className={s.queue}>

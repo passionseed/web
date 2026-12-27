@@ -5,7 +5,7 @@ import { PLANETS } from "@/lib/content/shift-high/voyage";
 
 import type { Voyage } from "../voyage";
 import { SAMPLE_VOYAGES } from "../voyageSample";
-import { goalOf, hazeSrc, HOLE_SRC, planetSrc, sceneOf, STRETCHES, stretchOf, worldSrc } from "../voyageScene";
+import { goalOf, hazeSrc, HOLE_SRC, nearSrc, planetSrc, sceneOf, STRETCHES, stretchOf, worldSrc } from "../voyageScene";
 
 const teamOf = (id: string) => SAMPLE_VOYAGES.find((team) => team.id === id)!;
 /** The team with three finished loops, with as many as asked. */
@@ -21,7 +21,7 @@ it("changes colour with every finished loop, and starts again after the last", (
 });
 
 it("has a picture for every planet in every colour", () => {
-  const files = STRETCHES.flatMap((stretch) => [hazeSrc(stretch), ...PLANETS.flatMap(({ n }) => [worldSrc(n, stretch), planetSrc(n, stretch)])]);
+  const files = STRETCHES.flatMap((stretch) => [hazeSrc(stretch), ...PLANETS.flatMap(({ n }) => [worldSrc(n, stretch), planetSrc(n, stretch), nearSrc(n, stretch)])]);
   for (const file of [HOLE_SRC, ...files]) expect([file, existsSync(join(process.cwd(), "public", file))]).toEqual([file, true]);
 });
 

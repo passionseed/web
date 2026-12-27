@@ -34,7 +34,7 @@ export function Landed() {
       <section className={h.now}>
         <p>{`บินครบ ${loops.length} รอบ · ${LOG_LINES.think}`}</p>
         <h1>{landing.think}</h1>
-        <Link className={h.go} href={VOYAGE_ROUTES.sky}>
+        <Link className={h.go} href={VOYAGE_ROUTES.fly}>
           บินต่อ
         </Link>
         <Link className={h.also} href={VOYAGE_ROUTES.log}>

@@ -1,69 +1,101 @@
 "use client";
 
+import { Play } from "lucide-react";
 import Link from "next/link";
-import { type CSSProperties, useMemo } from "react";
+import { type CSSProperties, useMemo, useRef, useState } from "react";
 
+import m from "@/components/shift/high/map/map.module.css";
 import { Rocket } from "@/components/request-for-winners/theme-test/Rocket";
 import { FIRST_LOOP, planetOf } from "@/lib/content/shift-high/voyage";
 import { rocketColors } from "@/lib/shift-high/rocket";
-import { isGuided, type Voyage } from "@/lib/shift-high/voyage";
-import { MAP_HEIGHT, MAP_HOLE, MAP_PLANETS, mapOf, type Point } from "@/lib/shift-high/voyageMap";
+import { finished, isGuided, loopNumber, openLoop, type Voyage } from "@/lib/shift-high/voyage";
+import { placeName, type Trip } from "@/lib/shift-high/voyageFlight";
+import { MAP_HEIGHT, MAP_HOLE, MAP_PLANETS, pathOf, type Point, type Way, wayOf } from "@/lib/shift-high/voyageMap";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
-import { HOLE_SRC, planetSrc, stretchOf } from "@/lib/shift-high/voyageScene";
+import { goalOf, HOLE_SRC, planetSrc, stretchOf } from "@/lib/shift-high/voyageScene";
 
+import { Flight } from "./Flight";
 import v from "./map.module.css";
 import { planetUse } from "./planetUse";
+import { isStill } from "./still";
+import { useVoyage } from "./VoyageProvider";
 
+const NONE: readonly number[] = [];
 const at = ({ x, y }: Point, more: Record<string, string | number> = {}) => ({ "--x": x, "--y": y, ...more }) as CSSProperties;
 
-/** How large the home map's world is, in the map's own measure, and the most a small planet is blown up to get there. */
-const HOME_WORLD = 90;
-const NEAR_MAX = 9;
-
-/** All seven planets from far off, the way the team has flown and where it is now. Planets keep their places; the team moves. */
+/**
+ * All seven planets from far off, and one clear way through them: where the team came from, where it is and where it
+ * goes next. The button flies it, right behind the rocket. Coming from the home sky the camera first pulls back.
+ */
 export function StarMap({ team }: { team: Voyage }) {
-  const { stops, legs, ship, over } = useMemo(() => mapOf(team, isGuided(team) ? FIRST_LOOP.planets : []), [team]);
-  const stretch = stretchOf(stops.length);
+  const { cameFrom } = useVoyage();
+  const first = isGuided(team) ? FIRST_LOOP.planets : NONE;
+  const way = useMemo(() => wayOf(team, first), [team, first]);
+  const { places, legs, here, ship } = way;
+  const map = useRef<HTMLElement>(null);
+  const [trip, setTrip] = useState<Trip | null>(() => {
+    if (cameFrom !== VOYAGE_ROUTES.sky || isStill()) return null;
+    return { kind: "out", over: team.stuck ? "hole" : (goalOf(team, first)[0] ?? finished(team).at(-1)?.planets.at(-1) ?? 1) };
+  });
+  const stretch = stretchOf(finished(team).length);
+  const onWay = new Set(places.map((place) => place.at));
   return (
-    <nav className={v.map} aria-label="แผนที่ดาวทั้งหมด" style={at(over, { "--near": Math.min(NEAR_MAX, HOME_WORLD / over.radius) })}>
-      <svg className={v.way} viewBox={`0 0 100 ${MAP_HEIGHT}`} aria-hidden="true">
-        {legs.map((leg, i) => (
-          // The further back, the fainter.
-          <path key={i} d={leg} opacity={0.35 + (0.5 * (i + 1)) / legs.length} />
-        ))}
-      </svg>
-      {MAP_PLANETS.map(({ n, radius, side, ...spot }) => {
-        const { now, ever, used } = planetUse(team, n);
-        return (
-          <Link key={n} href={VOYAGE_ROUTES.planet(n)} className={v.star} data-side={side} data-dim={now || used ? undefined : "true"} style={at(spot, { "--r": radius })}>
+    <>
+      <header className={v.head}>
+        <h1 className={m.title}>ดาวทั้งหมด</h1>
+        {legs.length > 0 && (
+          <button type="button" className={v.play} onClick={() => setTrip({ kind: "tour", from: 0, to: legs.length })}>
+            <Play aria-hidden="true" />
+            บินดูเส้นทาง
+          </button>
+        )}
+      </header>
+      <p className={v.route}>{routeLine(team, way)}</p>
+      <nav ref={map} className={v.map} aria-label="แผนที่ดาวทั้งหมด">
+        <svg className={v.way} viewBox={`0 0 100 ${MAP_HEIGHT}`} aria-hidden="true">
+          {legs.map((leg, i) => (
+            <path key={i} d={pathOf(leg)} data-ahead={i >= here ? "true" : undefined} />
+          ))}
+        </svg>
+        {MAP_PLANETS.map(({ n, radius, side, ...spot }) => {
+          const { now, ever, used } = planetUse(team, n);
+          return (
+            <Link key={n} href={VOYAGE_ROUTES.planet(n)} className={v.star} data-side={side} data-way={onWay.has(n) ? "true" : undefined} data-dim={now || used || onWay.has(n) ? undefined : "true"} style={at(spot, { "--r": radius })}>
+              <span className={v.globe}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={planetSrc(n, stretch)} alt="" width={320} height={320} data-ringed={n === 6 ? "true" : undefined} />
+              </span>
+              <span className={v.name}>
+                {planetOf(n).name}
+                {/* In sight only in the list: here the way is the one thing to read. */}
+                <span className="sr-only">{[now, ever].filter(Boolean).join(" ")}</span>
+              </span>
+            </Link>
+          );
+        })}
+        {team.stuck && (
+          <Link href={VOYAGE_ROUTES.hole} className={v.star} data-way="true" style={at(MAP_HOLE, { "--r": MAP_HOLE.radius })}>
             <span className={v.globe}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={planetSrc(n, stretch)} alt="" width={320} height={320} data-ringed={n === 6 ? "true" : undefined} />
+              <img className={v.hole} src={HOLE_SRC} alt="" />
             </span>
-            <span className={v.name}>
-              {planetOf(n).name}
-              {now && <small>{now}</small>}
-              {/* Seven times "never used" would be noise, so there a dim planet with no words says it. */}
-              <small className={used ? undefined : "sr-only"}>{ever}</small>
-            </span>
+            <span className={v.name}>หลุมดำ</span>
           </Link>
-        );
-      })}
-      {team.stuck && (
-        <Link href={VOYAGE_ROUTES.hole} className={v.star} style={at(MAP_HOLE, { "--r": MAP_HOLE.radius })}>
-          <span className={v.globe}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className={v.hole} src={HOLE_SRC} alt="" />
-          </span>
-          <span className={v.name}>หลุมดำ</span>
-        </Link>
-      )}
-      {stops.map((spot, i) => (
-        <i key={i} className={v.stop} style={at(spot)} />
-      ))}
-      <span className={v.ship} style={at(ship, { "--turn": `${ship.turn}deg` })} aria-hidden="true">
-        <Rocket design={rocketColors(1234567)} idPrefix="voyage-map-rocket" />
-      </span>
-    </nav>
+        )}
+        {places.map((place, i) => i !== here && <i key={i} className={v.stop} data-ahead={i > here ? "true" : undefined} style={at(place)} />)}
+        <span className={v.ship} style={at(ship, { "--turn": `${ship.turn}deg` })} aria-hidden="true">
+          <Rocket design={rocketColors(1234567)} idPrefix="voyage-map-rocket" />
+        </span>
+      </nav>
+      {trip && <Flight way={way} trip={trip} stretch={stretch} frame={map} onDone={() => setTrip(null)} />}
+    </>
   );
+}
+
+/** The way in words: "รอบที่ 4: คนจริงลอง → กลับมาใช้ไหม". DRAFT */
+function routeLine(team: Voyage, { places }: Way): string {
+  const names = places.map(({ at: place }) => placeName(place, (n) => planetOf(n).name)).filter(Boolean);
+  if (team.stuck || names.length === 0) return names.join(" → ") || "ยังไม่ได้เลือกดาวรอบนี้";
+  const loop = openLoop(team) || isGuided(team) ? loopNumber(team) : finished(team).length;
+  return `รอบที่ ${loop}: ${names.join(" → ")}`;
 }

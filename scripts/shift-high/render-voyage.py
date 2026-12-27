@@ -226,20 +226,26 @@ def horizon(xx, yy):
     return v, np.clip((k - np.hypot(X, Y)) * 719 + 0.5, 0, 1)
 
 
-def planets(only=None):
+def planets(only=None, name="planet", size=320, quality=84):
     """Each body whole, for the sky and the lists. Two times too large, then halved, so edges stay clean."""
+    k = size / 320
     for n, (ax, ay, f) in SMALL_TURN.items():
         if only and n != only:
             continue
-        xx, yy = grid(640, 640)
+        xx, yy = grid(size * 2, size * 2)
         if n == 6:
-            v, m = ringed(xx, yy, 320, 320, 134, SUN, 0.26, -0.32, 1.28, 2.25, 11, 0.86, n=6, f=f, ax=ax, ay=ay, air=0.05)
+            v, m = ringed(xx, yy, size, size, 134 * k, SUN, 0.26, -0.32, 1.28, 2.25, 11, 0.86, n=6, f=f, ax=ax, ay=ay, air=0.05)
         else:
-            v, m = globe(xx, yy, 320, 320, 312, n, SUN, f=f, ax=ax, ay=ay, air=0.06 if n in (1, 3, 5, 7) else 0)
-        half = lambda a: a.reshape(320, 2, 320, 2).mean((1, 3))
+            v, m = globe(xx, yy, size, size, 312 * k, n, SUN, f=f, ax=ax, ay=ay, air=0.06 if n in (1, 3, 5, 7) else 0)
+        half = lambda a: a.reshape(size, 2, size, 2).mean((1, 3))
         a = half(m)
         for family in RAMPS:
-            save(half(v * m) / np.maximum(a, 1e-3), f"planet-{n}", family, a, grain=0.006, quality=84)
+            save(half(v * m) / np.maximum(a, 1e-3), f"{name}-{n}", family, a, grain=0.006, quality=quality)
+
+
+def near(only=None):
+    """The same bodies twice as sharp, for flying past them."""
+    planets(only, "near", 640, 74)
 
 
 def haze():
@@ -272,7 +278,7 @@ def hole():
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    jobs = {"worlds": worlds, "planets": planets, "haze": haze, "hole": hole}
+    jobs = {"worlds": worlds, "planets": planets, "near": near, "haze": haze, "hole": hole}
     asked = sys.argv[1:]
     if asked:
         jobs[asked[0]](*(int(x) for x in asked[1:]))

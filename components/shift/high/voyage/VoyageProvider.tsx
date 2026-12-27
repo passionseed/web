@@ -21,6 +21,8 @@ type VoyageState = {
   reset: () => void;
   /** The page before this one, inside the preview. Null after a reload. */
   cameFrom: string | null;
+  /** False until what the tab kept has been read. */
+  ready: boolean;
 };
 
 const VoyageContext = createContext<VoyageState | null>(null);
@@ -45,6 +47,7 @@ const START: State = { teams: SAMPLE_VOYAGES, mineId: "new", drafts: {} };
 
 export function VoyageProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(START);
+  const [ready, setReady] = useState(false);
   const path = usePathname();
   const [trip, setTrip] = useState<{ at: string; cameFrom: string | null }>({ at: path, cameFrom: null });
   // While drawing, not after: the first frame of a page already knows where the camera comes from.
@@ -56,6 +59,7 @@ export function VoyageProvider({ children }: { children: ReactNode }) {
       const saved = window.sessionStorage.getItem(VOYAGE_KEY);
       if (saved) setState({ ...START, ...(JSON.parse(saved) as Partial<State>) });
     } catch {}
+    setReady(true);
   }, []);
 
   const save = useCallback((next: (old: State) => State) => {
@@ -78,8 +82,9 @@ export function VoyageProvider({ children }: { children: ReactNode }) {
       setDraft: (key, patch) => save((old) => ({ ...old, drafts: { ...old.drafts, [key]: { ...old.drafts[key], ...patch } } })),
       reset: () => save((old) => ({ ...START, mineId: old.mineId })),
       cameFrom: trip.cameFrom,
+      ready,
     }),
-    [state, save, trip.cameFrom],
+    [state, save, trip.cameFrom, ready],
   );
   return <VoyageContext.Provider value={voyage}>{children}</VoyageContext.Provider>;
 }

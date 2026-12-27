@@ -68,7 +68,8 @@ export function PlanLoop() {
   if (at === LOOK) {
     const fly = () => {
       update(team.id, (old) => flyLoop(old, draft as Plan));
-      router.push(VOYAGE_ROUTES.loop);
+      // A new loop flies there. Only the plan of this one changed: straight back to it.
+      router.push(open ? VOYAGE_ROUTES.loop : VOYAGE_ROUTES.fly);
     };
     return (
       <div className={s.form}>

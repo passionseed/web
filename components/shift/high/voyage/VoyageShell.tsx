@@ -18,9 +18,9 @@ import { useVoyage } from "./VoyageProvider";
 
 const CALM: readonly string[] = [VOYAGE_ROUTES.plan, VOYAGE_ROUTES.land, VOYAGE_ROUTES.before, VOYAGE_ROUTES.hole];
 
-/** Between the home sky and the whole map the camera pulls back, and in again. */
-function cameraFor(path: string, cameFrom: string | null): "out" | "in" | undefined {
-  if (path === VOYAGE_ROUTES.planets && cameFrom === VOYAGE_ROUTES.sky) return "out";
+/** How the home sky opens: "in" from the whole map, "land" from a flight that ended over the same world. */
+function cameraFor(path: string, cameFrom: string | null): "in" | "land" | undefined {
+  if (path === VOYAGE_ROUTES.sky && cameFrom === VOYAGE_ROUTES.fly) return "land";
   if (path === VOYAGE_ROUTES.sky && cameFrom === VOYAGE_ROUTES.planets) return "in";
   return undefined;
 }

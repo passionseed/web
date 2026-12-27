@@ -1,11 +1,14 @@
 /* The whole map (StarMap). Its box keeps one shape on every screen, and everything in it is placed in hundredths of the
    box's width (cqw), the same numbers as lib/shift-high/voyageMap.ts. Only the names are in pixels. */
-.map { position: relative; z-index: 0; left: 50%; width: min(100vw, 520px, max(330px, (100svh - 138px) / 1.6)); aspect-ratio: 100 / 160; container-type: inline-size; transform: translateX(-50%); }
+.map { position: relative; z-index: 0; left: 50%; width: min(100vw, 520px, max(330px, (100svh - 170px) / 1.6)); aspect-ratio: 100 / 160; container-type: inline-size; transform: translateX(-50%); }
 .map > * { position: absolute; }
 
 .way { inset: 0; width: 100%; height: 100%; overflow: visible; }
-.way path { fill: none; stroke: var(--soft); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.way path { fill: none; stroke: #fff; stroke-width: 1.5px; stroke-linecap: round; opacity: 0.45; vector-effect: non-scaling-stroke; }
+/* Still ahead: dashes that run the way we will fly. */
+.way path[data-ahead] { stroke-width: 2px; stroke-dasharray: 5 8; opacity: 0.95; }
 .stop { left: calc(var(--x) * 1cqw); top: calc(var(--y) * 1cqw); width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #fff; }
+.stop[data-ahead] { width: 9px; height: 9px; margin: -4.5px; border: 2px solid #fff; background: var(--bg); }
 
 /* A finger's width at least, name included. The globe's middle is the planet's place. */
 .star { left: calc(var(--x) * 1cqw); top: calc((var(--y) - var(--r)) * 1cqw); display: grid; justify-items: center; align-content: start; gap: 5px; min-width: 64px; min-height: 48px; color: #fff; text-align: center; text-decoration: none; transform: translateX(-50%); }
@@ -15,11 +18,10 @@
 /* Saturn's ring reaches past its globe. */
 .globe img[data-ringed] { width: 215%; }
 .globe .hole { width: 195%; }
-.name { font-size: 14px; font-weight: 500; line-height: 1.45; white-space: nowrap; }
-.name small { display: block; color: var(--soft); font-size: 13px; font-weight: 400; }
+.name { color: var(--soft); font-size: 14px; line-height: 1.45; white-space: nowrap; }
+.star[data-way] .name { color: #fff; font-weight: 600; }
 /* Never used: far from any light. Its name stays easy to read. */
 .star[data-dim] img { filter: brightness(0.7); }
-.star[data-dim] .name { color: var(--soft); font-weight: 400; }
 .star:active { opacity: 0.75; }
 .star:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 12px; }
 
@@ -28,15 +30,13 @@
 
 .listed { margin: 28px 0 0; font-size: 21px; font-weight: 600; }
 
-/* ---- the camera: from the home map it pulls back, once and slowly, from the world the ship is over */
-@media (prefers-reduced-motion: no-preference) {
-  [data-camera="out"] .map { transform-origin: calc(var(--x) * 1%) calc(var(--y) / 1.6 * 1%); animation: pullBack 2.8s cubic-bezier(0.3, 0, 0.12, 1) backwards; }
-  [data-camera="out"] .name { animation: show 1s 1.7s ease-out backwards; }
-  [data-camera="out"] .way, [data-camera="out"] .stop { animation: show 1.2s 1.3s ease-out backwards; }
-  [data-camera="out"] .listed, [data-camera="out"] .listed + ul { animation: show 1s 1.9s ease-out backwards; }
-}
-@keyframes pullBack {
-  from { transform: translateX(-50%) translate(calc((50 - var(--x)) * 1%), calc((130 - var(--y)) / 1.6 * 1%)) scale(var(--near)); opacity: 0; }
-  25% { opacity: 1; }
-}
-@keyframes show { from { opacity: 0; } }
+.route { margin: 2px 0 0; color: #fff; font-size: min(16px, 3.9vw); line-height: 1.5; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; }
+.play { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px 0 14px; border: 0; border-radius: 999px; background: #fff; color: var(--navy); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 0.1s; }
+.play:active { transform: scale(0.96); }
+.play svg { width: 16px; height: 16px; fill: currentColor; }
+
+@media (prefers-reduced-motion: no-preference) { .way path[data-ahead] { animation: ahead 1.6s linear infinite; } }
+@keyframes ahead { to { stroke-dashoffset: -26; } }
+/* With less motion there is nothing to fly: the way is drawn, and that is enough. */
+@media (prefers-reduced-motion: reduce) { .play { display: none; } }

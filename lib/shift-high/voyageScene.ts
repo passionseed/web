@@ -24,6 +24,8 @@ export const stretchOf = (loops: number): Stretch => STRETCHES[loops % STRETCHES
 const BASE = "/shift-high/voyage";
 export const worldSrc = (n: number, stretch: Stretch) => `${BASE}/world-${n}-${stretch.id}.webp`;
 export const planetSrc = (n: number, stretch: Stretch) => `${BASE}/planet-${n}-${stretch.id}.webp`;
+/** The same planet twice as sharp, for flying past it. */
+export const nearSrc = (n: number, stretch: Stretch) => `${BASE}/near-${n}-${stretch.id}.webp`;
 export const hazeSrc = (stretch: Stretch) => `${BASE}/haze-${stretch.id}.webp`;
 export const HOLE_SRC = `${BASE}/hole-cold.webp`;
 
@@ -98,8 +100,8 @@ const STOP_GAP = 0.27;
 export function sceneOf(team: Voyage, goal: readonly number[]): Scene {
   const loops = finished(team);
   const last = loops[loops.length - 1];
-  // Between two loops the team is still over the planet it last used.
-  const giant = team.stuck ? null : (goal[0] ?? last?.planets[0] ?? PLANETS[0].n);
+  // Between two loops the team is still over the planet where the last one ended.
+  const giant = team.stuck ? null : (goal[0] ?? last?.planets.at(-1) ?? PLANETS[0].n);
   const near = (team.stuck ? [] : goal.slice(1, 3)).map((n, i) => ({ n, ...(loops.length > 0 ? NEAR_LATER : NEAR_FIRST)[i] }));
   const rest = PLANETS.map(({ n }) => n).filter((n) => n !== giant && !near.some((one) => one.n === n));
   const been = rest.filter((n) => usedIn(team, n).length > 0);

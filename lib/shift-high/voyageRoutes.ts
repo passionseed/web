@@ -13,6 +13,8 @@ export const VOYAGE_ROUTES = {
   land: `${BASE}/land`,
   /** The still screen right after a loop closes. */
   landed: `${BASE}/landed`,
+  /** The ship on its way to the next planet, then the sky. */
+  fly: `${BASE}/fly`,
   log: `${BASE}/log`,
   /** All seven on one map, then in a list. */
   planets: `${BASE}/planets`,

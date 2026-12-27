@@ -1,18 +1,20 @@
 import { PLANETS } from "@/lib/content/shift-high/voyage";
 
 import type { Voyage } from "../voyage";
-import { BERTHS, type Box, isOnName, MAP_HEIGHT, MAP_PLANETS, mapOf, nameBox, pointsOf, STOPS } from "../voyageMap";
+import { BERTHS, type Box, isOnName, MAP_HEIGHT, MAP_PLANETS, nameBox, pointsOf, STOPS, wayOf } from "../voyageMap";
 import { SAMPLE_VOYAGES } from "../voyageSample";
 
 const team = (id: string) => SAMPLE_VOYAGES.find((one) => one.id === id)!;
-const flown = (planets: number[]): Voyage => ({ ...team("one"), loops: planets.map((n) => ({ ...team("one").loops[0], planets: [n] })) });
-const meet = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-/** The curve itself, without the straight way in from outside the picture. */
-const line = (path: string) => {
-  const [ax, ay, bx, by, cx, cy, dx, dy] = path.match(/-?[\d.]+/g)!.map(Number).slice(-8);
-  return pointsOf([{ x: ax, y: ay }, { x: bx, y: by }, { x: cx, y: cy }, { x: dx, y: dy }]);
+/** A team that ended a loop at one planet and now flies to others. */
+const flying = (from: number, planets: number[]): Voyage => {
+  const [loop] = team("one").loops;
+  return { ...team("one"), loops: [{ ...loop, planets: [from] }, { ...loop, planets, landing: null }] };
 };
-
+const stops = (id: string, first: number[] = []) => {
+  const { places, here } = wayOf(team(id), first);
+  return [places.map(({ at }) => at), here];
+};
+const meet = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 describe("the whole map", () => {
   it("has room for all seven names, in clearly different sizes", () => {
     expect(MAP_PLANETS.map(({ n }) => n)).toEqual(PLANETS.map(({ n }) => n));
@@ -40,24 +42,26 @@ describe("the whole map", () => {
     for (const places of [...STOPS, ...BERTHS]) expect(places.length).toBeGreaterThan(0);
   });
 
-  it("draws one stop a finished loop and a line to the ship, and nothing before the first", () => {
-    expect(mapOf(team("new"), [1, 3, 5])).toMatchObject({ stops: [], legs: [] });
-    expect(mapOf(team("three"), []).stops).toHaveLength(3);
-    expect(mapOf(team("eight"), []).legs).toHaveLength(9);
+  it("shows one way only: where the team came from, where it is and where it goes next", () => {
+    expect(stops("new", [1, 3, 5])).toEqual([["start", 1, 3, 5], 0]);
+    expect(stops("real")).toEqual([["start", 1, 2], 1]);
+    // Between two loops: the last one, with the ship at its end.
+    expect(stops("one")).toEqual([["start", 1, 3, 5], 3]);
+    // This loop begins where the last one ended.
+    expect(stops("three")).toEqual([[5, 6], 0]);
+    expect(stops("eight")).toEqual([[6, 7], 0]);
+    expect(stops("stuck")).toEqual([[1, "hole"], 1]);
   });
 
-  it("never moves what is already drawn when another loop ends", () => {
-    const eight = team("eight");
-    const before = mapOf({ ...eight, loops: eight.loops.slice(0, 5) }, []);
-    const after = mapOf(eight, []);
-    expect(after.stops.slice(0, 5)).toEqual(before.stops);
-    expect(after.legs.slice(0, 5)).toEqual(before.legs.slice(0, 5));
-  });
-
-  it("keeps the line off every name, however long a team flies and wherever it goes", () => {
-    const ways = [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [7, 6, 5, 4, 3, 2, 1, 7, 6, 5, 4, 3, 2, 1], [3, 4, 3, 4, 3, 4, 3, 4, 3, 4]];
-    // Every planet to every other, in ways of eight.
-    for (let step = 1; step < 7; step++) for (let from = 0; from < 7; from++) ways.push(Array.from({ length: 8 }, (_, i) => ((from + i * step) % 7) + 1));
-    for (const way of ways) for (const leg of mapOf(flown(way), []).legs) expect(line(leg).some(isOnName)).toBe(false);
+  it("keeps the way off every name, from any planet to any loop", () => {
+    for (let from = 1; from <= 7; from++) {
+      for (let a = 1; a <= 7; a++) {
+        for (let b = a + 1; b <= 7; b++) {
+          const { places, legs } = wayOf(flying(from, [a, b]), []);
+          expect(legs).toHaveLength(places.length - 1);
+          for (const leg of legs) expect(pointsOf(leg).some(isOnName)).toBe(false);
+        }
+      }
+    }
   });
 });

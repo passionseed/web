@@ -12,6 +12,7 @@ import { HOLE_SRC, planetSrc, sceneOf, type Spot, stretchOf, worldSrc } from "@/
 
 import { Planet } from "./Planet";
 import v from "./sky.module.css";
+import { useVoyage } from "./VoyageProvider";
 
 const at = ({ x, y }: Spot, more: Record<string, string | number> = {}) => ({ left: `${x}%`, top: `${y}%`, ...more }) as CSSProperties;
 
@@ -23,7 +24,9 @@ export function Sky({ team, goal }: { team: Voyage; goal: readonly number[] }) {
   const loops = finished(team).length;
   const stretch = stretchOf(loops);
   const scene = sceneOf(team, goal);
-  const arriving = useArrival(team.id, loops);
+  const { cameFrom } = useVoyage();
+  // After a flight the camera is already there.
+  const arriving = useArrival(team.id, loops) && cameFrom !== VOYAGE_ROUTES.fly;
   return (
     <div className={v.sky} data-arriving={arriving ? "true" : undefined}>
       <div className={v.above}>

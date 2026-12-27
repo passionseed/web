@@ -8,6 +8,7 @@ import { SAMPLE_VOYAGES } from "@/lib/shift-high/voyageSample";
 import { AllPlanets } from "../AllPlanets";
 import { BeforeLoop } from "../BeforeLoop";
 import { BlackHolePage } from "../BlackHolePage";
+import { FlyOn } from "../FlyOn";
 import { Landed } from "../Landed";
 import { LandLoop } from "../LandLoop";
 import { LoopPage } from "../LoopPage";
@@ -21,8 +22,10 @@ import { VOYAGE_KEY, VoyageProvider } from "../VoyageProvider";
 import { VoyageShell } from "../VoyageShell";
 
 const push = jest.fn();
+const replace = jest.fn();
+const mockRouter = { push, replace };
 let mockPath = "/shift-high/voyage";
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => mockPath }));
+jest.mock("next/navigation", () => ({ useRouter: () => mockRouter, usePathname: () => mockPath }));
 
 beforeAll(() => {
   window.scrollTo = jest.fn();
@@ -30,6 +33,7 @@ beforeAll(() => {
 beforeEach(() => {
   window.sessionStorage.clear();
   push.mockClear();
+  replace.mockClear();
   mockPath = "/shift-high/voyage";
 });
 
@@ -73,16 +77,22 @@ describe("the student side", () => {
     }
   });
 
-  it("says in words on the map what is in this loop and how often a planet was used, and shows the way flown", () => {
+  it("shows from which planet to which this loop goes, in words and as one line, and can fly it", () => {
     as("three");
     show(<AllPlanets />);
+    expect(screen.getByText("รอบที่ 4: คนจริงลอง → กลับมาใช้ไหม")).toBeInTheDocument();
     const map = within(screen.getByRole("navigation", { name: "แผนที่ดาวทั้งหมด" }));
-    expect(map.getByRole("link", { name: /^คนจริงลอง/ })).toHaveTextContent("อยู่ในรอบนี้ใช้แล้ว 2 รอบ");
-    expect(map.getByRole("link", { name: /^กลับมาใช้ไหม/ })).toHaveTextContent("อยู่ในรอบนี้");
-    expect(map.getByRole("link", { name: /^เล่าให้ฟัง/ })).toHaveTextContent("ยังไม่เคยใช้");
-    // Three loops and the one being flown.
-    expect(document.querySelectorAll("nav > svg path")).toHaveLength(4);
+    expect(screen.getByRole("button", { name: "บินดูเส้นทาง" })).toBeInTheDocument();
+    expect(document.querySelectorAll("nav > svg path")).toHaveLength(1);
+    // How often a planet was used is in the list, and for screen readers on the map.
+    expect(map.getByRole("link", { name: /^คนจริงลอง/ })).toHaveTextContent("อยู่ในรอบนี้ ใช้แล้ว 2 รอบ");
     expect(map.queryByRole("link", { name: "หลุมดำ" })).toBeNull();
+  });
+
+  it("goes straight home when nothing can fly: less motion, or the ship is already there", () => {
+    as("three");
+    show(<FlyOn />);
+    expect(replace).toHaveBeenCalledWith("/shift-high/voyage");
   });
 
   it("puts the black hole on the map only for a team that is in it", () => {
@@ -91,7 +101,7 @@ describe("the student side", () => {
     expect(screen.getByRole("link", { name: "หลุมดำ" })).toHaveAttribute("href", "/shift-high/voyage/hole");
   });
 
-  it("pulls the camera back from the home sky to the map, in again on the way home, and not from anywhere else", () => {
+  it("brings the camera in on the way home from the map, sets it down after a flight, and leaves it still otherwise", () => {
     const at = (path: string) => {
       mockPath = path;
       view.rerender(<VoyageProvider><VoyageShell>x</VoyageShell></VoyageProvider>);
@@ -99,11 +109,12 @@ describe("the student side", () => {
     };
     const view = render(<VoyageProvider><VoyageShell>x</VoyageShell></VoyageProvider>);
     expect(at("/shift-high/voyage")).toBeNull();
-    expect(at("/shift-high/voyage/planets")).toBe("out");
-    expect(at("/shift-high/voyage")).toBe("in");
-    expect(at("/shift-high/voyage/planets")).toBe("out");
-    expect(at("/shift-high/voyage/planet/3")).toBeNull();
     expect(at("/shift-high/voyage/planets")).toBeNull();
+    expect(at("/shift-high/voyage")).toBe("in");
+    expect(at("/shift-high/voyage/fly")).toBeNull();
+    expect(at("/shift-high/voyage")).toBe("land");
+    expect(at("/shift-high/voyage/log")).toBeNull();
+    expect(at("/shift-high/voyage")).toBeNull();
   });
 
   it("moves the camera once after a finished loop, and not again on the way back", () => {
@@ -118,7 +129,7 @@ describe("the student side", () => {
     as("one");
     show(<Landed />);
     expect(asked()).toBe("ที่ขาดคือชื่อตึกในตาราง ไม่ใช่แผนที่");
-    expect(screen.getByRole("link", { name: "บินต่อ" })).toHaveAttribute("href", "/shift-high/voyage");
+    expect(screen.getByRole("link", { name: "บินต่อ" })).toHaveAttribute("href", "/shift-high/voyage/fly");
   });
 
   it("starts loop 1 with only a captain, a guess, who and when to fill in", () => {
