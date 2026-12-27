@@ -21,7 +21,7 @@ interface SheetBase {
   accent?: string;
 }
 
-export interface GuideSourcesSheetProps extends SheetBase {
+interface GuideSourcesSheetProps extends SheetBase {
   /** The level title, e.g. "เงินเดือนจริงในไทย". */
   titleTh: string;
   facts: readonly Fact[];
@@ -32,7 +32,7 @@ export interface GuideSourcesSheetProps extends SheetBase {
 }
 
 /** @deprecated DB deck chapters (removed in Unit 6). */
-export interface LegacySourcesSheetProps extends SheetBase {
+interface LegacySourcesSheetProps extends SheetBase {
   chapterTitleTh: string;
   sources: readonly GuideSource[];
   updatedAt: string | null;

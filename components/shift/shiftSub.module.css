@@ -1,0 +1,346 @@
+/* The pages under /shift (rounds, apply, next, school, alumni) in the site
+   look: flat on the night, thin dividers, no boxes. /shift itself is
+   shiftPage.module.css.
+
+   Parts shared with pages that still wear the riso print (the payment block,
+   form questions, the PDPA notice) read their colours from the --shift-* and
+   --flow-* variables, so setting them here dresses those parts too. */
+
+.page {
+  --shift-bg: var(--site-ink);
+  --shift-text: var(--site-paper);
+  --shift-accent1: var(--site-accent);
+  --shift-accent2: #ffb4a8; /* errors, 11.4:1 on the page */
+  --shift-accent3: var(--site-accent);
+  --shift-accent4: var(--site-accent);
+  --shift-chip-radius: 999px;
+  --shift-chip-shadow: none;
+  --shift-placeholder: var(--site-muted);
+  --flow-panel-bg: transparent;
+  --flow-panel-shadow: inset 0 -1px 0 var(--site-hair);
+  --flow-panel-radius: 0;
+  position: relative;
+  padding-bottom: 32px;
+  overflow-x: clip;
+}
+.page :global(.font-kodchasan),
+.page :global(.font-bai-jamjuree) {
+  font-family: var(--site-font-display);
+}
+.page :global(.text-xs) {
+  font-size: 0.875rem;
+}
+.page button[data-variant="discord"] {
+  color: var(--site-accent-ink);
+  background: #fff;
+  box-shadow: none;
+}
+.page a:focus-visible,
+.page button:focus-visible,
+.page summary:focus-visible {
+  outline: 2px solid var(--site-paper);
+  outline-offset: 3px;
+}
+
+/* ---------- First screen ---------- */
+
+.name {
+  display: block;
+}
+.pitch {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.55em;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+/* A headline that runs longer than /shift's. */
+h1.long {
+  font-size: clamp(28px, 7.3vw, 38px);
+  text-wrap: balance;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin-top: 24px;
+}
+.picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.picture figcaption {
+  font-size: 0.875rem;
+  color: var(--site-muted);
+}
+.picture figcaption a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+
+/* ---------- Sections ---------- */
+
+.section {
+  padding-block: 32px;
+  scroll-margin-top: calc(var(--site-nav-h) + 8px);
+}
+.section > h2 {
+  margin-bottom: 20px;
+  text-wrap: balance;
+}
+.lede {
+  max-width: 42rem;
+  margin-top: -8px;
+  margin-bottom: 20px;
+  line-height: 1.7;
+  color: var(--site-secondary);
+}
+.sub {
+  margin-top: 32px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+@media (min-width: 1024px) {
+  .section {
+    padding-block: 52px;
+  }
+  .section > h2 {
+    margin-bottom: 28px;
+  }
+}
+
+/* ---------- Facts: term over value ---------- */
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 20px;
+}
+.facts dt {
+  font-size: 0.875rem;
+  color: var(--site-muted);
+}
+.facts dd {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+@media (min-width: 1024px) {
+  .facts {
+    grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+    gap: 28px 40px;
+  }
+}
+
+/* ---------- Rows: a title, a line under it, a thin rule between ---------- */
+
+.rows {
+  border-top: 1px solid var(--site-hair);
+}
+.rows > li {
+  border-bottom: 1px solid var(--site-hair);
+}
+.row {
+  display: block;
+  padding-block: 16px;
+}
+.row h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.row h3 svg {
+  flex: none;
+  align-self: center;
+  color: var(--site-accent);
+  transition: translate 0.18s var(--site-press);
+}
+.row p {
+  margin-top: 4px;
+  line-height: 1.7;
+  color: var(--site-secondary);
+}
+.row small {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--site-muted);
+}
+a.row:active {
+  opacity: 0.75;
+}
+@media (hover: hover) {
+  a.row:hover h3 {
+    color: var(--site-accent);
+  }
+  a.row:hover svg {
+    translate: 2px -2px;
+  }
+}
+/* The label (a day, a number) stands in its own column. */
+.labelled {
+  display: grid;
+  grid-template-columns: 5.25rem minmax(0, 1fr);
+  gap: 14px;
+}
+.label {
+  padding-top: 0.15rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--site-accent);
+}
+.label > span {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--site-muted);
+}
+@media (min-width: 1024px) {
+  .two {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 56px;
+    border-top: 0;
+  }
+  .two > li {
+    border-top: 1px solid var(--site-hair);
+    border-bottom: 0;
+  }
+  .labelled {
+    grid-template-columns: 9rem minmax(0, 1fr);
+  }
+}
+
+/* ---------- Two lists side by side ---------- */
+
+.versus {
+  display: grid;
+  gap: 32px;
+}
+.versus h3 {
+  margin-bottom: 8px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.versus li {
+  display: flex;
+  gap: 12px;
+  padding-block: 7px;
+  line-height: 1.7;
+}
+.versus li svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.35rem;
+  color: var(--site-accent);
+}
+.quiet {
+  color: var(--site-muted);
+}
+.quiet li svg {
+  color: inherit;
+}
+@media (min-width: 1024px) {
+  .versus {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 56px;
+  }
+}
+
+/* ---------- Quotes: swiped sideways on a phone, a grid on a computer ---------- */
+
+.quotes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(84%, 22rem);
+  gap: 24px;
+  margin-inline: -20px;
+  padding-inline: 20px;
+  overflow-x: auto;
+  scroll-padding-inline: 20px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.quotes::-webkit-scrollbar {
+  display: none;
+}
+.quotes > figure {
+  scroll-snap-align: start;
+}
+.quotes figcaption {
+  margin-top: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.quotes figcaption span {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--site-muted);
+}
+@media (min-width: 1024px) {
+  .quotes {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+}
+
+/* ---------- The bar that keeps an open round's button in reach ---------- */
+
+.bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  padding: 10px 20px max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--site-hair);
+  background: var(--site-ink);
+}
+/* Lets go before the footer, so it never covers the last links. */
+.barInPage {
+  position: sticky;
+  margin-top: 16px;
+}
+.bar > div {
+  display: flex;
+  max-width: var(--site-max);
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-inline: auto;
+}
+.bar p {
+  font-size: 0.9375rem;
+  color: var(--site-secondary);
+}
+
+/* ---------- Forms ---------- */
+
+.applyForm {
+  display: block;
+}
+.form {
+  max-width: 42rem;
+  margin-inline: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row h3 svg {
+    transition: none;
+  }
+}

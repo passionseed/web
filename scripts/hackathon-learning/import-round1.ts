@@ -108,7 +108,7 @@ async function parseXlsx(): Promise<{ raw: string; division: string; total: numb
   for (const [sheetName, division] of [["Highschool", "high_school"], ["University", "university"]] as const) {
     const ws = wb.Sheets[sheetName];
     if (!ws) { console.warn(`Sheet "${sheetName}" not found`); continue; }
-    const rows = lib.utils.sheet_to_json<Record<string, unknown>>(ws, { header: 1 }) as unknown[][];
+    const rows = lib.utils.sheet_to_json<unknown[]>(ws, { header: 1 });
     // Row 0 = headers, col 0 = team name, col 27 = Total Score
     for (let i = 1; i < rows.length; i++) {
       const row = rows[i] as unknown[];

@@ -15,7 +15,7 @@
 export type Bilingual = { th: string; en: string };
 
 /** SHIFT default mission keys, in SHIFT order (v2 spec 2.1). */
-export const SHIFT_MISSION_KEYS = [
+const SHIFT_MISSION_KEYS = [
   "ideas",
   "interviews",
   "problem",
@@ -26,7 +26,7 @@ export const SHIFT_MISSION_KEYS = [
 ] as const;
 export type KnownMissionKey = (typeof SHIFT_MISSION_KEYS)[number];
 
-export const KNOWN_MISSION_TITLES: Record<string, Bilingual> = {
+const KNOWN_MISSION_TITLES: Record<string, Bilingual> = {
   ideas: { th: "คิด 3 ไอเดีย แล้วเลือก 1", en: "Three ideas, pick one" },
   interviews: { th: "คุยกับคนที่เจอปัญหาจริง", en: "Talk to people who have the problem" },
   problem: { th: "1 ปัญหา 1 กลุ่มคนใช้", en: "One problem, one user group" },

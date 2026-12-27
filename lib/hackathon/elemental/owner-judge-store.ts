@@ -3,7 +3,7 @@ import { b2 } from "@/lib/backblaze";
 import { parseJudgeRecord, type JudgeRecord } from "./owner-judge";
 
 /** Judging slots in the bucket, no database: elemental-owners/<org>/_judge.json (owner-judge.ts). */
-export const judgeKey = (org: string) => `elemental-owners/${org}/_judge.json`;
+const judgeKey = (org: string) => `elemental-owners/${org}/_judge.json`;
 
 async function readJson(key: string): Promise<unknown> {
   const res = await fetch(b2.publicUrl(key), { cache: "no-store" });

@@ -29,7 +29,7 @@
  */
 
 export const EVIDENCE_BOXES = ["E1.1", "E1.2", "E1.3", "E2.1", "E2.2", "E3.1", "E3.2"] as const;
-export type EvidenceBox = (typeof EVIDENCE_BOXES)[number];
+type EvidenceBox = (typeof EVIDENCE_BOXES)[number];
 
 /** The sections, left to right: the problem map, then the six columns. */
 export const EVIDENCE_ZONES = ["map", "target", "interview", "problem", "idea", "test", "pitch"] as const;
@@ -48,7 +48,7 @@ export const ZONE_BOX: Record<EvidenceZone, EvidenceBox> = {
 };
 
 /** The starter notes a board comes with, beyond one per column's own template. */
-export const STARTER_KINDS = ["prototype", "change", "core", "cause", "effect", "others"] as const;
+const STARTER_KINDS = ["prototype", "change", "core", "cause", "effect", "others"] as const;
 export type StarterKind = EvidenceZone | (typeof STARTER_KINDS)[number];
 
 /**
@@ -57,7 +57,7 @@ export type StarterKind = EvidenceZone | (typeof STARTER_KINDS)[number];
  * (docs/designs/elemental-evidence-loop.md, item 1). SQL picks the zone by
  * customData.zone = kind, so a kind's zone key must equal the kind.
  */
-export const BOARD_NOTE_KINDS = ["test", "interview", "pitch"] as const;
+const BOARD_NOTE_KINDS = ["test", "interview", "pitch"] as const;
 export type BoardNoteKind = (typeof BOARD_NOTE_KINDS)[number];
 export const NOTE_KIND_ZONE: Record<BoardNoteKind, EvidenceZone> = {
   test: "test",

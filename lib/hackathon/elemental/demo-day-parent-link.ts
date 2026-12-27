@@ -13,7 +13,7 @@ export function demoDayParentToken(memberId: string, key: string | undefined = p
   return createHmac("sha256", key).update(`${LABEL}:${memberId}`).digest("base64url");
 }
 
-export const DEMO_DAY_PARENT_PATH = "/hackathon/elemental/demo-day/parent";
+const DEMO_DAY_PARENT_PATH = "/hackathon/elemental/demo-day/parent";
 
 export function demoDayParentLink(origin: string, memberId: string): string {
   return `${origin.replace(/\/$/, "")}${DEMO_DAY_PARENT_PATH}/${demoDayParentToken(memberId)}`;

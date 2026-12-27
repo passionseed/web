@@ -3,21 +3,6 @@ import type { DmLeadFilters, DmLeadIntentFilter } from "@/lib/supabase/dm-leads"
 import type { DmLeadStage, DmLeadStatus, DmPlatform } from "@/types/dm-leads";
 import { pickOption, readParam, type ParamSource } from "@/lib/admin/queue-tools/url";
 
-/**
- * URL state for /admin/dm-leads. Client-safe: only types come from the
- * service-role loader module.
- *
- * Queue links (lib/admin/console.ts ADMIN_QUEUES):
- *   awaiting our reply  ?turn=mine&status=open&sort=waiting
- *                       lead wrote last, not converted/lost/spam, internal
- *                       accounts always excluded, longest wait first. The
- *                       open-status rule runs in SQL (filters.openOnly), so
- *                       the list, the facets and the overview count agree.
- *   follow-up due       ?followup=due
- */
-
-export const DM_LEADS_PATH = "/admin/dm-leads";
-
 const STAGES = ["unknown", "exploring", "building", "job_seeking"] as const satisfies readonly DmLeadStage[];
 const INTENTS = [
   "pay_ready",
@@ -28,7 +13,7 @@ const INTENTS = [
 ] as const satisfies readonly DmLeadIntentFilter[];
 const PLATFORMS = ["instagram", "facebook"] as const satisfies readonly DmPlatform[];
 
-export const DM_LEAD_STATUSES = [
+const DM_LEAD_STATUSES = [
   "new",
   "contacted",
   "qualified",
@@ -38,13 +23,13 @@ export const DM_LEAD_STATUSES = [
 ] as const satisfies readonly DmLeadStatus[];
 
 /** Statuses that need no reply: the conversation is finished. */
-export const CLOSED_DM_LEAD_STATUSES: readonly DmLeadStatus[] = CLOSED_LEAD_STATUSES;
+const CLOSED_DM_LEAD_STATUSES: readonly DmLeadStatus[] = CLOSED_LEAD_STATUSES;
 
 /** Status filter value for "not converted, lost, or spam". Not a column value. */
 export const OPEN_STATUS_FILTER = "open";
 
-export const DM_LEAD_SORTS = ["newest", "waiting", "propensity", "engagement"] as const;
-export type DmLeadSort = (typeof DM_LEAD_SORTS)[number];
+const DM_LEAD_SORTS = ["newest", "waiting", "propensity", "engagement"] as const;
+type DmLeadSort = (typeof DM_LEAD_SORTS)[number];
 
 const PARAM_KEYS = [
   "bucket",
@@ -65,7 +50,7 @@ const PARAM_KEYS = [
 export type DmLeadRawParams = Partial<Record<(typeof PARAM_KEYS)[number], string>>;
 
 /** The values the filter bar shows; "all" or "" mean no filter. */
-export interface DmLeadFilterBarValues {
+interface DmLeadFilterBarValues {
   stage: string;
   grade: string;
   intent: string;

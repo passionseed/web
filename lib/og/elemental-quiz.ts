@@ -19,7 +19,7 @@ import { wrapText } from "@/lib/shift-round/certificate/render";
 
 const STORY_SIZE = { width: 1080, height: 1920 };
 export const QUIZ_OG_SIZE = { width: 1200, height: 630 };
-export const QUIZ_SHORT_URL = "passionseed.org/hackathon/elemental/quiz";
+const QUIZ_SHORT_URL = "passionseed.org/hackathon/elemental/quiz";
 
 const LIGHT = "QZ Trirong Light";
 const REGULAR = "QZ Trirong";
@@ -42,7 +42,7 @@ function ensureFonts(): void {
 type Ctx = SKRSContext2D;
 
 /** The crest tiled across the top edge, `cell` px per art pixel, drawn as runs so no seams show between pixels. */
-export function drawCrest(ctx: Ctx, key: ElementKey, width: number, cell: number) {
+function drawCrest(ctx: Ctx, key: ElementKey, width: number, cell: number) {
   const runs = pixelRuns(QUIZ_CRESTS[key]);
   for (let x = 0; x < width; x += CREST_COLS * cell) {
     for (const [rx, ry, length, color] of runs) {

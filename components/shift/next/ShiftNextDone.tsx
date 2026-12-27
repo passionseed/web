@@ -7,10 +7,10 @@ import { formatThaiDateRange } from "@/lib/content/shift-cohort";
 import { MIN_BUILDERS, NEXT_ROUND_NAME } from "@/lib/content/shift-next";
 import type { DateRange } from "@/lib/shift/interest";
 
-import styles from "./shiftNext.module.css";
+import styles from "./nextForm.module.css";
 
 /**
- * After a pre-order: what happens next, and the one thing that speeds it
+ * After a sign-up: what happens next, and the one thing that speeds it
  * up, which is a friend free the same week.
  */
 
@@ -65,7 +65,7 @@ export function ShiftNextDone({
           ส่งลิงก์ให้เพื่อนที่อยากสร้างอะไรสักอย่าง ถ้าว่างช่วงเดียวกัน
           รอบนั้นก็ใกล้ครบขึ้นอีกคน
         </p>
-        <button type="button" onClick={copy} className={styles.cta}>
+        <button type="button" onClick={copy} className="site-button-ghost">
           {copied ? (
             <Check className="h-4 w-4" />
           ) : (

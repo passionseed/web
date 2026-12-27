@@ -100,7 +100,7 @@ function buildCalendarFallbackLinks(
  * Generate a .ics calendar invite string for a mentor booking.
  * Follows RFC 5545 iCalendar format.
  */
-export function generateCalendarInvite(
+function generateCalendarInvite(
   booking: MentorBooking,
   mentor: MentorProfile,
   studentName: string,

@@ -22,6 +22,7 @@ import {
 } from "@/lib/cc-research/schema";
 import type {
   CcCampaign,
+  CcCampaignInput,
   CcCampaignState,
   CcCampaignSummary,
   CcDashboardPayload,
@@ -43,6 +44,18 @@ import type {
   CcScoredLead,
 } from "@/lib/cc-research/types";
 import { z } from "zod";
+
+// The shape runCampaignSchema validates. Its z.infer type is broken by the ZodType annotations
+// in schema.ts, so the parsed result is typed here.
+type ParsedRunCampaignInput = {
+  campaignId: string;
+  topN?: number;
+  includeOutreach?: boolean;
+  useAIOutreach?: boolean;
+  force?: boolean;
+  filters?: CcLeadDiscoveryFilters;
+  weights?: Partial<CcICPWeights>;
+};
 
 type DbCampaignRow = {
   id: string;
@@ -245,7 +258,7 @@ function parseDecisionMakers(raw: unknown): CcDecisionMaker[] {
   }
 
   return raw
-    .map((entry) => {
+    .map((entry): CcDecisionMaker | null => {
       if (!entry || typeof entry !== "object") {
         return null;
       }
@@ -303,50 +316,50 @@ function parseBreakdown(raw: unknown) {
   }
 
   const parsed = raw as Record<string, unknown>;
-  const nested = parsed.breakdown as Record<string, unknown> | undefined;
+  const nested = parsed.breakdown as Record<string, Record<string, unknown> | undefined> | undefined;
 
   return {
     weightedScoreBand: (parsed.weightedScoreBand as "0-40" | "41-60" | "61-80" | "81-100") || base.weightedScoreBand,
     urgencyScore: toNumber(parsed.urgencyScore as string | number) ?? 0,
     icpFitScore: toNumber(parsed.icpFitScore as string | number) ?? 0,
     studentScale: {
-      score: toNumber((nested as Record<string, unknown> | undefined)?.studentScale?.score as string | number) || 0,
-      weight: toNumber((nested as Record<string, unknown> | undefined)?.studentScale?.weight as string | number) || 0,
+      score: toNumber(nested?.studentScale?.score as string | number) || 0,
+      weight: toNumber(nested?.studentScale?.weight as string | number) || 0,
       weightedScore:
-        toNumber((nested as Record<string, unknown> | undefined)?.studentScale?.weightedScore as string | number) || 0,
-      reasoning: toStringArray((nested as Record<string, unknown> | undefined)?.studentScale?.reasoning),
+        toNumber(nested?.studentScale?.weightedScore as string | number) || 0,
+      reasoning: toStringArray(nested?.studentScale?.reasoning),
     },
     advisorStaffing: {
-      score: toNumber((nested as Record<string, unknown> | undefined)?.advisorStaffing?.score as string | number) || 0,
-      weight: toNumber((nested as Record<string, unknown> | undefined)?.advisorStaffing?.weight as string | number) || 0,
+      score: toNumber(nested?.advisorStaffing?.score as string | number) || 0,
+      weight: toNumber(nested?.advisorStaffing?.weight as string | number) || 0,
       weightedScore:
-        toNumber((nested as Record<string, unknown> | undefined)?.advisorStaffing?.weightedScore as string | number) || 0,
-      reasoning: toStringArray((nested as Record<string, unknown> | undefined)?.advisorStaffing?.reasoning),
+        toNumber(nested?.advisorStaffing?.weightedScore as string | number) || 0,
+      reasoning: toStringArray(nested?.advisorStaffing?.reasoning),
     },
     careerTransitionLanguage: {
       score:
-        toNumber((nested as Record<string, unknown> | undefined)?.careerTransitionLanguage?.score as string | number) || 0,
+        toNumber(nested?.careerTransitionLanguage?.score as string | number) || 0,
       weight:
-        toNumber((nested as Record<string, unknown> | undefined)?.careerTransitionLanguage?.weight as string | number) || 0,
+        toNumber(nested?.careerTransitionLanguage?.weight as string | number) || 0,
       weightedScore:
         toNumber(
-          (nested as Record<string, unknown> | undefined)?.careerTransitionLanguage?.weightedScore as string | number,
+          nested?.careerTransitionLanguage?.weightedScore as string | number,
         ) || 0,
-      reasoning: toStringArray((nested as Record<string, unknown> | undefined)?.careerTransitionLanguage?.reasoning),
+      reasoning: toStringArray(nested?.careerTransitionLanguage?.reasoning),
     },
     transferSignals: {
-      score: toNumber((nested as Record<string, unknown> | undefined)?.transferSignals?.score as string | number) || 0,
-      weight: toNumber((nested as Record<string, unknown> | undefined)?.transferSignals?.weight as string | number) || 0,
+      score: toNumber(nested?.transferSignals?.score as string | number) || 0,
+      weight: toNumber(nested?.transferSignals?.weight as string | number) || 0,
       weightedScore:
-        toNumber((nested as Record<string, unknown> | undefined)?.transferSignals?.weightedScore as string | number) || 0,
-      reasoning: toStringArray((nested as Record<string, unknown> | undefined)?.transferSignals?.reasoning),
+        toNumber(nested?.transferSignals?.weightedScore as string | number) || 0,
+      reasoning: toStringArray(nested?.transferSignals?.reasoning),
     },
     easeOfContact: {
-      score: toNumber((nested as Record<string, unknown> | undefined)?.easeOfContact?.score as string | number) || 0,
-      weight: toNumber((nested as Record<string, unknown> | undefined)?.easeOfContact?.weight as string | number) || 0,
+      score: toNumber(nested?.easeOfContact?.score as string | number) || 0,
+      weight: toNumber(nested?.easeOfContact?.weight as string | number) || 0,
       weightedScore:
-        toNumber((nested as Record<string, unknown> | undefined)?.easeOfContact?.weightedScore as string | number) || 0,
-      reasoning: toStringArray((nested as Record<string, unknown> | undefined)?.easeOfContact?.reasoning),
+        toNumber(nested?.easeOfContact?.weightedScore as string | number) || 0,
+      reasoning: toStringArray(nested?.easeOfContact?.reasoning),
     },
     careerTransitionSignals: toStringArray(parsed.careerTransitionSignals),
     transferSignalsSignals: toStringArray(parsed.transferSignals),
@@ -592,7 +605,7 @@ function toDbCampaignPayloadInput(input: CreateCampaignInput | { title?: string;
   active_weights: CcICPWeights;
   created_by: string | null;
 } {
-  const parsed = createCampaignSchema.parse(input);
+  const parsed = createCampaignSchema.parse(input) as CcCampaignInput;
   const normalizedFilters = normalizeFilters(parsed.filters || DEFAULT_FILTERS);
 
   const slugSeed = (parsed.slug || parsed.title)
@@ -779,7 +792,7 @@ export async function updateCcCampaign(campaignId: string, input: Partial<Create
       .slice(0, 72);
   }
   if (parsed.filters !== undefined) {
-    payload.filters = normalizeFilters(parsed.filters as CcLeadDiscoveryFilters);
+    payload.filters = normalizeFilters(parsed.filters as unknown as CcLeadDiscoveryFilters);
   }
   if (parsed.activeWeights !== undefined) {
     payload.active_weights = normalizeWeights(parsed.activeWeights as Partial<CcICPWeights>);
@@ -918,7 +931,7 @@ export async function seedCcLeads(campaignId: string, input: SeedLeadsInput): Pr
 }
 
 export async function runCcCampaign(input: RunCampaignInput): Promise<CcRunResult> {
-  const parsed = runCampaignSchema.parse(input);
+  const parsed = runCampaignSchema.parse(input) as ParsedRunCampaignInput;
   const campaign = await getCcCampaign(parsed.campaignId);
   const filters = normalizeFilters(parsed.filters || campaign.filters);
   const weights = normalizeWeights({ ...campaign.activeWeights, ...(parsed.weights || {}) });

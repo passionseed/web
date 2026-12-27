@@ -48,6 +48,28 @@ type ExportRow = {
 type Team = { id: string; project_name: string | null; element: string | null; slot: number | null };
 type Member = { id: string; full_name: string; nickname: string | null };
 
+/** One row of elemental_demo_day_feedback as this script writes it. */
+type FeedbackRow = {
+  edition: string;
+  source_key: string;
+  team_id: string | null;
+  registration_member_id: string | null;
+  typed_name: string | null;
+  typed_team: string | null;
+  contact: string | null;
+  wants_mentoring: boolean;
+  wants_continue: boolean;
+  rating_day: number | null;
+  rating_hackathon: number | null;
+  nps: number | null;
+  liked: string | null;
+  improve: string | null;
+  other: string | null;
+  voted_popular: string | null;
+  voted_talk: string | null;
+  answered_at: string | null;
+};
+
 function fail(message: string): never {
   console.error(message);
   process.exit(1);
@@ -107,7 +129,7 @@ async function main() {
     return list;
   }
 
-  const out = [];
+  const out: FeedbackRow[] = [];
   for (const r of rows) {
     const team = findTeam(r.team);
     const member = team ? matchMemberByName(r.name, await membersOf(team.id)) : null;

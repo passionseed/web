@@ -98,14 +98,9 @@ describe("PlanSummaryStep Component", () => {
     expect(decodedMessage).toContain("Career Exploration");
   });
 
-  it("applies dawn-theme container and ei-card styles", () => {
+  it("shows one main button", () => {
     const { container } = render(<PlanSummaryStep {...defaultHandsOnProps} />);
-
-    const mainContainer = container.firstChild as HTMLElement;
-    expect(mainContainer).toHaveClass("dawn-theme");
-
-    const cards = container.querySelectorAll(".ei-card");
-    expect(cards.length).toBeGreaterThanOrEqual(1);
+    expect(container.querySelectorAll(".site-button")).toHaveLength(1);
   });
 
   it("triggers onBook callback when CTA is clicked", () => {
@@ -120,14 +115,12 @@ describe("PlanSummaryStep Component", () => {
     expect(onBook).toHaveBeenCalled();
   });
 
-  it("defaults safely to hands_on when readiness is null and uses clean button styling without ei-button-dawn", () => {
+  it("defaults safely to hands_on when readiness is null", () => {
     render(<PlanSummaryStep {...defaultHandsOnProps} readiness={null} />);
 
     const ctaButton = screen.getByRole("link", {
       name: /จองคิวปรึกษาฟรี 30 นาที/i,
     });
     expect(ctaButton).toBeInTheDocument();
-    expect(ctaButton).not.toHaveClass("ei-button-dawn");
-    expect(ctaButton).toHaveClass("bg-amber-400");
   });
 });

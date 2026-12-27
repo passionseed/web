@@ -13,8 +13,6 @@ import type { ElementKey } from "./team-element";
 
 export const GUIDEBOOK_PATH = "/hackathon/elemental/guidebook";
 
-export const TBA = "แจ้งอีกครั้ง";
-
 export const GUIDE_SECTIONS = [
   { id: "about", label: "ภาพรวม" },
   { id: "elements", label: "5 ธาตุ" },
@@ -239,7 +237,7 @@ export const QUALIFIER = {
   ],
 };
 
-export interface WorkshopRecording {
+interface WorkshopRecording {
   title: string;
   /** Length as m:ss. */
   length: string;

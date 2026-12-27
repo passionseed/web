@@ -96,7 +96,7 @@ export function MilestoneMapView({ projectId, onBack }: MilestoneMapViewProps) {
   }, [loadData]);
 
   // Handle milestone selection
-  const handleMilestoneSelect = useCallback((milestone: ProjectMilestone) => {
+  const handleMilestoneSelect = useCallback((milestone: ProjectMilestone | null) => {
     setSelectedMilestone(milestone);
   }, []);
 
@@ -226,7 +226,7 @@ export function MilestoneMapView({ projectId, onBack }: MilestoneMapViewProps) {
           isOpen={isNorthStarDialogOpen}
           onClose={() => setIsNorthStarDialogOpen(false)}
           existingNorthStar={project.metadata.milestone_north_star}
-          onSave={async (northStar) => {
+          onSave={async (northStar: unknown) => {
             try {
               await loadData();
               toast.success("North Star updated");

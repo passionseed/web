@@ -199,7 +199,7 @@ export function defaultCcWeights(): CcICPWeights {
   };
 }
 
-export function scoreCcLead(lead: CcEnrichedLead, weights: CcICPWeights): CcScoredLead {
+function scoreCcLead(lead: CcEnrichedLead, weights: CcICPWeights): CcScoredLead {
   const normalizedWeights = normalizeWeights(weights);
 
   const student = scoreStudentScale(lead);

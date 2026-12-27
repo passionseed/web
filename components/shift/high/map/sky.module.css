@@ -503,3 +503,20 @@ summary.levelLine::-webkit-details-marker { display: none; }
 /* The team's rocket docked at the lower left of its planet, nose up toward it, like the map's dock. */
 .miniShip { position: absolute; left: -10px; bottom: 2px; width: 52px; pointer-events: none; transform: rotate(-32deg); transform-origin: 60% 50%; }
 .miniRocket { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* ถาม AI (AskCoach) and the board's station tools panel: one flat section each, no boxes in boxes. */
+.coach { margin: 20px 0 0; padding: 16px 0 0; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.coachTitle, .toolTitle { margin: 0; color: var(--ink); font-size: 16px; font-weight: 600; }
+.coachSoft, .toolSoft { margin: 0; color: var(--soft); font-size: 14px; line-height: 1.55; }
+.coachText { width: 100%; resize: vertical; min-height: 120px; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--edge); color: var(--ink); font: inherit; font-size: 13px; line-height: 1.55; }
+.coachRow { display: flex; flex-wrap: wrap; gap: 8px; }
+.coachBtn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px;
+  background: var(--raised); box-shadow: inset 0 0 0 1px var(--edge); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: transform 0.1s, background 0.15s; }
+.coachBtn:active { transform: scale(0.96); }
+.coachBtn[data-main="true"] { background: #fff; color: var(--navy); box-shadow: none; }
+.toolSection { padding: 16px 0; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.toolSection:first-child { border-top: 0; padding-top: 0; }
+.toolList { margin: 0; padding-left: 20px; list-style: decimal; color: var(--ink); font-size: 14px; line-height: 1.6; }
+.toolLink { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }

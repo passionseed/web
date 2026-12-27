@@ -28,7 +28,7 @@ const CTA_PAD_X = 18;
 const URL_PAD_X = 10;
 
 /** Pixel radar glyph and the CAREER RADAR wordmark. */
-export function RadarMark() {
+function RadarMark() {
   return (
     <div className="flex items-center justify-center gap-[14px]">
       <PixelSprite grid={BADGE_GLYPHS.radar} palette={{ "#": RADAR_GREEN, o: STORY_PALETTE.orange }} width={51.2} />

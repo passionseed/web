@@ -50,7 +50,7 @@ async function fetchEmbeddingsBatch(texts: string[]): Promise<number[][]> {
     throw new Error("No embeddings returned from Gemini API");
   }
 
-  return response.embeddings.map((e) => e.values);
+  return response.embeddings.map((e) => e.values!);
 }
 
 /**

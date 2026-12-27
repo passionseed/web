@@ -66,7 +66,7 @@ function calendarDays() {
     const workshops = slots.filter((s) => s.kind === "workshop").length;
     const label = demo ? "Demo Day" : slots.some((s) => s.kind === "open") ? "เปิดงาน" : slots.some((s) => s.kind === "due") ? "ส่งผลงาน" : workshops ? `เวิร์กช็อป${workshops > 1 ? ` ×${workshops}` : ""}` : null;
     // Times as told (the hand-in's time isn't confirmed, and the Demo Day's is in the foot, so neither prints here).
-    const times = demo ? null : slots.filter((s) => s.kind !== "due").map((s) => s.time.split("–")[0]).join(", ") || null;
+    const times = demo ? null : slots.filter((s) => s.kind !== "due").map((s) => s.time!.split("–")[0]).join(", ") || null;
     const dot = demo ? CHULA_PINK : slots.some((s) => s.kind === "due") ? EL.flame : workshops ? "#0f8f8a" : EL.ink;
     days.push({ iso, weekday, day, holiday: (ELEMENTAL.holidays as readonly string[]).includes(iso), inRun: iso >= ELEMENTAL.startDate && iso <= LAST_DAY, demo, label, times, dot });
   }
