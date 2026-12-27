@@ -94,8 +94,10 @@ Big, 27 Dec: "a bit far away, more cinematic, like Denis Villeneuve"; "use reali
   each planet has a `depth`, so the map is one view of a real space. `voyageFlight.ts` works out every frame before a
   flight; `Flight.tsx` draws them on a canvas. It flies when a loop begins (to its first planet), when it ends (on to its
   last), from "บินดูเส้นทาง" on the map (the whole way), and the camera pulls back through it from the home sky to the map.
-  The planet it flies to stays in the picture with its whole name, and the rocket arrives facing it. Every flight can be
-  skipped. With reduced motion nothing flies.
+  The way is one smooth curve (`voyagePath.ts`) that swings round each planet and ends flying straight at the last one.
+  **The rocket always points along that curve** (Big: "it facing weirdly"), and the dashes are drawn on it. Keeping the
+  planet and its name in the picture is the camera's job alone: it sits above the rocket's back, so the way ahead is up the
+  screen. Every flight can be skipped. With reduced motion nothing flies.
 - `near-*.webp` are the planets at twice the size, loaded only for a flight (`render-voyage.py near`).
 - To check after a colour change: text contrast on the map and the landing screen (8:1 or better on 27 Dec, at 390 px).
 

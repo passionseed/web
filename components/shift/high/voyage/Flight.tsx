@@ -5,8 +5,10 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import { Rocket } from "@/components/request-for-winners/theme-test/Rocket";
 import { planetOf } from "@/lib/content/shift-high/voyage";
 import { rocketColors } from "@/lib/shift-high/rocket";
-import { BODIES, eyeOf, type Frame, FRAMES_A_SECOND, framesOf, HOLE_BODY, isHidden, placeName, trackOf, type Trip, type Vec } from "@/lib/shift-high/voyageFlight";
+import type { Vec } from "@/lib/shift-high/space";
+import { BODIES, eyeOf, flightOf, type Frame, FRAMES_A_SECOND, HOLE_BODY, isHidden, placeName, type Seen, type Trip } from "@/lib/shift-high/voyageFlight";
 import type { Way } from "@/lib/shift-high/voyageMap";
+import { STEP } from "@/lib/shift-high/voyagePath";
 import { HOLE_SRC, nearSrc, planetSrc, type Stretch } from "@/lib/shift-high/voyageScene";
 
 import f from "./flight.module.css";
@@ -43,7 +45,7 @@ export function Flight({ way, trip, stretch, frame, onDone }: { way: Way; trip: 
 
   useEffect(() => {
     const draw = canvas.current?.getContext("2d");
-    const frames = framesOf(way, trip);
+    const { frames, path } = flightOf(way, trip);
     if (!draw || frames.length === 0) {
       done.current();
       return;
@@ -53,7 +55,7 @@ export function Flight({ way, trip, stretch, frame, onDone }: { way: Way; trip: 
     void picturesFor(way, stretch).then((pictures) => {
       if (stopped) return;
       setState("flying");
-      const scene = sceneFor(way, pictures, trip.kind === "out" ? way.here : null);
+      const scene = sceneFor(way, pictures, path.points);
       let before = performance.now();
       let time = 0;
       const tick = (now: number) => {
@@ -118,10 +120,8 @@ async function picturesFor(way: Way, stretch: Stretch): Promise<Picture[]> {
 
 type Scene = {
   pictures: Picture[];
-  /** One for each leg. */
-  tracks: Vec[][];
-  /** Legs before this one are flown. Null: whichever the ship is on. */
-  here: number | null;
+  /** The curve the rocket flies, in points the same distance apart. */
+  line: readonly Vec[];
   stars: Vec[];
   /** In the order of the way. */
   names: { n: number | null; name: string }[];
@@ -129,13 +129,12 @@ type Scene = {
 };
 const STARS = 520;
 const FIELD = 420;
-function sceneFor(way: Way, pictures: Picture[], here: number | null): Scene {
+function sceneFor(way: Way, pictures: Picture[], line: readonly Vec[]): Scene {
   let seed = 11;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   return {
     pictures,
-    tracks: way.legs.map((leg, i) => trackOf(leg, way.places[i], way.places[i + 1])),
-    here,
+    line,
     stars: Array.from({ length: STARS }, () => ({ x: random() * FIELD, y: random() * FIELD, z: random() * FIELD })),
     names: way.places.map(({ at }) => (typeof at === "number" ? { n: at, name: planetOf(at).name } : { n: null, name: "" })),
     font: getComputedStyle(document.querySelector("main") ?? document.body).fontFamily,
@@ -156,7 +155,8 @@ function paint(draw: CanvasRenderingContext2D, ship: HTMLElement | null, place: 
   const y = (v: number) => place.y + v * place.unit;
 
   drawStars(draw, scene, frame, place, width, height);
-  drawWay(draw, scene, frame, see, x, y);
+  const rocket = rocketOf(frame, see);
+  drawWay(draw, scene.line, frame.along, rocket, see, x, y);
 
   for (const { n, image, share, radius, seen } of scene.pictures.map((one) => ({ ...one, seen: see(one.at) })).sort((a, b) => b.seen.depth - a.seen.depth)) {
     if (seen.depth < radius * 0.5) continue;
@@ -169,27 +169,34 @@ function paint(draw: CanvasRenderingContext2D, ship: HTMLElement | null, place: 
     // Only of the planets just left and next: others would slide past the edge half read.
     const name = scene.names.slice(frame.leg, frame.leg + 3).find((one) => one.n === n)?.name;
     if (name && globe > 26) {
-      const low = y(seen.y) + globe + 26;
-      // Low down it would run into the words at the foot, which say the same.
-      draw.globalAlpha *= clamp((globe - 26) / 24) * frame.close * clamp((height - FOOT - low) / 30);
+      // Above it, because the rocket comes from below. It fades before an edge would cut it or the rocket flies over it.
       draw.font = `600 17px ${scene.font}`;
+      const [middle, high] = [x(seen.x), y(seen.y) - globe - 14];
+      const room = Math.min(middle, width - middle) - draw.measureText(name).width / 2;
+      draw.globalAlpha *= clamp((globe - 26) / 24) * frame.close * clamp((room - 4) / 24) * clamp((high - 24) / 24) * clamp((height - FOOT - high) / 24) * clamp((Math.hypot(x(rocket.at.x) - middle, y(rocket.at.y) - high) - 44) / 24);
       draw.textAlign = "center";
       draw.fillStyle = "#fff";
-      draw.fillText(name, x(seen.x), low);
+      draw.fillText(name, middle, high);
     }
   }
   draw.globalAlpha = 1;
 
   if (!ship) return;
-  const [here, ahead] = [see(frame.ship), see({ x: frame.ship.x + frame.nose.x, y: frame.ship.y + frame.nose.y, z: frame.ship.z + frame.nose.z })];
-  const turn = Math.atan2(ahead.y - here.y, ahead.x - here.x);
-  // Seen from behind a rocket looks short.
-  const flat = Math.min(1, Math.hypot(ahead.x - here.x, ahead.y - here.y) / here.scale);
-  const long = 1 - frame.close * (1 - Math.max(0.5, flat));
-  const large = (10.5 + frame.close * 15) * place.unit;
   ship.style.opacity = isHidden(see, frame.ship) ? "0" : "";
-  ship.style.width = `${10.5 * place.unit}px`;
-  ship.style.transform = `translate(${x(here.x)}px, ${y(here.y)}px) translate(-50%, -50%) rotate(${turn}rad) scale(${(large / (10.5 * place.unit)) * long}, ${large / (10.5 * place.unit)})`;
+  ship.style.width = `${ROCKET * place.unit}px`;
+  ship.style.transform = `translate(${x(rocket.at.x)}px, ${y(rocket.at.y)}px) translate(-50%, -50%) rotate(${rocket.turn}rad) scale(${rocket.large * rocket.short}, ${rocket.large})`;
+}
+
+/** How long the rocket is on the map, in map units, and how much larger it is up close. */
+const ROCKET = 10.5;
+const CLOSE_UP = 1.4;
+type RocketLook = { at: Seen; /** Radians, nose first. */ turn: number; large: number; /** Seen partly from behind it looks shorter. */ short: number; /** Half its length, in points of the line. */ half: number };
+function rocketOf({ ship, nose, close }: Frame, see: ReturnType<typeof eyeOf>): RocketLook {
+  const [at, ahead] = [see(ship), see({ x: ship.x + nose.x, y: ship.y + nose.y, z: ship.z + nose.z })];
+  const flat = Math.min(1, Math.hypot(ahead.x - at.x, ahead.y - at.y) / at.scale);
+  const large = 1 + close * CLOSE_UP;
+  const short = 1 - close * (1 - Math.max(0.5, flat));
+  return { at, turn: Math.atan2(ahead.y - at.y, ahead.x - at.x), large, short, half: (ROCKET * large * short) / 2 / (at.scale * Math.max(0.3, flat)) / STEP };
 }
 
 function fit(draw: CanvasRenderingContext2D): { width: number; height: number } {
@@ -223,23 +230,28 @@ function drawStars(draw: CanvasRenderingContext2D, { stars }: Scene, { camera }:
   draw.globalAlpha = 1;
 }
 
-/** Flown: one line. Still ahead: dashes that grow as they come near. */
-function drawWay(draw: CanvasRenderingContext2D, { tracks, here }: Scene, frame: Frame, see: ReturnType<typeof eyeOf>, x: (v: number) => number, y: (v: number) => number): void {
+/** How many points of the line a dash and the gap after it take. */
+const DASH = 7;
+const GAP = 7;
+/** Flown: one line, from the tail. Still ahead: dashes from the nose, which grow as they come near. */
+function drawWay(draw: CanvasRenderingContext2D, line: readonly Vec[], along: number, { half }: RocketLook, see: ReturnType<typeof eyeOf>, x: (v: number) => number, y: (v: number) => number): void {
   draw.strokeStyle = "#fff";
-  draw.lineCap = "round";
-  tracks.forEach((track, leg) => {
-    const flown = leg < (here ?? frame.leg);
-    for (let i = 1; i < track.length; i++) {
-      if (!flown && i % 2 === 0) continue;
-      const [a, b] = [see(track[i - 1]), see(track[i])];
-      if (a.depth < 3 || b.depth < 3) continue;
-      draw.globalAlpha = (flown ? 0.4 : 0.75) * clamp((Math.min(a.depth, b.depth) - 3) / 12);
-      draw.lineWidth = Math.min(3, Math.max(1.2, 60 / a.depth));
-      draw.beginPath();
-      draw.moveTo(x(a.x), y(a.y));
-      draw.lineTo(x(b.x), y(b.y));
-      draw.stroke();
-    }
-  });
+  /** One piece, as thick as its near end asks for. */
+  const stroke = (from: number, to: number, strong: number) => {
+    const piece = line.slice(from, to + 1).map(see);
+    const near = Math.min(...piece.map(({ depth }) => depth));
+    if (piece.length < 2 || near < 3) return;
+    draw.globalAlpha = strong * clamp((near - 3) / 12);
+    draw.lineWidth = Math.min(3, Math.max(1.2, 60 / near));
+    draw.beginPath();
+    for (const at of piece) draw.lineTo(x(at.x), y(at.y));
+    draw.stroke();
+  };
+  const last = line.length - 1;
+  const tail = Math.min(last, Math.floor(along - half));
+  for (let to = tail; to > 0; to -= DASH) stroke(Math.max(0, to - DASH), to, 0.4);
+  // Dashes stay where they are in space: the rocket flies over them.
+  const nose = Math.ceil(along + half);
+  for (let from = 0; from < last; from += DASH + GAP) if (from + DASH > nose) stroke(Math.max(from, nose), Math.min(last, from + DASH), 0.75);
   draw.globalAlpha = 1;
 }

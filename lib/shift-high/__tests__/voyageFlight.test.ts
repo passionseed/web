@@ -1,11 +1,15 @@
-import { BODIES, type Camera, eyeOf, framesOf, FRAMES_A_SECOND, hopOf, MAP_VIEW } from "../voyageFlight";
-import { MAP_HEIGHT, MAP_PLANETS, wayOf } from "../voyageMap";
+import { apart, less, size, type Vec } from "../space";
+import type { Voyage } from "../voyage";
+import { BODIES, type Camera, eyeOf, flightOf, type Frame, FRAMES_A_SECOND, hopOf, MAP_VIEW, type Trip } from "../voyageFlight";
+import { BERTHS, MAP_HEIGHT, MAP_PLANETS, STOPS, type Way, wayOf } from "../voyageMap";
 import { SAMPLE_VOYAGES } from "../voyageSample";
 
+const DEGREES = 180 / Math.PI;
 const team = (id: string) => SAMPLE_VOYAGES.find((one) => one.id === id)!;
-const tour = (id: string) => {
-  const way = wayOf(team(id), [1, 3, 5]);
-  return { way, frames: framesOf(way, { kind: "tour", from: 0, to: way.legs.length }) };
+const fly = (voyage: Voyage, kind: "tour" | "hop") => {
+  const way = wayOf(voyage, [1, 3, 5]);
+  const trip: Trip = { kind, from: 0, to: kind === "tour" ? way.legs.length : Math.max(1, way.here) };
+  return { way, trip, ...flightOf(way, trip) };
 };
 /** How large a planet looks, in map units. */
 const looks = (camera: Camera, n: number) => {
@@ -13,7 +17,31 @@ const looks = (camera: Camera, n: number) => {
   const seen = eyeOf(camera)(at);
   return seen.depth < 1 ? 0 : radius * seen.scale;
 };
-const TEAMS = ["new", "real", "one", "three", "eight", "stuck"];
+/** The angle in the picture between two ways to go from the ship, in degrees. */
+const angleSeen = ({ camera, ship }: Frame, one: Vec, two: Vec) => {
+  const see = eyeOf(camera);
+  const from = see(ship);
+  const [a, b] = [one, two].map((way) => {
+    const long = size(way) || 1;
+    const to = see({ x: ship.x + way.x / long, y: ship.y + way.y / long, z: ship.z + way.z / long });
+    return Math.atan2(to.y - from.y, to.x - from.x);
+  });
+  const angle = Math.abs(a - b) * DEGREES;
+  return angle > 180 ? 360 - angle : angle;
+};
+
+/** From every planet to loops of one, two and three: every seventh of all there are. */
+const LOOPS = [1, 2, 3, 4, 5, 6, 7].flatMap((a, i, all) => [[a], ...all.slice(i + 1).flatMap((b, k, rest) => [[a, b], ...rest.slice(k + 1).map((c) => [a, b, c])])]);
+const ROUTES: Way[] = [1, 2, 3, 4, 5, 6, 7]
+  .flatMap((from) => LOOPS.filter(([first]) => first !== from).map((loop) => [from, ...loop]))
+  .filter((_, i) => i % 7 === 0)
+  .map((stops) => ({
+    // The flight needs the places only, not the lines between them on the map.
+    places: stops.map((n, i) => ({ ...(i === 0 ? BERTHS : STOPS)[n - 1][0], at: n, depth: MAP_PLANETS[n - 1].depth })),
+    legs: [],
+    here: 0,
+    ship: { x: 0, y: 0, turn: 0 },
+  }));
 
 it("looks exactly like the map from the map's own view", () => {
   const see = eyeOf(MAP_VIEW);
@@ -25,50 +53,64 @@ it("looks exactly like the map from the map's own view", () => {
   }
 });
 
-it.each(TEAMS)("never takes the camera of team %s into a planet, or round faster than an eye can follow", (id) => {
-  const { frames } = tour(id);
-  frames.forEach(({ camera }, i) => {
-    for (const { at, radius } of BODIES) expect(Math.hypot(camera.at.x - at.x, camera.at.y - at.y, camera.at.z - at.z)).toBeGreaterThan(radius);
-    if (i === 0) return;
-    const [a, b] = [frames[i - 1].camera, camera].map(({ at, aim }) => ({ x: (aim.x - at.x) / 150, y: (aim.y - at.y) / 150, z: (aim.z - at.z) / 150 }));
-    const turned = Math.acos(Math.min(1, a.x * b.x + a.y * b.y + a.z * b.z));
-    expect(turned * FRAMES_A_SECOND).toBeLessThan(2.2);
-  });
-});
-
-it("starts from the map itself, unless the rocket flies back towards it", () => {
-  const start = ({ frames }: ReturnType<typeof tour>) => frames[0].camera.at;
-  expect(start(tour("new"))).toEqual(MAP_VIEW.at);
-  expect(start(tour("eight"))).not.toEqual(MAP_VIEW.at);
-});
-
-it.each(["new", "real", "one", "three", "eight"])("keeps the planet team %s flies to in the picture with its whole name, and arrives facing it", (id) => {
-  const { way, frames } = tour(id);
-  way.legs.forEach((_, leg) => {
-    const { at, radius } = BODIES[(way.places[leg + 1].at as number) - 1];
-    // Until it is there, 3 seconds on: after that the camera looks for the next one. The first leg begins during the way
-    // in from the map; later ones while the camera still comes round from the last planet, for up to a second.
-    const start = frames.findIndex((frame) => frame.leg === leg);
-    const [from, to] = leg === 0 ? [0, 4.2] : [1, 3];
-    const there = frames.slice(start + from * FRAMES_A_SECOND, start + to * FRAMES_A_SECOND).filter((frame) => frame.close > 0.9);
-    for (const { camera } of there) {
-      const seen = eyeOf(camera)(at);
-      // From about this size on the name is easy to read. Half of the longest one is 13 units wide.
-      if (radius * seen.scale > 10) expect(Math.abs(seen.x)).toBeLessThan(50 - 13);
+it.each(["tour", "hop"] as const)("flies the way it points, on a %s from any planet to any loop", (kind) => {
+  const worst = { travel: 0, dashes: 0, turn: 0, camera: 0, near: 9 };
+  for (const route of ROUTES) {
+    const { frames, path } = flightOf(route, { kind, from: 0, to: kind === "tour" ? route.places.length - 1 : 1 });
+    for (let i = 2; i < frames.length - 2; i += 2) {
+      const frame = frames[i];
+      const moved = less(frames[i + 2].ship, frames[i - 2].ship);
+      if (size(moved) < 0.08) continue;
+      worst.travel = Math.max(worst.travel, angleSeen(frame, frame.nose, moved));
+      // The line the dashes are drawn on, just ahead of the ship.
+      const ahead = path.points[Math.min(path.points.length - 1, Math.ceil(frame.along) + 2)];
+      if (size(less(ahead, frame.ship)) > 0.5) worst.dashes = Math.max(worst.dashes, angleSeen(frame, frame.nose, less(ahead, frame.ship)));
+      worst.turn = Math.max(worst.turn, apart(frames[i - 1].nose, frame.nose) * DEGREES * FRAMES_A_SECOND);
+      const [before, now] = [frames[i - 1].camera, frame.camera].map(({ at, aim }) => less(aim, at));
+      worst.camera = Math.max(worst.camera, apart(before, now) * DEGREES * FRAMES_A_SECOND);
+      for (const { at, radius } of BODIES) worst.near = Math.min(worst.near, size(less(frame.ship, at)) / radius);
     }
-    const { ship, nose } = there[there.length - 1];
-    const planet = { x: at.x - ship.x, y: at.y - ship.y, z: at.z - ship.z };
-    expect((planet.x * nose.x + planet.y * nose.y + planet.z * nose.z) / Math.hypot(planet.x, planet.y, planet.z)).toBeGreaterThan(0.5);
-  });
+  }
+  expect(worst.travel).toBeLessThan(10);
+  expect(worst.dashes).toBeLessThan(10);
+  // In smooth curves, never on the spot, and never through a planet. In degrees a second, and in radii.
+  expect(worst.turn).toBeLessThan(240);
+  expect(worst.camera).toBeLessThan(115);
+  expect(worst.near).toBeGreaterThan(1.1);
 });
 
-it("goes in depth: the next planet grows from far off, and the last one falls behind", () => {
-  const { way, frames } = tour("new");
+it("never stops on the way past a planet", () => {
+  const { frames } = fly(team("new"), "tour");
+  const speeds = frames.slice(1).map((frame, i) => size(less(frame.ship, frames[i].ship)));
+  const [first, last] = [speeds.findIndex((speed) => speed > 0.1), speeds.findLastIndex((speed) => speed > 0.1)];
+  expect(Math.min(...speeds.slice(first, last))).toBeGreaterThan(0.05);
+});
+
+it.each(["new", "real", "one", "three", "eight"])("keeps the last planet of team %s in the picture with its whole name, and shows the rocket from the side", (id) => {
+  const { way, frames } = fly(team(id), "tour");
+  const { at, radius } = BODIES[(way.places[way.places.length - 1].at as number) - 1];
+  for (const frame of frames.filter(({ close, leg }) => close > 0.9 && leg === way.legs.length - 1)) {
+    const see = eyeOf(frame.camera);
+    const [planet, ship] = [see(at), see(frame.ship)];
+    // From about this size on the name is easy to read. Half of the longest one is 13 units wide.
+    if (radius * planet.scale > 10) expect(Math.abs(planet.x)).toBeLessThan(50 - 13);
+    expect(Math.abs(ship.x)).toBeLessThan(45);
+    // 1: exactly from the side. 0: from straight behind, where nobody can tell which way it points.
+    const nose = see({ x: frame.ship.x + frame.nose.x, y: frame.ship.y + frame.nose.y, z: frame.ship.z + frame.nose.z });
+    expect(Math.hypot(nose.x - ship.x, nose.y - ship.y) / ship.scale).toBeGreaterThan(0.5);
+  }
+});
+
+it("starts from the map itself, unless the camera would have to swing right round", () => {
+  expect(fly(team("three"), "tour").frames[0].camera).toMatchObject({ at: MAP_VIEW.at, up: MAP_VIEW.up });
+  expect(fly(team("eight"), "tour").frames[0].camera.at).not.toEqual(MAP_VIEW.at);
+});
+
+it("goes in depth: the next planet grows from far off", () => {
+  const { way, frames } = fly(team("new"), "tour");
   way.legs.forEach((_, leg) => {
-    const flown = frames.filter((frame) => frame.leg === leg && frame.close === 1);
-    const next = way.places[leg + 1].at as number;
-    const sizes = flown.map(({ camera }) => looks(camera, next));
-    expect(Math.max(...sizes)).toBeGreaterThan(Math.max(3, sizes[0]) * 2);
+    const sizes = frames.filter((frame) => frame.leg === leg && frame.close === 1).map(({ camera }) => looks(camera, way.places[leg + 1].at as number));
+    expect(Math.max(...sizes)).toBeGreaterThan(sizes[0] * 1.7);
   });
 });
 

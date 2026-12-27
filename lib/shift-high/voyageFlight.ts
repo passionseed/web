@@ -5,35 +5,21 @@
  *
  * Space is measured like the map. Seen from `MAP_VIEW` every planet and every line lands exactly where the map has it.
  */
+import { across, add, apart, cross, dot, ease, less, mix, size, times, unit, type Vec } from "./space";
 import { finished, openLoop, type Voyage } from "./voyage";
-import { type Leg, MAP_HEIGHT, MAP_HOLE, MAP_PLANETS, type Place, type Point, pointsOf, type Way } from "./voyageMap";
+import { MAP_HEIGHT, MAP_HOLE, MAP_PLANETS, type Place, type Point, type Way } from "./voyageMap";
+import { type Body, headingAt, nearest, paceOf, type Path, pathThrough, pointAt } from "./voyagePath";
 
-export type Vec = { x: number; y: number; z: number };
-export type Camera = { at: Vec; aim: Vec };
-
-const add = (a: Vec, b: Vec, k = 1): Vec => ({ x: a.x + b.x * k, y: a.y + b.y * k, z: a.z + b.z * k });
-const less = (a: Vec, b: Vec): Vec => add(a, b, -1);
-const dot = (a: Vec, b: Vec) => a.x * b.x + a.y * b.y + a.z * b.z;
-const size = (a: Vec) => Math.hypot(a.x, a.y, a.z);
-const unit = (a: Vec): Vec => {
-  const long = size(a) || 1;
-  return { x: a.x / long, y: a.y / long, z: a.z / long };
-};
-const cross = (a: Vec, b: Vec): Vec => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
-const mix = (a: Vec, b: Vec, k: number): Vec => add(a, less(b, a), k);
-const ease = (t: number) => {
-  const k = Math.min(1, Math.max(0, t));
-  return k * k * k * (k * (k * 6 - 15) + 10);
-};
+/** `up`: which way is up in the picture. */
+export type Camera = { at: Vec; aim: Vec; up: Vec };
 
 /** How strongly things shrink with distance: at this depth one unit of space is one unit of the map. */
 const LENS = 100;
-const DOWN: Vec = { x: 0, y: 1, z: 0 };
-export const MAP_VIEW: Camera = { at: { x: 0, y: 0, z: 0 }, aim: { x: 0, y: 0, z: 150 } };
+const UP: Vec = { x: 0, y: -1, z: 0 };
+export const MAP_VIEW: Camera = { at: { x: 0, y: 0, z: 0 }, aim: { x: 0, y: 0, z: 150 }, up: UP };
 
 const lift = ({ x, y }: Point, depth: number): Vec => ({ x: ((x - 50) * depth) / LENS, y: ((y - MAP_HEIGHT / 2) * depth) / LENS, z: depth });
 
-export type Body = { at: Vec; radius: number };
 const bodyOf = (one: Point & { radius: number; depth: number }): Body => ({ at: lift(one, one.depth), radius: (one.radius * one.depth) / LENS });
 export const BODIES: readonly (Body & { n: number })[] = MAP_PLANETS.map((planet) => ({ n: planet.n, ...bodyOf(planet) }));
 export const HOLE_BODY = bodyOf(MAP_HOLE);
@@ -44,9 +30,9 @@ const bodyAt = (at: Place["at"]): Body | null => {
 
 /** Where a camera sees a point, from the middle of the picture, in the map's units. `depth` under 1: behind us. */
 export type Seen = Point & { depth: number; /** Map units for one unit of space, there. */ scale: number };
-export function eyeOf({ at, aim }: Camera): (point: Vec) => Seen {
+export function eyeOf({ at, aim, up }: Camera): (point: Vec) => Seen {
   const forward = unit(less(aim, at));
-  const right = unit(cross(DOWN, forward));
+  const right = unit(cross(forward, up));
   const down = cross(forward, right);
   return (point) => {
     const to = less(point, at);
@@ -56,27 +42,14 @@ export function eyeOf({ at, aim }: Camera): (point: Vec) => Seen {
   };
 }
 
-/** A leg of the map, with depth. Straight on the map is straight in space: depth goes by its inverse, as seeing does. */
-export function trackOf(leg: Leg, from: Place, to: Place): Vec[] {
-  const line = pointsOf(leg);
-  return line.map((point, i) => {
-    const t = i / (line.length - 1);
-    return outside(lift(point, 1 / ((1 - t) / from.depth + t / to.depth)), 1.2);
-  });
-}
-const along = (track: readonly Vec[], t: number): Vec => {
-  const at = Math.min(1, Math.max(0, t)) * (track.length - 1);
-  const i = Math.min(track.length - 2, Math.floor(at));
-  return mix(track[i], track[i + 1], at - i);
-};
-
-/** Right above a world, the way the home sky shows it. */
+/** Right above a world, the way the home sky shows it, seen the way `like` looks. */
 const HOVER = { radius: 60, below: 38 };
-function hover(body: Body, forward: Vec): Camera {
-  const right = unit(cross(DOWN, forward));
+function hover(body: Body, like: Pick<Camera, "at" | "aim" | "up">): Camera {
+  const forward = unit(less(like.aim, like.at));
+  const up = unit(across(like.up, forward));
   const depth = (body.radius * LENS) / HOVER.radius;
-  const at = add(add(body.at, forward, -depth), cross(forward, right), (-HOVER.below * depth) / LENS);
-  return { at, aim: add(at, forward, 100) };
+  const at = add(add(body.at, forward, -depth), up, (HOVER.below * depth) / LENS);
+  return { at, aim: add(at, forward, 100), up };
 }
 
 export type Frame = {
@@ -88,139 +61,137 @@ export type Frame = {
   close: number;
   /** The leg being flown, in `way.legs`. */
   leg: number;
+  /** How far along `Flight.path` the ship is, in points. */
+  along: number;
 };
+export type Flight = { frames: Frame[]; path: Path };
 /** "tour": from the whole map along the way and back out. "hop": from over one world to over the next. "out": from over a world to the whole map. */
 export type Trip = { kind: "tour" | "hop"; from: number; to: number } | { kind: "out"; over: Place["at"] };
 
 export const FRAMES_A_SECOND = 60;
+/** Seconds: for each planet, and more for each one it swings round. */
 const LEG = 3;
-/** At a planet between two legs the ship turns to the next one, and the camera comes round with it. */
-const STAY = 1.4;
+const ROUND = 1.4;
 const LEAD_IN = 2;
+/** The ship starts while the camera is still coming down to it. */
+const OFF = 1.2;
 const LEAD_OUT = 3;
 /** Still at the end, so the last turn has time to finish. */
 const SETTLE = 0.6;
 /** How long the camera hangs on at the last planet before the picture fades. */
 const DRIFT = 0.8;
 const PULL_BACK = 2.6;
-/** The camera's place behind the rocket: back, up and to a side, so we see where it goes. */
-const BEHIND = 20;
-const ABOVE = 7;
-const BESIDE = 4;
-/** From this share of a leg on, the rocket turns to the planet it flies to, and how much. */
-const ARRIVE = 0.4;
-const FACING = { far: 0.6, near: 0.8 };
-/** How much the camera looks at that planet and not at the rocket. A far one only pulls as if it were at `reach`, so the rocket stays in the picture. */
-const LOOK = { far: 0.26, near: 0.5, reach: 45 };
-/** How wide the bow is between two very different views. */
-const WIDE = 40;
-/** The most the camera turns in a second, in radians. */
+/**
+ * The camera's place: behind the rocket and well above its back, so its side shows and one can see which way it flies.
+ * Up in the picture is the way ahead: the rocket flies up the screen, to the planet above it.
+ */
+const BEHIND = 12;
+const ABOVE = 20;
+/** The most the camera looks away from the rocket, to the planet it flies to, in radians. */
+const GLANCE = 0.42;
+/** How quickly the camera comes round, a second. Slower than the rocket, so one sees the rocket lean into a turn first. */
+const FOLLOW = 6;
+/** The most its view turns in a second, in radians: no faster than an eye can follow. */
 const TURN = 1.9;
+/** And how quickly it rolls over for the next planet. */
+const ROLL = 1.5;
+/** It has left a planet behind at this many of its radii. */
+const CLEAR = 4;
+/** Our side of the map, and a little up: where the camera is when there is nothing to go round. */
+const OURS: Vec = { x: 0, y: -0.4, z: -1 };
 
-/** Every frame of a trip, worked out before it starts. */
-export function framesOf(way: Way, trip: Trip): Frame[] {
+/** A trip, worked out before it starts. */
+export function flightOf(way: Way, trip: Trip): Flight {
   if (trip.kind === "out") return pullBack(way, trip.over);
-  const tracks = way.legs.map((leg, i) => trackOf(leg, way.places[i], way.places[i + 1]));
-  const flown = tracks.slice(trip.from, trip.to);
-  if (flown.length === 0) return [];
-  const arrived = LEAD_IN + flown.length * LEG + (flown.length - 1) * STAY;
-  const seconds = arrived + LEAD_OUT;
-  const chase = follow(flown, way.places.slice(trip.from, trip.to + 1).map(({ at }) => bodyAt(at)), seconds);
+  const stops = way.places.slice(trip.from + 1, trip.to + 1).flatMap(({ at }) => bodyAt(at) ?? []);
+  const path = pathThrough(lift(way.places[trip.from], way.places[trip.from].depth), stops, BODIES);
+  const flying = LEG * stops.length + ROUND * (stops.length - 1);
+  const chase = follow(path, stops, flying);
   const [first, last] = [chase[0], chase[chase.length - 1]];
-  const goalOf = (place: number) => bodyAt(way.places[place].at)?.at;
-  // Flying back towards the map's own view, the camera would have to turn right round: past empty sky, with the planet out
-  // of the picture. Then the map and the flight fade into each other instead.
-  const isBack = (nose: Vec) => trip.kind === "tour" && nose.z < 0.35;
   /** The still view a trip begins or ends with. Null: right behind the rocket. */
-  const stillAt = (place: number, nose: Vec): Camera | null => {
-    if (trip.kind === "tour") return isBack(nose) ? null : MAP_VIEW;
+  const stillAt = (place: number, camera: Camera): Camera | null => {
+    if (trip.kind === "tour") return isFar(camera, MAP_VIEW) ? null : MAP_VIEW;
     const body = bodyAt(way.places[place].at);
-    return body && hover(body, unit({ ...nose, y: nose.y * 0.3 }));
+    return body && hover(body, camera);
   };
-  const begin = stillAt(trip.from, first.nose);
-  const finish = stillAt(trip.to, last.nose);
-  const frames = (isBack(last.nose) ? chase.slice(0, (arrived + DRIFT) * FRAMES_A_SECOND) : chase).map((frame, i) => {
+  const begin = stillAt(trip.from, first.camera);
+  const finish = stillAt(trip.to, last.camera);
+  const fades = trip.kind === "tour" && !finish;
+  const arrived = OFF + flying;
+  const count = (arrived + (fades ? DRIFT : LEAD_OUT)) * FRAMES_A_SECOND;
+  const frames = Array.from({ length: Math.round(count) }, (_, i) => {
     const t = i / FRAMES_A_SECOND;
+    const frame = chase[Math.min(chase.length - 1, Math.max(0, i - OFF * FRAMES_A_SECOND))];
     const into = begin ? ease(t / LEAD_IN) : 1;
-    const out = finish ? ease((t - (seconds - LEAD_OUT)) / (LEAD_OUT - SETTLE)) : 0;
+    const out = finish ? ease((t - arrived) / (LEAD_OUT - SETTLE)) : 0;
     let { camera } = frame;
-    if (begin && into < 1) camera = swing(begin, camera, into, goalOf(trip.from + 1) ?? frame.ship);
-    if (finish && out > 0) camera = swing(camera, finish, out, goalOf(trip.to) ?? frame.ship);
+    if (begin && into < 1) camera = between(begin, camera, into);
+    if (finish && out > 0) camera = between(camera, finish, out);
     return { ...frame, leg: frame.leg + trip.from, camera, close: trip.kind === "tour" ? Math.min(into, 1 - out) : 1 };
   });
-  return steady(frames);
+  return { frames, path };
 }
 
-const between = (a: Camera, b: Camera, k: number): Camera => ({ at: mix(a.at, b.at, k), aim: mix(a.aim, b.aim, k) });
+const lookOf = ({ at, aim }: Camera): Vec => unit(less(aim, at));
+/** Two views so different that the camera would have to swing right round, past empty sky. Then the pictures fade into each other. */
+const isFar = (a: Camera, b: Camera): boolean => apart(lookOf(a), lookOf(b)) > 1.2 || apart(a.up, b.up) > 1.6;
 
-/** From one view to a very different one: in a wide bow, with `keep` in sight on the way. */
-function swing(a: Camera, b: Camera, k: number, keep: Vec): Camera {
-  const [one, two] = [unit(less(a.aim, a.at)), unit(less(b.aim, b.at))];
-  const round = ((1 - dot(one, two)) / 2) * Math.sin(Math.PI * k) * WIDE;
-  const side = unit(cross(DOWN, less(b.at, a.at)));
-  return { at: add(mix(a.at, b.at, k), side, round), aim: mix(mix(a.aim, keep, k), mix(keep, b.aim, k), k) };
+const LOOK_AT = 100;
+function between(a: Camera, b: Camera, k: number): Camera {
+  const at = mix(a.at, b.at, k);
+  return { at, aim: add(at, unit(mix(lookOf(a), lookOf(b), k)), LOOK_AT), up: unit(mix(a.up, b.up, k)) };
 }
 
-/** No view turns faster than an eye can follow. */
-function steady(frames: Frame[]): Frame[] {
-  const most = TURN / FRAMES_A_SECOND;
-  let forward: Vec | null = null;
-  return frames.map((frame) => {
-    const { at, aim } = frame.camera;
-    const wish = unit(less(aim, at));
-    if (forward) {
-      const apart = Math.acos(Math.min(1, Math.max(-1, dot(forward, wish))));
-      forward = apart > most ? unit(mix(forward, wish, most / apart)) : wish;
-    } else forward = wish;
-    return { ...frame, camera: { at, aim: add(at, forward, 150) } };
+function pullBack(way: Way, over: Place["at"]): Flight {
+  const { x, y, depth } = way.places[way.here];
+  const body = bodyAt(over);
+  const from = body ? hover(body, MAP_VIEW) : MAP_VIEW;
+  const turn = (way.ship.turn * Math.PI) / 180;
+  const ship = lift({ x, y }, depth);
+  const next = way.places[way.here + 1] && bodyAt(way.places[way.here + 1].at);
+  const path = next ? pathThrough(ship, [next], BODIES) : { points: [ship, ship], passes: [0], sides: [null] };
+  const still = { ship, nose: { x: Math.cos(turn), y: Math.sin(turn), z: 0 }, close: 0, leg: way.here, along: 0 };
+  const count = Math.round(PULL_BACK * FRAMES_A_SECOND);
+  return { path, frames: Array.from({ length: count + 1 }, (_, i) => ({ ...still, camera: between(from, MAP_VIEW, ease(i / count)) })) };
+}
+
+/** The camera behind the rocket. The rocket always points the way it flies; only the camera cares for the planets. */
+function follow(path: Path, stops: readonly Body[], seconds: number): Frame[] {
+  const pace = paceOf(path, stops, seconds, FRAMES_A_SECOND);
+  const lag = 1 - Math.exp(-FOLLOW / FRAMES_A_SECOND);
+  let ahead = headingAt(path, 0);
+  // It leaves belly first too: the planet it waited at never stands between the camera and the rocket.
+  const home = nearest(path.points[0], BODIES);
+  const near = size(less(path.points[0], home.at)) < home.radius * 4;
+  let back = unit(across(add(near ? unit(less(path.points[0], home.at)) : path.sides[0] ?? OURS, unit(OURS), 0.5), ahead));
+  let look: Vec | null = null;
+  const ships = pace.map((along) => pointAt(path, along));
+  return pace.map((along, i) => {
+    const ship = ships[i];
+    // The way it really moves, frame by frame. Standing still, the way it will go or came.
+    const moved = less(ships[Math.min(ships.length - 1, i + 2)], ships[Math.max(0, i - 2)]);
+    const nose = size(moved) > 0.02 ? unit(moved) : headingAt(path, along);
+    ahead = unit(mix(ahead, nose, lag));
+    const leg = path.passes.findIndex((pass) => along <= pass);
+    // It goes round a planet belly first, so the planet passes below it and not off the side of a narrow screen.
+    // Not before it has left the last planet behind, or that one would come in between.
+    const left = leg === 0 || size(less(ship, stops[leg - 1].at)) > stops[leg - 1].radius * CLEAR;
+    const side = across((left && path.sides[leg]) || back, ahead);
+    back = unit(across(size(side) > 0.2 ? mix(back, unit(side), ROLL / FRAMES_A_SECOND) : back, ahead));
+    const at = outside(add(add(ship, ahead, -BEHIND), back, ABOVE), 1.35);
+    const planet = stops[leg];
+    const wish = glance(unit(less(ship, at)), unit(less(planet.at, at)));
+    look = look ? unit(mix(look, wish, Math.min(lag, TURN / FRAMES_A_SECOND / Math.max(0.001, apart(look, wish))))) : wish;
+    return { camera: { at, aim: add(at, look, LOOK_AT), up: unit(add(ahead, back)) }, ship, nose, close: 1, leg, along };
   });
 }
 
-function pullBack(way: Way, over: Place["at"]): Frame[] {
-  const { x, y, depth } = way.places[way.here];
-  const body = bodyAt(over);
-  const from = body ? hover(body, { x: 0, y: 0, z: 1 }) : MAP_VIEW;
-  const turn = (way.ship.turn * Math.PI) / 180;
-  const still = { ship: lift({ x, y }, depth), nose: { x: Math.cos(turn), y: Math.sin(turn), z: 0 }, close: 0, leg: way.here };
-  const count = Math.round(PULL_BACK * FRAMES_A_SECOND);
-  return Array.from({ length: count + 1 }, (_, i) => ({ ...still, camera: between(from, MAP_VIEW, ease(i / count)) }));
-}
-
-const startOf = (track: readonly Vec[]): Vec => unit(less(along(track, 0.12), track[0]));
-
-const towards = (from: Vec, to: Vec, most: number): Vec => add(from, unit(less(to, from)), Math.min(most, size(less(to, from))));
-const facing = (from: Vec, onward: Vec, to: Vec, much: number): Vec => unit(mix(onward, unit(less(to, from)), much));
-
-/** The camera behind the rocket. It lags a little, as if it had weight, and looks to the next planet as it comes near. */
-function follow(tracks: readonly Vec[][], bodies: readonly (Body | null)[], seconds: number): Frame[] {
-  const step = 1 / FRAMES_A_SECOND;
-  const frames: Frame[] = [];
-  let nose: Vec | null = null;
-  let camera: Camera | null = null;
-  for (let i = 0; i <= seconds * FRAMES_A_SECOND; i++) {
-    const since = Math.max(0, i * step - LEAD_IN * 0.6);
-    const leg = Math.min(tracks.length - 1, Math.floor(since / (LEG + STAY)));
-    const share = ease((since - leg * (LEG + STAY)) / LEG);
-    const ship = along(tracks[leg], share);
-    const turning = share === 1 && leg < tracks.length - 1;
-    // At a planet between two legs it already looks for the one after.
-    const next = bodies[turning ? leg + 2 : leg + 1];
-    const onward = turning ? startOf(tracks[leg + 1]) : unit(less(along(tracks[leg], share + 0.1), along(tracks[leg], share - 0.1)));
-    const near = turning ? 0 : ease((share - ARRIVE) / (1 - ARRIVE));
-    // It arrives facing the planet, so the planet and its name stay ahead of the camera too.
-    const heading = next ? facing(ship, onward, next.at, FACING.far + (FACING.near - FACING.far) * near) : onward;
-    nose = nose ? unit(mix(nose, heading, 1 - Math.exp(-step * 2.4))) : heading;
-    const beside = unit(cross(DOWN, nose));
-    const ahead = add(ship, nose, 14);
-    const wish: Camera = {
-      at: add(add(add(ship, nose, -BEHIND), DOWN, -ABOVE), beside, -BESIDE),
-      aim: next ? mix(ahead, towards(ship, next.at, LOOK.reach), LOOK.far + (LOOK.near - LOOK.far) * near) : ahead,
-    };
-    const last: Camera = camera ?? wish;
-    camera = { at: outside(mix(last.at, wish.at, 1 - Math.exp(-step * 2.4)), 1.35), aim: mix(last.aim, wish.aim, 1 - Math.exp(-step * 4)) };
-    frames.push({ camera, ship, nose, close: 1, leg });
-  }
-  return frames;
+/** Half way from the rocket to the planet, so both are in the picture, but never so far that the rocket leaves it. */
+function glance(ship: Vec, planet: Vec): Vec {
+  const far = apart(ship, planet);
+  const side = unit(across(planet, ship));
+  const turn = Math.min(far / 2, GLANCE);
+  return unit(add(times(ship, Math.cos(turn)), side, Math.sin(turn)));
 }
 
 /** True while a planet stands between the camera and a point. */

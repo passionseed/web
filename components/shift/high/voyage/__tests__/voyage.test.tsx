@@ -94,7 +94,7 @@ describe("the student side", () => {
 
   it("starts to fly even when the browser's first frame is dated before the start", async () => {
     const drawn = jest.fn();
-    const nothing = new Proxy({ canvas: document.createElement("canvas") } as Record<string, unknown>, { get: (own, key) => (key in own ? own[key as string] : drawn), set: () => true });
+    const nothing = new Proxy({ canvas: document.createElement("canvas"), measureText: () => ({ width: 80 }) } as Record<string, unknown>, { get: (own, key) => (key in own ? own[key as string] : drawn), set: () => true });
     const canvas = jest.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(nothing as never);
     const decode = HTMLImageElement.prototype.decode;
     HTMLImageElement.prototype.decode = () => Promise.resolve();
