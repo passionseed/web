@@ -9,7 +9,7 @@ import m from "@/components/shift/high/map/map.module.css";
 import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
 import { SafetyRules } from "@/components/shift/high/stops/SafetyRules";
 import { VOYAGE_SAFETY } from "@/lib/content/shift-high/safety";
-import { CAPTAIN, planetOf, SMALLEST_FIRST } from "@/lib/content/shift-high/voyage";
+import { CAPTAIN, LADDER, LADDER_COPY, planetOf, wayLabel } from "@/lib/content/shift-high/voyage";
 import { dayName, loopNumber, openLoop, usedIn, type Voyage } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
@@ -25,7 +25,7 @@ export function LoopPage() {
   return (
     <div className={s.form}>
       <Back href={VOYAGE_ROUTES.sky}>ท้องฟ้าของทีม</Back>
-      <p className={s.soft}>{`รอบที่ ${loopNumber(team)} · ${dayName(loop.day)} · ${loop.role}`}</p>
+      <p className={s.soft}>{`รอบที่ ${loopNumber(team)} · ${dayName(loop.day)} · ${wayLabel(loop.way)}: ${loop.role}`}</p>
       <h1 className={m.title}>{loop.question}</h1>
       <LoopLines loop={loop} />
       <Replies loop={loop} />
@@ -40,11 +40,11 @@ export function LoopPage() {
       </Link>
       <SafetyRules rules={VOYAGE_SAFETY} />
       <div className={s.folds}>
-        <Fold label="ไม่เป็นอย่างที่คิด">
-          <p>เปลี่ยนอย่างที่เล็กที่สุดก่อน</p>
+        <Fold label="ไปทางไหนต่อดี">
+          <p>{LADDER_COPY.how}</p>
           <ol className={s.list}>
-            {SMALLEST_FIRST.map((line) => (
-              <li key={line}>{line}</li>
+            {LADDER.map(({ value, label }) => (
+              <li key={value}>{label}</li>
             ))}
           </ol>
         </Fold>

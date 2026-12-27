@@ -9,8 +9,9 @@
 import type { Stop } from "./stops";
 
 /** Loop 1 is ours, and easy. From loop 2 the team picks everything. */
-export const FIRST_LOOP: { question: string; planets: readonly number[] } = {
+export const FIRST_LOOP: { question: string; way: FindOut; planets: readonly number[] } = {
   question: "เรื่องที่เราอยากแก้ มีใครเจอจริงไหม",
+  way: "ask",
   planets: [1, 3, 5],
 };
 
@@ -152,25 +153,40 @@ export type Proof = (typeof PROOFS)[number]["value"];
 /** Why a loop stays open, and the next small thing. */
 export const NOT_YET: Record<"praise" | "nobody", string> = {
   praise: "คำชมยังปิดรอบไม่ได้ กลับไปถามเขาว่า “ครั้งล่าสุดที่เจอเรื่องนี้คือเมื่อไหร่”",
-  nobody: "ไม่เป็นไร รอบนี้ยังเปิดอยู่ ลองเปลี่ยนคนที่จะไปหาก่อน",
+  nobody: "ไม่เป็นไร รอบนี้ยังเปิดอยู่ นัดวันใหม่ หรือหาคนอื่นที่เจอเรื่องนี้",
 };
 
-/** What the team changes, the smallest first. */
-export const CHANGES = [
-  { value: "people", label: "เปลี่ยนคนที่ไปถาม" },
-  { value: "made", label: "เปลี่ยนของที่เราทำ" },
-  { value: "problem", label: "เปลี่ยนปัญหา" },
-  { value: "none", label: "ยังไม่เปลี่ยน ไปต่อแบบเดิม" },
+/**
+ * The cheapest way to find out. A loop never has to build anything. PROPOSED, waiting for Big (27 Dec).
+ */
+export const WAYS = [
+  { value: "ask", label: "ถามเขา" },
+  { value: "watch", label: "ไปดูเขาทำ" },
+  { value: "build", label: "ทำของเล็กๆ ให้เขาลอง" },
 ] as const;
-export type Change = (typeof CHANGES)[number]["value"];
+export type FindOut = (typeof WAYS)[number]["value"];
+export const wayLabel = (way: FindOut | undefined): string => WAYS.find((item) => item.value === way)?.label ?? "";
 
-/** When a loop does not go as hoped: change the smallest thing first. */
-export const SMALLEST_FIRST: readonly string[] = [
-  "ไม่มีใครเจอเรื่องนี้จริง: เปลี่ยนคนที่ไปถาม",
-  "เจอจริง แต่ไม่อยากได้ของเรา: เปลี่ยนของที่เราทำ",
-  "เจอจริง แต่เขาไม่เดือดร้อน: ลองถามอีกกลุ่ม",
-  "ถาม 2 กลุ่มแล้วยังไม่มีใครเดือดร้อน: เปลี่ยนปัญหา",
-];
+/**
+ * Four questions in order. The team works on the first one whose answer is no. PROPOSED, waiting for Big (27 Dec).
+ */
+export const LADDER = [
+  { value: "recent", label: "เขาเพิ่งเจอเรื่องนี้ไหม" },
+  { value: "acted", label: "เขาลงมือแก้เองบ้างไหม" },
+  { value: "used", label: "เขาใช้ของเราทำเรื่องจริงไหม" },
+  { value: "again", label: "เขากลับมาใช้เองไหม โดยเราไม่ต้องบอก" },
+] as const;
+/** "none": every answer is yes so far. */
+export type FirstNo = (typeof LADDER)[number]["value"] | "none";
+export const LADDER_COPY = {
+  ask: "ข้อไหนยังตอบว่า “ใช่” ไม่ได้",
+  under: "ไล่จากบนลงล่าง แล้วเลือกข้อแรกที่เจอ",
+  none: "ใช่ครบทุกข้อ",
+  /** Before the question itself, on the next plan and on the mentor's page. */
+  first: "ข้อแรกที่ยังไม่ใช่",
+  how: "ไล่จากข้อแรก ข้อไหนยังไม่ใช่ ทำข้อนั้นก่อน",
+} as const;
+export const ladderLabel = (no: FirstNo): string | null => LADDER.find((step) => step.value === no)?.label ?? null;
 
 /** The three lines of the log, the same everywhere. */
 export const LOG_LINES = { guess: "เราเดาว่า", did: "คนจริง", changed: "เราเลย" } as const;

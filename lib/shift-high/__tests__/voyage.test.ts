@@ -1,18 +1,18 @@
-import { CIRCLES, FIRST_LOOP, HOLE, PLANETS, PLANETS_A_LOOP } from "@/lib/content/shift-high/voyage";
+import { CIRCLES, FIRST_LOOP, HOLE, LADDER, PLANETS, PLANETS_A_LOOP } from "@/lib/content/shift-high/voyage";
 
-import { captainsMax, closeLoop, dayChoices, dayName, finished, flyLoop, glowOf, isQuiet, type LandingDraft, leaveHole, loopNumber, mentorList, openLoop, parkShip, type Plan, planGap, replyTo, stillToLead, usedIn, type Voyage, waitsForReply } from "../voyage";
+import { captainsMax, closeLoop, dayChoices, dayName, finished, firstNo, flyLoop, glowOf, isQuiet, type LandingDraft, leaveHole, loopNumber, mentorList, openLoop, parkShip, type Plan, planGap, replyTo, stillToLead, usedIn, type Voyage, waitsForReply } from "../voyage";
 import { SAMPLE_VOYAGES } from "../voyageSample";
 
 const teamOf = (id: string) => SAMPLE_VOYAGES.find((team) => team.id === id)!;
-const plan = (part: Partial<Plan> = {}): Plan => ({ captains: ["เอ"], question: "มีใครเจอจริงไหม", planets: [1, 3], guess: "ทุกคนลืม", circle: "school", role: "คนดูแลแปลง", day: "2027-01-06", ...part });
-const landing = (part: Partial<LandingDraft> = {}): LandingDraft => ({ proof: "saw", did: "รดน้ำแค่แปลงใกล้ก๊อก", change: "problem", changed: "ดูเรื่องสายยางแทน", ...part });
+const plan = (part: Partial<Plan> = {}): Plan => ({ captains: ["เอ"], question: "มีใครเจอจริงไหม", way: "ask", planets: [1, 3], guess: "ทุกคนลืม", circle: "school", role: "คนดูแลแปลง", day: "2027-01-06", ...part });
+const landing = (part: Partial<LandingDraft> = {}): LandingDraft => ({ proof: "saw", did: "รดน้ำแค่แปลงใกล้ก๊อก", firstNo: "acted", changed: "ดูเรื่องสายยางแทน", ...part });
 const flown = (team: Voyage, planets: number[]) => closeLoop(flyLoop(team, plan({ planets })), landing());
 
 describe("planning a loop", () => {
   it("needs a captain, a question, one to three planets, a guess, someone in the circle and a day", () => {
     const team = teamOf("new");
     expect(flyLoop(team, plan()).loops).toHaveLength(1);
-    const broken: Partial<Plan>[] = [{ captains: [] }, { captains: ["ใครไม่รู้"] }, { question: " " }, { planets: [] }, { planets: [1, 2, 3, 4] }, { planets: [9] }, { guess: "" }, { circle: undefined }, { role: "" }, { day: "" }];
+    const broken: Partial<Plan>[] = [{ captains: [] }, { captains: ["ใครไม่รู้"] }, { question: " " }, { way: undefined }, { planets: [] }, { planets: [1, 2, 3, 4] }, { planets: [9] }, { guess: "" }, { circle: undefined }, { role: "" }, { day: "" }];
     for (const part of broken) expect(flyLoop(team, plan(part)).loops).toHaveLength(0);
     expect(planGap(team, plan({ planets: [2, 2, 2] }), "planets")).toBeNull();
   });
@@ -49,13 +49,27 @@ describe("closing a loop", () => {
   const flying = flyLoop(teamOf("new"), plan());
 
   it("takes only what a real person did or said", () => {
-    for (const part of [{ proof: null }, { proof: "praise" as const }, { proof: "nobody" as const }, { did: "  " }, { change: null }, { changed: "" }]) {
+    for (const part of [{ proof: null }, { proof: "praise" as const }, { proof: "nobody" as const }, { did: "  " }, { firstNo: null }, { changed: "" }]) {
       expect(closeLoop(flying, landing(part))).toBe(flying);
     }
     const team = closeLoop(flying, landing({ proof: "told" }));
     expect(finished(team)).toHaveLength(1);
     expect(loopNumber(team)).toBe(2);
     expect(openLoop(team)).toBeUndefined();
+  });
+
+  it("needs nothing built, and hands the first no to the next loop", () => {
+    for (const way of ["ask", "watch", "build"] as const) expect(finished(closeLoop(flyLoop(teamOf("new"), plan({ way })), landing()))).toHaveLength(1);
+    expect(LADDER.map((step) => step.value)).toEqual(["recent", "acted", "used", "again"]);
+    expect(firstNo(flying)).toBeNull();
+    expect(firstNo(closeLoop(flying, landing()))).toBe("acted");
+    expect(firstNo(closeLoop(flying, landing({ firstNo: "none" })))).toBeNull();
+  });
+
+  it("has no last loop", () => {
+    let team = teamOf("new");
+    for (let i = 0; i < 12; i++) team = flown(team, [1]);
+    expect(loopNumber(team)).toBe(13);
   });
 
   it("never waits for a mentor: the next loop opens at once", () => {

@@ -65,7 +65,7 @@ describe("the student side", () => {
     fireEvent.click(screen.getAllByRole("button").at(-1)!);
     expect(asked()).toBe(FIRST_LOOP.question);
     tap("ออกบิน");
-    expect(saved("new").loops[0]).toMatchObject({ planets: [1, 3, 5], captains: ["เอ"], circle: "school", landing: null });
+    expect(saved("new").loops[0]).toMatchObject({ way: "ask", planets: [1, 3, 5], captains: ["เอ"], circle: "school", landing: null });
   });
 
   it("lets a team pick everything from loop 2 on, at most three planets, whoever has not led yet first", () => {
@@ -74,8 +74,10 @@ describe("the student side", () => {
     expect(screen.getAllByRole("button", { pressed: false }).map((el) => el.textContent)[0]).toContain("อี");
     tap(/^อี/);
     tap("ต่อไป");
+    expect(screen.getByText("ข้อแรกที่ยังไม่ใช่: เขาลงมือแก้เองบ้างไหม")).toBeInTheDocument();
     tap(PLANETS[1].question);
     tap("ต่อไป");
+    tap("ถามเขา");
     tap(/ตอนนี้แก้ยังไง/);
     tap(/เราช่วยอะไร/);
     // Been there in loop 1, so it asks for more this time.
@@ -94,10 +96,10 @@ describe("the student side", () => {
     expect(saved("three").loops[3].landing).toBeNull();
     tap("เราเห็นเขาทำ");
     say("เปิดใช้เองตอนเช้า");
-    tap("ยังไม่เปลี่ยน ไปต่อแบบเดิม");
+    tap("ใช่ครบทุกข้อ");
     say("เขาใช้เองได้แล้ว");
     tap("ปิดรอบที่ 4");
-    expect(saved("three").loops[3].landing).toMatchObject({ proof: "saw", did: "เปิดใช้เองตอนเช้า", change: "none" });
+    expect(saved("three").loops[3].landing).toMatchObject({ proof: "saw", did: "เปิดใช้เองตอนเช้า", firstNo: "none" });
   });
 
   it("keeps guess, what they did and what changed for every loop, the first one first", () => {

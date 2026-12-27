@@ -10,7 +10,7 @@ import { Back } from "@/components/shift/high/loop/LoopShell";
 import c from "@/components/shift/high/loop/mentor/mentor.module.css";
 import m from "@/components/shift/high/map/map.module.css";
 import { ONE_STUDENT } from "@/lib/content/shift-high/safety";
-import { CIRCLES, MENTOR_ASKS, PROOFS } from "@/lib/content/shift-high/voyage";
+import { CIRCLES, LADDER_COPY, ladderLabel, MENTOR_ASKS, PROOFS } from "@/lib/content/shift-high/voyage";
 import { dayName, LINE_MAX, type Loop, loopToAnswer, replyTo, stillToLead, type Voyage } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 import { VOYAGE_MENTOR } from "@/lib/shift-high/voyageSample";
@@ -83,6 +83,7 @@ export function MentorBrief({ id }: { id: string }) {
 /** A loop as a mentor reads it: the question, the log's lines, and how the team knows. */
 function LoopNow({ loop, n }: { loop: Loop; n: number }) {
   const circle = CIRCLES.find((item) => item.value === loop.circle)?.label;
+  const no = loop.landing && ladderLabel(loop.landing.firstNo);
   const proof = PROOFS.find((item) => item.value === loop.landing?.proof)?.label;
   return (
     <section className={v.loopNow}>
@@ -92,6 +93,7 @@ function LoopNow({ loop, n }: { loop: Loop; n: number }) {
       </header>
       <h2>{loop.question}</h2>
       <LoopLines loop={loop} />
+      {no && <p className={s.strong}>{`${LADDER_COPY.first}: ${no}`}</p>}
       <p className={s.soft}>{`กัปตัน ${loop.captains.join(" และ ")} ไปหา ${loop.role} (${circle}) · ${dayName(loop.day)}`}</p>
       <Replies loop={loop} />
     </section>

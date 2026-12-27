@@ -7,11 +7,22 @@ saved and no real team is read. The live 12-station map is untouched.
 ## What Big agreed
 
 - The 7 planets and their content stay (#802, #806). They are knowledge to use, not steps to pass.
-- One loop: find a pain point, build something small, test it with a real person, understand better, go again.
 - Loop 1 is picked for the team: planets 1, 3 and 5. After that each team picks its own loop and planets.
 - The project never ends. Demo Day (6 Feb) is a stop on the way.
 - Every student is captain once. Two may share a loop in a bigger team. The captain picks the question and talks to the
   real person, with a teammate there.
+
+## Proposed on 27 Dec, not confirmed by Big yet
+
+These replace an earlier version (build in every loop; change people, then solution, then problem). All the words are
+in `lib/content/shift-high/voyage.ts`.
+
+- A loop starts with "what don't we know yet?", then the cheapest way to find out: ask, watch or build (`WAYS`). A loop
+  never has to build anything. Loop 1 starts on "ask", and the team may change it.
+- Four questions in order (`LADDER`): did it happen to them recently, did they do something about it, did they use ours
+  for something real, did they use it again without being asked. The team works on the first no. It picks that one when
+  it closes a loop, and the next plan opens with it.
+- A team flies as many loops as it needs. There is no last loop, and no loop is tied to a date.
 
 ## Draft rules, each easy to change
 
@@ -37,8 +48,8 @@ says so but does not hold the team back; the real version must.
 
 New tables, all with RLS on and service role only. Nothing existing changes: `station`, old answers and the live map stay.
 
-1. `shift_high_loops`: team, number, question, planets (1 to 3), guess, circle, role (never a name), day, proof, what
-   they did, what changes, the change in words, opened and closed times. At most one open loop a team.
+1. `shift_high_loops`: team, number, question, way, planets (1 to 3), guess, circle, role (never a name), day, proof, what
+   they did, the first no, what changed, opened and closed times. At most one open loop a team.
 2. `shift_high_loop_captains`: loop and student account.
 3. `shift_high_loop_replies`: loop, mentor account, text, time.
 4. Two functions, to open and to close a loop. Closing is refused without proof, on the server.

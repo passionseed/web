@@ -5,7 +5,7 @@
  *
  * Nothing here waits for a mentor. A loop closes on one thing only: what a real person did or said.
  */
-import { type Change, type Circle, PLANETS, PLANETS_A_LOOP, type Proof, SHARE_FROM } from "@/lib/content/shift-high/voyage";
+import { type Circle, type FindOut, type FirstNo, PLANETS, PLANETS_A_LOOP, type Proof, SHARE_FROM } from "@/lib/content/shift-high/voyage";
 
 import { BREAKS } from "./loop";
 import { cleanLine } from "./teams";
@@ -18,7 +18,10 @@ export const ROLE_MAX = 40;
 export type Plan = {
   /** Who leads this loop: one student, or two in a bigger team. */
   captains: string[];
+  /** What the team does not know yet. */
   question: string;
+  /** The cheapest way to find out: ask, watch or build. */
+  way: FindOut;
   /** One to three of the 7. */
   planets: number[];
   guess: string;
@@ -29,7 +32,7 @@ export type Plan = {
   day: string;
 };
 
-export type Landing = { proof: Extract<Proof, "saw" | "told">; did: string; change: Change; changed: string; at: string };
+export type Landing = { proof: Extract<Proof, "saw" | "told">; did: string; /** The first of the four questions still answered no. */ firstNo: FirstNo; changed: string; at: string };
 export type Reply = { mentor: string; text: string; at: string };
 export type Loop = Plan & { /** Null while the loop is being flown. */ landing: Landing | null; replies: Reply[] };
 
@@ -81,6 +84,8 @@ export function planGap(team: Voyage, plan: Partial<Plan>, at: keyof Plan): stri
     }
     case "question":
       return cleanLine(plan.question, QUESTION_MAX) ? null : "เขียนคำถาม 1 ข้อก่อน";
+    case "way":
+      return plan.way ? null : "เลือก 1 วิธี";
     case "planets": {
       const count = new Set(plan.planets).size;
       const known = (plan.planets ?? []).every((n) => PLANETS.some((planet) => planet.n === n));
@@ -97,17 +102,24 @@ export function planGap(team: Voyage, plan: Partial<Plan>, at: keyof Plan): stri
   }
 }
 
-const PLAN_KEYS: readonly (keyof Plan)[] = ["captains", "question", "planets", "guess", "circle", "role", "day"];
+const PLAN_KEYS: readonly (keyof Plan)[] = ["captains", "question", "way", "planets", "guess", "circle", "role", "day"];
 
 const tidy = (plan: Plan): Plan => ({
   captains: [...new Set(plan.captains)],
   question: cleanLine(plan.question, QUESTION_MAX)!,
+  way: plan.way,
   planets: [...new Set(plan.planets)].sort((a, b) => a - b),
   guess: cleanLine(plan.guess, LINE_MAX)!,
   circle: plan.circle,
   role: cleanLine(plan.role, ROLE_MAX)!,
   day: plan.day,
 });
+
+/** What the last finished loop left to work on. Null: nothing yet, or every answer is yes. */
+export function firstNo(team: Voyage): FirstNo | null {
+  const no = last(finished(team))?.landing?.firstNo;
+  return no && no !== "none" ? no : null;
+}
 
 /** Starts a loop, or changes the plan of the one being flown. A plan with a gap changes nothing. */
 export function flyLoop(team: Voyage, plan: Plan): Voyage {
@@ -117,10 +129,10 @@ export function flyLoop(team: Voyage, plan: Plan): Voyage {
   return { ...team, loops: [...finished(team), next] };
 }
 
-export type LandingDraft = { proof: Proof | null; did: string; change: Change | null; changed: string };
+export type LandingDraft = { proof: Proof | null; did: string; firstNo: FirstNo | null; changed: string };
 /** A loop may close once a real person did or said something, and the team has said what it changes. */
 const landingReady = (draft: LandingDraft): boolean =>
-  (draft.proof === "saw" || draft.proof === "told") && cleanLine(draft.did, LINE_MAX) !== null && draft.change !== null && cleanLine(draft.changed, LINE_MAX) !== null;
+  (draft.proof === "saw" || draft.proof === "told") && cleanLine(draft.did, LINE_MAX) !== null && draft.firstNo !== null && cleanLine(draft.changed, LINE_MAX) !== null;
 
 /** Closes the loop being flown. Without something a real person did or said, it stays open. */
 export function closeLoop(team: Voyage, draft: LandingDraft): Voyage {
@@ -129,7 +141,7 @@ export function closeLoop(team: Voyage, draft: LandingDraft): Voyage {
   // It is written after the test, so the team's clock is at least that evening.
   const evening = `${open.day}T20:00:00+07:00`;
   const now = new Date(evening) > new Date(team.now) ? evening : team.now;
-  const landing: Landing = { proof: draft.proof as Landing["proof"], did: cleanLine(draft.did, LINE_MAX)!, change: draft.change!, changed: cleanLine(draft.changed, LINE_MAX)!, at: now };
+  const landing: Landing = { proof: draft.proof as Landing["proof"], did: cleanLine(draft.did, LINE_MAX)!, firstNo: draft.firstNo!, changed: cleanLine(draft.changed, LINE_MAX)!, at: now };
   return { ...team, now, stuck: null, loops: [...finished(team), { ...open, landing }] };
 }
 

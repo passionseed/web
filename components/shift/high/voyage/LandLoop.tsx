@@ -10,17 +10,17 @@ import s from "@/components/shift/high/loop/loop.module.css";
 import { Back } from "@/components/shift/high/loop/LoopShell";
 import w from "@/components/shift/high/loop/send.module.css";
 import m from "@/components/shift/high/map/map.module.css";
-import { CHANGES, LOG_LINES, NOT_YET, PROOFS } from "@/lib/content/shift-high/voyage";
+import { LADDER, LADDER_COPY, LOG_LINES, NOT_YET, PROOFS } from "@/lib/content/shift-high/voyage";
 import { closeLoop, type LandingDraft, LINE_MAX, loopNumber, openLoop } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
 import v from "./voyage.module.css";
 import { useVoyage, useVoyageDraft } from "./VoyageProvider";
 
-const ASKS = ["proof", "did", "change", "changed"] as const;
+const ASKS = ["proof", "did", "firstNo", "changed"] as const;
 type Ask = (typeof ASKS)[number];
 type Draft = LandingDraft & { at: Ask | typeof LOOK | null };
-const EMPTY: Draft = { proof: null, did: "", change: null, changed: "", at: null };
+const EMPTY: Draft = { proof: null, did: "", firstNo: null, changed: "", at: null };
 
 /** What is missing on a screen. Praise and an empty hand never close a loop. DRAFT */
 function gapAt(draft: LandingDraft, at: Ask): string | null {
@@ -30,14 +30,14 @@ function gapAt(draft: LandingDraft, at: Ask): string | null {
       return draft.proof ? null : "เลือก 1 ข้อ";
     case "did":
       return draft.did.trim() ? null : "เขียนสิ่งที่เขาทำหรือเล่า 1 อย่าง";
-    case "change":
-      return draft.change ? null : "เลือก 1 ข้อ";
+    case "firstNo":
+      return draft.firstNo ? null : "เลือก 1 ข้อ";
     case "changed":
       return draft.changed.trim() ? null : "เขียนสั้นๆ 1 บรรทัด";
   }
 }
 
-/** Closing a loop: what a real person did or said, then what the team changes. */
+/** Closing a loop: what a real person did or said, the first question still answered no, then what the team changes. */
 export function LandLoop() {
   const { mine: team, update } = useVoyage();
   const router = useRouter();
@@ -72,10 +72,10 @@ export function LandLoop() {
   const words: Record<Ask, { ask: string; under?: string }> = {
     proof: { ask: "ได้อะไรกลับมา" },
     did: { ask: draft.proof === "saw" ? "เขาทำอะไร" : "เขาเล่าว่าอะไร", under: `เราเดาไว้ว่า ${loop.guess}` },
-    change: { ask: "ทีมจะเปลี่ยนอะไร", under: "เลือกอย่างที่เล็กที่สุดก่อน" },
-    changed: { ask: draft.change === "none" ? "อะไรทำให้ไปต่อแบบเดิม" : "เปลี่ยนเป็นอะไร" },
+    firstNo: { ask: LADDER_COPY.ask, under: LADDER_COPY.under },
+    changed: { ask: "ทีมเลยเปลี่ยนอะไร", under: "ไม่เปลี่ยนก็ได้ บอกว่าเพราะอะไร" },
   };
-  const picks = at === "proof" || at === "change";
+  const picks = at === "proof" || at === "firstNo";
   const blocked = at === "proof" && draft.proof !== null ? gapAt(draft, "proof") : null;
   return (
     <AskScreen
@@ -100,7 +100,7 @@ export function LandLoop() {
         </p>
       )}
       {at === "did" && <LineBox aria-label={words.did.ask} rows={3} max={LINE_MAX} placeholder="ไม่ใส่ชื่อเขา" value={draft.did} onChange={(e) => setDraft({ did: e.target.value })} />}
-      {at === "change" && <Picks options={CHANGES} chosen={draft.change} onPick={(change) => answer({ change })} />}
+      {at === "firstNo" && <Picks options={[...LADDER, { value: "none", label: LADDER_COPY.none }]} chosen={draft.firstNo} onPick={(firstNo) => answer({ firstNo })} />}
       {at === "changed" && <LineBox aria-label={words.changed.ask} rows={3} max={LINE_MAX} value={draft.changed} onChange={(e) => setDraft({ changed: e.target.value })} />}
     </AskScreen>
   );
