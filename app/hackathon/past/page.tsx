@@ -27,7 +27,7 @@ const PAST = [
     name: "Elemental Hackathon",
     line: ELEMENTAL.taglineTh.join(" "),
     look: styles.elemental,
-    logo: { src: "/hackathon/elemental/press/elemental-hackathon-logo-dark.png", width: 2432, height: 464 },
+    logo: { src: "/hackathon/elemental/press/elemental-hackathon-logo-dark-1200.webp", width: 1200, height: 229 },
     animal: null,
   },
   {
@@ -36,7 +36,7 @@ const PAST = [
     name: "The Next Decade: Healthcare",
     line: "สุขภาพเชิงป้องกันและสุขภาพจิต",
     look: styles.healthcare,
-    logo: { src: "/hackathon/healthcare/logo.webp", width: 1200, height: 617 },
+    logo: { src: "/hackathon/healthcare/logo-700.webp", width: 700, height: 360 },
     animal: "/hackathon/healthcare/moon-jelly.webp",
   },
 ] as const;

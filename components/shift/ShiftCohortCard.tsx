@@ -6,6 +6,7 @@ import { ShiftAttributedLink } from "@/components/shift/ShiftAttributedLink";
 import { ShiftSeatsRemaining } from "@/components/shift/ShiftSeatsRemaining";
 import { ShiftParentShare } from "@/components/shift/ShiftParentShare";
 import {
+  bannerPicture,
   cohortPath,
   formatThaiDate,
   priceLabel,
@@ -25,7 +26,7 @@ const STATUS: Record<Exclude<CohortStatus, "done">, string> = {
 function RoundBanner({ cohort, sizes, priority, className }: { cohort: ShiftCohort; sizes: string; priority?: boolean; className?: string }) {
   if (!cohort.bannerSrc) return null;
   return (
-    <Image src={cohort.bannerSrc} alt={`โปสเตอร์ ${cohort.name}`} width={1200} height={630} sizes={sizes} priority={priority} className={className} />
+    <Image src={bannerPicture(cohort.bannerSrc)} alt={`โปสเตอร์ ${cohort.name}`} width={1200} height={630} sizes={sizes} priority={priority} className={className} />
   );
 }
 

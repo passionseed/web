@@ -1,8 +1,8 @@
 import "./site.css";
 
-import Image from "next/image";
 import Link from "next/link";
 
+import { LogoMark } from "@/components/brand/LogoMark";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { SITE_FOOTER_COLUMNS, SITE_LEGAL_LINKS, type HomeLink } from "@/lib/content/site";
 
@@ -32,7 +32,7 @@ export function SiteFooter() {
         <div className="grid gap-10 sm:grid-cols-[1.4fr_1fr_1fr]">
           <div className="max-w-xs">
             <Link href="/" className="inline-flex min-h-[44px] items-center gap-2.5">
-              <Image src="/passion-seed-logo.png" alt="" width={32} height={32} unoptimized />
+              <LogoMark size={32} />
               <Wordmark className="text-xl" style={{ color: "var(--site-paper)" }} />
             </Link>
             <p className="mt-3 text-[15px] leading-relaxed" style={{ color: "var(--site-muted)" }}>

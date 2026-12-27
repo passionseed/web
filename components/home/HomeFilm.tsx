@@ -3,7 +3,7 @@
 import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
-import { DEMO_DAY_PHOTOS, demoDayPhotoUrl } from "@/components/hackathon/elemental/gallery/demo-day-photos";
+import { DEMO_DAY_PHOTOS, demoDayPhotoSources } from "@/components/hackathon/elemental/gallery/demo-day-photos";
 import { HOME_GALLERY } from "@/lib/content/home";
 import { HOME_FILM } from "@/lib/content/home-winners";
 import { steerFilm } from "./film-drift";
@@ -13,10 +13,7 @@ const WOUND = 3;
 /** Frames on screen while the film winds in: these must not wait to load. */
 const EAGER = WOUND + 2;
 
-/**
- * How wide a frame shows, matching --frame-w in home.css. Phones get
- * min(78vw, 420px); saying 560px made them fetch the 1800 px file.
- */
+/** How wide a frame shows, matching --frame-w in home.css. */
 const FRAME_SIZES = "(min-width: 1024px) 720px, min(78vw, 420px)";
 
 /** The film in its own order, minus any photo taken off the gallery page, starting on its first photo. */
@@ -69,9 +66,7 @@ export function HomeFilm() {
         <li key={photo.id}>
           {/* eslint-disable-next-line @next/next/no-img-element -- already sized WebP on our CDN */}
           <img
-            src={demoDayPhotoUrl(photo.id)}
-            srcSet={`${demoDayPhotoUrl(photo.id, "small")} ${Math.round(photo.width / 2)}w, ${demoDayPhotoUrl(photo.id)} ${photo.width}w`}
-            sizes={FRAME_SIZES}
+            {...demoDayPhotoSources(photo, FRAME_SIZES)}
             width={photo.width}
             height={photo.height}
             alt={copy ? "" : photo.alt}

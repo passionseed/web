@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
 import { ShiftAttributedLink } from "@/components/shift/ShiftAttributedLink";
+import { LogoMark } from "@/components/brand/LogoMark";
 import { Wordmark } from "@/components/brand/Wordmark";
 
 /**
@@ -40,14 +40,7 @@ export function ShiftTopBar({
         aria-label="PassionSeed หน้าแรก"
         className={`${PILL} !pl-1.5`}
       >
-        <Image
-          src="/passion-seed-logo.png"
-          alt=""
-          width={28}
-          height={28}
-          unoptimized
-          className="shrink-0"
-        />
+        <LogoMark size={28} className="shrink-0" />
         <Wordmark />
       </Link>
       {back && (

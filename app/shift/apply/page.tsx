@@ -15,6 +15,7 @@ import { BringAFriendBanner } from "@/components/shift/apply/BringAFriend";
 import styles from "@/components/shift/shiftSub.module.css";
 import { SiteChrome } from "@/components/site/SiteChrome";
 import {
+  bannerPicture,
   cohortStatus,
   formatThaiDate,
   getEffectiveCohort,
@@ -50,7 +51,7 @@ function ClosedRound({ cohort, open }: { cohort: ShiftCohort; open: ShiftCohort[
       {cohort.bannerSrc && (
         <div className={styles.picture}>
           <Image
-            src={cohort.bannerSrc}
+            src={bannerPicture(cohort.bannerSrc)}
             alt={`โปสเตอร์ ${cohort.name}`}
             width={1200}
             height={630}

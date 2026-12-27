@@ -26,6 +26,7 @@ import { SiteAnswers } from "@/components/site/SiteAnswers";
 import { SiteChrome } from "@/components/site/SiteChrome";
 import { buildShiftFaqs as buildFaqs } from "@/lib/content/shift-pitch";
 import {
+  bannerPicture,
   PAIR_DISCOUNT_BAHT,
   PAIR_TOTAL_DISCOUNT_BAHT,
   SHIFT_COHORTS,
@@ -217,7 +218,7 @@ export default async function ShiftRoundPage({ params }: RoundParams) {
             {cohort.bannerSrc && (
               <div className={styles.picture}>
                 <Image
-                  src={cohort.bannerSrc}
+                  src={bannerPicture(cohort.bannerSrc)}
                   alt={`โปสเตอร์ ${cohort.name}`}
                   width={1200}
                   height={630}
