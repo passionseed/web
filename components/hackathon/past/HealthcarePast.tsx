@@ -13,6 +13,7 @@ import { BackLink } from "@/components/site/BackLink";
 import { LangProvider, useLang } from "@/lib/hackathon/gallery-lang";
 import { Creature } from "./Creature";
 import styles from "./healthcare.module.css";
+import { StoryFilm } from "./StoryFilm";
 import { TimelineDial } from "./TimelineDial";
 import { HEALTHCARE_TRACKS } from "./tracks";
 
@@ -207,13 +208,7 @@ function HealthcareRecord({ isLoggedIn }: { isLoggedIn: boolean }) {
           <p className={styles.lede}>{L("See what we built together", "ดูว่าเรากำลังสร้างอะไรด้วยกัน")}</p>
           <Creature animal="moon-jelly" className={styles.storyMoon} depth={0.16} />
         </div>
-        <iframe
-          src="https://www.instagram.com/reel/DV99mPwCV-D/embed/"
-          title={L("Watch the Story", "ดูเรื่องราวของเรา")}
-          loading="lazy"
-          allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
-          className={styles.video}
-        />
+        <StoryFilm title={L("Watch the Story", "ดูเรื่องราวของเรา")} />
       </section>
 
       <section className={styles.section}>

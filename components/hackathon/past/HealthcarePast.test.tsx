@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { HealthcarePast } from "./HealthcarePast";
 
@@ -33,4 +33,25 @@ test("the timeline is a plain list for screen readers", () => {
   render(<HealthcarePast isLoggedIn={false} />);
   expect(screen.getByRole("heading", { name: "Event Timeline" })).toBeInTheDocument();
   expect(screen.getAllByRole("listitem").filter((li) => li.textContent?.includes("Final Pitch"))).toHaveLength(1);
+});
+
+test("the Instagram film waits until the reader stops near it", () => {
+  jest.useFakeTimers();
+  const callbacks: IntersectionObserverCallback[] = [];
+  global.IntersectionObserver = jest.fn((callback) => {
+    callbacks.push(callback);
+    return { observe: jest.fn(), disconnect: jest.fn() };
+  }) as never;
+  const move = (isIntersecting: boolean) =>
+    act(() => callbacks.forEach((callback) => callback([{ isIntersecting }] as never, {} as never)));
+
+  render(<HealthcarePast isLoggedIn={false} />);
+  move(true);
+  move(false);
+  act(() => jest.advanceTimersByTime(1000));
+  expect(screen.queryByTitle("ดูเรื่องราวของเรา")).not.toBeInTheDocument();
+  move(true);
+  act(() => jest.advanceTimersByTime(1000));
+  expect(screen.getByTitle("ดูเรื่องราวของเรา")).toBeInTheDocument();
+  jest.useRealTimers();
 });
