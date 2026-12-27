@@ -2,25 +2,47 @@ import "./gallery.css";
 
 import type { ReactNode } from "react";
 
+import { trirong } from "@/components/hackathon/elemental/fonts";
+import { GlyphTitle } from "@/components/hackathon/elemental/GlyphTitle";
 import type { ElementKey } from "@/components/hackathon/elemental/media";
+import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { SiteChrome } from "@/components/site/SiteChrome";
 
-/** The gallery on the site's night, with its one header and footer. */
-export function GalleryShell({ children }: { children: ReactNode }) {
+/**
+ * Every gallery page in Elemental's own look: the landing's dark earth ground and flame yellow
+ * (gallery.css). The header and footer stay the site's. `scene` is for the page that opens with
+ * the valley, which runs up under the header.
+ */
+export function GalleryShell({ children, scene = false }: { children: ReactNode; scene?: boolean }) {
   return (
-    <SiteChrome src="gallery" stars>
+    <SiteChrome src="gallery" underNav={scene} className={`${trirong.variable} gallery-ground`}>
       <main lang="th">{children}</main>
     </SiteChrome>
   );
 }
 
-/** The name of the page and how much there is to see. The pictures do the rest. */
+/** The valley from Elemental's posters with the event's name in the sky, and how much there is to see. */
 export function GalleryHero({ count }: { count: number }) {
   return (
-    <div className="site-wrap pb-5 pt-8 lg:pb-8 lg:pt-14">
-      <h1 className="site-first-title">ผลงาน Elemental</h1>
-      {count > 0 && <p className="site-first-line gallery-count">{count} โปรเจกต์</p>}
+    <div className="gallery-scene">
+      <picture>
+        <source media="(min-width: 768px)" srcSet="/hackathon/elemental/media/gallery-valley.webp" />
+        <img
+          src="/hackathon/elemental/media/gallery-valley-small.webp"
+          alt=""
+          width={900}
+          height={1038}
+          fetchPriority="high"
+        />
+      </picture>
+      <div className="site-wrap">
+        <h1 style={{ fontFamily: EL_FONT.display, color: EL.ink }}>
+          <span className="gallery-scene-kind">ผลงาน</span>{" "}
+          <GlyphTitle className="gallery-scene-name" />
+        </h1>
+        {count > 0 && <p className="gallery-count">{count} โปรเจกต์</p>}
+      </div>
     </div>
   );
 }

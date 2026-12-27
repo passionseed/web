@@ -93,7 +93,7 @@ function toLeadId(lead: RawInstitutionLead, domain: string): string {
   return `lead-${lead.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 }
 
-export function enrichLead(lead: RawInstitutionLead): EnrichedInstitutionLead {
+function enrichLead(lead: RawInstitutionLead): EnrichedInstitutionLead {
   const domain = inferDomain(lead.website);
   const text = normalizedText(lead);
   const decisionMakers: DecisionMaker[] = (lead.decisionMakers || []).map((dm) => ({

@@ -626,7 +626,7 @@ export const PRICE_CTAS = {
 } as const;
 
 /** One day of a path: what you do, and what you walk away holding. */
-export interface FieldDay {
+interface FieldDay {
   title: string;
   /** One line on the day's work. */
   doing: string;
@@ -639,7 +639,7 @@ export interface FieldDay {
  * renders as a plain tile and cannot be opened, so copy can land field by
  * field without a code change.
  */
-export interface FieldDetail {
+interface FieldDetail {
   /** The field in a sentence, under the title. */
   tagline: string;
   /** Short project name for the grid card, where space is tight. */

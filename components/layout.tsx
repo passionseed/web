@@ -2,16 +2,16 @@
 
 import { MainNav } from "@/components/main-nav";
 import { UserNav } from "@/components/user-nav";
-// import { LavaFooter } from "@/components/lava-footer";
-import { Button } from "@/components/ui/button";
 import { createClient } from "@/utils/supabase/client";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Globe } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { GUIDE_SLUGS } from "@/lib/radar-guides";
 import { usesSiteChrome } from "@/lib/site/public-routes";
+import { highAnuphan } from "@/components/shift/high/fonts";
+
+import styles from "./app-header.module.css";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -47,9 +47,6 @@ export function Layout({ children }: LayoutProps) {
     pathname === "/" ||
     // About shares the home page's riso nav and footer (components/site)
     pathname === "/about" ||
-    pathname === "/support" ||
-    pathname === "/contact" ||
-    pathname === "/link" ||
     pathname === "/experimental-graphic" ||
     pathname === "/experimental-wall" ||
     pathname === "/business-model-canvas" ||
@@ -111,37 +108,35 @@ export function Layout({ children }: LayoutProps) {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#0d0d0d]">
+    <div className="flex min-h-screen flex-col bg-[#080811]">
       {!hideNavbar && (
         // `site-header`: a guide cover hides it with CSS (shell.css), so the
         // same URL with ?view=deck keeps the header without reading the query here.
         <header
-          className={`site-header z-50 w-full border-b border-white/[0.06] bg-[#0d0d0d]/95 backdrop-blur supports-[backdrop-filter]:bg-[#0d0d0d]/60 ${
+          className={`site-header ${styles.bar} ${styles.header} ${highAnuphan.variable} ${
             isRadarRoute ? "relative" : "sticky top-0"
           }`}
         >
-          <div className="container px-4 flex h-16 items-center">
-            <MainNav isAuthenticated={!!user} />
-
-            <div className="ml-auto flex items-center gap-3">
-              {/* Language toggle - pill style */}
-              <button
-                onClick={toggleLanguage}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-300 text-gray-400 hover:text-white bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.06] hover:border-white/[0.12]"
-              >
-                <Globe className="w-3.5 h-3.5" />
-                <span className="w-6">{language === "en" ? "TH" : "EN"}</span>
-              </button>
-
-              {user ? (
+          <MainNav isAuthenticated={!!user}>
+            {/* On phones the switch is in the menu. */}
+            <button
+              type="button"
+              onClick={toggleLanguage}
+              className={styles.language}
+              aria-label={language === "en" ? "ภาษาไทย" : "English"}
+            >
+              {language === "en" ? "TH" : "EN"}
+            </button>
+            {user ? (
+              <span className={styles.round}>
                 <UserNav user={user} />
-              ) : (
-                <Button asChild className="bg-white text-black hover:bg-gray-100 font-semibold rounded-full px-5">
-                  <a href="/login">Sign In</a>
-                </Button>
-              )}
-            </div>
-          </div>
+              </span>
+            ) : (
+              <a href="/login" className={styles.signIn}>
+                {language === "en" ? "Sign In" : "เข้าสู่ระบบ"}
+              </a>
+            )}
+          </MainNav>
         </header>
       )}
       <main className="flex-1">{children}</main>

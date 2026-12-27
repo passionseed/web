@@ -15,7 +15,7 @@ function createShareToken() {
  * Returns null when the enrollment has no activity progress at all, so callers
  * can distinguish "no aptitude data" from "scored zero".
  */
-export async function buildPathPerformanceSummary(
+async function buildPathPerformanceSummary(
   enrollmentId: string
 ): Promise<PathPerformanceSummary | null> {
   const supabase = await createClient();
@@ -209,7 +209,7 @@ export async function getSeedEnrollmentDetail(seedId: string, enrollmentId: stri
   };
 }
 
-export async function buildPathReportData(enrollmentId: string): Promise<PathReportData> {
+async function buildPathReportData(enrollmentId: string): Promise<PathReportData> {
   const supabase = await createClient();
 
   const { data: enrollment, error: enrollmentError } = await supabase

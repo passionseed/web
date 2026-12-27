@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 
 import { DemoDayOpenSwitch } from "../DemoDayOpenSwitch";
 
-const mockSet = jest.fn(async () => undefined);
+const mockSet = jest.fn<Promise<undefined>, [boolean]>(async () => undefined);
 jest.mock("@/app/admin/hackathon/demo-day/actions", () => ({ setStudentsOpenAction: (o: boolean) => mockSet(o) }));
 
 describe("DemoDayOpenSwitch", () => {

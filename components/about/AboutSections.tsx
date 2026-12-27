@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { DEMO_DAY_PHOTOS, demoDayPhotoUrl } from "@/components/hackathon/elemental/gallery/demo-day-photos";
+import { DEMO_DAY_PHOTOS, demoDayPhotoSources } from "@/components/hackathon/elemental/gallery/demo-day-photos";
 import {
   ABOUT_CHOOSE,
   ABOUT_ENGLISH,
@@ -27,9 +27,7 @@ export function AboutHero() {
       {photo && (
         // eslint-disable-next-line @next/next/no-img-element -- already sized WebP on our CDN
         <img
-          src={demoDayPhotoUrl(photo.id)}
-          srcSet={`${demoDayPhotoUrl(photo.id, "small")} ${Math.round(photo.width / 2)}w, ${demoDayPhotoUrl(photo.id)} ${photo.width}w`}
-          sizes="(min-width: 1024px) 660px, 130vw"
+          {...demoDayPhotoSources(photo, "(min-width: 1024px) 660px, 130vw")}
           width={photo.width}
           height={photo.height}
           alt={photo.alt}

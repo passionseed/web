@@ -1,4 +1,4 @@
-export type CompanionCohort = { id: string; name: string; starts_on: string };
+type CompanionCohort = { id: string; name: string; starts_on: string };
 export type CompanionCohorts = {
   ok: true;
   is_admin: boolean;
@@ -19,7 +19,7 @@ export type CompanionInvite = {
   code: string;
   expires_at: string;
 };
-export type CompanionDailyUpdate = {
+type CompanionDailyUpdate = {
   id: string;
   author_id: string;
   author_name: string;

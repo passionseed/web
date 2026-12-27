@@ -10,9 +10,9 @@ import { describeFailure, discordBotToken, guildFetch, type GuildConfig } from "
 
 const REASON = "SHIFT High orientation (admin)";
 /** The cohort role every SHIFT High round 1 student gets. */
-export const R1_ROLE_NAME = "SHIFT High R1";
+const R1_ROLE_NAME = "SHIFT High R1";
 /** Team roles in the server start with this. */
-export const R1_TEAM_ROLE_PREFIX = "R1 ·";
+const R1_TEAM_ROLE_PREFIX = "R1 ·";
 
 function config(): GuildConfig | null {
   const botToken = discordBotToken();

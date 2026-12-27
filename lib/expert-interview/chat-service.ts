@@ -1,4 +1,5 @@
 import { generateObject } from "ai";
+import type { LanguageModel } from "ai";
 import { getModel } from "@/lib/ai/modelRegistry";
 import { normalizeQuestBlueprint } from "@/lib/expert-interview/quest-blueprint";
 import { z } from "zod";
@@ -423,7 +424,7 @@ async function evaluateAndRespond(
 
   try {
     const { object } = await generateObject({
-      model: getModel("gemini-2.5-flash"),
+      model: getModel("gemini-2.5-flash") as LanguageModel,
       schema: decisionSchema,
       system: [
         "You are a warm, curious interviewer helping young people understand careers.",
@@ -467,7 +468,7 @@ export async function extractCareerData(conversationHistory: ChatMessage[]): Pro
 
   try {
     const { object } = await generateObject({
-      model: getModel("gemini-2.5-flash"),
+      model: getModel("gemini-2.5-flash") as LanguageModel,
       schema: extractedDataSchema,
       prompt: [
         "Extract structured career data and a career exploration blueprint from this interview transcript.",

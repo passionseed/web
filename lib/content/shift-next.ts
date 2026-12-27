@@ -46,7 +46,7 @@ import {
 export const MIN_BUILDERS = 12;
 
 /** The round this page pre-sells: one after the newest scheduled round. */
-export const NEXT_ROUND = Math.max(...SHIFT_COHORTS.map((c) => c.round)) + 1;
+const NEXT_ROUND = Math.max(...SHIFT_COHORTS.map((c) => c.round)) + 1;
 export const NEXT_ROUND_NAME = `SHIFT[${NEXT_ROUND}]`;
 
 export const SESSION_TIME = SHIFT_COHORT.sessionTime;
@@ -63,11 +63,10 @@ export interface DealColumn {
   items: DealItem[];
 }
 
-/** Hero: the reason first, the mechanics in one quiet line. */
+/** Hero: the reason. How the list works sits next to the form. */
 export const PITCH = {
   headline: ["เลิกสะสมใบเซอร์", "มาสร้างของที่คนใช้จริง"],
   lede: "7 เย็น เลือกปัญหาเอง สร้างต้นแบบเอง แล้วเอาไปให้คนนอกลองใช้ กลับไปพร้อมพอร์ต 1 หน้าที่บอกได้ว่าคุณทำอะไรเป็น",
-  preorder: `${NEXT_ROUND_NAME} ยังไม่มีวัน ลงชื่อช่วงที่ว่างไว้ ครบ ${MIN_BUILDERS} คนเปิดรอบ ลงชื่อฟรี`,
 };
 
 export interface WhyRow {

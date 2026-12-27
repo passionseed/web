@@ -82,7 +82,7 @@ export const STUDIO_INKS: Record<StudioTheme, StudioInks> = {
   },
 };
 
-export const ACCENT_ORDER: InkName[] = ["orange", "pink", "blue", "yellow"];
+const ACCENT_ORDER: InkName[] = ["orange", "pink", "blue", "yellow"];
 
 export function accentAt(inks: StudioInks, index: number): string {
   return inks.accent[ACCENT_ORDER[index % ACCENT_ORDER.length]];

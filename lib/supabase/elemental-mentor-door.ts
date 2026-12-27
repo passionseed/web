@@ -11,7 +11,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
  */
 
 /** Who is asking: ok, or why there's no door (no sign-up on this account, not paid, no island team yet). */
-export type MentorDoorState = "ok" | "no_signup" | "not_paid" | "no_team";
+type MentorDoorState = "ok" | "no_signup" | "not_paid" | "no_team";
 
 export type MentorDoorResult = { state: Exclude<MentorDoorState, "ok"> } | { state: "ok"; door: MentorDoor };
 
@@ -121,7 +121,7 @@ export async function expireUnansweredTalks(now = new Date()): Promise<number> {
 }
 
 /** What the mentor reads as the reason when a team cancels its own talk. */
-export const TEAM_CANCEL_REASON = "ทีมยกเลิกนัดนี้เอง";
+const TEAM_CANCEL_REASON = "ทีมยกเลิกนัดนี้เอง";
 
 export type CancelledTalk =
   | { status: "cancelled"; mentorId: string; mentorName: string; slot: string; wasConfirmed: boolean; teamLabel: string }

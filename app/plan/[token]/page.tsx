@@ -4,6 +4,7 @@ import {
   getStudentPlanByToken,
   incrementPlanViewCount,
 } from "@/lib/supabase/student-plans";
+import { SiteChrome } from "@/components/site/SiteChrome";
 import { StudentPlanPageView } from "@/components/plans/StudentPlanPageView";
 
 export const dynamic = "force-dynamic";
@@ -50,5 +51,9 @@ export default async function StudentPlanPage({
     console.error("Failed to increment plan view count:", err)
   );
 
-  return <StudentPlanPageView plan={plan} />;
+  return (
+    <SiteChrome src="plan" stars>
+      <StudentPlanPageView plan={plan} />
+    </SiteChrome>
+  );
 }

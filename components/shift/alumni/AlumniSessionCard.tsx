@@ -3,7 +3,7 @@
 import { X } from "lucide-react";
 
 import { INPUT } from "@/components/shift/form/ShiftQuestion";
-import { INK } from "@/components/shift/poster/riso";
+import { T, tint } from "@/components/shift/theme/tokens";
 import {
   isWeeklySession,
   type AlumniDefaults,
@@ -14,7 +14,6 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
 /** One session in the admin editor on /shift/alumni. Reading is
  *  NextSessionFeature and AlumniSessionRows. */
 
-const paper = (alpha: string) => `${INK.paper}${alpha}`;
 
 /** What every session is for, until an admin gives it a topic. */
 export const DEFAULT_TOPIC = "ทำโปรเจกต์ต่อ แล้วอัปเดตกัน";
@@ -26,14 +25,14 @@ export function Badge({ children, color }: { children: string; color: string }) 
   return (
     <span
       className="rounded-full px-2.5 py-0.5 text-xs font-bold"
-      style={{ backgroundColor: color, color: INK.black }}
+      style={{ backgroundColor: color, color: T.bg }}
     >
       {children}
     </span>
   );
 }
 
-const fieldStyle = { borderColor: paper("33"), color: INK.paper };
+const fieldStyle = { borderColor: tint("33"), color: T.text };
 
 export function EditField({
   label,
@@ -51,7 +50,7 @@ export function EditField({
   maxLength?: number;
 }) {
   return (
-    <label className="block text-xs" style={{ color: paper("80") }}>
+    <label className="block text-xs" style={{ color: tint("80") }}>
       {label}
       <input
         type={type}
@@ -85,12 +84,12 @@ function SessionEdit({
       <EditField label="ที่ไหน" value={session.place} onChange={(place) => onChange({ place })} placeholder={defaults.place} maxLength={80} />
       <EditField label="co-host (ชื่อเล่นเท่านั้น ขึ้นหน้าเว็บ)" value={session.host} onChange={(host) => onChange({ host })} maxLength={40} />
       <EditField label="โน้ต" value={session.note} onChange={(note) => onChange({ note })} maxLength={300} />
-      <label className="flex items-center gap-2 text-sm" style={{ color: paper("b3") }}>
+      <label className="flex items-center gap-2 text-sm" style={{ color: tint("b3") }}>
         <input
           type="checkbox"
           checked={session.cancelled}
           onChange={(e) => onChange({ cancelled: e.target.checked })}
-          className="h-4 w-4 accent-[#ff6c2f]"
+          className="h-4 w-4 accent-[#9ebcff]"
         />
         งดครั้งนี้
       </label>
@@ -111,16 +110,16 @@ export function AlumniSessionCard({
 }) {
   const weekly = isWeeklySession(session.date, defaults.firstDate);
   return (
-    <article className="rounded-xl p-5" style={{ backgroundColor: paper("0a"), boxShadow: `inset 0 0 0 1px ${paper("1f")}` }}>
+    <article className="border-t border-white/10 pt-5">
       <div className="flex items-center gap-3">
-        <p className="font-kodchasan text-lg font-bold">{formatThaiDate(session.date)}</p>
-        {session.date === defaults.firstDate && <Badge color={INK.yellow}>ครั้งแรก</Badge>}
-        {!weekly && <Badge color={INK.orange}>นัดพิเศษ</Badge>}
+        <p className="text-lg font-semibold">{formatThaiDate(session.date)}</p>
+        {session.date === defaults.firstDate && <Badge color={T.accent3}>ครั้งแรก</Badge>}
+        {!weekly && <Badge color={T.accent1}>นัดพิเศษ</Badge>}
         <button
           type="button"
           onClick={onRemove}
           className="ml-auto inline-flex items-center gap-1 rounded px-2 py-1 text-xs hover:bg-white/10"
-          style={{ color: paper("99") }}
+          style={{ color: tint("99") }}
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
           {weekly ? "ล้าง" : "ลบนัดนี้"}

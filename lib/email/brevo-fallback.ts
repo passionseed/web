@@ -109,12 +109,12 @@ export async function sentByBrevoAfterResendLimit(resendError: unknown, message:
 }
 
 /** True when EMAIL_PRIMARY=brevo and a Brevo key is set. */
-export function brevoIsPrimary(): boolean {
+function brevoIsPrimary(): boolean {
   return process.env.EMAIL_PRIMARY === "brevo" && Boolean(process.env.BREVO_API_KEY);
 }
 
 /** True when EMAIL_PRIMARY=mailersend and a MailerSend key is set. */
-export function mailerSendIsPrimary(): boolean {
+function mailerSendIsPrimary(): boolean {
   return process.env.EMAIL_PRIMARY === "mailersend" && mailerSendConfigured();
 }
 

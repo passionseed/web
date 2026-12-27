@@ -112,7 +112,7 @@ export default async function PathLabBuilderPage({
 
   // Only fetch map nodes if we have days using the legacy system
   const hasLegacyDays = days && days.length > 0 && days.some(d => d.node_ids && d.node_ids.length > 0);
-  let mapNodes = [];
+  let mapNodes: Array<{ id: string; title: string; node_type: string | null }> = [];
 
   console.log('[PathLabBuilder] Legacy system check:', { hasLegacyDays });
 

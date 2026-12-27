@@ -31,8 +31,6 @@ export const SAFE = {
 
 /** Feet line (scene cell 125 at 4x: scripts/radar-guide/story-art-pixel.ts STORY_FLOOR_Y). */
 export const STAGE_FLOOR = 500;
-/** The scene art is 108x192 cells drawn at 4 CSS px. */
-export const SCENE_CELL = 4;
 export interface CastLook {
   /** Name tag text. */
   nameTh: string;

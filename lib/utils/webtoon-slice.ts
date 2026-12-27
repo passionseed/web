@@ -15,8 +15,8 @@ export const PANEL_MAX_HEIGHT = 2000;
 
 // Refuse inputs that are not plausibly a webtoon strip, before we spend time
 // decoding them.
-export const MAX_SOURCE_HEIGHT = 200_000;
-export const MAX_SOURCE_WIDTH = 4096;
+const MAX_SOURCE_HEIGHT = 200_000;
+const MAX_SOURCE_WIDTH = 4096;
 
 export class WebtoonSliceError extends Error {
   constructor(message: string) {

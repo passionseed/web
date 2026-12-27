@@ -19,7 +19,7 @@ function sorted<P extends TierPage>(pages: readonly P[]): P[] {
 }
 
 /** The pages of one tier, in order. */
-export function tierPages<P extends TierPage>(pages: readonly P[], tier: GuideTier): P[] {
+function tierPages<P extends TierPage>(pages: readonly P[], tier: GuideTier): P[] {
   return sorted(pages).filter((p) => pageTier(p) === tier);
 }
 

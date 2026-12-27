@@ -34,13 +34,13 @@ export async function readCapped(res: Response, max: number): Promise<Buffer> {
  * handed it in, but its storage link stays writable for a while after, so the
  * size limit is enforced again here.
  */
-export async function smallCover(url: string): Promise<Buffer> {
+export async function smallCover(url: string, position: "centre" | "top" = "centre"): Promise<Buffer> {
   const res = await fetch(url, { signal: AbortSignal.timeout(10_000), redirect: "error" });
   if (!res.ok) throw new Error(`cover ${res.status}`);
   const file = await readCapped(res, HANDIN_UPLOADS.cover.maxBytes);
   return sharp(file, { limitInputPixels: MAX_PIXELS })
     .rotate()
-    .resize(WIDTH, (WIDTH * 9) / 16, { fit: "cover", withoutEnlargement: true })
+    .resize(WIDTH, (WIDTH * 9) / 16, { fit: "cover", position, withoutEnlargement: true })
     .webp({ quality: 78 })
     .toBuffer()
     .catch((error: Error) => {

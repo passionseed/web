@@ -4,6 +4,8 @@ import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { ToolPage } from "@/components/site/ToolPage";
+import styles from "@/components/site/tool.module.css";
 import { KIND_STYLE, addDays, shortThaiDay, weekStart, type CalendarBlock } from "@/lib/calendar/core";
 
 import { AgendaList } from "./AgendaList";
@@ -29,41 +31,40 @@ export function CalendarPage({ monday, initialBlock }: { monday: string; initial
   };
 
   return (
-    <main className="min-h-screen bg-[#0f0d1a] px-5 py-10 text-white sm:px-10">
-      <div className="mx-auto max-w-6xl">
-        <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <ToolPage>
+        <header className="mb-6 flex flex-wrap items-end justify-between gap-5">
           <div>
-            <h1 className="text-3xl font-semibold tracking-tight">ปฏิทินชุมชน</h1>
-            <p className="mt-1 text-sm text-white/60">นัดเจอ นั่งทำงานด้วยกัน เดดไลน์ ใครก็เพิ่มได้ กด &quot;ไปด้วย&quot; ให้เพื่อนรู้ว่าเราจะมา</p>
+            <h1 className={styles.title}>ปฏิทินชุมชน</h1>
+            <p className={styles.lead}>ใครก็เพิ่มได้ กด &quot;ไปด้วย&quot; ให้เพื่อนรู้ว่าเราจะมา</p>
           </div>
-          <div className="flex items-center gap-2">
-            <Link href="/whiteboard" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm text-white/80 hover:border-white/30 hover:text-white">
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={() => setPanel({ kind: "add", date: week })} className="site-button">
+              <Plus className="h-5 w-5" aria-hidden /> เพิ่มนัด
+            </button>
+            <Link href="/whiteboard" className="site-button-ghost">
               ไวท์บอร์ด
             </Link>
-            <button type="button" onClick={() => setPanel({ kind: "add", date: week })} className="ei-button-dusk inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium">
-              <Plus className="h-4 w-4" /> เพิ่มนัด
-            </button>
           </div>
         </header>
 
-        <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
-          <button type="button" onClick={() => show(addDays(week, -7))} className="rounded-lg border border-white/15 p-1.5 hover:border-white/30" aria-label="Previous week">
-            <ChevronLeft className="h-4 w-4" />
+        <div className="mb-6 flex flex-wrap items-center gap-x-1 gap-y-2 md:mb-3">
+          <button type="button" onClick={() => show(addDays(week, -7))} className={`${styles.icon} -ml-3`} aria-label="Previous week">
+            <ChevronLeft className="h-5 w-5" />
           </button>
-          <button type="button" onClick={() => show(addDays(week, 7))} className="rounded-lg border border-white/15 p-1.5 hover:border-white/30" aria-label="Next week">
-            <ChevronRight className="h-4 w-4" />
-          </button>
-          <span className="font-medium">
+          <span className="font-semibold">
             {shortThaiDay(week)} – {shortThaiDay(addDays(week, 6))}
           </span>
+          <button type="button" onClick={() => show(addDays(week, 7))} className={styles.icon} aria-label="Next week">
+            <ChevronRight className="h-5 w-5" />
+          </button>
           {week !== monday && (
-            <button type="button" onClick={() => show(monday)} className="text-xs text-white/60 underline">
+            <button type="button" onClick={() => show(monday)} className="site-link">
               สัปดาห์นี้
             </button>
           )}
-          <span className="ml-auto flex flex-wrap gap-3 text-xs text-white/60">
+          <span className="flex w-full flex-wrap gap-x-4 gap-y-1 text-sm text-[var(--site-secondary)] lg:ml-auto lg:w-auto">
             {Object.values(KIND_STYLE).map((k) => (
-              <span key={k.label} className="inline-flex items-center gap-1">
+              <span key={k.label} className="inline-flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full" style={{ background: k.color }} /> {k.label}
               </span>
             ))}
@@ -84,7 +85,7 @@ export function CalendarPage({ monday, initialBlock }: { monday: string; initial
           </div>
 
           <aside className={`order-first md:order-none ${panel ? "" : "hidden"} md:block`}>
-            <div className="ei-card ei-card--static sticky top-6 p-4">
+            <div className="sticky top-24 rounded-2xl bg-[var(--site-ink-raised)] p-5">
               {panel?.kind === "add" ? (
                 <BlockForm
                   key={`${panel.date}-${panel.hour}`}
@@ -115,12 +116,11 @@ export function CalendarPage({ monday, initialBlock }: { monday: string; initial
                   onDelete={async () => (await calendar.remove(current.id)) && setPanel(null)}
                 />
               ) : (
-                <p className="text-sm text-white/60">กดที่นัดเพื่อดูว่าใครไปบ้าง หรือกดช่องว่างในตารางเพื่อเพิ่มนัดตรงเวลานั้น</p>
+                <p className={styles.quiet}>กดที่นัดเพื่อดูว่าใครไปบ้าง หรือกดช่องว่างในตารางเพื่อเพิ่มนัดตรงเวลานั้น</p>
               )}
             </div>
           </aside>
         </div>
-      </div>
-    </main>
+    </ToolPage>
   );
 }

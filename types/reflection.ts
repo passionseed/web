@@ -1,6 +1,4 @@
-import { Project } from "./project";
-
-export type EmotionType = 
+type EmotionType = 
   | 'happy' | 'excited' | 'grateful' | 'content' | 'hopeful'
   | 'sad' | 'anxious' | 'frustrated' | 'overwhelmed' | 'tired'
   | 'neutral' | 'calm' | 'proud' | 'motivated' | 'creative'
@@ -15,33 +13,13 @@ export interface Tag {
   user_id: string;
 }
 
-export interface ReflectionBase {
+interface ReflectionBase {
   id: string;
   user_id: string;
   content: string;
   emotion: EmotionType;
   created_at: string;
   updated_at: string;
-}
-
-export interface ReflectionMetrics {
-  id: string;
-  reflection_id: string;
-  satisfaction: number;
-  progress: number;
-  challenge: number;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface ReflectionWithMetrics extends ReflectionBase {
-  metrics: ReflectionMetrics;
-  project: Project;
-  reason: string;
-  contentPreview: string;
-  satisfaction: number;
-  progress: number;
-  challenge: number;
 }
 
 export interface MonthlyInsight {
@@ -73,23 +51,6 @@ export interface MonthlyInsight {
   }[];
 }
 
-export interface ReflectionFormData {
-  projectId: string;
-  content: string; // "What I did today"
-  reason: string; // "Why I feel that way"
-  progress: number;
-  satisfaction: number;
-  challenge: number;
-  emotion: EmotionType;
-}
-
-export interface ReflectionCalendarDay {
-  date: string;
-  emotion: EmotionType | null;
-  hasReflection: boolean;
-  tags: string[];
-}
-
 export interface ReflectionTimelineNode extends Omit<ReflectionBase, 'content'> {
   id: string;
   date: string;
@@ -109,16 +70,3 @@ export interface ReflectionTimelineNode extends Omit<ReflectionBase, 'content'> 
   vx?: number;
   vy?: number;
 }
-
-export type ReflectionWithSatisfaction = ReflectionTimelineNode & {
-  satisfaction: number;
-  metrics: {
-    satisfaction: number;
-    progress: number;
-    challenge: number;
-  };
-  contentPreview: string;
-  tags: Tag[];
-  emotion: EmotionType;
-  date: string;
-};
