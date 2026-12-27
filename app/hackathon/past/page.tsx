@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import { BackLink } from "@/components/site/BackLink";
+import styles from "@/components/hackathon/past/past-list.module.css";
+import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { SiteChrome } from "@/components/site/SiteChrome";
-import styles from "@/components/site/reading.module.css";
+import reading from "@/components/site/reading.module.css";
+import { GALLERY_HREF } from "@/lib/content/site";
 
 // The nav button follows what is open today, not what was open at build time.
 export const revalidate = 3600;
@@ -14,41 +16,54 @@ export const metadata: Metadata = {
   description: "Every The Next Decade hackathon so far, with the problems teams took on and what they built.",
 };
 
-/** Newest first. Add a hackathon here when it ends. */
+/**
+ * Newest first. Add a hackathon here when it ends. Each one keeps its own art: a scene and its
+ * logo, the same ones its page opens with.
+ */
 const PAST = [
+  {
+    href: "/hackathon/elemental",
+    galleryHref: GALLERY_HREF,
+    name: "Elemental Hackathon",
+    line: ELEMENTAL.taglineTh.join(" "),
+    look: styles.elemental,
+    logo: { src: "/hackathon/elemental/press/elemental-hackathon-logo-dark.png", width: 2432, height: 464 },
+    animal: null,
+  },
   {
     href: "/hackathon/past/healthcare",
     galleryHref: "/hackathon/gallery",
-    year: "2026",
-    name: "Healthcare",
-    th: "สุขภาพเชิงป้องกันและสุขภาพจิต",
-    blurb: "Preventive & Predictive Healthcare and Mental Health",
+    name: "The Next Decade: Healthcare",
+    line: "สุขภาพเชิงป้องกันและสุขภาพจิต",
+    look: styles.healthcare,
+    logo: { src: "/hackathon/healthcare/logo.webp", width: 1200, height: 617 },
+    animal: "/hackathon/healthcare/moon-jelly.webp",
   },
 ] as const;
 
 export default function PastHackathonsPage() {
   return (
     <SiteChrome src="hackathon" stars>
-      <div className={styles.page}>
-        <BackLink href="/hackathon">Hackathon ล่าสุด</BackLink>
-        <h1 className={styles.title}>Hackathon ที่ผ่านมา</h1>
-        <p className={styles.lede}>โจทย์จริงที่ทีมนักเรียนเคยลงมือแก้ และสิ่งที่พวกเขาสร้างออกมา</p>
+      <div className={`${reading.page} ${reading.wide}`}>
+        <h1 className={reading.title}>Hackathon ที่ผ่านมา</h1>
+        <p className={reading.lede}>โจทย์จริงที่ทีมนักเรียนเคยลงมือแก้ และสิ่งที่พวกเขาสร้างออกมา</p>
 
-        <ul className={styles.rows}>
+        <ul className={styles.list}>
           {PAST.map((h) => (
-            <li key={h.href} className="py-7">
-              <h2 className={styles.h2}>{h.name}</h2>
-              <p className={styles.rowMeta}>The Next Decade · {h.year}</p>
-              <p className={styles.rowText}>{h.th}</p>
-              <p className={styles.rowText}>{h.blurb}</p>
-              <div className={styles.actions}>
-                <Link href={h.href} className="site-button">
-                  ดูหน้า Hackathon <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-                <Link href={h.galleryHref} className="site-button-ghost">
-                  ดูผลงานของทีม
-                </Link>
-              </div>
+            <li key={h.href}>
+              <Link href={h.href} className={`${styles.scene} ${h.look}`} aria-label={h.name}>
+                {h.animal && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={h.animal} alt="" className={styles.animal} />
+                )}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img {...h.logo} alt="" className={styles.logo} />
+              </Link>
+              <h2 className={styles.name}>{h.name}</h2>
+              <p className={reading.rowText}>{h.line}</p>
+              <Link href={h.galleryHref} className="site-link mt-2">
+                ดูผลงานของทีม <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
             </li>
           ))}
         </ul>

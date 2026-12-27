@@ -1,20 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, type ComponentType, type CSSProperties } from "react";
 import { ArrowRight, Plus } from "lucide-react";
 
+import {
+  GuidelineIllustration,
+  MentorshipIllustration,
+  TesterIllustration,
+} from "@/components/hackathon/Illustrations";
 import { BackLink } from "@/components/site/BackLink";
-import reading from "@/components/site/reading.module.css";
 import { LangProvider, useLang } from "@/lib/hackathon/gallery-lang";
+import { Creature } from "./Creature";
 import styles from "./healthcare.module.css";
-import { HEALTHCARE_TIMELINE } from "./timeline";
+import { StoryFilm } from "./StoryFilm";
+import { TimelineDial } from "./TimelineDial";
 import { HEALTHCARE_TRACKS } from "./tracks";
 
 type Copy = { en: string; th: string };
 
-const SUPPORT: { title: Copy; text: Copy }[] = [
+const SUPPORT: { title: Copy; text: Copy; Drawing: ComponentType<{ className?: string }> }[] = [
   {
+    Drawing: MentorshipIllustration,
     title: { en: "Personal Mentorship", th: "พี่เลี้ยงส่วนตัว" },
     text: {
       en: "Each team was assigned a dedicated mentor who provided close guidance and feedback.",
@@ -22,6 +29,7 @@ const SUPPORT: { title: Copy; text: Copy }[] = [
     },
   },
   {
+    Drawing: GuidelineIllustration,
     title: { en: "Learning Guideline", th: "แนวทางการเรียนรู้" },
     text: {
       en: "A Design Thinking curriculum focused on hands-on creation, building functional prototypes with step-by-step guidance.",
@@ -29,6 +37,7 @@ const SUPPORT: { title: Copy; text: Copy }[] = [
     },
   },
   {
+    Drawing: TesterIllustration,
     title: { en: "User Testing", th: "การทดสอบกับผู้ใช้จริง" },
     text: {
       en: "The key step was testing prototypes with real users, gathering feedback to refine the product.",
@@ -88,7 +97,7 @@ const AFTER: { title: Copy; text: Copy }[] = [
 const PARTNERS: { name: string; src: string; text: Copy }[] = [
   {
     name: "AMSA Thailand",
-    src: "/hackathon/AMSA.png",
+    src: "/hackathon/healthcare/amsa.webp",
     text: {
       en: "A medical student network working on public health, knowledge exchange, and health collaboration",
       th: "เครือข่ายนักศึกษาแพทย์ที่ทำงานด้านสาธารณสุข การแลกเปลี่ยนความรู้ และความร่วมมือด้านสุขภาพ",
@@ -96,7 +105,7 @@ const PARTNERS: { name: string; src: string; text: Copy }[] = [
   },
   {
     name: "STEM Like Her",
-    src: "/hackathon/StemLike.png",
+    src: "/hackathon/healthcare/stem-like-her.webp",
     text: {
       en: "A student organization supporting and inspiring women and youth in STEM",
       th: "องค์กรนักศึกษาที่สนับสนุนและสร้างแรงบันดาลใจให้ผู้หญิงและเยาวชนในสาย STEM",
@@ -105,18 +114,24 @@ const PARTNERS: { name: string; src: string; text: Copy }[] = [
 ];
 
 const SPONSORS = [
-  { src: "/hackathon/sponsors/skinx.png", alt: "SkinX" },
-  { src: "/hackathon/sponsors/garnier.png", alt: "Garnier" },
-  { src: "/hackathon/sponsors/herb-guardian.png", alt: "Herb Guardian" },
-  { src: "/hackathon/sponsors/zenichub.png", alt: "ZenicHub" },
-  { src: "/hackathon/sponsors/onecha.png", alt: "OneCha" },
-  { src: "/hackathon/sponsors/cocori.png", alt: "Cocori" },
+  { src: "/hackathon/healthcare/sponsor-skinx.webp", alt: "SkinX" },
+  { src: "/hackathon/healthcare/sponsor-garnier.webp", alt: "Garnier" },
+  { src: "/hackathon/healthcare/sponsor-herb-guardian.webp", alt: "Herb Guardian" },
+  { src: "/hackathon/healthcare/sponsor-zenichub.webp", alt: "ZenicHub" },
+  { src: "/hackathon/healthcare/sponsor-onecha.webp", alt: "OneCha" },
+  { src: "/hackathon/healthcare/sponsor-cocori.webp", alt: "Cocori" },
 ];
 
-/** The Next Decade: Healthcare (2026), kept as a record in the site look. */
+/** One colour per track, as on the original page. */
+const TRACK_COLOURS = ["#91c4e3", "#b9a6d0", "#7ecbb4"];
+
+/**
+ * The Next Decade: Healthcare (2026), kept as a record in its own underwater look: black water, the
+ * event's sea animals, and the glowing name. Only the header and footer are the site's.
+ */
 export function HealthcarePast({ isLoggedIn }: { isLoggedIn: boolean }) {
   return (
-    <LangProvider>
+    <LangProvider first="th">
       <HealthcareRecord isLoggedIn={isLoggedIn} />
     </LangProvider>
   );
@@ -140,75 +155,75 @@ function HealthcareRecord({ isLoggedIn }: { isLoggedIn: boolean }) {
   }, []);
 
   return (
-    <div className={reading.page} lang={lang}>
-      <BackLink href="/hackathon/past">{L("Past hackathons", "Hackathon ที่ผ่านมา")}</BackLink>
+    <div className={styles.page} lang={lang}>
+      <header className={styles.hero}>
+        <Creature animal="jellyfish" className={styles.heroLeft} depth={0.1} eager />
+        <Creature animal="jellyfish" className={styles.heroRight} depth={0.16} eager />
+        <Creature animal="moon-jelly" className={styles.heroMoon} depth={-0.12} eager />
 
-      <h1>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/hackathon/HackLogo.png"
-          alt="The Next Decade Hackathon 2026: Preventive & Predictive Healthcare"
-          className={styles.logo}
-        />
-      </h1>
-      <p className={`${reading.lede} !text-[var(--site-paper)]`}>
-        {L("Preventive & Predictive Healthcare and Mental Health", "สุขภาพเชิงป้องกันและสุขภาพจิต")}
-      </p>
-      <p className={reading.text}>
-        {L(
-          "872 people signed up to build real health products across 9 problems.",
-          "ผู้สมัคร 872 คน สร้างผลิตภัณฑ์ที่แก้ปัญหาสุขภาพจริงใน 9 ปัญหา",
-        )}
-      </p>
-      <div className={reading.actions}>
-        <Link href="/hackathon/gallery" className="site-button">
-          {L("Browse Products", "ดูผลงานทั้งหมด")}
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
-        {isLoggedIn && (
-          <Link href="/hackathon/dashboard" className="site-button-ghost">
-            {L("Participant Dashboard", "แดชบอร์ดผู้เข้าแข่งขัน")}
-          </Link>
-        )}
-        <Link href="/hackathon/gallery/match" className="site-link">
-          {L("Find your match", "หาผลงานที่ใช่สำหรับคุณ")}
-        </Link>
-      </div>
-      <div className={styles.langs} role="group" aria-label="Language / ภาษา">
-        <button type="button" className="site-chip" aria-pressed={lang === "th"} onClick={() => setLang("th")}>
-          ภาษาไทย
-        </button>
-        <button type="button" className="site-chip" aria-pressed={lang === "en"} onClick={() => setLang("en")}>
-          English
-        </button>
-      </div>
+        <div className={styles.heroBar}>
+          <BackLink href="/hackathon/past">{L("Past hackathons", "Hackathon ที่ผ่านมา")}</BackLink>
+          <div className={styles.langs} role="group" aria-label="Language / ภาษา">
+            <button type="button" aria-label="ภาษาไทย" aria-pressed={lang === "th"} onClick={() => setLang("th")}>
+              TH
+            </button>
+            <button type="button" aria-label="English" aria-pressed={lang === "en"} onClick={() => setLang("en")}>
+              EN
+            </button>
+          </div>
+        </div>
 
-      <section className={reading.section}>
-        <h2 className={reading.h2}>{L("Watch the Story", "ดูเรื่องราวของเรา")}</h2>
-        <iframe
-          src="https://www.instagram.com/reel/DV99mPwCV-D/embed/"
-          title={L("Watch the Story", "ดูเรื่องราวของเรา")}
-          loading="lazy"
-          allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
-          className={styles.video}
-        />
+        <div className={styles.heroBody}>
+          <h1>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/hackathon/healthcare/logo.webp"
+              alt="The Next Decade Hackathon 2026"
+              width={1200}
+              height={617}
+              fetchPriority="high"
+              className={styles.logo}
+            />
+          </h1>
+          <p className={styles.handwriting} lang="en">
+            Preventive &amp; Predictive Healthcare
+          </p>
+          <div className={styles.actions}>
+            <Link href="/hackathon/gallery" className="site-button">
+              {L("Browse Products", "ดูผลงานทั้งหมด")}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            {isLoggedIn && (
+              <Link href="/hackathon/dashboard" className="site-button-ghost">
+                {L("Participant Dashboard", "แดชบอร์ดผู้เข้าแข่งขัน")}
+              </Link>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <section className={`${styles.section} ${styles.story}`}>
+        <div>
+          <h2 className={styles.h2}>{L("Watch the Story", "ดูเรื่องราวของเรา")}</h2>
+          <p className={styles.lede}>{L("See what we built together", "ดูว่าเรากำลังสร้างอะไรด้วยกัน")}</p>
+          <Creature animal="moon-jelly" className={styles.storyMoon} depth={0.16} />
+        </div>
+        <StoryFilm title={L("Watch the Story", "ดูเรื่องราวของเรา")} />
       </section>
 
-      <section className={reading.section}>
-        <h2 className={reading.h2}>{L("9 Problems, 3 Tracks", "9 โจทย์, 3 แทร็ก")}</h2>
-        <div className={`site-answers ${styles.answers}`}>
-          {HEALTHCARE_TRACKS.map((track) => (
-            <details key={track.name}>
+      <section className={styles.section}>
+        <h2 className={styles.h2}>{L("9 Problems, 3 Tracks", "9 โจทย์, 3 แทร็ก")}</h2>
+        <div className={`site-answers ${styles.tracks}`} lang="en">
+          {HEALTHCARE_TRACKS.map((track, i) => (
+            <details key={track.name} open={i === 0} style={{ "--track": TRACK_COLOURS[i] } as CSSProperties}>
               <summary>
                 {track.name}
                 <Plus aria-hidden="true" />
               </summary>
-              <dl lang="en">
+              <dl>
                 {track.problems.map((problem) => (
                   <div key={problem.num}>
-                    <dt>
-                      {problem.num} {problem.title}
-                    </dt>
+                    <dt>{problem.title}</dt>
                     <dd>{problem.brief}</dd>
                   </div>
                 ))}
@@ -216,62 +231,72 @@ function HealthcareRecord({ isLoggedIn }: { isLoggedIn: boolean }) {
             </details>
           ))}
         </div>
-        <Link href="/hackathon/challenge" className="site-link mt-4">
+        <Link href="/hackathon/challenge" className="site-link mt-6">
           {L("View Full Challenge Brief", "ดูโจทย์ทั้งหมด")}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </section>
 
-      <section className={reading.section}>
-        <h2 className={reading.h2}>{L("Anyone Can Make an Impact", "ใครก็สร้างผลกระทบได้")}</h2>
-        <CopyRows rows={SUPPORT.map((row) => ({ title: say(row.title), text: say(row.text) }))} />
-      </section>
-
-      <section className={reading.section}>
-        <h2 className={reading.h2}>{say(JOINING[0].title)}</h2>
-        <CopyLines lines={JOINING[0].text.map(say)} />
-        <h2 className={`${reading.h2} mt-10`}>{say(JOINING[1].title)}</h2>
-        <CopyLines lines={JOINING[1].text.map(say)} />
-      </section>
-
-      <section className={reading.section}>
-        <h2 className={reading.h2}>Event Timeline</h2>
-        <ol className={reading.rows} lang="en">
-          {HEALTHCARE_TIMELINE.map((item) => (
-            <li key={item.num} className={`${reading.row} ${reading.rowTop}`}>
-              <span className={styles.date}>{item.date}</span>
-              <span className={reading.rowBody}>
-                <span className={reading.rowTitle}>{item.title}</span>
-                <span className={reading.rowText}>{item.desc}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className={reading.section}>
-        <h2 className={reading.h2}>{L("Beyond the Hackathon", "ไม่จบแค่การแข่งขัน")}</h2>
-        <CopyRows rows={AFTER.map((row) => ({ title: say(row.title), text: say(row.text) }))} />
-      </section>
-
-      <section className={reading.section}>
-        <h2 className={reading.h2}>{L("Organizations & Partners", "องค์กรและพาร์ทเนอร์")}</h2>
-        <ul className={reading.rows}>
-          {PARTNERS.map((partner) => (
-            <li key={partner.name} className={reading.row}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={partner.src} alt="" loading="lazy" className={styles.partner} />
-              <span className={reading.rowBody}>
-                <span className={reading.rowTitle}>{partner.name}</span>
-                <span className={reading.rowText}>{say(partner.text)}</span>
-              </span>
+      <section className={styles.section}>
+        <Creature animal="jellyfish" className={styles.supportJelly} depth={0.08} />
+        <h2 className={styles.h2}>{L("Anyone Can Make an Impact", "ใครก็สร้างผลกระทบได้")}</h2>
+        <ul className={styles.support}>
+          {SUPPORT.map(({ title, text, Drawing }) => (
+            <li key={title.en}>
+              <Drawing />
+              <div>
+                <h3 className={styles.h3}>{say(title)}</h3>
+                <p>{say(text)}</p>
+              </div>
             </li>
           ))}
         </ul>
+        <div className={styles.joining}>
+          {JOINING.map((group) => (
+            <div key={group.title.en}>
+              <h3 className={styles.h3}>{say(group.title)}</h3>
+              <ul>
+                {group.text.map((line) => (
+                  <li key={line.en}>{say(line)}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
       </section>
 
-      <section className={reading.section}>
-        <h2 className={reading.h2}>{L("Thank you to our sponsors", "ขอบคุณผู้สนับสนุน")}</h2>
+      <TimelineDial title="Event Timeline" />
+
+      <section className={`${styles.section} ${styles.after}`}>
+        <div>
+          <h2 className={styles.h2}>{L("Beyond the Hackathon", "ไม่จบแค่การแข่งขัน")}</h2>
+          <ul className={styles.afterRows}>
+            {AFTER.map((row) => (
+              <li key={row.title.en}>
+                <h3 className={styles.h3}>{say(row.title)}</h3>
+                <p>{say(row.text)}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <FuturistTicket finale={L("The Grand Finale", "งานแสดงผลงานรอบสุดท้าย")} />
+      </section>
+
+      <section className={styles.section}>
+        <h2 className={styles.h2}>{L("Organizations & Partners", "องค์กรและพาร์ทเนอร์")}</h2>
+        <ul className={styles.partners}>
+          {PARTNERS.map((partner) => (
+            <li key={partner.name}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={partner.src} alt="" width={160} height={160} loading="lazy" />
+              <div>
+                <h3 className={styles.h3}>{partner.name}</h3>
+                <p>{say(partner.text)}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <h3 className={`${styles.h3} mt-14`}>{L("Thank you to our sponsors", "ขอบคุณผู้สนับสนุน")}</h3>
         <div className={styles.sponsors}>
           {SPONSORS.map((sponsor) => (
             /* eslint-disable-next-line @next/next/no-img-element */
@@ -279,29 +304,49 @@ function HealthcareRecord({ isLoggedIn }: { isLoggedIn: boolean }) {
           ))}
         </div>
       </section>
+
+      <section className={styles.ending}>
+        <Creature animal="whale" className={styles.whale} depth={0.06} />
+        <h2 className={styles.h2}>{L("All products are ready to explore", "ผลงานทั้งหมดพร้อมให้สำรวจแล้ว")}</h2>
+        <p className={styles.lede}>
+          {L(
+            "872 people signed up to build real health products across 9 problems.",
+            "ผู้สมัคร 872 คน สร้างผลิตภัณฑ์ที่แก้ปัญหาสุขภาพจริงใน 9 ปัญหา",
+          )}
+        </p>
+        <div className={styles.actions}>
+          <Link href="/hackathon/gallery/match" className="site-button">
+            {L("Find your match", "หาผลงานที่ใช่สำหรับคุณ")}
+          </Link>
+          <Link href="/hackathon/gallery" className="site-button-ghost">
+            {L("Browse All Products", "ดูผลงานทั้งหมด")}
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }
 
-function CopyLines({ lines }: { lines: string[] }) {
+/** The original page's pass to Futurist Fest, the event's last day. */
+function FuturistTicket({ finale }: { finale: string }) {
   return (
-    <ul className={reading.text}>
-      {lines.map((line) => (
-        <li key={line}>{line}</li>
-      ))}
-    </ul>
-  );
-}
-
-function CopyRows({ rows }: { rows: { title: string; text: string }[] }) {
-  return (
-    <ul className={reading.rows}>
-      {rows.map((row) => (
-        <li key={row.title} className="py-[18px]">
-          <h3 className={reading.rowTitle}>{row.title}</h3>
-          <p className={reading.rowText}>{row.text}</p>
-        </li>
-      ))}
-    </ul>
+    <div className={styles.ticket}>
+      <div>
+        <p className={styles.ticketName} lang="en">
+          FUTURIST
+        </p>
+        <p className={styles.ticketFinale}>{finale}</p>
+      </div>
+      <dl lang="en">
+        <div>
+          <dt>Pass type</dt>
+          <dd>Special invite</dd>
+        </div>
+        <div>
+          <dt>Role</dt>
+          <dd>Innovator</dd>
+        </div>
+      </dl>
+    </div>
   );
 }
