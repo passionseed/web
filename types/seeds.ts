@@ -29,7 +29,7 @@ export interface Seed {
     updated_at: string; // timestamptz
 }
 
-export type SeedRoomStatus = 'waiting' | 'active' | 'completed';
+type SeedRoomStatus = 'waiting' | 'active' | 'completed';
 
 export interface SeedRoom {
     id: string; // uuid
@@ -44,13 +44,6 @@ export interface SeedRoom {
     updated_at: string; // timestamptz
 }
 
-export interface SeedRoomMember {
-    id: string; // uuid
-    room_id: string; // uuid
-    user_id: string; // uuid
-    joined_at: string; // timestamptz
-}
-
 export interface SeedRoomCompletion {
     id: string; // uuid
     room_id: string; // uuid
@@ -61,7 +54,7 @@ export interface SeedRoomCompletion {
 
 // Certificate System Types
 
-export type CertificateTemplateStyle = 'classic' | 'modern' | 'minimal' | 'elegant' | 'bold';
+type CertificateTemplateStyle = 'classic' | 'modern' | 'minimal' | 'elegant' | 'bold';
 
 export interface SeedCertificateConfig {
     id: string; // uuid

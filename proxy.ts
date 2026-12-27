@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { routingPathname, updateSession } from "@/utils/supabase/proxy";
+import { headerSafePath, routingPathname, updateSession } from "@/utils/supabase/proxy";
 import { adminPreviewPath } from "@/lib/og/linkPreviewBots";
+import { pageBeforeThai } from "@/lib/routing/pasted-thai";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
 import {
   AB_COOKIE,
@@ -146,8 +147,18 @@ export default async function proxy(request: NextRequest) {
     return NextResponse.next({ request });
   }
 
+  // A shared link with Thai text stuck to its end (/hackathon/join จบวัน...) goes to
+  // the page itself, query string included. Temporary, so no browser remembers it.
+  const sharedPage = request.method === "GET" || request.method === "HEAD" ? pageBeforeThai(routePath) : null;
+  if (sharedPage) {
+    const target = request.nextUrl.clone();
+    target.pathname = sharedPage;
+    return NextResponse.redirect(target);
+  }
+
   // The root layout reads this to set <html lang> (lib/i18n/page-language.ts).
-  request.headers.set("x-page-path", routePath);
+  // Header values must be Latin-1, so any other Thai path travels escaped.
+  request.headers.set("x-page-path", headerSafePath(routePath));
 
   const abCookie = elementalAbCookie(request, routePath);
 
@@ -178,14 +189,19 @@ export default async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // API security checks must also cover dynamic IDs ending in an asset suffix.
-    "/api/:path*",
+    // Whiteboard and hackathon APIs are left out: the proxy does nothing for
+    // them, and each run is billed, its request body included. Exclude by name,
+    // never list the routes to include: an escaped admin URL must still match.
+    "/api/((?!whiteboards/|hackathon/).*)",
     /*
      * Match all request paths except for the ones starting with:
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
+     * - manifest.json (web app manifest)
+     * - api/ (matched above)
      * Feel free to modify this pattern to include more paths.
      */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!api/|_next/static|_next/image|favicon.ico|manifest.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

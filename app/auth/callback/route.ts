@@ -9,6 +9,7 @@ import {
 import { completeShiftJoin } from "@/lib/shift/join";
 import { isShiftPath, shiftJoinPath, tokenFromShiftJoinPath } from "@/lib/shift/joinLink";
 import { shiftDiscordAuthError } from "@/lib/shift/discordAuth";
+import { SHIFT_HIGH_DISCORD_PAGE, isShiftHighDiscordPage, shiftHighDiscordOutcome } from "@/lib/shift-high/discordLink";
 import { safeRedirectPath } from "@/lib/security/redirects";
 import { createClient } from "@/utils/supabase/server";
 import { completeElementalDiscordFromAccount, completeElementalDiscordLink } from "@/lib/hackathon/elemental/discordJoin";
@@ -155,8 +156,9 @@ export async function GET(request: Request) {
         return redirectWithCookies(target, pendingCookies);
       }
 
-      // SHIFT and hackathon participants sign up through Discord and never onboard.
-      if (isShiftPath(next) || isHackathonPath(next)) {
+      // SHIFT and hackathon participants sign up through Discord and never onboard;
+      // nor does adding Discord to an account on SHIFT High's link page.
+      if (isShiftPath(next) || isHackathonPath(next) || isShiftHighDiscordPage(next)) {
         return redirectWithCookies(new URL(next, origin), pendingCookies);
       }
 
@@ -279,6 +281,15 @@ export async function GET(request: Request) {
   if (isElementalDiscordPage(next)) {
     const back = new URL(ELEMENTAL_DISCORD_PAGE, origin);
     back.searchParams.set("discord", shiftDiscordAuthError(searchParams) === "discord_email" ? "email" : "auth");
+    return NextResponse.redirect(back);
+  }
+
+  // SHIFT High's link page (the Discord bot's button): back there with a reason
+  // it can show. A Discord already on this same account is no failure.
+  if (isShiftHighDiscordPage(next)) {
+    const back = new URL(SHIFT_HIGH_DISCORD_PAGE, origin);
+    const outcome = shiftHighDiscordOutcome(shiftDiscordAuthError(searchParams), isAlreadyLinkedToSelf(searchParams));
+    if (outcome) back.searchParams.set("discord", outcome);
     return NextResponse.redirect(back);
   }
 

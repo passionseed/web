@@ -46,25 +46,25 @@ export function AgendaList({
     return <p className={`py-6 text-center text-sm ${soft}`}>ยังไม่มีนัดช่วงนี้ เพิ่มนัดแรกเลย</p>;
   }
   return (
-    <div className="space-y-3">
+    <div className={grain ? "space-y-3" : "space-y-6"}>
       {days.map((day) => (
         <section key={day}>
-          <h4 className={`mb-1 text-xs font-semibold ${grain ? "wb-soft" : "opacity-70"}`}>
+          <h4 className={`mb-1 font-semibold ${grain ? "wb-soft text-xs" : "text-sm text-[var(--site-secondary)]"}`}>
             {day === today ? "วันนี้ · " : ""}
             {shortThaiDay(day)}
           </h4>
-          <ul className="space-y-1">
+          <ul className={grain ? "space-y-1" : ""}>
             {blocks
               .filter((b) => bangkokParts(b.startsAt).date === day)
               .map((b) => (
-                <li key={b.id} className={grain ? "wb-box" : "rounded-lg border cal-line"}>
+                <li key={b.id} className={grain ? "wb-box" : "cal-line border-b"}>
                   {editing === b.id ? (
-                    <div className="p-2">
+                    <div className={grain ? "p-2" : "py-4"}>
                       <BlockForm tone={tone} block={b} attachBoard={attachBoard} rooms={calendar.share.rooms} onSubmit={(input) => calendar.update(b.id, input)} onCancel={() => setEditing(null)} />
                     </div>
                   ) : open === b.id ? (
-                    <div className="p-2">
-                      <button type="button" onClick={() => setOpen(null)} className={`float-right text-xs ${grain ? "wb-link" : "opacity-50 hover:opacity-100"}`}>
+                    <div className={grain ? "p-2" : "py-4"}>
+                      <button type="button" onClick={() => setOpen(null)} className={`float-right ${grain ? "wb-link text-xs" : "min-h-11 px-2 text-sm text-[var(--site-secondary)] underline underline-offset-4"}`}>
                         ปิด
                       </button>
                       <BlockDetails
@@ -82,10 +82,10 @@ export function AgendaList({
                     <button
                       type="button"
                       onClick={() => setOpen(b.id)}
-                      className={`flex w-full items-center gap-2 px-2 text-left text-sm ${grain ? "wb-hover-row min-h-11 rounded-[9px]" : "cal-hover py-1.5"}`}
+                      className={`flex w-full items-center gap-2 text-left ${grain ? "wb-hover-row min-h-11 rounded-[9px] px-2 text-sm" : "cal-hover min-h-14 text-base active:opacity-70"}`}
                     >
                       {!grain && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: KIND_STYLE[b.kind].color }} />}
-                      <span className={`w-[5.5rem] shrink-0 text-xs ${grain ? "wb-num wb-soft" : "tabular-nums opacity-70"}`}>{timeRange(b)}</span>
+                      <span className={`shrink-0 ${grain ? "wb-num wb-soft w-[5.5rem] text-xs" : "w-[6.25rem] text-sm tabular-nums text-[var(--site-secondary)]"}`}>{timeRange(b)}</span>
                       <span className="min-w-0 flex-1 truncate">{b.title}</span>
                       {/* Grain has one colour and it is not for categories: the kind is a word. */}
                       {grain && <span className="wb-soft shrink-0 text-[10px]">{KIND_STYLE[b.kind].label}</span>}
@@ -96,7 +96,7 @@ export function AgendaList({
                             <span className="wb-num">{b.people.length}</span>
                           </span>
                         ) : (
-                          <span className={`shrink-0 text-xs ${b.joined ? "text-orange-500" : "opacity-50"}`}>
+                          <span className={`shrink-0 text-sm ${b.joined ? "text-[var(--site-accent)]" : "text-[var(--site-muted)]"}`}>
                             {b.joined ? "✓ " : ""}
                             {b.people.length}
                           </span>

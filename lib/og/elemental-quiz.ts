@@ -19,7 +19,7 @@ import { wrapText } from "@/lib/shift-round/certificate/render";
 
 const STORY_SIZE = { width: 1080, height: 1920 };
 export const QUIZ_OG_SIZE = { width: 1200, height: 630 };
-export const QUIZ_SHORT_URL = "passionseed.org/hackathon/elemental/quiz";
+const QUIZ_SHORT_URL = "passionseed.org/hackathon/elemental/quiz";
 
 const LIGHT = "QZ Trirong Light";
 const REGULAR = "QZ Trirong";
@@ -58,7 +58,7 @@ function drawCrest(ctx: Ctx, key: ElementKey, width: number, cell: number) {
  * violet blur behind lilac and violet cells at uneven strengths. Returns the
  * edges of everything drawn, effect included.
  */
-function drawIcon(ctx: Ctx, key: ElementKey, x: number, y: number, cell: number, fx: boolean) {
+export function drawIcon(ctx: Ctx, key: ElementKey, x: number, y: number, cell: number, fx: boolean) {
   const pixels = fx ? fxFrame(key, 0) : iconPixels(key);
   const ox = x - FX_OFFSET * cell;
   const oy = y - FX_OFFSET * cell;

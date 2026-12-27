@@ -131,3 +131,9 @@ export async function changeTeamElement(input: { registrationId: string; teamId:
   const web = await setHackathonTeamElement(input.teamId, input.element, "team");
   return { state: "set", element: isElementKey(web.element) ? web.element : input.element, island: Boolean(island) };
 }
+
+/** The element a web team plays now, or null when it has none yet. */
+export async function loadTeamElement(teamId: string): Promise<ElementKey | null> {
+  const [island, web] = await Promise.all([loadIslandTeam(teamId), loadWebTeamElement(teamId)]);
+  return teamElementNow(island, web);
+}

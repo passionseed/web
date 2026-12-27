@@ -11,8 +11,8 @@ export type SwitcherTeam = { teamId: string; label: string; plot: string; rank: 
 
 /**
  * Staff move between teams' notes pages without going back (Big, 2026-12-07):
- * previous / next in standings order, a picker of every team, the team's
- * board, and the all-teams page.
+ * previous / next in standings order, a picker of every team, and the team's
+ * board. The all-teams page is in the StaffMenu strip above it.
  */
 export function TeamSwitcher({ teams, current, boardHref }: { teams: SwitcherTeam[]; current: string; boardHref: string | null }) {
   const router = useRouter();
@@ -60,16 +60,13 @@ export function TeamSwitcher({ teams, current, boardHref }: { teams: SwitcherTea
           </span>
         )}
       </div>
-      <p className="mt-3 flex flex-wrap gap-x-5 text-[16px]">
-        {boardHref && (
+      {boardHref && (
+        <p className="mt-3 text-[16px]">
           <a href={boardHref} target="_blank" rel="noreferrer" className="inline-flex min-h-[40px] items-center underline underline-offset-4" style={{ color: G.text }}>
             {C.openBoard}
           </a>
-        )}
-        <Link href="/hackathon/elemental/teams" className="inline-flex min-h-[40px] items-center underline underline-offset-4" style={{ color: G.secondary }}>
-          {C.allTeams}
-        </Link>
-      </p>
+        </p>
+      )}
     </nav>
   );
 }

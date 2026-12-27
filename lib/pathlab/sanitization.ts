@@ -111,49 +111,6 @@ export function validateContentUrl(url: string): { valid: boolean; error?: strin
 }
 
 /**
- * Sanitize template metadata JSON
- *
- * Prevents deeply nested objects and excessive size.
- */
-export function sanitizeTemplateMetadata(
-  metadata: unknown
-): { sanitized: Record<string, any>; warnings: string[] } {
-  const warnings: string[] = [];
-
-  if (!metadata || typeof metadata !== 'object') {
-    return { sanitized: {}, warnings: ['Metadata must be an object'] };
-  }
-
-  const stringified = JSON.stringify(metadata);
-
-  // Check size (max 1MB)
-  const sizeInBytes = new Blob([stringified]).size;
-  if (sizeInBytes > 1024 * 1024) {
-    warnings.push('Metadata exceeds 1MB size limit');
-    return { sanitized: {}, warnings };
-  }
-
-  // Check nesting depth (max 5 levels)
-  function getDepth(obj: any, currentDepth = 0): number {
-    if (currentDepth > 5) return currentDepth;
-    if (typeof obj !== 'object' || obj === null) return currentDepth;
-
-    const depths = Object.values(obj).map(val => getDepth(val, currentDepth + 1));
-    return Math.max(currentDepth, ...depths);
-  }
-
-  const depth = getDepth(metadata);
-  if (depth > 5) {
-    warnings.push('Metadata is too deeply nested (max 5 levels)');
-  }
-
-  return {
-    sanitized: metadata as Record<string, any>,
-    warnings,
-  };
-}
-
-/**
  * Log potential XSS attempts for security monitoring
  */
 export function logXssAttempt(

@@ -1,12 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
-import type {
-  MentorProfile,
-  MentorAvailabilitySlot,
-  MentorBooking,
-  MentorTeamAssignment,
-  MentorSessionType,
-} from "@/types/mentor";
+import type { MentorProfile, MentorAvailabilitySlot, MentorBooking } from "@/types/mentor";
 import { bookingTeamLabel } from "@/lib/hackathon/elemental/mentor-door";
 import { loadBookingTeams } from "@/lib/supabase/elemental-mentor-door";
 
@@ -73,71 +67,6 @@ export async function findMentorById(id: string): Promise<MentorProfile | null> 
     .eq("id", id)
     .single();
   return data as MentorProfile | null;
-}
-
-export async function createMentorProfile(params: {
-  full_name: string;
-  email: string;
-  password_hash: string;
-  profession?: string;
-  institution?: string;
-  bio?: string;
-  session_type?: MentorSessionType;
-}): Promise<MentorProfile> {
-  // Create a Supabase auth user (or reuse existing if already created)
-  let authUserId: string;
-  const { data: authData, error: authError } = await getClient().auth.admin.createUser({
-    email: params.email.toLowerCase(),
-    // Random password — auth is handled by our own session tokens
-    password: crypto.randomBytes(16).toString("hex"),
-    email_confirm: true,
-  });
-  if (authError) {
-    if (authError.code === "email_exists") {
-      // Auth user was created in a prior failed attempt — look it up by email
-      const { data: userData, error: userError } = await getClient()
-        .auth.admin.listUsers({ page: 1, perPage: 1000 });
-      const existingUser = userData?.users?.find(
-        (u) => u.email === params.email.toLowerCase()
-      );
-      if (userError || !existingUser) throw authError;
-      authUserId = existingUser.id;
-    } else {
-      throw authError;
-    }
-  } else {
-    authUserId = authData.user.id;
-  }
-
-  const { data, error } = await getClient()
-    .from("mentor_profiles")
-    .upsert(
-      {
-        user_id: authUserId,
-        full_name: params.full_name,
-        email: params.email.toLowerCase(),
-        password_hash: params.password_hash,
-        profession: params.profession ?? "",
-        institution: params.institution ?? "",
-        bio: params.bio ?? "",
-        session_type: params.session_type ?? "healthcare",
-      },
-      { onConflict: "user_id" }
-    )
-    .select(
-      "id, user_id, full_name, nickname, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at"
-    )
-    .single();
-  if (error) {
-    console.error("mentor_profiles upsert error:", {
-      message: error.message,
-      code: error.code,
-      details: error.details,
-      hint: error.hint,
-    });
-    throw error;
-  }
-  return data as MentorProfile;
 }
 
 export async function updateMentorProfile(
@@ -436,14 +365,6 @@ export async function assignDiscordRooms(bookings: MentorBooking[]): Promise<Men
 }
 
 // --- Team assignments ---
-
-export async function getMentorTeamAssignments(mentorId: string): Promise<MentorTeamAssignment[]> {
-  const { data } = await getClient()
-    .from("mentor_team_assignments")
-    .select("*")
-    .eq("mentor_id", mentorId);
-  return (data ?? []) as MentorTeamAssignment[];
-}
 
 // --- Elemental problem owners as mentors (owner page, 2026-11-30) ---
 

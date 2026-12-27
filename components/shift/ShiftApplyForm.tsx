@@ -5,7 +5,7 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 
 import { getShiftSource, normalizeShiftSource, withShiftSource } from "@/lib/shift/attribution";
 import { trackMetaEvent } from "@/components/shift/MetaPixel";
-import { INK } from "@/components/shift/poster/riso";
+import { T, tint } from "@/components/shift/theme/tokens";
 import {
   formatThaiDateRange,
   type ShiftCohort,
@@ -61,8 +61,6 @@ const EMPTY: ShiftApplicationInput = {
   website: "",
 };
 
-const paper = (alpha: string) => `${INK.paper}${alpha}`;
-
 /** Mirrors the schema's limits for the problem field, for the live counter. */
 const PROBLEM_MIN = 20;
 const PROBLEM_MAX = 800;
@@ -92,7 +90,7 @@ function CharCount({ length }: { length: number }) {
   return (
     <p
       className="mt-2 text-right text-xs tabular-nums"
-      style={{ color: short ? paper("80") : INK.yellow }}
+      style={{ color: short ? tint("80") : T.accent3 }}
       aria-live="polite"
     >
       {short
@@ -106,7 +104,7 @@ function CharCount({ length }: { length: number }) {
 function SomeDaysNote({ otherRounds, source }: { otherRounds: ShiftCohort[]; source: string | null }) {
   if (otherRounds.length === 0) return null;
   return (
-    <p className="mt-3 text-sm leading-relaxed" style={{ color: paper("b3") }}>
+    <p className="mt-3 text-sm leading-relaxed" style={{ color: tint("b3") }}>
       ถ้าอีกสัปดาห์ว่างกว่า สมัครรอบนั้นแทนได้ คำตอบที่กรอกไว้ตามไปด้วย:{" "}
       {otherRounds.map((other, i) => (
         <span key={other.round}>
@@ -114,7 +112,7 @@ function SomeDaysNote({ otherRounds, source }: { otherRounds: ShiftCohort[]; sou
           <a
             href={withShiftSource(other.applyUrl, source)}
             className="font-semibold underline underline-offset-4"
-            style={{ color: INK.yellow }}
+            style={{ color: T.accent3 }}
           >
             {other.name} ({formatThaiDateRange(other.startDate, other.endDate)})
           </a>
@@ -176,8 +174,8 @@ export function ShiftApplyForm({
       set(field, e.target.value as never),
     className: INPUT,
     style: {
-      borderColor: errors[field] ? INK.pink : paper("33"),
-      color: INK.paper,
+      borderColor: errors[field] ? T.accent2 : tint("33"),
+      color: T.text,
     },
   });
 
@@ -250,8 +248,8 @@ export function ShiftApplyForm({
         <>
           {intro}
           <p
-            className="mt-10 text-center font-kodchasan text-sm font-semibold uppercase tracking-[0.2em]"
-            style={{ color: paper("80") }}
+            className="mb-3 mt-10 text-sm"
+            style={{ color: tint("99") }}
           >
             ใบสมัคร · {needsParent ? 8 : 7} ข้อ · 2 นาที
           </p>
@@ -409,7 +407,7 @@ export function ShiftApplyForm({
           </select>
           <ChevronDown
             className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-            style={{ color: paper("99") }}
+            style={{ color: tint("99") }}
             aria-hidden="true"
           />
         </div>
@@ -427,7 +425,7 @@ export function ShiftApplyForm({
         aria-hidden="true"
       />
 
-      <div className="border-t pt-7" style={{ borderColor: paper("1f") }}>
+      <div className="border-t pt-7" style={{ borderColor: tint("1f") }}>
         <PdpaNotice
           notice={SHIFT_NOTICE}
           variant="collapsed"
@@ -435,13 +433,13 @@ export function ShiftApplyForm({
         />
         <label
           className="mt-5 flex cursor-pointer items-start gap-3 text-sm leading-relaxed"
-          style={{ color: paper("b3") }}
+          style={{ color: tint("b3") }}
         >
           <input
             type="checkbox"
             checked={Boolean(values.consent)}
             onChange={(e) => set("consent", e.target.checked as true)}
-            className="mt-1 h-4 w-4 shrink-0 accent-[#ff6c2f]"
+            className="mt-1 h-5 w-5 shrink-0 accent-[#9ebcff]"
           />
           อ่านแล้วว่าข้อมูลไปไหนบ้าง และยินยอมให้ PassionSeed ใช้ข้อมูลนี้เพื่อคัดเลือก
           ติดต่อ และดูแลเรื่อง SHIFT ตามที่แจ้งไว้ด้านบน
@@ -449,7 +447,7 @@ export function ShiftApplyForm({
         {errors.consent && (
           <p
             className="mt-2 text-sm font-semibold"
-            style={{ color: INK.pink }}
+            style={{ color: T.accent2 }}
             role="alert"
           >
             {errors.consent}
@@ -459,7 +457,7 @@ export function ShiftApplyForm({
         {status === "error" && (
           <p
             className="mt-6 text-sm font-semibold"
-            style={{ color: INK.pink }}
+            style={{ color: T.accent2 }}
             role="alert"
           >
             ส่งไม่สำเร็จ ลองกดส่งใหม่อีกครั้งนะ ข้อมูลที่กรอกยังอยู่ครบ
@@ -468,7 +466,7 @@ export function ShiftApplyForm({
         {status === "closed" && (
           <p
             className="mt-6 text-sm font-semibold"
-            style={{ color: INK.pink }}
+            style={{ color: T.accent2 }}
             role="alert"
           >
             {cohort.name} ปิดรับสมัครไปแล้ว รีเฟรชหน้านี้เพื่อดูรอบที่ยังเปิดอยู่ ข้อมูลที่กรอกยังอยู่ครบ
@@ -478,7 +476,7 @@ export function ShiftApplyForm({
         <button
           type="submit"
           disabled={status === "sending"}
-          className="shift-button mt-8 w-full sm:w-auto"
+          className="shift-button site-lead mt-8 w-full disabled:opacity-60 sm:w-auto"
         >
           <span>{status === "sending" ? "กำลังส่ง..." : "ส่งใบสมัคร"}</span>
           <ArrowRight className="h-4 w-4" />

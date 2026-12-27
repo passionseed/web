@@ -101,7 +101,7 @@ export interface CampaignCandidate {
   origin?: string | null;
 }
 
-export interface QueueEntry {
+interface QueueEntry {
   conversationId: string;
   bucket: DmLeadBucket;
   rung: DmScriptRung;
@@ -152,7 +152,7 @@ export function hoursUntilWindowCloses(
  * coverage filter empties the list, which happens for `uncovered` fields at
  * rung 4.
  */
-export function nextScriptFor(
+function nextScriptFor(
   bucket: DmLeadBucket,
   coverage: FieldCoverage
 ): DmLeadScript | null {

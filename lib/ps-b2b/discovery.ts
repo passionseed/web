@@ -1,4 +1,4 @@
-import type { EnrichedInstitutionLead, LeadDiscoveryFilters, RawInstitutionLead } from "@/lib/ps-b2b/types";
+import type { LeadDiscoveryFilters, RawInstitutionLead } from "@/lib/ps-b2b/types";
 
 function normalizeText(value: string | undefined): string {
   return (value || "").toLowerCase().trim();
@@ -96,19 +96,4 @@ export function discoverLeads(
   }
 
   return Array.from(dedupeMap.values());
-}
-
-export function toSeedFromEnriched(lead: EnrichedInstitutionLead): RawInstitutionLead {
-  return {
-    id: lead.id,
-    name: lead.name,
-    website: lead.website,
-    geography: lead.geography,
-    studentCount: lead.studentCount,
-    annualTuitionUsd: lead.annualTuitionUsd,
-    counselingProgramSize: lead.counselingProgramSize,
-    notes: lead.notes,
-    tags: lead.tags,
-    decisionMakers: lead.decisionMakers,
-  };
 }

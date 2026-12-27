@@ -1,0 +1,24 @@
+<!doctype html><html><head><style>
+html,body{margin:0;background:transparent}
+#art{position:relative;width:640px;height:640px}
+.ring{position:absolute;inset:80px;border-radius:50%;
+ /* the trail: bright just behind the rocket (at 60deg, going clockwise), fading back round the circle */
+ background:conic-gradient(from 40deg, rgba(255,61,90,0) 0deg, rgba(154,92,255,.0) 40deg, #9a5cff 110deg, #4d8dff 160deg, #2ee6e6 200deg, #46f07a 240deg, #ffe94d 280deg, #ff9a3d 320deg, #fff 357deg, rgba(255,255,255,0) 360deg);
+ -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 15px), #000 calc(100% - 13px), #000 calc(100% - 2px), transparent 100%)}
+.glowWrap{position:absolute;inset:0;filter:blur(12px);opacity:.9}
+.halo{position:absolute;width:150px;height:150px;border-radius:50%;background:radial-gradient(closest-side,rgba(207,224,255,.5),rgba(207,224,255,0));transform:translate(-50%,-50%)}
+.thin{position:absolute;inset:80px;border-radius:50%;border:2px solid rgba(255,255,255,.14)}
+.rocket{position:absolute;left:0;top:0;width:190px;aspect-ratio:280/80;}
+.rocket img{position:absolute;max-width:none}
+.h{inset:0;width:100%;height:100%}.pl{left:0;top:25%;width:calc(100%*90/280);height:50%}.st{left:calc(100%*68/280);top:0;width:calc(100%*20/280);height:25%}
+</style></head><body><div id="art">
+<div class="thin"></div><div class="glowWrap"><div class="ring"></div></div><div class="halo" id="halo"></div><div class="ring"></div>
+<span class="rocket" id="r"><img class="pl" src="file://SCENE/rocket-plume.webp"><img class="h" src="file://SCENE/rocket-body.webp"><img class="st" src="file://SCENE/rocket-strobe.webp"></span>
+</div><script>
+// engine point on the circle at angle a (clockwise from 12 o'clock), nose along the tangent, clockwise
+const cx=320, cy=320, R=240-6.5, a=52*Math.PI/180;
+const x=cx+R*Math.sin(a), y=cy-R*Math.cos(a);
+const r=document.getElementById('r'); const w=190, h=w*80/280;
+const ox=w*0.55, oy=h/2; r.style.transformOrigin=ox+'px '+oy+'px'; r.style.left=(x-ox)+'px'; r.style.top=(y-oy)+'px';
+const hl=document.getElementById('halo'); hl.style.left=x+'px'; hl.style.top=y+'px'; r.style.transform='rotate('+(52)+'deg)';
+</script></body></html>

@@ -1,32 +1,14 @@
 'use client'
 
 import Link from 'next/link'
-import { type ReactNode, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createClient } from '@/utils/supabase/client'
 import { isAbortError } from '@/lib/supabase/errors'
 import { dateOfBirthProblem, normalizeDateOfBirth } from '@/lib/profile-completion'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import {
-  ArrowRight,
-  BookOpen,
-  Brain,
-  Building,
-  Calendar,
-  CheckCircle2,
-  Compass,
-  Edit3,
-  Flame,
-  GraduationCap,
-  Layers3,
-  Mail,
-  Save,
-  School,
-  Sparkles,
-  Upload,
-  Users,
-} from 'lucide-react'
+import { ToolPage } from '@/components/site/ToolPage'
+import styles from '@/components/site/tool.module.css'
+import { ArrowRight, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { MentorAvailabilitySettings } from '@/components/profile/MentorAvailabilitySettings'
 import { BadgeGallery } from '@/components/profile/BadgeGallery'
@@ -102,13 +84,6 @@ interface DashboardData {
   mentorAvailabilityDays: number
 }
 
-type StatItem = {
-  label: string
-  value: string
-  hint: string
-  icon: typeof Compass
-}
-
 export default function ProfilePage() {
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [dashboard, setDashboard] = useState<DashboardData | null>(null)
@@ -128,34 +103,6 @@ export default function ProfilePage() {
     fetchProfile()
   }, [])
 
-  useEffect(() => {
-    if (typeof window === 'undefined') {
-      return
-    }
-
-    const mediaQuery = window.matchMedia('(hover: none)')
-    if (!mediaQuery.matches) {
-      return
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          entry.target.classList.toggle('in-view', entry.isIntersecting)
-        })
-      },
-      { threshold: 0.18 }
-    )
-
-    const surfaces = document.querySelectorAll(
-      '.profile-dashboard-surface .ei-card, .profile-dashboard-surface .ei-button-dawn, .profile-dashboard-surface .ei-button-dusk'
-    )
-
-    surfaces.forEach((surface) => observer.observe(surface))
-
-    return () => observer.disconnect()
-  }, [dashboard?.view.themeClassName, isEditing, profile?.id])
-
   const createProfile = async (user: any) => {
     try {
       const { error: insertError } = await supabase.from('profiles').insert({
@@ -172,7 +119,7 @@ export default function ProfilePage() {
       // Private profile columns are only readable for your own row, through get_my_profile.
       const { data: newProfile, error } = insertError
         ? { data: null, error: insertError }
-        : await supabase.rpc('get_my_profile').single()
+        : await supabase.rpc('get_my_profile').single<UserProfile>()
 
       if (error || !newProfile) {
         console.error('Error creating profile:', error)
@@ -365,468 +312,257 @@ export default function ProfilePage() {
     setIsEditing(false)
   }
 
-  const openAccountEditor = () => {
-    setIsEditing(true)
-    document.getElementById('account-details')?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-    })
-  }
-
   if (loading) {
     return <ProfileLoadingState />
   }
 
   if (!profile) {
     return (
-      <div className="mx-auto flex min-h-[60vh] max-w-3xl items-center justify-center px-4 py-10 text-center text-slate-300">
-        <p>Profile not found. Please try logging out and back in.</p>
-      </div>
+      <ToolPage width="narrow">
+        <p className={styles.lead}>Profile not found. Please try logging out and back in.</p>
+      </ToolPage>
     )
   }
 
-  const view = dashboard?.view ?? {
-    isInstructorView: false,
-    themeClassName: 'dawn-theme' as const,
-    buttonClassName: 'ei-button-dawn' as const,
-    accentTextClassName: 'text-blue-200',
-    surfaceBorderClassName: 'border-blue-400/20',
-  }
-
-  const isInstructorView = view.isInstructorView
-
-  const activeMapsCount = dashboard?.learningJourney.activeMapCount || 0
-  const nextNodesCount = dashboard?.learningJourney.nextNodes.length || 0
-  const reflectionsCount = dashboard?.reflections.recent.length || 0
-  const streakCount = dashboard?.reflections.streak || 0
-  const classroomsCount = dashboard?.classrooms.length || 0
+  const isInstructorView = dashboard?.view.isInstructorView ?? false
+  const stats = [
+    isInstructorView
+      ? { label: 'Classrooms', value: dashboard?.classrooms.length || 0 }
+      : { label: 'Active Maps', value: dashboard?.learningJourney.activeMapCount || 0 },
+    { label: 'Next Steps', value: dashboard?.learningJourney.nextNodes.length || 0 },
+    { label: 'Streak', value: dashboard?.reflections.streak || 0 },
+  ]
 
   return (
-    <div className={`${view.themeClassName} profile-dashboard-surface relative min-h-screen bg-[#020617] text-slate-200`}>
-      <ProfileAtmosphere isInstructorView={isInstructorView} />
+    <ToolPage width="narrow">
+      <header className="flex items-center gap-5">
+        <div className="relative shrink-0">
+          <Avatar className="h-24 w-24 sm:h-28 sm:w-28">
+            <AvatarImage src={profile.avatar_url ?? undefined} alt="Profile picture" />
+            <AvatarFallback className="bg-[var(--site-raised)] text-3xl font-semibold text-[var(--site-paper)]">
+              {profile.full_name?.charAt(0) || profile.username?.charAt(0) || 'U'}
+            </AvatarFallback>
+          </Avatar>
+          <label
+            htmlFor="avatar-upload"
+            className="absolute -bottom-2 -right-2 grid h-11 w-11 cursor-pointer place-items-center rounded-full bg-[var(--site-raised)] transition-transform focus-within:outline focus-within:outline-2 focus-within:outline-[var(--site-accent)] active:scale-95"
+            title="Change Avatar"
+          >
+            <Upload className="h-4 w-4" aria-hidden />
+            <span className="sr-only">Change Avatar</span>
+            <input
+              id="avatar-upload"
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarUpload}
+              disabled={uploading}
+              className="sr-only"
+            />
+          </label>
+        </div>
+        <div className="min-w-0">
+          <h1 className={`${styles.subtitle} break-words sm:text-3xl`}>{profile.full_name || profile.username}</h1>
+          <p className="break-words text-[var(--site-secondary)]">@{profile.username}</p>
+        </div>
+      </header>
 
-      <div className="relative z-10 mx-auto max-w-4xl px-4 py-8 sm:px-6 md:py-12">
-        {/* Instagram Header Card */}
-        <section className="ei-card rounded-[28px] border border-white/10 p-6 sm:p-8">
-          <div className="flex flex-col items-center gap-6 md:flex-row md:items-start md:gap-10">
-            {/* Avatar */}
-            <div className="relative shrink-0">
-              <Avatar className="h-28 w-28 border-2 border-white/20 bg-white/5 shadow-xl md:h-36 md:w-36">
-                <AvatarImage src={profile.avatar_url ?? undefined} alt="Profile picture" />
-                <AvatarFallback className="bg-white/10 text-3xl font-bold text-white">
-                  {profile.full_name?.charAt(0) || profile.username?.charAt(0) || 'U'}
-                </AvatarFallback>
-              </Avatar>
+      <p className={`${styles.quiet} mt-5 break-words`}>
+        {profile.email}
+        <br />
+        {getEducationLabel(profile.education_level)} · Joined {formatDate(profile.created_at)}
+      </p>
 
-              <label
-                htmlFor="avatar-upload"
-                className="absolute bottom-1 right-1 inline-flex cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/60 p-2 text-white transition-transform hover:scale-105 active:scale-95"
-                title="Change Avatar"
-              >
-                <Upload className="h-4 w-4" />
-                <input
-                  id="avatar-upload"
-                  type="file"
-                  accept="image/*"
-                  onChange={handleAvatarUpload}
-                  disabled={uploading}
-                  className="hidden"
-                />
-              </label>
+      <dl className="mt-6 flex gap-8">
+        {stats.map(({ label, value }) => (
+          <div key={label} className="flex flex-col-reverse">
+            <dt className={styles.quiet}>{label}</dt>
+            <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {isEditing ? (
+        <section className={styles.section}>
+          <h2 className={styles.subtitle}>Edit Profile Information</h2>
+          <div className="mt-5 grid gap-5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="full_name" className={styles.label}>Full Name</label>
+              <input id="full_name" value={fullName} onChange={(e) => setFullName(e.target.value)} className={styles.input} />
             </div>
-
-            {/* User Info & Quick Stats Header */}
-            <div className="flex-1 space-y-5 text-center md:text-left">
-              {/* Username + Action Buttons */}
-              <div className="flex flex-col items-center gap-4 sm:flex-row md:justify-start">
-                <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                  {profile.username}
-                </h1>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsEditing(!isEditing)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
-                  >
-                    <Edit3 className="h-3.5 w-3.5" />
-                    {isEditing ? 'Close Edit' : 'Edit profile'}
-                  </button>
-                  <Link
-                    href={`/u/${profile.username}`}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/10"
-                  >
-                    Portfolio
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                  <Link
-                    href="/me"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/10"
-                  >
-                    Dashboard
-                  </Link>
-                </div>
-              </div>
-
-              {/* Instagram Stats Row */}
-              <div className="flex justify-center gap-8 border-y border-white/10 py-3 md:justify-start">
-                <div className="text-center md:text-left">
-                  <span className="block text-lg font-bold text-white sm:text-xl">
-                    {isInstructorView ? classroomsCount : activeMapsCount}
-                  </span>
-                  <span className="text-xs text-slate-400">
-                    {isInstructorView ? 'Classrooms' : 'Active Maps'}
-                  </span>
-                </div>
-                <div className="text-center md:text-left">
-                  <span className="block text-lg font-bold text-white sm:text-xl">{nextNodesCount}</span>
-                  <span className="text-xs text-slate-400">Next Steps</span>
-                </div>
-                <div className="text-center md:text-left">
-                  <span className="block text-lg font-bold text-white sm:text-xl">{streakCount}🔥</span>
-                  <span className="text-xs text-slate-400">Streak</span>
-                </div>
-              </div>
-
-              {/* Bio & Details */}
-              <div className="space-y-1 text-sm text-slate-300">
-                <p className="font-semibold text-white">{profile.full_name || profile.username}</p>
-                <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-400 md:justify-start">
-                  <span className="inline-flex items-center gap-1">
-                    <Mail className="h-3.5 w-3.5" />
-                    {profile.email}
-                  </span>
-                  <span>•</span>
-                  <span>{getEducationLabel(profile.education_level)}</span>
-                  <span>•</span>
-                  <span>Joined {formatDate(profile.created_at)}</span>
-                </div>
-              </div>
+            <div>
+              <label htmlFor="username" className={styles.label}>Username</label>
+              <input id="username" value={username} onChange={(e) => setUsername(e.target.value)} className={styles.input} />
+            </div>
+            <div>
+              <label htmlFor="education" className={styles.label}>Education Level</label>
+              <select
+                id="education"
+                value={educationLevel}
+                onChange={(e) => setEducationLevel(e.target.value as typeof educationLevel)}
+                className={styles.input}
+              >
+                <option value="high_school">High School</option>
+                <option value="university">University</option>
+                <option value="unaffiliated">Unaffiliated</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="discord" className={styles.label}>Discord User ID</label>
+              <input
+                id="discord"
+                value={discordId}
+                onChange={(e) => setDiscordId(e.target.value)}
+                placeholder="e.g. username#0000"
+                className={styles.input}
+              />
             </div>
           </div>
+          <div className={`${styles.actions} mt-6`}>
+            <button type="button" onClick={handleCancelEdit} className="site-button-ghost">
+              Cancel
+            </button>
+            <button type="button" onClick={handleSaveProfile} disabled={saving} className="site-button">
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
         </section>
+      ) : (
+        <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <button type="button" onClick={() => setIsEditing(true)} className="site-button">
+            Edit profile
+          </button>
+          <Link href={`/u/${profile.username}`} className="site-link">
+            Portfolio
+          </Link>
+          <Link href="/me" className="site-link">
+            Dashboard
+          </Link>
+        </div>
+      )}
 
-        {/* Edit Form Drawer / Toggle Section */}
-        {isEditing && (
-          <section className="mt-6 ei-card rounded-[28px] border border-white/15 p-6 bg-white/[0.04]">
-            <h2 className="text-lg font-semibold text-white mb-4">Edit Profile Information</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field>
-                <Label htmlFor="full_name" className="text-xs text-slate-300">Full Name</Label>
-                <Input
-                  id="full_name"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="border-white/10 bg-white/5 text-white"
-                />
-              </Field>
-              <Field>
-                <Label htmlFor="username" className="text-xs text-slate-300">Username</Label>
-                <Input
-                  id="username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="border-white/10 bg-white/5 text-white"
-                />
-              </Field>
-              <Field>
-                <Label htmlFor="education" className="text-xs text-slate-300">Education Level</Label>
-                <select
-                  id="education"
-                  value={educationLevel}
-                  onChange={(e) => setEducationLevel(e.target.value as any)}
-                  className="w-full rounded-md border border-white/10 bg-slate-900 p-2 text-sm text-white"
-                >
-                  <option value="high_school">High School</option>
-                  <option value="university">University</option>
-                  <option value="unaffiliated">Unaffiliated</option>
-                </select>
-              </Field>
-              <Field>
-                <Label htmlFor="discord" className="text-xs text-slate-300">Discord User ID</Label>
-                <Input
-                  id="discord"
-                  value={discordId}
-                  onChange={(e) => setDiscordId(e.target.value)}
-                  placeholder="e.g. username#0000"
-                  className="border-white/10 bg-white/5 text-white"
-                />
-              </Field>
-            </div>
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={handleCancelEdit}
-                className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-300 transition-colors hover:bg-white/10"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveProfile}
-                disabled={saving}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-blue-400/30 bg-blue-600/80 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-500"
-              >
-                <Save className="h-3.5 w-3.5" />
-                {saving ? 'Saving...' : 'Save Changes'}
-              </button>
-            </div>
-          </section>
-        )}
-
-        {/* Tabbed Content Grid */}
-        <ProfileInstagramTabs dashboard={dashboard} isInstructorView={isInstructorView} />
-      </div>
-    </div>
+      <ProfileTabs dashboard={dashboard} isInstructorView={isInstructorView} userId={profile.id} />
+    </ToolPage>
   )
 }
 
-function ProfileInstagramTabs({
+type Tab = 'grid' | 'badges' | 'spaces'
+
+function ProfileTabs({
   dashboard,
   isInstructorView,
+  userId,
 }: {
   dashboard: DashboardData | null
   isInstructorView: boolean
+  userId: string
 }) {
-  const [activeTab, setActiveTab] = useState<'grid' | 'badges' | 'spaces'>('grid')
+  const [activeTab, setActiveTab] = useState<Tab>('grid')
+  const tabs: { id: Tab; label: string }[] = [
+    { id: 'grid', label: isInstructorView ? 'Teaching' : 'Journey Grid' },
+    { id: 'badges', label: 'Badges & Reflect' },
+    { id: 'spaces', label: 'Spaces & Settings' },
+  ]
+  const nextNodes = dashboard?.learningJourney.nextNodes ?? []
+  const reflections = dashboard?.reflections.recent.slice(0, 3) ?? []
+  const classrooms = dashboard?.classrooms ?? []
 
   return (
-    <div className="mt-8">
-      {/* Tabs bar */}
-      <div className="flex justify-center border-t border-white/10">
-        <button
-          type="button"
-          onClick={() => setActiveTab('grid')}
-          className={`flex items-center gap-2 border-t-2 px-6 py-4 text-xs font-semibold uppercase tracking-wider transition-colors ${
-            activeTab === 'grid'
-              ? 'border-white text-white'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Compass className="h-4 w-4" />
-          {isInstructorView ? 'Teaching' : 'Journey Grid'}
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('badges')}
-          className={`flex items-center gap-2 border-t-2 px-6 py-4 text-xs font-semibold uppercase tracking-wider transition-colors ${
-            activeTab === 'badges'
-              ? 'border-white text-white'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Sparkles className="h-4 w-4" />
-          Badges & Reflect
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('spaces')}
-          className={`flex items-center gap-2 border-t-2 px-6 py-4 text-xs font-semibold uppercase tracking-wider transition-colors ${
-            activeTab === 'spaces'
-              ? 'border-white text-white'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Users className="h-4 w-4" />
-          Spaces & Settings
-        </button>
+    <section className={styles.section}>
+      <div className="site-chips">
+        {tabs.map(({ id, label }) => (
+          <button key={id} type="button" onClick={() => setActiveTab(id)} aria-pressed={activeTab === id} className="site-chip">
+            {label}
+          </button>
+        ))}
       </div>
 
-      {/* Tab Panels */}
-      <div className="mt-6">
-        {activeTab === 'grid' && (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {dashboard?.learningJourney.nextNodes.map((item) => (
-              <Link
-                key={item.node.id}
-                href={`/map/${item.map.id}`}
-                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] p-5 transition-all hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/[0.07]"
-              >
-                <div>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-blue-300">
-                    {item.map.title}
-                  </span>
-                  <h3 className="mt-1 text-base font-semibold text-white group-hover:text-blue-200">
+      <div className="mt-5">
+        {activeTab === 'grid' &&
+          (nextNodes.length ? (
+            <div className={styles.rows}>
+              {nextNodes.map((item) => (
+                <Link key={item.node.id} href={`/map/${item.map.id}`} className={styles.row}>
+                  <span className="min-w-0">
                     {item.node.title}
-                  </h3>
-                </div>
-                <div className="mt-4 flex items-center justify-between text-xs text-slate-400">
-                  <span className="capitalize">{formatStatus(item.status)}</span>
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                </div>
-              </Link>
-            ))}
-
-            {!dashboard?.learningJourney.nextNodes.length && (
-              <div className="col-span-full rounded-2xl border border-dashed border-white/10 p-8 text-center text-slate-400">
-                <p className="text-sm">No active map steps yet.</p>
-                <Link
-                  href="/map"
-                  className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-blue-300 hover:underline"
-                >
-                  Explore pathlabs <ArrowRight className="h-3.5 w-3.5" />
+                    <span className={`${styles.quiet} block font-normal`}>
+                      {item.map.title} · {formatStatus(item.status)}
+                    </span>
+                  </span>
+                  <ArrowRight aria-hidden />
                 </Link>
-              </div>
-            )}
-          </div>
-        )}
+              ))}
+            </div>
+          ) : (
+            <div>
+              <p className={styles.quiet}>No active map steps yet.</p>
+              <Link href="/map" className="site-link mt-1">
+                Explore pathlabs <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            </div>
+          ))}
 
         {activeTab === 'badges' && (
-          <div className="space-y-6">
-            <BadgeGallery />
-            {dashboard?.reflections.recent.length ? (
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                <h3 className="text-sm font-semibold text-white mb-3">Recent Reflections</h3>
-                <div className="space-y-3">
-                  {dashboard.reflections.recent.slice(0, 3).map((r) => (
-                    <div key={r.id} className="rounded-xl border border-white/5 bg-white/5 p-3 text-xs text-slate-300">
-                      <p className="font-medium text-white">{r.overallReflection || 'Daily Reflection'}</p>
-                      <p className="mt-1 text-slate-400">{formatDate(r.createdAt)}</p>
+          <>
+            <BadgeGallery userId={userId} />
+            {reflections.length > 0 && (
+              <>
+                <h2 className={`${styles.subtitle} mt-8`}>Recent Reflections</h2>
+                <div className={styles.rows}>
+                  {reflections.map((r) => (
+                    <div key={r.id} className="py-4">
+                      <p>{r.overallReflection || 'Daily Reflection'}</p>
+                      <p className={styles.quiet}>{formatDate(r.createdAt)}</p>
                     </div>
                   ))}
                 </div>
-              </div>
-            ) : null}
-          </div>
+              </>
+            )}
+          </>
         )}
 
         {activeTab === 'spaces' && (
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-white">Classrooms</h3>
-              <ListCard
-                title=""
-                items={(dashboard?.classrooms || []).map((c) => ({
-                  key: c.classroomId,
-                  title: c.name,
-                  subtitle: c.role,
-                  href: `/classrooms/${c.classroomId}`,
-                }))}
-                emptyText="No classrooms joined yet."
-              />
-            </div>
-            <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-white">Mentor Settings</h3>
-              {isInstructorView ? (
-                <MentorAvailabilitySettings initialDays={dashboard?.mentorAvailabilityDays || 0} />
-              ) : (
-                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-xs text-slate-400">
-                  Mentor settings are available for instructors/mentors.
-                </div>
-              )}
-            </div>
-          </div>
+          <>
+            <h2 className={styles.subtitle}>Classrooms</h2>
+            {classrooms.length ? (
+              <div className={styles.rows}>
+                {classrooms.map((c) => (
+                  <Link key={c.classroomId} href={`/classrooms/${c.classroomId}`} className={styles.row}>
+                    <span className="min-w-0">
+                      {c.name}
+                      <span className={`${styles.quiet} block font-normal`}>{c.role}</span>
+                    </span>
+                    <ArrowRight aria-hidden />
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <p className={`${styles.quiet} mt-1`}>No classrooms joined yet.</p>
+            )}
+            <h2 className={`${styles.subtitle} mb-3 mt-8`}>Mentor Settings</h2>
+            {isInstructorView ? (
+              <MentorAvailabilitySettings userId={userId} />
+            ) : (
+              <p className={styles.quiet}>Mentor settings are available for instructors/mentors.</p>
+            )}
+          </>
         )}
       </div>
-    </div>
-  )
-}
-
-function ProfileAtmosphere({ isInstructorView }: { isInstructorView: boolean }) {
-  const gradient = isInstructorView
-    ? 'linear-gradient(to bottom, #06000f 0%, #1a0336 28%, #3b0764 58%, #4a1230 82%, #2a0818 100%)'
-    : 'linear-gradient(to bottom, #020617 0%, #0f172a 28%, #1e1b4b 58%, #312e81 82%, #1e3a5f 100%)'
-
-  const blobA = isInstructorView
-    ? 'radial-gradient(circle, rgba(251, 146, 60, 0.22) 0%, transparent 70%)'
-    : 'radial-gradient(circle, rgba(59, 130, 246, 0.28) 0%, transparent 70%)'
-
-  const blobB = isInstructorView
-    ? 'radial-gradient(circle, rgba(190, 24, 93, 0.2) 0%, transparent 70%)'
-    : 'radial-gradient(circle, rgba(168, 85, 247, 0.26) 0%, transparent 70%)'
-
-  const blobC = isInstructorView
-    ? 'radial-gradient(circle, rgba(147, 51, 234, 0.16) 0%, transparent 70%)'
-    : 'radial-gradient(circle, rgba(99, 102, 241, 0.22) 0%, transparent 70%)'
-
-  const horizon = isInstructorView
-    ? 'radial-gradient(ellipse 75% 100% at 50% 100%, rgba(251, 146, 60, 0.2) 0%, transparent 100%)'
-    : 'radial-gradient(ellipse 75% 100% at 50% 100%, rgba(254, 217, 92, 0.18) 0%, transparent 100%)'
-
-  return (
-    <div className="pointer-events-none fixed inset-0 overflow-hidden">
-      <div className="absolute inset-0" style={{ background: gradient }} />
-      <div
-        className="absolute rounded-full blur-[90px] opacity-40"
-        style={{ width: '34vw', height: '34vw', left: '-4%', top: '12%', background: blobA }}
-      />
-      <div
-        className="absolute rounded-full blur-[90px] opacity-32"
-        style={{ width: '40vw', height: '36vw', right: '-8%', top: '-6%', background: blobB }}
-      />
-      <div
-        className="absolute rounded-full blur-[90px] opacity-28"
-        style={{ width: '45vw', height: '34vw', left: '18%', bottom: '10%', background: blobC }}
-      />
-      <div
-        className="absolute bottom-0 left-0 right-0 h-80 opacity-50"
-        style={{ background: horizon, filter: 'blur(40px)' }}
-      />
-    </div>
+    </section>
   )
 }
 
 function ProfileLoadingState() {
   return (
-    <div className="dawn-theme relative min-h-screen overflow-hidden bg-[#020617] text-slate-200">
-      <ProfileAtmosphere isInstructorView={false} />
-      <div className="relative z-10 mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <div className="ei-card rounded-[28px] border border-white/10 p-6 sm:p-8">
-          <div className="animate-pulse space-y-6">
-            <div className="flex items-center gap-4">
-              <div className="h-24 w-24 rounded-full bg-white/10" />
-              <div className="flex-1 space-y-3">
-                <div className="h-4 w-28 rounded bg-white/10" />
-                <div className="h-10 w-64 rounded bg-white/10" />
-                <div className="h-4 w-80 rounded bg-white/10" />
-              </div>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {Array.from({ length: 4 }).map((_, index) => (
-                <div key={index} className="h-28 rounded-[22px] bg-white/10" />
-              ))}
-            </div>
-          </div>
+    <ToolPage width="narrow">
+      <div className="flex animate-pulse items-center gap-5 motion-reduce:animate-none" aria-busy>
+        <div className="h-24 w-24 rounded-full bg-[var(--site-raised)]" />
+        <div className="flex-1 space-y-3">
+          <div className="h-6 w-40 rounded bg-[var(--site-raised)]" />
+          <div className="h-4 w-28 rounded bg-[var(--site-raised)]" />
         </div>
       </div>
-    </div>
+    </ToolPage>
   )
-}
-
-function ListCard({
-  title,
-  items,
-  emptyText,
-}: {
-  title: string
-  items: Array<{ key: string; title: string; subtitle: string; href: string }>
-  emptyText: string
-}) {
-  return (
-    <div className="rounded-[24px] border border-white/10 bg-white/[0.03] p-4">
-      {title ? <p className="text-sm font-semibold text-white">{title}</p> : null}
-      <div className="mt-4 space-y-3">
-        {items.map((item) => (
-          <Link
-            key={item.key}
-            href={item.href}
-            className="block rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition-colors hover:bg-white/[0.06]"
-          >
-            <p className="text-sm font-medium text-white">{item.title}</p>
-            <p className="mt-1 text-sm text-slate-400">{item.subtitle}</p>
-          </Link>
-        ))}
-        {!items.length ? (
-          <p className="rounded-2xl border border-dashed border-white/10 px-4 py-6 text-sm text-slate-400">
-            {emptyText}
-          </p>
-        ) : null}
-      </div>
-    </div>
-  )
-}
-
-function Field({ children }: { children: ReactNode }) {
-  return <div className="space-y-1.5">{children}</div>
 }
 
 function getEducationLabel(value: UserProfile['education_level']) {

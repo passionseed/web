@@ -16,6 +16,7 @@ jest.mock("@/lib/supabase/elemental-final-scores", () => {
 const MINE = "11111111-1111-4111-8111-111111111111";
 const NOT_HANDED_IN = "22222222-2222-4222-8222-222222222222";
 const OTHER_ELEMENT = "33333333-3333-4333-8333-333333333333";
+const NOT_FINALIST = "44444444-4444-4444-8444-444444444444";
 const scores = { works: 5, evidence: 4, problem: 3, pitch: 2 };
 
 function post(body: unknown, origin = "https://www.passionseed.org") {
@@ -23,7 +24,7 @@ function post(body: unknown, origin = "https://www.passionseed.org") {
     new NextRequest("https://www.passionseed.org/api/hackathon/elemental/final-scores", {
       method: "POST",
       headers: { "Content-Type": "application/json", origin, cookie: "elemental_owner=session" },
-      body: JSON.stringify(body),
+      body: JSON.stringify(body && typeof body === "object" && !("scale" in body) ? { scale: 10, ...body } : body),
     }),
   );
 }
@@ -33,8 +34,9 @@ beforeEach(() => {
   (resolveScoringJudge as jest.Mock).mockResolvedValue({ kind: "judge", judge: { org: "river-lab", element: "water", judge: "org:river-lab", elements: ["water"] } });
   (loadScoresLock as jest.Mock).mockResolvedValue(null);
   (loadScoringTeams as jest.Mock).mockResolvedValue([
-    { id: MINE, element: "water", handedIn: true },
-    { id: NOT_HANDED_IN, element: "water", handedIn: false },
+    { id: MINE, element: "water", handedIn: true, finalist: true },
+    { id: NOT_HANDED_IN, element: "water", handedIn: false, finalist: true },
+    { id: NOT_FINALIST, element: "water", handedIn: true, finalist: false },
   ]);
   (saveScore as jest.Mock).mockResolvedValue("2026-12-11T03:00:00Z");
 });
@@ -47,10 +49,25 @@ describe("POST /api/hackathon/elemental/final-scores", () => {
     expect(loadScoringTeams).toHaveBeenCalledWith(["water"]);
   });
 
-  it("refuses a team the judge does not score (another element, or not handed in)", async () => {
+  it("refuses a team the judge does not score (another element)", async () => {
     expect((await post({ teamId: OTHER_ELEMENT, scores })).status).toBe(404);
-    expect((await post({ teamId: NOT_HANDED_IN, scores })).status).toBe(404);
     expect(saveScore).not.toHaveBeenCalled();
+  });
+
+  it("refuses a team that is not a finalist, even when it handed in", async () => {
+    expect((await post({ teamId: NOT_FINALIST, scores })).status).toBe(404);
+    expect(saveScore).not.toHaveBeenCalled();
+  });
+
+  it("refuses every team while no finalist is marked", async () => {
+    (loadScoringTeams as jest.Mock).mockResolvedValue([{ id: MINE, element: "water", handedIn: true, finalist: false }]);
+    expect((await post({ teamId: MINE, scores })).status).toBe(404);
+    expect(saveScore).not.toHaveBeenCalled();
+  });
+
+  it("accepts a finalist that has not handed in yet", async () => {
+    expect((await post({ teamId: NOT_HANDED_IN, scores })).status).toBe(200);
+    expect(saveScore).toHaveBeenCalledWith(expect.objectContaining({ teamId: NOT_HANDED_IN, judge: "org:river-lab" }));
   });
 
   it("refuses every write once staff lock judging", async () => {
@@ -71,6 +88,12 @@ describe("POST /api/hackathon/elemental/final-scores", () => {
     expect((await post({ teamId: MINE, scores })).status).toBe(403);
     expect((await post({ teamId: MINE, scores: { ...scores, pitch: 0 } })).status).toBe(400);
     expect((await post({ teamId: MINE, scores }, "https://evil.example")).status).toBe(403);
+    expect(saveScore).not.toHaveBeenCalled();
+  });
+
+  it("refuses a page opened before the scale became 1 to 10", async () => {
+    expect((await post({ teamId: MINE, scores, scale: undefined })).status).toBe(409);
+    expect((await post({ teamId: MINE, scores, scale: 5 })).status).toBe(409);
     expect(saveScore).not.toHaveBeenCalled();
   });
 

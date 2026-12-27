@@ -28,7 +28,7 @@ import { Glass, LATIN, Planet } from "./ShiftHighPoster";
  * Export: screenshot #awaken-grow-1 ... #awaken-grow-10.
  */
 
-export const AWAKEN_GROW_ID = "awaken-grow";
+const AWAKEN_GROW_ID = "awaken-grow";
 const TOTAL = 10;
 
 const TONE: Record<QuadrantId, string> = {

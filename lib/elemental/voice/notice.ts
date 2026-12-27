@@ -12,7 +12,7 @@
 
 export const VOICE_NOTICE_VERSION = "voice-1";
 export const VOICE_NOTICE_ANCHOR = "voice-log";
-export const VOICE_NOTICE_PATH = `/hackathon/elemental/terms#${VOICE_NOTICE_ANCHOR}`;
+const VOICE_NOTICE_PATH = `/hackathon/elemental/terms#${VOICE_NOTICE_ANCHOR}`;
 export const VOICE_NOTICE_URL = `https://www.passionseed.org${VOICE_NOTICE_PATH}`;
 
 /**
@@ -20,7 +20,7 @@ export const VOICE_NOTICE_URL = `https://www.passionseed.org${VOICE_NOTICE_PATH}
  * after the hackathon (Demo Day Sat 12 Dec 2026), decided by Big 2026-12-07.
  * Not automatic: docs/hackathon/elemental-voice-log.md says who deletes them.
  */
-export const VOICE_DELETE_BY = { iso: "2027-01-11", th: "11 ม.ค. 2027", en: "11 Jan 2027" } as const;
+const VOICE_DELETE_BY = { iso: "2027-01-11", th: "11 ม.ค. 2027", en: "11 Jan 2027" } as const;
 
 export const VOICE_NOTICE = {
   th: {

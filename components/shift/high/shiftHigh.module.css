@@ -1,0 +1,143 @@
+/* /shift/high: the SHIFT High interest form on the site's night. Phone first:
+   one column, 16px body. */
+
+.page {
+  padding-bottom: 40px;
+}
+.page main {
+  max-width: 36rem;
+}
+
+.head {
+  padding-block: 28px 8px;
+}
+.title {
+  font-size: clamp(30px, 8.4vw, 40px);
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.price {
+  margin-top: 16px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.price strong {
+  font-size: 3rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.priceFor,
+.lede {
+  line-height: 1.7;
+  color: var(--site-secondary);
+}
+.lede {
+  margin-top: 12px;
+}
+
+/* ---------- Fields ---------- */
+
+.field {
+  min-width: 0;
+  margin-top: 20px;
+}
+.label {
+  display: block;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.hint {
+  color: var(--site-muted);
+}
+.input {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 8px;
+  padding: 0.75rem 1rem;
+  border: 1px solid rgb(255 255 255 / 0.24);
+  border-radius: 12px;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--site-paper);
+  background: var(--site-ink);
+  outline: none;
+  appearance: none;
+  transition: border-color 0.18s;
+}
+.input::placeholder {
+  color: var(--site-muted);
+}
+.input[aria-invalid="true"] {
+  border-color: #ffb4a8;
+}
+.input:focus {
+  border-color: var(--site-accent);
+  outline: 1px solid var(--site-accent);
+}
+/* Browsers paint autofilled boxes pale: keep them dark with light text. */
+.input:-webkit-autofill,
+.input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--site-paper);
+  box-shadow: 0 0 0 100px var(--site-ink-raised) inset;
+  caret-color: var(--site-paper);
+}
+.textarea {
+  min-height: 6.5rem;
+  resize: vertical;
+}
+.error {
+  margin-top: 8px;
+  font-weight: 600;
+  color: #ffb4a8;
+}
+
+.send {
+  margin-top: 24px;
+}
+.submit {
+  width: 100%;
+  margin-top: 12px;
+}
+.submit:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.notice {
+  margin-top: 16px;
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: var(--site-muted);
+}
+
+/* ---------- After sending ---------- */
+
+.done {
+  padding-block: 20px;
+}
+.doneMark {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  color: var(--site-accent-ink);
+  background: #fff;
+}
+.doneTitle {
+  margin-top: 20px;
+  font-size: 1.625rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.doneText {
+  margin-top: 8px;
+  color: var(--site-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .input {
+    transition: none;
+  }
+}

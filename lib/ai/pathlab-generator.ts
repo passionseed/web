@@ -1,4 +1,5 @@
 import { generateObject } from "ai";
+import type { LanguageModel } from "ai";
 import { getModel } from "@/lib/ai/modelRegistry";
 import {
   pathLabDayRegenerateSchema,
@@ -100,7 +101,7 @@ export async function generatePathLabDraft(
   }
 
   const { object } = await generateObject({
-    model: getModel(process.env.PATHLAB_GENERATOR_MODEL || "google/gemini-2.5-flash"),
+    model: getModel(process.env.PATHLAB_GENERATOR_MODEL || "google/gemini-2.5-flash") as LanguageModel,
     system: buildPathLabSystemPrompt(),
     schema: pathLabGeneratorDraftSchema,
     prompt: buildPathLabDraftPrompt(input),
@@ -118,7 +119,7 @@ export async function regeneratePathLabDay(
   },
 ): Promise<PathLabDayRegenerateInput> {
   const { object } = await generateObject({
-    model: getModel(process.env.PATHLAB_GENERATOR_MODEL || "google/gemini-2.5-flash"),
+    model: getModel(process.env.PATHLAB_GENERATOR_MODEL || "google/gemini-2.5-flash") as LanguageModel,
     system: buildPathLabSystemPrompt(),
     schema: pathLabDayRegenerateSchema,
     prompt: buildDayRegeneratePrompt({
@@ -150,7 +151,7 @@ export async function regeneratePathLabNode(
   },
 ): Promise<PathLabNodeRegenerateInput> {
   const { object } = await generateObject({
-    model: getModel("google/gemini-2.5-flash"),
+    model: getModel("google/gemini-2.5-flash") as LanguageModel,
     system: buildPathLabSystemPrompt(),
     schema: pathLabNodeRegenerateSchema,
     prompt: buildNodeRegeneratePrompt({

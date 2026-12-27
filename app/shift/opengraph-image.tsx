@@ -1,11 +1,11 @@
-import { copyForRoute } from "@/lib/og/copy";
-import { OG_SIZE, renderPoster } from "@/lib/og/poster";
+import { FILM_SHARE_SIZE, filmShareResponse } from "@/lib/og/film";
 
-export const alt = "SHIFT | 7 วัน ปั้น 1 โปรเจกต์จริง";
-export const size = OG_SIZE;
-export const contentType = "image/png";
-export const runtime = "nodejs";
+export const alt = "SHIFT: 7 วัน ปั้น 1 โปรเจกต์จริง";
+export const size = FILM_SHARE_SIZE;
+export const contentType = "image/jpeg";
+/** Drawn when asked: a build must not depend on the photo CDN. */
+export const dynamic = "force-dynamic";
 
 export default function Image() {
-  return renderPoster(copyForRoute("/shift"));
+  return filmShareResponse("shift");
 }

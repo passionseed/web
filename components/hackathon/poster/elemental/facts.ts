@@ -45,7 +45,7 @@ const SCHEDULE: readonly ElementalSlot[] = [
   { date: "2026-12-06", until: "2026-12-09", time: null, th: "สร้างผลงาน ถึง พ. 9 ธ.ค.", en: "Build, to Wed 9 Dec", kind: "build", whereTh: "Discord" },
   { date: "2026-12-07", time: "19:00", th: "เวิร์กช็อป: การนำเสนอ", en: "Workshop: presenting", kind: "workshop", whoTh: "DooDee Future", whereTh: "Discord" },
   { date: "2026-12-08", time: "19:00", th: "รอบคัดเลือก ถึง 21:00", en: "Qualifier, to 21:00", kind: "qualifier", whereTh: "Discord" },
-  { date: "2026-12-10", time: "18:00", th: "ส่งผลงาน", en: "Hand-in", kind: "due" },
+  { date: "2026-12-10", time: "19:30", th: "ส่งผลงาน", en: "Hand-in", kind: "due" },
   { date: "2026-12-11", time: null, th: "กรรมการตรวจผลงาน", en: "Judges review the work", kind: "judge", whereTh: "ออนไลน์" },
   { date: "2026-12-12", time: "13:00", th: "Demo Day ถึง 17:00 (ทีมที่ได้รับเชิญ)", en: "Demo Day to 17:00 (invited teams)", kind: "demo", whereTh: "ตึก CSII จุฬาฯ" },
 ];
@@ -185,6 +185,14 @@ export const ELEMENTAL = {
     time: "13:00–17:00",
     whoTh: "เฉพาะผลงานที่ได้รับเชิญ",
     optional: true,
+    /** The room: CSII agreed to it (company-brain decisions/log.md, 2026-11-27). */
+    room: "CSII Networking Lounge",
+    /** CSII's building and street address, from csii.chula.ac.th/contact. */
+    buildingTh: "อาคารเฉลิมราชกุมารี 60 พรรษา (จามจุรี 10) จุฬาฯ",
+    buildingEn: "Chaloem Rajakumari 60 Building (Chamchuri 10), Chulalongkorn University",
+    address: "254 Phayathai Road, Pathumwan, Bangkok 10330",
+    /** A Google Maps search for CSII, so the pin is Google's own place for the school. */
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Chulalongkorn+School+of+Integrated+Innovation",
     city: "Bangkok",
     country: "TH",
   },

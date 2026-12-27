@@ -9,7 +9,7 @@ DECLARE
   ok boolean;
 BEGIN
   INSERT INTO public.elemental_final_scores (edition, team_id, judge, works, evidence, problem, pitch)
-  VALUES (ed, a, 'org:green-lab', 5, 4, 3, 2);
+  VALUES (ed, a, 'org:green-lab', 10, 4, 3, 2);
   INSERT INTO public.elemental_final_scores (edition, team_id, judge, works, evidence, problem, pitch, entered_by)
   VALUES (ed, a, 'staff:00000000-0000-4000-8000-000000000001', 3, 3, 3, 3, '00000000-0000-4000-8000-000000000001');
   ASSERT (SELECT count(*) FROM public.elemental_final_scores WHERE team_id = a) = 2, 'two judges';
@@ -20,10 +20,10 @@ BEGIN
     RAISE EXCEPTION 'duplicate judge row accepted';
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
-  -- Scores 1 to 5 only; judge is a slug or a staff uid, never a typed name.
+  -- Scores 1 to 10 only; judge is a slug or a staff uid, never a typed name.
   BEGIN
-    INSERT INTO public.elemental_final_scores (edition, team_id, judge, works, evidence, problem, pitch) VALUES (ed, a, 'org:other', 6, 1, 1, 1);
-    RAISE EXCEPTION 'score 6 accepted';
+    INSERT INTO public.elemental_final_scores (edition, team_id, judge, works, evidence, problem, pitch) VALUES (ed, a, 'org:other', 11, 1, 1, 1);
+    RAISE EXCEPTION 'score 11 accepted';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
   BEGIN
@@ -52,7 +52,7 @@ BEGIN
   EXCEPTION WHEN raise_exception THEN ok := true;
   END;
   ASSERT ok, 'delete refused while locked';
-  ASSERT (SELECT works FROM public.elemental_final_scores WHERE team_id = a AND judge = 'org:green-lab') = 5, 'score unchanged';
+  ASSERT (SELECT works FROM public.elemental_final_scores WHERE team_id = a AND judge = 'org:green-lab') = 10, 'score unchanged';
 
   UPDATE public.elemental_editions SET final_scores_locked_at = NULL WHERE key = ed;
   UPDATE public.elemental_final_scores SET works = 4 WHERE team_id = a AND judge = 'org:green-lab';

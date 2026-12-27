@@ -8,7 +8,7 @@ import type { OwnerElement } from "./owner-link";
  * doc is docs/hackathon/elemental-final-scores.md.
  *
  * Formula (Big may change it; raw scores are kept so no migration is needed):
- *   judge total = sum over the four criteria of (score / 5) × points   (out of 100)
+ *   judge total = sum over the four criteria of (score / 10) × points   (out of 100)
  *   team result = mean of its judges' totals
  * Equal means are ties. There is no tie-break rule.
  */
@@ -18,8 +18,9 @@ export const SCORE_FIELDS = ["works", "evidence", "problem", "pitch"] as const;
 export type ScoreField = (typeof SCORE_FIELDS)[number];
 export type Scores = Record<ScoreField, number>;
 
-export const SCORE_MIN = 1;
-export const SCORE_MAX = 5;
+const SCORE_MIN = 1;
+/** Scores are 1 to 10 (Angpao, 2026-12-11; they were 1 to 5 until then). */
+export const SCORE_MAX = 10;
 export const COMMENT_MAX = 2000;
 
 /** Each column with the guidebook criterion students were told about. */
@@ -92,7 +93,7 @@ export function judgeLabel(judge: string): string {
 // ---------------------------------------------------------------------------
 // Input from the judge page and the staff form
 
-export type ScoreInput = { teamId: string; scores: Scores; comment: string | null };
+type ScoreInput = { teamId: string; scores: Scores; comment: string | null };
 export type ScoreInputCheck = { ok: true; value: ScoreInput } | { ok: false; error: string };
 
 /** Checks { teamId, scores: { works, evidence, problem, pitch }, comment }. Errors are Thai, shown as is. */
@@ -100,7 +101,7 @@ export function checkScoreInput(raw: unknown): ScoreInputCheck {
   const v = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   if (typeof v.teamId !== "string" || !UUID.test(v.teamId)) return { ok: false, error: "ไม่พบทีมนี้ โหลดหน้าใหม่แล้วลองอีกครั้ง" };
   const s = (v.scores && typeof v.scores === "object" ? v.scores : {}) as Record<string, unknown>;
-  if (!SCORE_FIELDS.every((f) => isScore(s[f]))) return { ok: false, error: "ให้คะแนนครบทั้ง 4 ข้อ ข้อละ 1 ถึง 5" };
+  if (!SCORE_FIELDS.every((f) => isScore(s[f]))) return { ok: false, error: "ให้คะแนนครบทั้ง 4 ข้อ ข้อละ 1 ถึง 10" };
   const comment = typeof v.comment === "string" ? v.comment.trim() : "";
   if (comment.length > COMMENT_MAX) return { ok: false, error: `ความเห็นยาวได้ไม่เกิน ${COMMENT_MAX} ตัวอักษร` };
   const scores = Object.fromEntries(SCORE_FIELDS.map((f) => [f, s[f] as number])) as Scores;
@@ -118,7 +119,7 @@ export function checkScoreInput(raw: unknown): ScoreInputCheck {
  * voice data or island rank. The test in __tests__/final-score.test.ts fails
  * if a member field gets through.
  */
-export type JudgeWork = { title: string | null; clipUrl: string | null; description: string | null; prototypeUrl: string | null };
+type JudgeWork = { title: string | null; clipUrl: string | null; description: string | null; prototypeUrl: string | null };
 export type JudgeOwnScore = { scores: Scores; comment: string | null; updatedAt: string };
 export type JudgeTeam = { id: string; label: string; element: OwnerElement; work: JudgeWork; mine: JudgeOwnScore | null };
 
@@ -169,13 +170,22 @@ function pickScores(s: Scores): Scores {
   return Object.fromEntries(SCORE_FIELDS.map((f) => [f, s[f]])) as Scores;
 }
 
+/**
+ * Judges score finalists only (Big, 2026-12-09). Staff mark them by hand on the
+ * staff page; a finalist needs no hand-in. With none marked, judges get an
+ * empty list, never every team.
+ */
+export function finalistsOnly<T extends { finalist: boolean }>(teams: readonly T[]): T[] {
+  return teams.filter((t) => t.finalist);
+}
+
 /** Which elements' teams a judge scores. Owners: their element. Orgs on the all-teams list: every element. */
 export function judgeElements(input: { element: OwnerElement | null; allTeams: boolean }): OwnerElement[] | "all" {
   if (input.allTeams) return "all";
   return input.element ? [input.element] : [];
 }
 
-/** ELEMENTAL_FINAL_JUDGES_ALL_TEAMS="org-a,org-b": orgs that score every handed-in team (undecided by Big; empty by default). */
+/** ELEMENTAL_FINAL_JUDGES_ALL_TEAMS="org-a,org-b": orgs that score every finalist of every element (empty by default). */
 export function allTeamsJudges(raw: string | undefined = process.env.ELEMENTAL_FINAL_JUDGES_ALL_TEAMS): Set<string> {
   return new Set((raw ?? "").split(",").map((s) => s.trim()).filter((s) => ORG.test(s)));
 }
@@ -184,8 +194,8 @@ export function allTeamsJudges(raw: string | undefined = process.env.ELEMENTAL_F
 // The staff summary
 
 export type ScoreRow = { teamId: string; judge: string; scores: Scores; comment: string | null; enteredBy: string | null; updatedAt: string };
-export type StaffTeamInput = { id: string; label: string; title: string | null; element: OwnerElement; handedIn: boolean };
-export type StaffJudgeLine = { judge: string; total: number; scores: Scores; comment: string | null; enteredByStaff: boolean; updatedAt: string };
+export type StaffTeamInput = { id: string; label: string; title: string | null; element: OwnerElement; handedIn: boolean; finalist: boolean };
+type StaffJudgeLine = { judge: string; total: number; scores: Scores; comment: string | null; enteredByStaff: boolean; updatedAt: string };
 export type StaffTeam = StaffTeamInput & { judges: StaffJudgeLine[]; result: TeamResult; expected: number; short: boolean };
 
 /**

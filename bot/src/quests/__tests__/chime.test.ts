@@ -7,15 +7,15 @@ import { MUSIC_LATE_MS, chimeEnabled, createCampfireVoice, restMusicEnabled } fr
 
 describe("chime", () => {
   it("is on unless SHIFT_ROUND_CHIME is off", () => {
-    expect(chimeEnabled({})).toBe(true);
-    expect(chimeEnabled({ SHIFT_ROUND_CHIME: "on" })).toBe(true);
-    expect(chimeEnabled({ SHIFT_ROUND_CHIME: " OFF " })).toBe(false);
+    expect(chimeEnabled({} as unknown as NodeJS.ProcessEnv)).toBe(true);
+    expect(chimeEnabled({ SHIFT_ROUND_CHIME: "on" } as unknown as NodeJS.ProcessEnv)).toBe(true);
+    expect(chimeEnabled({ SHIFT_ROUND_CHIME: " OFF " } as unknown as NodeJS.ProcessEnv)).toBe(false);
   });
 
   it("rest music follows the chime switch and has its own", () => {
-    expect(restMusicEnabled({})).toBe(true);
-    expect(restMusicEnabled({ SHIFT_REST_MUSIC: "off" })).toBe(false);
-    expect(restMusicEnabled({ SHIFT_ROUND_CHIME: "off" })).toBe(false);
+    expect(restMusicEnabled({} as unknown as NodeJS.ProcessEnv)).toBe(true);
+    expect(restMusicEnabled({ SHIFT_REST_MUSIC: "off" } as unknown as NodeJS.ProcessEnv)).toBe(false);
+    expect(restMusicEnabled({ SHIFT_ROUND_CHIME: "off" } as unknown as NodeJS.ProcessEnv)).toBe(false);
   });
 
   it("turns down rest music it cannot start on time, or when the music is off, so the loop can tell", () => {

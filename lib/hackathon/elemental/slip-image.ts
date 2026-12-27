@@ -9,7 +9,7 @@
 export const MAX_SLIP_BYTES = 4 * 1024 * 1024;
 
 /** Types SlipOK reads that we pass through untouched. */
-export const SLIP_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+const SLIP_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
 /** Re-encode anything over this, so the upload stays well under the limit. */
 const SHRINK_OVER_BYTES = 3 * 1024 * 1024;

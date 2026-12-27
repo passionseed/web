@@ -13,8 +13,6 @@ import type { ElementKey } from "./team-element";
 
 export const GUIDEBOOK_PATH = "/hackathon/elemental/guidebook";
 
-export const TBA = "แจ้งอีกครั้ง";
-
 export const GUIDE_SECTIONS = [
   { id: "about", label: "ภาพรวม" },
   { id: "elements", label: "5 ธาตุ" },
@@ -234,12 +232,12 @@ export const QUALIFIER = {
   rows: [
     { label: "สถานที่", value: "Discord · ห้อง ⏳ Waiting ในหมวด ⚖️ Judging (ไม่ต้องเดินทาง)" },
     { label: "คัดเลือก", value: "20 ทีม ไป Demo Day ส. 12 ธ.ค." },
-    { label: "รูปแบบ", value: "คุยทีมละ 10 นาที · เวลาและห้องของทีม ส่งในห้องแชตของทีม" },
+    { label: "รูปแบบ", value: "นำเสนอทีมละ 5 นาที · เวลาและห้องของทีม ส่งในห้องแชตของทีม" },
     { label: "ใครไม่ต้องมา", value: "ทีมที่ได้คุยกับเมนเทอร์แล้ว ไม่จำเป็นต้องมา" },
   ],
 };
 
-export interface WorkshopRecording {
+interface WorkshopRecording {
   title: string;
   /** Length as m:ss. */
   length: string;

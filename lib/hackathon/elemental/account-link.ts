@@ -71,7 +71,7 @@ export async function paidRowsForEmail(eventSlug: string, email: string): Promis
   }));
 }
 
-export function accountCodeEmailContent(code: string) {
+function accountCodeEmailContent(code: string) {
   const minutes = Math.round(CODE_TTL_MS / 60000);
   const subject = `รหัสเข้า ${ELEMENTAL.edition} Hackathon: ${code}`;
   const lead = `รหัสเข้างานคือ ${code} ใส่ในหน้าที่ขอรหัสได้เลย ใช้ได้ ${minutes} นาที`;
