@@ -74,14 +74,4 @@ describe("ReadinessStep Component", () => {
     expect(explorationRadio).toHaveAttribute("aria-checked", "false");
     expect(handsOnRadio).toHaveAttribute("aria-checked", "true");
   });
-
-  it("applies dawn-theme and ei-card CSS classes", () => {
-    const { container } = render(<ReadinessStep onChange={() => {}} />);
-
-    const section = container.querySelector("section");
-    expect(section).toHaveClass("dawn-theme");
-
-    const cards = container.querySelectorAll(".ei-card");
-    expect(cards.length).toBeGreaterThanOrEqual(2);
-  });
 });

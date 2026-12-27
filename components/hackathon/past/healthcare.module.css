@@ -1,0 +1,72 @@
+/* The past Healthcare hackathon, on top of site/reading.module.css. */
+
+.langs {
+  display: flex;
+  gap: 8px;
+  margin-top: 28px;
+}
+.logo {
+  width: min(100%, 520px);
+  height: auto;
+  margin-top: 20px;
+}
+.video {
+  display: block;
+  width: 340px;
+  max-width: 100%;
+  height: 605px;
+  margin-top: 24px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--site-ink-raised);
+}
+.answers {
+  margin-top: 16px;
+}
+.answers details {
+  border-top: 1px solid var(--site-hair);
+}
+.answers details:last-child {
+  border-bottom: 1px solid var(--site-hair);
+}
+.answers dl {
+  padding-bottom: 12px;
+}
+.answers dt {
+  font-weight: 600;
+}
+.answers dd {
+  padding-bottom: 16px;
+  line-height: 1.7;
+  color: var(--site-secondary);
+}
+.date {
+  width: 8.5rem;
+  flex: none;
+  font-size: 0.9375rem;
+  line-height: 1.8;
+  color: var(--site-accent);
+}
+@media (max-width: 479px) {
+  .date {
+    width: 5.5rem;
+  }
+}
+.partner {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  object-fit: contain;
+}
+.sponsors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 28px 40px;
+  margin-top: 28px;
+}
+.sponsors img {
+  width: auto;
+  height: 44px;
+  object-fit: contain;
+}

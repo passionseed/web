@@ -18,7 +18,7 @@ export const MISSION_GOAL_OPTIONS: MissionGoalOption[] = [
   {
     id: "university",
     title: "เข้ามหาวิทยาลัย",
-    detail: "คณะ/สาขาที่ใช่ ในไทม์ไลน์ของคุณ — ด้วยหลักฐานที่คัดมาอย่างดี",
+    detail: "คณะ/สาขาที่ใช่ ในไทม์ไลน์ของคุณ ด้วยหลักฐานที่คัดมาอย่างดี",
   },
   {
     id: "job",
@@ -33,7 +33,7 @@ export const MISSION_GOAL_OPTIONS: MissionGoalOption[] = [
   {
     id: "exploring",
     title: "ยังสำรวจอยู่",
-    detail: "ใช้เวลานี้ให้รู้จริงว่าอะไรใช่ — ก่อนล็อกเป้าหมายใหญ่",
+    detail: "ใช้เวลานี้ให้รู้จริงว่าอะไรใช่ ก่อนล็อกเป้าหมายใหญ่",
   },
 ];
 
