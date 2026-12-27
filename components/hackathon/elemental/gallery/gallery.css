@@ -1,8 +1,73 @@
-/* The Elemental gallery on the site's night (components/site/site.css):
-   pictures first, then a name and one line. No numbers, tags or frames. */
+/* The Elemental gallery in the event's own look: a valley from its posters, dark earth ground and flame
+   yellow (EL and EL_GROUND in poster/elemental/brand.ts). Below the scene it is pictures first,
+   then a name and one line. No numbers, tags or frames. */
 
+.site-shell.gallery-ground {
+  --site-ink: #0c0d0c;
+  --site-ink-raised: #1a1b19;
+  --site-paper: #f3efe6;
+  --site-secondary: #d6d0c4;
+  --site-muted: #a39e93;
+  --site-hair: rgb(243 239 230 / 0.16);
+  --site-accent: #ffd57a;
+  --site-accent-ink: #0c0d0c;
+}
+.gallery-ground .site-button,
+.gallery-ground .site-chip[aria-pressed="true"] {
+  background: var(--site-accent);
+}
+@media (hover: hover) {
+  .gallery-ground .site-button:hover {
+    background: #f99a3a;
+  }
+}
+
+/* ---------- The valley ---------- */
+
+.gallery-scene {
+  position: relative;
+  padding-top: calc(var(--site-nav-h) + 20px);
+  padding-bottom: 236px;
+  background: #9fbdd6;
+}
+.gallery-scene picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 60%;
+}
+.gallery-scene > .site-wrap {
+  position: relative;
+}
+.gallery-scene h1 {
+  line-height: 1.1;
+}
+.gallery-scene-kind {
+  display: block;
+  font-size: clamp(30px, 8vw, 52px);
+  font-weight: 300;
+  line-height: 1.4;
+}
+.gallery-scene-name {
+  display: block;
+  font-size: clamp(66px, 19vw, 148px);
+  font-weight: 200;
+  line-height: 0.92;
+  letter-spacing: -0.01em;
+}
 .gallery-count {
-  margin-top: 4px;
+  margin-top: 12px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #1d211f;
+}
+@media (min-width: 768px) {
+  .gallery-scene {
+    padding-top: calc(var(--site-nav-h) + 36px);
+    padding-bottom: 300px;
+  }
 }
 .gallery-chip-n {
   opacity: 0.6;
@@ -105,6 +170,11 @@
   scroll-snap-type: x proximity;
   scrollbar-width: none;
   padding: 0 20px 32px;
+}
+/* The photos stand at the foot of the valley. */
+.gallery-scene + .gallery-photos {
+  position: relative;
+  margin-top: -110px;
 }
 .gallery-photos::-webkit-scrollbar {
   display: none;
