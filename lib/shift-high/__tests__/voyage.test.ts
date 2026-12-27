@@ -1,6 +1,6 @@
 import { CIRCLES, FIRST_LOOP, HOLE, NO_RESULTS, PLANETS, PLANETS_A_LOOP, PROMPTS } from "@/lib/content/shift-high/voyage";
 
-import { beforeClass, captainsMax, closeLoop, dayName, finished, flyLoop, giveOk, isGuided, isQuiet, type LandingDraft, leaveHole, loopNumber, mentorList, openLoop, parkShip, peopleMet, type Plan, planGap, replyTo, startAhead, stillToLead, usedIn, type Voyage, waitsForOk, waitsForReply, weekFrom } from "../voyage";
+import { beforeClass, captainsMax, closeLoop, dayName, finished, flyLoop, giveOk, haveMet, isGuided, isQuiet, type LandingDraft, leaveHole, loopNumber, mentorList, openLoop, parkShip, peopleMet, type Plan, planGap, replyTo, startAhead, stillToLead, usedIn, type Voyage, waitsForOk, waitsForReply, weekFrom } from "../voyage";
 import { SAMPLE_VOYAGES } from "../voyageSample";
 
 const teamOf = (id: string) => SAMPLE_VOYAGES.find((team) => team.id === id)!;
@@ -128,6 +128,21 @@ describe("meeting someone new", () => {
     const allowed = giveOk(flyLoop(teamOf("new"), shop), "พี่");
     expect(openLoop(flyLoop(allowed, { ...shop, guess: "เดาใหม่" }))!.okBy).toBe("พี่");
     for (const part of [{ role: "เจ้าของร้านอื่น" }, { day: "2027-01-07" }]) expect(waitsForOk(openLoop(flyLoop(allowed, { ...shop, ...part }))!)).toBe(true);
+  });
+});
+
+describe("the guess", () => {
+  it("can change until the team has met the person, then stays as it was", () => {
+    const flying = flyLoop(teamOf("new"), plan({ guess: "เดาแรก" }));
+    expect(openLoop(flyLoop(flying, plan({ guess: "เดาใหม่" })))!.guess).toBe("เดาใหม่");
+    const met = haveMet(flying);
+    expect(openLoop(flyLoop(met, plan({ guess: "แก้ทีหลัง", day: "2027-01-07" })))).toMatchObject({ guess: "เดาแรก", day: "2027-01-07", met: true });
+    expect(closeLoop(met, landing()).loops[0].guess).toBe("เดาแรก");
+  });
+
+  it("starts again for someone else, who the team has not met", () => {
+    const met = haveMet(flyLoop(teamOf("new"), plan({ guess: "เดาแรก" })));
+    expect(openLoop(flyLoop(met, plan({ role: "คนอื่น", guess: "เดาคนใหม่" })))).toMatchObject({ guess: "เดาคนใหม่", met: false });
   });
 });
 

@@ -77,3 +77,13 @@ export function PromptsFold() {
     </Fold>
   );
 }
+
+/** A line on the last look that can no longer change: the guess, once the team has met the person. */
+export function FixedRow({ label, text }: { label: string; text: string }) {
+  return (
+    <li className={v.fixed}>
+      <small>{label}</small>
+      {text}
+    </li>
+  );
+}

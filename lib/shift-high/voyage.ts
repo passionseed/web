@@ -41,6 +41,8 @@ export type Loop = Plan & {
   /** Null while the loop is being flown. */
   landing: Landing | null;
   replies: Reply[];
+  /** The team has met this person, so its guess about them is fixed: the log compares it with what happened. */
+  met: boolean;
   /** The mentor who said the team may go and meet someone new. Null: nobody yet. */
   okBy: string | null;
 };
@@ -153,10 +155,15 @@ export function flyLoop(team: Voyage, plan: Plan): Voyage {
   const open = openLoop(team);
   const tidied = tidy(plan);
   // A yes was for this person on this day. Another one needs asking again.
-  const same = open?.circle === tidied.circle && open.role === tidied.role && open.day === tidied.day;
-  const next: Loop = { ...tidied, landing: null, replies: open?.replies ?? [], okBy: same ? open.okBy : null };
+  const samePerson = open !== undefined && open.circle === tidied.circle && open.role === tidied.role;
+  const okBy = samePerson && open.day === tidied.day ? open.okBy : null;
+  const met = samePerson && open.met;
+  const next: Loop = { ...tidied, guess: met ? open.guess : tidied.guess, landing: null, replies: open?.replies ?? [], okBy, met };
   return { ...team, loops: [...finished(team), next] };
 }
+
+/** The team has been there. From now on its guess stays as it was written. */
+export const haveMet = (team: Voyage): Voyage => ({ ...team, loops: team.loops.map((loop) => (loop.landing === null ? { ...loop, met: true } : loop)) });
 
 export type LandingDraft = { proof: Proof | null; did: string; think: string };
 /** A loop may close once the team has the result of what it chose to do, and has said what it thinks now. */
@@ -171,7 +178,7 @@ export function closeLoop(team: Voyage, draft: LandingDraft): Voyage {
   const evening = open.day && `${open.day}T20:00:00+07:00`;
   const now = evening && new Date(evening) > new Date(team.now) ? evening : team.now;
   const landing: Landing = { did: cleanLine(draft.did, LINE_MAX)!, think: cleanLine(draft.think, LINE_MAX)!, at: now };
-  return { ...team, now, stuck: null, loops: [...finished(team), { ...open, landing }] };
+  return { ...team, now, stuck: null, loops: [...finished(team), { ...open, met: true, landing }] };
 }
 
 export const parkShip = (team: Voyage, line: string): Voyage => ({ ...team, stuck: cleanLine(line, LINE_MAX) ?? team.stuck });

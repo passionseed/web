@@ -4,7 +4,7 @@ import type { Loop, Voyage } from "./voyage";
 /** Made-up teams for the voyage preview. Nothing comes from a real team, and what people did is described, never quoted. */
 export const VOYAGE_MENTOR = SAMPLE_MENTOR;
 
-const loop = (part: Omit<Loop, "replies" | "okBy"> & Partial<Loop>): Loop => ({ replies: [], okBy: null, ...part });
+const loop = (part: Omit<Loop, "replies" | "okBy" | "met"> & Partial<Loop>): Loop => ({ replies: [], okBy: null, met: part.landing !== null, ...part });
 
 /** The student side's teams, as a reviewer picks them. */
 export const STUDENT_TEAMS: readonly { id: string; label: string }[] = [

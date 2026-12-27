@@ -62,7 +62,8 @@ two that matter most in view.
 - The preview has no way to say no except in the reply.
 
 **Who, then when, then the guess** (Big, 27 Dec). The guess is about the person just chosen, and closing the loop shows it
-right above "เขาทำอะไร". The day is one week in a row with class nights marked. "ยังไม่ได้นัด" lets a team fly while it
+right above "เขาทำอะไร". It is fixed once the team taps "ไปเจอมาแล้ว" (`haveMet`), so the log can compare it with
+what happened; going to someone else asks for a new guess. The real version must refuse the change on the server too. The day is one week in a row with class nights marked. "ยังไม่ได้นัด" lets a team fly while it
 waits for an answer; such a loop asks for no yes and is never called quiet, so the real version should remind the team
 after a few days (it needs the time the loop was opened).
 

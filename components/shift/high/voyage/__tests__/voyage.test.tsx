@@ -168,6 +168,28 @@ describe("the student side", () => {
     expect(saved("three").loops[3].landing).toMatchObject({ did: "เปิดใช้เองตอนเช้า", think: "เขาใช้เองได้แล้ว" });
   });
 
+  it("does not let a team rewrite its guess once it has been there, here or through the plan", () => {
+    as("three");
+    const loop = show(<LoopPage />);
+    fireEvent.click(screen.getByRole("link", { name: "ไปเจอมาแล้ว" }));
+    expect(saved("three").loops[3].met).toBe(true);
+    loop.unmount();
+    const land = show(<LandLoop />);
+    tap("เราเห็นเขาทำ");
+    say("เปิดใช้เองตอนเช้า");
+    say("เขาใช้เองได้แล้ว");
+    expect(screen.queryByRole("button", { name: /เราเดาว่า/ })).toBeNull();
+    for (const name of [/เขาทำ/, /เราเลยคิดว่า/]) expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    land.unmount();
+    show(<PlanLoop />);
+    expect(screen.getByText("ครูจะเปิดใช้เองวันจันทร์").closest("button")).toBeNull();
+    // Someone else: a new guess is asked for before the plan can be used.
+    tap(/^ไปหา/);
+    tap(/^โพสต์ถาม/);
+    expect(asked()?.replace(/\u2060/g, "")).toMatch(/^คิดว่า|^เขาเป็นใคร/);
+    expect(screen.queryByRole("button", { name: "ใช้แผนนี้" })).toBeNull();
+  });
+
   it("keeps guess, what they did and what changed for every loop, the first one first", () => {
     as("three");
     show(<VoyageLog />);

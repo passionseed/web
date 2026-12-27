@@ -6,7 +6,7 @@
 .voyage.voyage textarea { background: rgba(0, 0, 0, 0.32); }
 .home section { margin-top: auto; text-align: left; }
 .home > p:first-child { align-self: flex-start; }
-.home section h1 { text-align: left; }
+.home.home section h1 { text-align: left; text-wrap: balance; }
 .home section > p { color: #fff; }
 @media (max-height: 700px) { .home section h1 { margin-bottom: 12px; font-size: 24px; } }
 
@@ -58,6 +58,10 @@
 .legend i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .unset { min-height: 48px; margin-top: 14px; padding: 0; border: 0; background: none; color: #fff; font: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.4); text-underline-offset: 5px; cursor: pointer; }
 .said { min-height: 62px; margin: 14px 0 0; font-size: 20px; font-weight: 600; line-height: 1.55; }
+
+/* Lines up with the rows that can be changed. */
+.fixed { padding: 10px 0; font-size: 17px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+.fixed small { display: block; color: var(--soft); font-size: 14px; font-weight: 400; }
 
 /* ---- the four questions */
 .prompts { margin: 0; padding: 0; list-style: none; }

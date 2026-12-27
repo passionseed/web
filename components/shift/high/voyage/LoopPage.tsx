@@ -7,7 +7,7 @@ import s from "@/components/shift/high/loop/loop.module.css";
 import { Back } from "@/components/shift/high/loop/LoopShell";
 import m from "@/components/shift/high/map/map.module.css";
 import { CAPTAIN, DONE, OK_COPY, OPENERS, planetOf, wayLabel } from "@/lib/content/shift-high/voyage";
-import { dayName, loopNumber, openLoop, usedIn, type Voyage, waitsForOk } from "@/lib/shift-high/voyage";
+import { dayName, haveMet, loopNumber, openLoop, usedIn, type Voyage, waitsForOk } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
 import { BeforeYouGo } from "./BeforeYouGo";
@@ -18,7 +18,7 @@ import { planKey, useVoyage } from "./VoyageProvider";
 
 /** The loop being flown: what to do with whom, the planets that help, and the way to close it. */
 export function LoopPage() {
-  const { mine: team, setDraft } = useVoyage();
+  const { mine: team, setDraft, update } = useVoyage();
   const loop = openLoop(team);
   if (!loop) return <Back href={VOYAGE_ROUTES.sky}>ท้องฟ้าของทีม</Back>;
   return (
@@ -40,7 +40,7 @@ export function LoopPage() {
           นัดได้แล้ว ใส่วัน
         </Link>
       ) : (
-        <Link className={s.main} href={VOYAGE_ROUTES.land}>
+        <Link className={s.main} href={VOYAGE_ROUTES.land} onClick={() => update(team.id, haveMet)}>
           {DONE[loop.circle]}
         </Link>
       )}

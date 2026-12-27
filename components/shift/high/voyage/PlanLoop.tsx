@@ -14,6 +14,7 @@ import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
 import { BeforeYouGo } from "./BeforeYouGo";
 import { Planet } from "./Planet";
+import { FixedRow } from "./LoopEntry";
 import v from "./voyage.module.css";
 import { planKey, useVoyage, useVoyageDraft } from "./VoyageProvider";
 import { WeekStrip } from "./WeekStrip";
@@ -52,11 +53,17 @@ export function PlanLoop() {
   const { mine: team, update } = useVoyage();
   const router = useRouter();
   const n = loopNumber(team);
-  const flying = openLoop(team) !== undefined;
+  const open = openLoop(team);
+  const flying = open !== undefined;
   const [draft, setDraft] = useVoyageDraft<Draft>(planKey(team), emptyPlan(team));
   const asks = asksOf(team);
   const gapAt = (now: Omit<Draft, "at">, ask: Ask) => planGap(team, now, ask) ?? (ask === "question" ? planGap(team, now, "why") : null);
   const { at, go, answer } = askFlow<Omit<Draft, "at">, Ask>({ draft, setDraft, asksFor: () => asks, gapAt, extras: ["way"] });
+
+  // The guess is fixed once the team has met the person it is about. Someone else needs a new guess.
+  const isMet = (role: string, circle = draft.circle) => open?.met === true && role === open.role && circle === open.circle;
+  const fixed = isMet(draft.role);
+  const newGuess = (role: string, circle = draft.circle) => (open?.met ? { guess: isMet(role, circle) ? open.guess : "" } : {});
 
   if (at === LOOK) {
     const fly = () => {
@@ -82,7 +89,7 @@ export function PlanLoop() {
           <LookRow label="วิธี" text={wayLabel(draft.way)} onEdit={() => go("way")} />
           <LookRow label="ไปหา" text={`${draft.role} (${circleOf(draft.circle)?.label})`} onEdit={() => go("circle")} />
           <LookRow label="วัน" text={dayName(draft.day ?? null)} onEdit={() => go("day")} />
-          <LookRow label="เราเดาว่า" text={draft.guess} onEdit={() => go("guess")} />
+          {fixed ? <FixedRow label="เราเดาว่า" text={draft.guess} /> : <LookRow label="เราเดาว่า" text={draft.guess} onEdit={() => go("guess")} />}
         </ul>
         <button type="button" className={s.main} onClick={fly}>
           {flying ? "ใช้แผนนี้" : "ออกบิน"}
@@ -128,13 +135,13 @@ export function PlanLoop() {
       {at === "guess" && <LineBox aria-label={ask} rows={3} max={LINE_MAX} value={draft.guess} onChange={(e) => setDraft({ guess: e.target.value })} />}
       {at === "circle" && (
         <>
-          <PickWho team={team} draft={draft} onPick={answer} />
+          <PickWho team={team} draft={draft} onPick={(who) => answer({ ...who, ...newGuess(who.role ?? draft.role, who.circle) })} />
           <div className={v.below}>
             <BeforeYouGo />
           </div>
         </>
       )}
-      {at === "role" && <LineBox aria-label={ask} rows={1} max={ROLE_MAX} placeholder={circleOf(draft.circle)?.role} value={draft.role} onChange={(e) => setDraft({ role: e.target.value })} />}
+      {at === "role" && <LineBox aria-label={ask} rows={1} max={ROLE_MAX} placeholder={circleOf(draft.circle)?.role} value={draft.role} onChange={(e) => setDraft({ role: e.target.value, ...newGuess(e.target.value) })} />}
       {at === "day" && <WeekStrip now={team.now} chosen={draft.day} who={`${draft.circle === "post" ? "โพสต์ถาม" : "ไปหา"}${draft.role}`} onPick={(day) => setDraft({ day })} />}
     </AskScreen>
   );

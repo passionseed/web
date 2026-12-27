@@ -11,9 +11,10 @@ import { Back } from "@/components/shift/high/loop/LoopShell";
 import w from "@/components/shift/high/loop/send.module.css";
 import m from "@/components/shift/high/map/map.module.css";
 import { LOG_LINES, NO_RESULTS, NOT_YET, type Proof, RESULT_UNDER, RESULTS } from "@/lib/content/shift-high/voyage";
-import { closeLoop, type LandingDraft, LINE_MAX, loopNumber, openLoop } from "@/lib/shift-high/voyage";
+import { closeLoop, haveMet, type LandingDraft, LINE_MAX, loopNumber, openLoop } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
+import { FixedRow } from "./LoopEntry";
 import v from "./voyage.module.css";
 import { useVoyage, useVoyageDraft } from "./VoyageProvider";
 
@@ -55,7 +56,7 @@ export function LandLoop() {
         <p className={s.soft}>{`รอบที่ ${n} ในบันทึก`}</p>
         <h1 className={m.title}>{loop.question}</h1>
         <ul className={w.look}>
-          <LookRow label={LOG_LINES.guess} text={loop.guess} onEdit={() => router.push(VOYAGE_ROUTES.plan)} />
+          <FixedRow label={LOG_LINES.guess} text={loop.guess} />
           <LookRow label={LOG_LINES.did[loop.way]} text={draft.did} onEdit={() => go("did")} />
           <LookRow label={LOG_LINES.think} text={draft.think} onEdit={() => go("think")} />
         </ul>
@@ -66,6 +67,11 @@ export function LandLoop() {
     );
   }
 
+  /** Whoever came here without the loop page's button has met them too, once there is a result. */
+  const pickProof = (proof: Proof) => {
+    if (proof === "result") update(team.id, haveMet);
+    answer({ proof });
+  };
   const place = ASKS.indexOf(at);
   const words: Record<Ask, { ask: string; under?: string }> = {
     proof: { ask: "ได้อะไรกลับมา", under: loop.way === "build" ? RESULT_UNDER : undefined },
@@ -88,7 +94,7 @@ export function LandLoop() {
       onNext={() => answer({})}
       next={at === "proof" ? null : undefined}
     >
-      {at === "proof" && <Picks options={results} chosen={draft.proof} onPick={(proof) => answer({ proof })} />}
+      {at === "proof" && <Picks options={results} chosen={draft.proof} onPick={pickProof} />}
       {blocked && (
         <p className={v.notYet} role="status">
           {blocked}
