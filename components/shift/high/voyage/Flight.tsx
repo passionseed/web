@@ -20,6 +20,8 @@ const LEAVE = 700;
 const RINGED = 6;
 const GLOBE = 134 / 320;
 const HOLE_GLOBE = 0.51;
+/** The words at the bottom of the screen take this much, in pixels. */
+const FOOT = 90;
 
 type Picture = { n: number; at: Vec; radius: number; image: HTMLImageElement; share: number };
 /** Where the middle of the picture is on screen, and how many pixels one map unit takes. */
@@ -55,8 +57,8 @@ export function Flight({ way, trip, stretch, frame, onDone }: { way: Way; trip: 
       let before = performance.now();
       let time = 0;
       const tick = (now: number) => {
-        // A phone that stalls picks up where it was, and does not jump.
-        time += Math.min(0.05, (now - before) / 1000);
+        // A phone that stalls picks up where it was, and does not jump. The first frame may carry a time before the start.
+        time += Math.min(0.05, Math.max(0, now - before) / 1000);
         before = now;
         const i = Math.min(frames.length - 1, Math.round(time * FRAMES_A_SECOND));
         paint(draw, ship.current, placeOf(frame?.current), frames[i], scene);
@@ -121,7 +123,8 @@ type Scene = {
   /** Legs before this one are flown. Null: whichever the ship is on. */
   here: number | null;
   stars: Vec[];
-  names: Map<number, string>;
+  /** In the order of the way. */
+  names: { n: number | null; name: string }[];
   font: string;
 };
 const STARS = 520;
@@ -134,7 +137,7 @@ function sceneFor(way: Way, pictures: Picture[], here: number | null): Scene {
     tracks: way.legs.map((leg, i) => trackOf(leg, way.places[i], way.places[i + 1])),
     here,
     stars: Array.from({ length: STARS }, () => ({ x: random() * FIELD, y: random() * FIELD, z: random() * FIELD })),
-    names: new Map(way.places.flatMap(({ at }) => (typeof at === "number" ? [[at, planetOf(at).name]] : []))),
+    names: way.places.map(({ at }) => (typeof at === "number" ? { n: at, name: planetOf(at).name } : { n: null, name: "" })),
     font: getComputedStyle(document.querySelector("main") ?? document.body).fontFamily,
   };
 }
@@ -163,13 +166,16 @@ function paint(draw: CanvasRenderingContext2D, ship: HTMLElement | null, place: 
     // Passing right by us it gives way, so it never fills the screen.
     draw.globalAlpha = clamp((seen.depth / radius - 0.5) / 0.8);
     draw.drawImage(image, x(seen.x) - wide / 2, y(seen.y) - high / 2, wide, high);
-    const name = scene.names.get(n);
+    // Only of the planets just left and next: others would slide past the edge half read.
+    const name = scene.names.slice(frame.leg, frame.leg + 3).find((one) => one.n === n)?.name;
     if (name && globe > 26) {
-      draw.globalAlpha *= clamp((globe - 26) / 24) * frame.close;
+      const low = y(seen.y) + globe + 26;
+      // Low down it would run into the words at the foot, which say the same.
+      draw.globalAlpha *= clamp((globe - 26) / 24) * frame.close * clamp((height - FOOT - low) / 30);
       draw.font = `600 17px ${scene.font}`;
       draw.textAlign = "center";
       draw.fillStyle = "#fff";
-      draw.fillText(name, x(seen.x), y(seen.y) + globe + 26);
+      draw.fillText(name, x(seen.x), low);
     }
   }
   draw.globalAlpha = 1;

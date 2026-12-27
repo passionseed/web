@@ -1,13 +1,16 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 
 import { VOYAGE_SAFETY } from "@/lib/content/shift-high/safety";
 import { FIRST_LOOP, NOT_YET, OK_COPY, OPENERS, PLANETS, PROMPTS } from "@/lib/content/shift-high/voyage";
+import { wayOf } from "@/lib/shift-high/voyageMap";
 import { SAMPLE_VOYAGES } from "@/lib/shift-high/voyageSample";
+import { stretchOf } from "@/lib/shift-high/voyageScene";
 
 import { AllPlanets } from "../AllPlanets";
 import { BeforeLoop } from "../BeforeLoop";
 import { BlackHolePage } from "../BlackHolePage";
+import { Flight } from "../Flight";
 import { FlyOn } from "../FlyOn";
 import { Landed } from "../Landed";
 import { LandLoop } from "../LandLoop";
@@ -87,6 +90,28 @@ describe("the student side", () => {
     // How often a planet was used is in the list, and for screen readers on the map.
     expect(map.getByRole("link", { name: /^คนจริงลอง/ })).toHaveTextContent("อยู่ในรอบนี้ ใช้แล้ว 2 รอบ");
     expect(map.queryByRole("link", { name: "หลุมดำ" })).toBeNull();
+  });
+
+  it("starts to fly even when the browser's first frame is dated before the start", async () => {
+    const drawn = jest.fn();
+    const nothing = new Proxy({ canvas: document.createElement("canvas") } as Record<string, unknown>, { get: (own, key) => (key in own ? own[key as string] : drawn), set: () => true });
+    const canvas = jest.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(nothing as never);
+    const decode = HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode = () => Promise.resolve();
+    let first: FrameRequestCallback | null = null;
+    const frames = jest.spyOn(window, "requestAnimationFrame").mockImplementation((call) => {
+      first ??= call;
+      return 1;
+    });
+    const way = wayOf(SAMPLE_VOYAGES.find((team) => team.id === "three")!, []);
+    const view = render(<Flight way={way} trip={{ kind: "tour", from: 0, to: 1 }} stretch={stretchOf(3)} onDone={jest.fn()} />);
+    await waitFor(() => expect(first).not.toBeNull());
+    act(() => first!(performance.now() - 40));
+    expect(drawn).toHaveBeenCalled();
+    view.unmount();
+    canvas.mockRestore();
+    frames.mockRestore();
+    HTMLImageElement.prototype.decode = decode;
   });
 
   it("goes straight home when nothing can fly: less motion, or the ship is already there", () => {
