@@ -48,7 +48,7 @@ afterEach(() => jest.restoreAllMocks());
 
 it("reads past the first 1,000 scores", async () => {
   // 1,000 low scores for A, then one very high score for B on the second page.
-  const rows = [...Array.from({ length: 1000 }, () => ({ hackathon_team_id: TEAM_A, score: 10 })), { hackathon_team_id: TEAM_B, score: 90 }];
+  const rows = [...Array.from({ length: 1000 }, () => ({ hackathon_team_id: TEAM_A, score: 10 })), { hackathon_team_id: TEAM_B, score: 90 }, { hackathon_team_id: TEAM_B, score: 90 }];
   const ranges = mockDb(
     [
       { slot: 1, hackathon_team_id: TEAM_A, project_name: "Alpha" },
@@ -65,13 +65,13 @@ it("reads past the first 1,000 scores", async () => {
 });
 
 it("does not give a slot's new project the old team's scores", async () => {
-  mockDb([{ slot: 1, hackathon_team_id: TEAM_A, project_name: "Someone Else" }], [{ hackathon_team_id: TEAM_A, score: 90 }]);
+  mockDb([{ slot: 1, hackathon_team_id: TEAM_A, project_name: "Someone Else" }], [{ hackathon_team_id: TEAM_A, score: 90 }, { hackathon_team_id: TEAM_A, score: 90 }]);
   const ranking = await getElementalIslandRanking(island);
   expect(ranking).toEqual({ ranked: [], unrated: [1, 2] });
 });
 
 it("returns slots, ranks and zones only", async () => {
-  mockDb([{ slot: 1, hackathon_team_id: TEAM_A, project_name: "Alpha" }], [{ hackathon_team_id: TEAM_A, score: 73 }]);
+  mockDb([{ slot: 1, hackathon_team_id: TEAM_A, project_name: "Alpha" }], [{ hackathon_team_id: TEAM_A, score: 73 }, { hackathon_team_id: TEAM_A, score: 73 }]);
   const ranking = await getElementalIslandRanking(island);
   expect(JSON.stringify(ranking)).not.toMatch(/73|6f1c2a9e/);
 });

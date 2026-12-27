@@ -113,7 +113,7 @@ export async function POST(
       ? { column: "individual_submission_id", value: id }
       : { column: "team_submission_id", value: id };
 
-  const reviewTarget =
+  const reviewTarget: { individual_submission_id: string | null; team_submission_id: string | null } =
     scope === "individual"
       ? { individual_submission_id: id, team_submission_id: null }
       : { individual_submission_id: null, team_submission_id: id };

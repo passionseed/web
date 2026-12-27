@@ -176,3 +176,28 @@ describe("HomeView team room card", () => {
     expect(screen.queryByRole("link", { name: /ห้องทีมใน Discord/ })).not.toBeInTheDocument();
   });
 });
+
+describe("HomeView Demo Day card in the card list (Angpao, 2026-12-09)", () => {
+  function cardLinks() {
+    const guide = screen.getByRole("link", { name: /เปิดคู่มือ/ });
+    return within(guide.parentElement!).getAllByRole("link");
+  }
+
+  it("puts the form first in the card list for an invited team", () => {
+    renderHome({ phase: "before", demoday: "none" });
+    const first = cardLinks()[0];
+    expect(first).toHaveAttribute("href", "/hackathon/elemental/demo-day/demo");
+    expect(first).toHaveTextContent("Demo Day");
+    expect(first).toHaveTextContent("ตอบแบบฟอร์ม");
+  });
+
+  it("says the answer is in once the parent has signed", () => {
+    renderHome({ phase: "before", demoday: "done" });
+    expect(cardLinks()[0]).toHaveTextContent("แก้คำตอบ");
+  });
+
+  it("shows no Demo Day card to a team that isn't invited", () => {
+    renderHome({ phase: "before" });
+    expect(cardLinks().some((a) => a.getAttribute("href")?.includes("demo-day"))).toBe(false);
+  });
+});

@@ -10,6 +10,7 @@ channel. Every open is counted so staff can study what got watched.
 | Place | What | Code |
 |---|---|---|
 | `/hackathon/island/learn` | "คลิปย้อนหลังจากวิทยากร" under the lessons: one entry per session | `components/hackathon/elemental/sessions/SpeakerSessions.tsx` |
+| `/hackathon/island` | The event board sheet (button ตารางงาน, or tap the plaza): the schedule, then the same list; opens count as `island` | `components/hackathon/elemental/island/IslandPanels.tsx` |
 | `/hackathon/elemental/calendar` | "ดูย้อนหลัง" on a session's row, to its entry on Island learn (`?from=calendar`) | `app/hackathon/elemental/calendar/page.tsx` |
 | Discord `learn` channel | One message per session, edited when links change | `bot/src/elemental/features/learn.ts` |
 | `/admin/hackathon/elemental/sessions` | Staff fill missing links and see totals | `app/admin/hackathon/elemental/sessions/` |

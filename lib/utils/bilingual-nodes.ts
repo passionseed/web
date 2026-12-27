@@ -21,13 +21,6 @@ export function isTranslationNode(node: MapNode): boolean {
 }
 
 /**
- * Check whether a primary node has a linked translation.
- */
-export function hasTranslation(node: MapNode, translationMap: TranslationMap): boolean {
-  return !!translationMap[node.id];
-}
-
-/**
  * Build a lookup from primary node ID -> translation node.
  *
  * Scans all nodes for `metadata.translation_of` and maps the target

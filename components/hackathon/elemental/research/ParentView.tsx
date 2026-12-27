@@ -42,7 +42,7 @@ function Details({ who, fullName }: { who: string; fullName: string }) {
       </p>
       <p className="text-[15px] leading-relaxed">
         {who} อายุยังไม่ถึง {ADULT_AGE} ปี เราจึงขอความยินยอมจากผู้ปกครองด้วยค่ะ ระหว่างรอ {who} เข้า Discord
-        และเวิร์กช็อปได้ตามปกติ ทีมจะส่งผลงานได้เมื่อทุกคนในทีมทำขั้นก่อนเริ่มครบ ซึ่งรวมความยินยอมของผู้ปกครองด้วย
+        และเวิร์กช็อปได้ตามปกติ และทีมส่งผลงานได้ แต่ {who} จะได้รับเกียรติบัตรเมื่อผู้ปกครองยินยอมแล้วเท่านั้น
         ส่งผลงานภายใน {HAND_IN_TH} ค่ะ
       </p>
       <Notice title={ELEMENTAL_NOTICE.title} rows={ELEMENTAL_NOTICE.rows} />

@@ -1,0 +1,1238 @@
+/*
+ * Shift[High] theme test. One scene behind the whole page: a planet with a red rim and a white
+ * atmosphere, the rocket climbing over it, deep space with stars further down. The scene hangs off
+ * the bottom of the first screen's copy, so the words there always stay on the blue above the beam.
+ * --ax: how far right the rocket's tail sits. --drop: how far below the copy. --tilt: how steeply it
+ * climbs. --planet: the planet's radius. --gap: how high the rocket flies over the atmosphere.
+ */
+.page {
+  --size: clamp(170px, 31vmin, 290px);
+  --ax: 60vw;
+  --drop: calc(var(--size) * 0.6);
+  --tilt: 42deg;
+  --scene: 78vmin;
+  --planet: 375vmin;
+  --gap: 13vmin;
+  /* how many pixels the scene slides right for each pixel scrolled */
+  --drift: 0.36;
+  /* the whole slide over the whole scroll, set by SceneBackdrop */
+  --travel: 0px;
+  --text: var(--font-high-anuphan), sans-serif;
+  /* The map's calm panels (Big, 2026-12-20): near-black, a hairline, one warm accent from the planet's rim. */
+  --panel: rgba(13, 12, 18, 0.94);
+  --hair: rgba(255, 255, 255, 0.1);
+  --soft: rgba(255, 255, 255, 0.78);
+  --accent: #ff8fb0;
+  --rim: #ff4d7a;
+  --press: cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  min-height: 100vh;
+  background: #01062b;
+  color: #fff;
+  font-family: var(--text);
+}
+
+.hero {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+/* The rocket's tail: a point below the copy. */
+.anchor {
+  position: absolute;
+  left: var(--ax);
+  top: calc(100% - var(--scene) + var(--drop));
+  width: 0;
+  height: 0;
+  z-index: -3;
+}
+
+/* A turned frame with the rocket's tail at its origin: "right" is the way it flies, "down" is toward the planet. */
+.sky {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform: rotate(calc(var(--tilt) * -1));
+}
+
+/* The planet's layer covers the page and scrolls with it. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  overflow: hidden;
+  overflow: clip;
+  pointer-events: none;
+}
+
+/*
+ * The planet and the sky around it, drawn once as an image (planet.webp): the left half of one radial
+ * gradient read outward from the planet's centre, dark body, wine, a flat red rim, a thin peach edge, one
+ * flat white band of atmosphere, a short haze, royal blue, navy, then clear so the stars show. Only the
+ * left half is ever on screen. SceneBackdrop puts its right edge on the centre (--cx, --cy).
+ * --reach is the radius where the gradient has gone clear (--planet + 140vmin). Wide screens have a
+ * smaller planet and their own image (planet-wide.webp).
+ */
+.planet {
+  --reach: 515vmin;
+  --cx: calc(var(--ax) + (var(--gap) + var(--planet)) * 0.669);
+  --cy: calc(16.5rem + var(--drop) + (var(--gap) + var(--planet)) * 0.743);
+  position: absolute;
+  left: calc(var(--cx) - var(--reach));
+  top: calc(var(--cy) - var(--reach));
+  width: var(--reach);
+  height: calc(var(--reach) * 2);
+  max-width: none;
+}
+
+/* The rocket and its trails, in the sky's turned frame, back on the anchor point. */
+.flight {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  /* flies in from the bottom left along its own line, then idles */
+  animation:
+    enter 2.6s cubic-bezier(0.16, 1, 0.3, 1) both,
+    drift 7s ease-in-out infinite alternate;
+}
+
+.rocket {
+  position: absolute;
+  /* the engine bell, not the end of the plume, sits on the anchor */
+  left: calc(var(--size) * -0.25);
+  top: 0;
+  width: var(--size);
+  aspect-ratio: 280 / 80;
+  transform: translateY(-50%);
+  animation: shake 0.14s linear infinite;
+}
+
+.rocket img {
+  position: absolute;
+  max-width: none;
+}
+
+.hull {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/*
+ * The exhaust as light through a prism, drawn once (beam-tall.webp, beam-wide.webp): one beam that fans
+ * out 9deg from the engines, a compact white line at the rocket that opens into one soft rainbow, with a
+ * bright middle, fine rays and glitter in it. The image is the beam's box plus a margin of glow on each
+ * side (--glow: 48px on the screen it was drawn for, in vmax so the whole image scales as one).
+ */
+.beamWrap {
+  position: absolute;
+  right: calc(var(--size) * 0.03);
+  top: 0;
+  width: 0;
+  height: 0;
+}
+
+.beamImg {
+  --glow: 5.687vmax;
+  position: absolute;
+  right: calc(-3vmax - var(--glow));
+  top: calc(-15vmax - var(--glow));
+  width: calc(173vmax + var(--glow) * 2);
+  height: calc(30vmax + var(--glow) * 2);
+  max-width: none;
+}
+
+@media (orientation: landscape) {
+  .beamImg {
+    --glow: 3.333vmax;
+  }
+}
+
+/* The plume breathes from the engine bells (x = 46 of the hull's 280). */
+.plume {
+  left: 0;
+  top: 25%;
+  width: calc(100% * 90 / 280);
+  height: 50%;
+  transform-origin: 84.4% 50%;
+  animation: flicker 0.16s ease-in-out infinite alternate;
+}
+
+.strobe {
+  left: calc(100% * 68 / 280);
+  top: 0;
+  width: calc(100% * 20 / 280);
+  height: 25%;
+  animation: blink 1.4s steps(1, end) infinite;
+}
+
+/*
+ * Haze streaks sliding back through the atmosphere under the rocket, fading in and out at the ends of
+ * the box, where the planet curves away. Each streak moves and fades by transform and opacity only.
+ */
+.wispBox {
+  position: absolute;
+  left: -52vmin;
+  top: calc(var(--gap) - 8vmin);
+  width: 104vmin;
+  height: 10vmin;
+}
+
+.wisp {
+  position: absolute;
+  left: 100%;
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  margin-top: calc(var(--h) / -2);
+  opacity: 0;
+  background: radial-gradient(closest-side, var(--c), transparent 70%);
+  animation: wispPass var(--dur) linear var(--delay) infinite;
+}
+
+/* Speed lines, anchored on the rocket. */
+.speed {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+
+.streak {
+  position: absolute;
+  left: 0;
+  top: var(--off);
+  width: var(--len);
+  height: 1.5px;
+  border-radius: 999px;
+  opacity: var(--alpha);
+  background: linear-gradient(to left, rgba(255, 255, 255, 0), #fff 30%, rgba(255, 255, 255, 0));
+  animation: pass var(--dur) linear var(--delay) infinite;
+}
+
+/* Light on the first screen that doesn't follow the planet: a dark corner and a cobalt bloom. */
+.light {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 100vh;
+  height: 100svh;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(85% 60% at 0% 0%, rgba(1, 3, 36, 0.8), rgba(1, 3, 36, 0) 70%),
+    radial-gradient(60% 38% at 100% 0%, rgba(14, 58, 255, 0.5), rgba(14, 58, 255, 0) 70%);
+}
+
+/* Stars, behind the planet's glow: they only show where the sky has gone clear. */
+.stars {
+  position: absolute;
+  inset: 0;
+  z-index: -4;
+  pointer-events: none;
+  background: url("/shift-high/scene/stars.webp") 0 0 / 420px 420px;
+}
+
+/*
+ * Film grain on the first screen: light and dark specks with their own transparency, so nothing is
+ * blended over the page. Only the hero: a page-tall layer was one more full surface on every scroll frame.
+ */
+.grain {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 100vh;
+  height: 100svh;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.1;
+  background: url("/shift-high/scene/grain.webp") 0 0 / 256px 256px;
+}
+
+/* The bottom padding is the room the rocket, the white band and the red need under the words. */
+.copy {
+  position: relative;
+  max-width: 36rem;
+  /* the site's bar sits over the top of this screen */
+  padding: max(calc(var(--site-nav-h, 64px) + 1.5rem), 8svh) 1.5rem var(--scene);
+  text-shadow: 0 1px 18px rgba(1, 6, 50, 0.5);
+}
+
+.wordmark {
+  display: block;
+  font-family: var(--font-instrument-serif), serif;
+  font-weight: 400;
+  font-size: clamp(3.75rem, 18.5vw, 6.5rem);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.wordmark span {
+  display: block;
+}
+
+
+.tagline {
+  display: block;
+  margin-top: 0.7rem;
+  font-weight: 400;
+  font-size: clamp(1.15rem, 5.2vw, 1.8rem);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.mainButton {
+  margin-top: 1.75rem;
+  display: inline-flex;
+  min-height: 3.25rem;
+  min-width: 12rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0 1.75rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  text-shadow: none;
+  background: #fff;
+  color: #121018;
+  transition:
+    transform 0.18s var(--press),
+    background-color 0.18s;
+}
+
+.mainButton:hover {
+  background: #ece8f2;
+}
+
+/* Every button gives under the finger, and springs back. */
+.mainButton:active,
+.ghostButton:active,
+.lineButton:active {
+  transform: scale(0.96);
+  transition-duration: 0.08s;
+}
+
+/* The quiet second action: an outline pill, never a second white one. */
+.ghostButton {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  padding: 0 1.35rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #fff;
+  transition:
+    transform 0.18s var(--press),
+    background-color 0.18s,
+    border-color 0.18s;
+}
+
+.ghostButton:hover {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* The words on the first screen come up one after another while the rocket flies in. */
+.wordmark {
+  animation: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.25s backwards;
+}
+
+.tagline {
+  animation: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.45s backwards;
+}
+
+.heroFacts,
+.copy .ways {
+  animation: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.65s backwards;
+}
+
+/* The price, the length and the start days, right under the name: the offer in five seconds. */
+.heroFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1rem;
+  margin-top: 1rem;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.heroFacts strong {
+  font-weight: 600;
+  color: #fff;
+}
+
+/* Both ways in: the main button, and the other way as a link under it. */
+.ways {
+  margin-top: 1.5rem;
+}
+
+.ways .mainButton {
+  margin-top: 0;
+}
+
+.ways p {
+  margin-top: 0.9rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+/* ---- Under the first screen ---- */
+
+/*
+ * One still wash over the planet's colours below the hero: clear at the hero's edge, near-black a few
+ * cards down, with the stars still faintly through it. Painted once; it scrolls with the page.
+ */
+.below {
+  position: relative;
+  /* Its own stacking layer under the phone pay bar, so nothing in the cards can paint over the bar. */
+  z-index: 0;
+  isolation: isolate;
+  background: linear-gradient(to bottom, rgba(9, 8, 13, 0), rgba(9, 8, 13, 0.62) 20rem, rgba(9, 8, 13, 0.86) 44rem);
+}
+
+.details {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 6rem;
+}
+
+/*
+ * Near-black panels, like the map's sheets, so the words read over the planet, its white band and open
+ * space alike. Tinted, not blurred: a blur behind the card is redrawn on every frame of a scroll.
+ */
+.card {
+  border: 1px solid var(--hair);
+  border-radius: 1.5rem;
+  background: var(--panel);
+  padding: 1.5rem 1.35rem;
+}
+
+/* The map card opens on its picture, edge to edge. clip, not hidden: the picture's view() needs it. */
+.mapCard {
+  overflow: clip;
+}
+
+/* The price card is the end of the story: more room, the price the biggest thing on it. */
+.offerCard {
+  margin-top: 1rem;
+  padding-block: 2rem 1.75rem;
+}
+
+.offerCard .actions {
+  margin-top: 1.25rem;
+}
+
+.offerCard .figure {
+  font-size: clamp(3rem, 15vw, 4rem);
+}
+
+.lead {
+  font-size: clamp(1.45rem, 6vw, 1.9rem);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.lead span {
+  white-space: nowrap;
+}
+
+.cardTitle {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.cardTitle svg {
+  flex: none;
+  margin-top: 0.3rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  color: var(--accent);
+}
+
+/* A second heading in the same card: a hairline above it, no second box. */
+.split {
+  margin-top: 2rem;
+  border-top: 1px solid var(--hair);
+  padding-top: 1.75rem;
+}
+
+/* The drawings. */
+/*
+ * The card pictures (SceneArt): the sky and planet (.sceneBg), and the rocket with its beam (.sceneFly),
+ * drawn by scripts/shift-high-scene/cards.mjs. The fly sheet is 20% wider than the card on every side,
+ * so it can slide without showing its edge. --dx/--dy: how far it travels, along the rocket's heading.
+ */
+.sceneArt {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 16 / 7;
+  /* clip, not hidden: hidden would make the card its own scroller, and view() would never move */
+  overflow: clip;
+  border-radius: 0.9rem;
+}
+
+.sceneBg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sceneFly {
+  position: absolute;
+  left: -20%;
+  top: calc(-20cqw);
+  width: 140%;
+  max-width: none;
+  height: auto;
+}
+
+.sceneCruise {
+  --dx: 13cqw;
+  --dy: -3.25cqw; /* tan(-14deg) */
+  margin-bottom: 1.25rem;
+}
+
+.sceneLaunch {
+  --dx: 11cqw;
+  --dy: -5.4cqw; /* tan(-26deg) */
+  width: 100%;
+  margin-bottom: 1.5rem;
+}
+
+/* The rocket flies on as the card scrolls up the screen; transform only, so it stays on the compositor. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .sceneFly {
+      animation: cardFly linear both;
+      animation-timeline: view();
+    }
+  }
+}
+
+@keyframes cardFly {
+  from {
+    transform: translate(calc(var(--dx) * -1), calc(var(--dy) * -1));
+  }
+  to {
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+
+.statArt {
+  display: block;
+  width: 3.75rem;
+  height: 3.75rem;
+  margin-bottom: 0.7rem;
+}
+
+.body {
+  margin-top: 0.6rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.link {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.statBig {
+  font-family: var(--font-instrument-serif), var(--text);
+  font-size: clamp(2.3rem, 10vw, 3rem);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.deadline {
+  margin-top: 0.9rem;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--accent);
+}
+
+/* ---- Price and dates (from #762) ---- */
+
+.figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin-top: 1.25rem;
+  font-size: clamp(2.4rem, 11vw, 3rem);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.figure span {
+  font-family: var(--text);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.offer {
+  margin-top: 1.1rem;
+}
+
+.offer > div {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  border-top: 1px solid var(--hair);
+  padding-block: 0.7rem;
+  line-height: 1.6;
+}
+
+.offer dt {
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.offer dd {
+  color: #fff;
+}
+
+/* ---- Calendar: the legend first, then one square a day (from #762) ---- */
+
+.legend {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 1rem;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--soft);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.legend i {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 0.2rem;
+}
+
+.calendar {
+  margin-top: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar > p {
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: 3px;
+}
+
+.week span {
+  display: flex;
+  min-height: 2.3rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.week .dayOff {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.daySession {
+  background: var(--rim);
+  color: #fff;
+  font-weight: 600;
+}
+
+.dayBreak {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.dayDemo {
+  background: #f2ead9;
+  color: #121018;
+  font-weight: 600;
+}
+
+/* The two days a student can start on. */
+.dayStart {
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+.faq {
+  margin-top: 1rem;
+  border-top: 1px solid var(--hair);
+}
+
+.faq details {
+  border-bottom: 1px solid var(--hair);
+}
+
+.faq summary {
+  display: flex;
+  min-height: 3.5rem;
+  cursor: pointer;
+  list-style: none;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0;
+  font-size: 1.05rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faqIcon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--accent);
+}
+
+.faqQ {
+  flex: 1;
+}
+
+.faqPlus {
+  flex: none;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--accent);
+  transition: transform 0.25s var(--press);
+}
+
+.faq details[open] .faqPlus {
+  transform: rotate(45deg);
+}
+
+.faq details p {
+  padding: 0 1.5rem 1.2rem 2rem;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--soft);
+}
+
+.faq details p a {
+  color: #fff;
+}
+
+/* The example project: its screen, then the road from the project to the people who tested it. */
+.example {
+  margin-top: 1.25rem;
+}
+
+.example img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--hair);
+  border-radius: 1rem;
+}
+
+.example figcaption {
+  margin-top: 0.9rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--soft);
+}
+
+.example figcaption strong {
+  display: block;
+  font-family: var(--font-instrument-serif), var(--text);
+  font-size: 2.4rem;
+  font-weight: 400;
+  line-height: 1.05;
+  color: #fff;
+}
+
+.exampleFact {
+  margin-top: 1rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.exampleFact .statBig {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: #fff;
+}
+
+/* The two starts, side by side. */
+.finale {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 3.5rem 0.35rem 0;
+}
+
+.finale h2 {
+  font-size: clamp(1.7rem, 7vw, 2.4rem);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.finale h2 span {
+  display: block;
+  white-space: nowrap;
+}
+
+/* ---- Request for Winners: the free way in (from #762) ---- */
+
+.winners {
+  scroll-margin-top: calc(var(--site-nav-h, 64px) + 1rem);
+}
+
+
+.winnersSteps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+  margin-top: 1rem;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.winnersSteps li:not(:last-child)::after {
+  content: " →";
+  color: var(--accent);
+}
+
+/* The way into the map: three numbered lines, then the pace line. Neutral, like the map's own sheets. */
+.mapSteps {
+  margin-top: 1.25rem;
+  display: grid;
+  gap: 0.85rem;
+  counter-reset: map-step;
+}
+
+.mapSteps li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  counter-increment: map-step;
+}
+
+.mapSteps li::before {
+  content: counter(map-step);
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  transform: translateY(-0.1rem);
+}
+
+.mapPace {
+  margin-top: 1.1rem;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--soft);
+}
+
+/*
+ * The four stages as planets (MapEntry): edge to edge at the top of the map card, the stage names
+ * under them in four equal columns, so each name sits under its planet. Still: nothing here moves.
+ */
+.planets {
+  margin: -0.5rem -1.35rem 1.25rem;
+}
+
+.planets svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The rocket the picture points at: drawn once, its flicker and blink switched off. */
+.planetsShipDef {
+  overflow: visible;
+}
+
+.planetsShipDef * {
+  animation: none !important;
+}
+
+.zones {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 0.15rem;
+  text-align: center;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.zones small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--soft);
+}
+
+/* What a team gets: four short lines under a hairline, in the same card. */
+.getList {
+  display: grid;
+  gap: 1.15rem;
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--hair);
+  padding-top: 1.35rem;
+}
+
+.getList li {
+  border-left: 2px solid rgba(255, 255, 255, 0.28);
+  padding-left: 0.9rem;
+}
+
+.getList h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.getList p {
+  margin-top: 0.15rem;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--soft);
+}
+
+/* The price card's two rows, paid and free: one surface, a hairline between them. */
+.priceRow + .priceRow {
+  margin-top: 2rem;
+  border-top: 1px solid var(--hair);
+  padding-top: 1.75rem;
+}
+
+.priceRow h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.priceRow h3 + .figure {
+  margin-top: 0.9rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin-top: 1.4rem;
+}
+
+/* LINE's own green, so the free button can't be mistaken for the paid one. */
+.lineButton {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0 1.6rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  background: #06c755;
+  color: #fff;
+  transition: transform 0.18s var(--press);
+}
+
+/*
+ * The way in, at the bottom of a phone screen (StickyPay). It slides up once the hero's buttons are gone
+ * and back down wherever the page shows a way in itself. Transform only, so it costs a scroll nothing.
+ */
+.stickyPay {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--hair);
+  background: rgb(13, 12, 18);
+  padding: 0.7rem 1rem max(0.7rem, env(safe-area-inset-bottom));
+  transform: translateY(110%);
+  transition: transform 0.32s var(--press);
+}
+
+.stickyPay[data-shown] {
+  transform: none;
+}
+
+.stickyPay p {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--soft);
+}
+
+.stickyPay strong {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.stickyPay .mainButton {
+  margin-top: 0;
+  min-width: 9.5rem;
+  min-height: 3rem;
+}
+
+.stickyPay .mainButton:only-child {
+  flex: 1;
+}
+
+@media (min-width: 48rem) {
+  .stickyPay {
+    display: none;
+  }
+}
+
+.footLinks {
+  margin-top: 2.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  font-size: 0.95rem;
+}
+
+/* Wide screens: a gentler climb, the rocket to the right of the copy, the trails passing under it. */
+@media (min-aspect-ratio: 5/4) {
+  .page {
+    --size: clamp(190px, 28vmin, 300px);
+    --ax: calc(100% + 20vw);
+    --drop: 0rem;
+    --tilt: 30deg;
+    --scene: 44vmin;
+    --planet: 210vmin;
+    --drift: 0.65;
+  }
+  .planet {
+    --reach: 350vmin;
+  }
+  .copy {
+    padding: max(calc(var(--site-nav-h, 64px) + 2rem), 11vh) 0 var(--scene) max(2.5rem, 6vw);
+    max-width: calc(34rem + max(2.5rem, 6vw));
+  }
+  .wordmark {
+    font-size: clamp(5rem, 9.5vw, 9.5rem);
+  }
+  .tagline {
+    font-size: clamp(1.4rem, 2.3vw, 2.2rem);
+  }
+  .details {
+    max-width: 33rem;
+    margin: 0 0 0 max(2.5rem, 6vw);
+    padding: 0 0 6rem;
+    gap: 1.5rem;
+  }
+  .card {
+    padding: 2rem 1.9rem;
+  }
+  .planets {
+    margin: -0.75rem -1.9rem 1.5rem;
+  }
+}
+
+/*
+ * The camera moves down and to the left as the page scrolls: the planet and the rocket slide right.
+ * Driven by the scroll position itself, so it keeps step with the scroll on phones.
+ */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .planet,
+    .anchor {
+      animation: sceneDrift linear both;
+      animation-timeline: scroll(root block);
+      will-change: transform;
+    }
+  }
+}
+
+@keyframes sceneDrift {
+  to {
+    transform: translateX(var(--travel));
+  }
+}
+
+@keyframes enter {
+  from {
+    translate: -130vmax 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translate(-14px, 2px);
+  }
+  to {
+    transform: translate(14px, -2px);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: 0.4px -0.5px;
+  }
+  50% {
+    translate: -0.3px 0.4px;
+  }
+  75% {
+    translate: 0.2px 0.5px;
+  }
+}
+
+@keyframes flicker {
+  from {
+    transform: scaleX(0.9);
+    opacity: 0.88;
+  }
+  to {
+    transform: scaleX(1.14);
+    opacity: 1;
+  }
+}
+
+
+@keyframes wispPass {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  35%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(calc(-104vmin - var(--w)));
+    opacity: 0;
+  }
+}
+
+@keyframes pass {
+  from {
+    transform: translateX(90vmax);
+  }
+  to {
+    transform: translateX(-120vmax);
+  }
+}
+
+@keyframes blink {
+  0%,
+  12% {
+    opacity: 1;
+  }
+  13%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* SceneBackdrop sets data-still while the first screen is off screen: its loops stop until it is back. */
+.page[data-still] .anchor *,
+.page[data-still] .anchor *::before,
+.page[data-still] .anchor *::after {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flight,
+  .wordmark,
+  .tagline,
+  .copy .ways,
+  .rocket,
+  .plume,
+  .strobe,
+  .wisp,
+  .streak {
+    animation: none;
+  }
+  .streak {
+    display: none;
+  }
+  .stickyPay,
+  .mainButton,
+  .ghostButton,
+  .lineButton {
+    transition: none;
+  }
+}
+
+/* Already in a SHIFT High team: a plain white pill to the team page (PS-343). */
+.myTeam {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 4px;
+  min-height: 44px;
+  padding: 8px 8px 8px 18px;
+  border-radius: 999px;
+  background: #fff;
+  color: #06166a;
+  text-decoration: none;
+  font-size: 15px;
+  transition: transform 0.1s;
+}
+.myTeam:active { transform: scale(0.97); }
+.myTeam b { background: #06166a; color: #fff; border-radius: 999px; padding: 6px 14px; font-weight: 600; }

@@ -99,7 +99,7 @@ export async function listShiftInterest(supabase: SupabaseClient): Promise<Shift
 }
 
 /** Windows from the earliest day anyone could still start, for people still waiting. */
-export function demandFor(rows: readonly ShiftInterestRow[], today = bangkokToday()): WindowDemand[] {
+function demandFor(rows: readonly ShiftInterestRow[], today = bangkokToday()): WindowDemand[] {
   const waiting = rows.filter((row) => row.status === "waiting" || row.status === "invited");
   // Staff read this to plan, so count from tomorrow, not from the pick lead.
   const bounds = { start: addDays(today, 1), end: pickBounds(today).end };

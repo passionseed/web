@@ -42,7 +42,7 @@ export function fetchOrder(images: readonly Placed[], view: { x: number; y: numb
 }
 
 /** Images bigger than this (as a data URL) are re-encoded before upload. */
-export const COMPRESS_ABOVE = 200_000;
+const COMPRESS_ABOVE = 200_000;
 
 /** Which uploads are worth re-encoding as WebP: big photos and screenshots, never GIFs or SVGs. */
 export function shouldCompress(mimeType: string, dataUrlLength: number): boolean {

@@ -84,9 +84,9 @@ export type RateRow = {
   small: boolean;
 };
 
-export type CountBar = { label: string; paid: number; unpaid: number };
+type CountBar = { label: string; paid: number; unpaid: number };
 
-export type SchoolRowOut = { name: string; people: number; paid: number; signups: number };
+type SchoolRowOut = { name: string; people: number; paid: number; signups: number };
 
 export type DayRow = { date: string; paid: number; unpaid: number };
 
@@ -193,7 +193,7 @@ export function gradeGroup(raw: string | null): string {
 }
 
 type Bucket = { label: string; upTo: number };
-export const WAIT_BUCKETS: Bucket[] = [
+const WAIT_BUCKETS: Bucket[] = [
   { label: "Under 5 min", upTo: 5 * MINUTE },
   { label: "5–60 min", upTo: HOUR },
   { label: "1–6 hours", upTo: 6 * HOUR },

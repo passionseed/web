@@ -15,7 +15,7 @@ const plots: ElementalPublicPlot[] = Array.from({ length: 37 }, (_, i) => ({
   lit: false,
   badges: 0,
 }));
-const ranking = rankIslandTeams(plots.map((p) => ({ slot: p.slot, counted: 0, scores: p.slot <= 35 ? [100 - p.slot] : [] })));
+const ranking = rankIslandTeams(plots.map((p) => ({ slot: p.slot, counted: 0, scores: p.slot <= 35 ? [100 - p.slot, 100 - p.slot] : [] })));
 
 describe("IslandRanking", () => {
   it("lists ranks 1-20 above the cut, 21-30 as not closed, and only a count below", () => {
@@ -35,7 +35,7 @@ describe("IslandRanking", () => {
 
   it("never shows a score", () => {
     // Distinctive scores (73, 64) that would only appear if a score leaked into the page.
-    const odd = rankIslandTeams([{ slot: 1, scores: [73], counted: 0 }, { slot: 2, scores: [64], counted: 0 }]);
+    const odd = rankIslandTeams([{ slot: 1, scores: [73, 73], counted: 0 }, { slot: 2, scores: [64, 64], counted: 0 }]);
     const { container } = render(<IslandRanking ranking={odd} plots={plots} />);
     expect(container.textContent).not.toMatch(/73|64|%/);
     expect(Object.keys(odd.ranked[0]).sort()).toEqual(["rank", "slot", "zone"]);
@@ -52,7 +52,7 @@ describe("IslandRanking", () => {
   });
 
   it("draws no cut line while every scored team is still above it", () => {
-    render(<IslandRanking ranking={rankIslandTeams([{ slot: 1, scores: [50], counted: 0 }])} plots={plots} />);
+    render(<IslandRanking ranking={rankIslandTeams([{ slot: 1, scores: [50, 50], counted: 0 }])} plots={plots} />);
     expect(screen.queryByRole("separator")).toBeNull();
     expect(screen.getByText(RANK_COPY.prizes)).toBeInTheDocument();
   });

@@ -1,4 +1,4 @@
-export interface CareerExample {
+interface CareerExample {
   id: string;
   name: string;
   role: string;
@@ -69,7 +69,7 @@ export interface CareerClass {
   subclasses: CareerSubclass[];
 }
 
-export interface CareerSubclass {
+interface CareerSubclass {
   name: string;
   description: string;
   paths: CareerPath[];

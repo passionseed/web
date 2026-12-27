@@ -18,11 +18,6 @@ function failureCode(error: unknown): string {
   return error instanceof Error ? error.name : "unknown";
 }
 
-/** Test seam: forget what was logged. */
-export function resetEncounterLogs(): void {
-  logged = false;
-}
-
 /** shift_quest_encounters for a ready viewer, or null. */
 export async function encounterOf(api: QuestApi, actor: string): Promise<EncounterState | null> {
   try {

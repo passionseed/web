@@ -181,6 +181,7 @@ env, Discord setup, smoke test, rollback) is
 | `ELEMENTAL_LEARN_CHANNEL` | elemental | The learning channel (`features/learn.ts`): which servers get one post per speaker session in their `learn` channel. Edition keys from `ELEMENTAL_GUILD_IDS`, comma-separated (`elemental-dryrun` = the rehearsal server only), or `on` for every server. Unset, empty or `off`: nothing is read or posted (one log line). Needs `channels.learn` in that server's `elemental_settings`, the sessions feed and `ELEMENTAL_QA_SECRET` |
 | `ELEMENTAL_LEARN_URL` | elemental | Optional. The web's sessions feed, `https://www.passionseed.org/api/hackathon/elemental/sessions/feed`. Unset: the same path on `ELEMENTAL_QA_URL`'s site. Sent the same `ELEMENTAL_QA_SECRET` |
 | `ELEMENTAL_NEWS_DIGEST` | elemental | Optional, off by default. Where news gets ONE nightly digest instead of the card caption plus one bell per team (HAC-120, [`docs/hackathon/elemental-news-digest.md`](../docs/hackathon/elemental-news-digest.md)): edition keys from `ELEMENTAL_GUILD_IDS` (`elemental-dryrun` = rehearsal only), or `on`. Unset, empty or `off`: today's posts |
+| `ELEMENTAL_MENTOR_DM` | elemental | Optional, off by default. `on`: mentors (adults) get Discord DMs (`features/mentordm.ts`): one per new pending talk with ✅ ตอบรับ / ❌ ไม่สะดวก buttons, and a brief 5 minutes before each accepted talk. Only to the booking's own mentor, only when `mentor_profiles.discord_user_id` is set. Unset or anything else: no mentor DMs (buttons on DMs already sent still answer). Needs migration `20261209020000_elemental_mentor_dm.sql` |
 
 Both modules in one process need the same token; with two different bots,
 run two processes.
@@ -212,8 +213,29 @@ modules in the same container (`docs/runbooks/elemental-island.md`, section H).
   members with Manage Events, which `scripts/elemental/setup-guild.ts` gives
   the Host, Helper, Mentor and Safety roles (no Server Settings > Integrations
   step). Every tool checks roles itself.
-- **No DMs, ever.** A test fails if `createDM` or `user.send` appears under
-  `bot/src/elemental`. Students reach staff with `/report`.
+- **No DMs to students, ever.** A test (`core.test.ts`) fails if `createDM`,
+  `user.send` or a DM channel appears under `bot/src/elemental` outside a
+  short allowlist of adult-only DMs: `features/vcboard.ts` (staff in a team
+  voice room), `features/voicedm.ts` (the voice-log notice) and
+  `features/mentordm.ts` (mentors, below). Students reach staff with `/report`.
+- **Mentor DMs** (`features/mentordm.ts`, `ELEMENTAL_MENTOR_DM=on`, off by
+  default; founder, 2026-12-07). Every minute, `elemental_bot_mentor_dm_due`
+  lists (a) new pending Elemental talks and (b) accepted talks starting within
+  5 minutes. Each DM goes only to that booking's mentor at
+  `mentor_profiles.discord_user_id`; no id, no DM. SQL drops any id that is a
+  student's (a claimed non-staff member) in the edition. (a) shows team, time,
+  topic note and ✅ ตอบรับ / ❌ ไม่สะดวก; a click runs
+  `elemental_bot_mentor_answer` (the clicker must be that mentor, the talk
+  still pending and to come), which applies the web's accept/decline
+  transition including the `discord_room` numbering, then the DM is edited to
+  show the outcome without buttons. The team channel lines still come from the
+  mentor poller. (b) shows team, element, plot, voice room, room number, topic
+  note, members as mentions that never ping, and the mentor-login whiteboard
+  link. Each DM is claimed in `elemental_posts` (`mentor_dm_ask`,
+  `mentor_dm_brief`) before it is sent. DMs closed: recorded, never retried.
+  Never a student's name, school, contact or registration id; logs carry codes
+  and counts only. DM buttons are the only interactions handled outside a
+  server (`index.ts`), by custom id.
 - **Scheduled posts** (`features/schedule.ts`, legend in `legend.ts`): every
   30 seconds each server's `elemental_settings.schedule` (Bangkok "HH:MM" per
   day) is checked. `opening_at`: the news post with the island and the /join
@@ -249,6 +271,37 @@ modules in the same container (`docs/runbooks/elemental-island.md`, section H).
   per team (`elemental_bot_post_claim`, kind `bell`), so it rings once per
   team. If staff removed the entry before the post went, nothing is sent; a
   failed send is retried after 1, 5 and 15 minutes.
+- **Judge rooms** (`features/judgerooms.ts`; Angpao, 2026-12-07, per-team
+  queue 2026-12-08). A Host runs `/el judge-rooms schedule:<csv>` with one
+  line per team, `room,time,channel_id,name` (`channel_id` is the team's own
+  text channel, `MISSING` when it has none; the name may hold commas). The bot
+  builds a "⚖️ Judging" category with one locked `⚖️ Judge N` voice room per
+  room in the file, deletes the first version's empty `⏳ Waiting N` rooms, and
+  posts a panel in each judge room's chat: the room's list and four buttons.
+  Paid students see a judge room and who is in it but can't connect or read
+  its chat. Judge, Host and the Discord role named **Staff** may enter and
+  press.
+  - Each team gets its own waiting room (`⏳ 1-03 Apollo`), opened by the
+    clock 5 minutes before its time (never by the judge, so a running-late
+    room never delays it), visible and joinable only by that team's members
+    and staff (any Paid student when the team has no channel). The team is
+    tagged once in its own chat when it opens.
+  - **Start** / **Next**: disconnect everyone in the judge room who holds no
+    staff role, then move the ⏭️ team in from its waiting room (opening it
+    and tagging the team if the judge is ahead of the clock). The waiting
+    room closes 5 minutes after that call, or 5 minutes after the team's own
+    time if the judge called it early (in a gap or a break); until then, late
+    members who join it are moved in within ~10 seconds. A team cut off within 2 minutes of
+    its call counts as not pitched and goes back in the queue. One press per
+    room at a time, then a 10-second cooldown.
+  - **Select**: pick a team; Next calls it. Its waiting room opens again and
+    the team is tagged, for a mistaken Next.
+  - **List**: the queue and how many people are in each open waiting room.
+  - State lives in the newest panel (its embed holds the list, who pitched
+    and when, and who is next), so a restart picks up where it was; each
+    press re-posts the panel at the bottom and deletes the old one. Running
+    the command again keeps who has pitched (matched by team channel).
+    Replies and logs carry counts and team names only.
 - **News digest** (`ELEMENTAL_NEWS_DIGEST`, off by default; HAC-120): where it
   is on, the 20:30 card keeps its images but its caption becomes the digest
   (`copy/news.ts`): where teams stand, the teams whose first tester was logged

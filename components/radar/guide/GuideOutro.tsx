@@ -30,9 +30,9 @@ import "./guide.css";
 import "./share-pixel.css";
 
 /** Deck outro heading. */
-export const GUIDE_OUTRO_TITLE_TH = "ไปต่อ";
-export const GUIDE_SHARE_HEADING_TH = "ส่งให้เพื่อนที่กำลังเลือกอยู่";
-export const GUIDE_OTHER_CAREERS_TH = "ดูอาชีพอื่น";
+const GUIDE_OUTRO_TITLE_TH = "ไปต่อ";
+const GUIDE_SHARE_HEADING_TH = "ส่งให้เพื่อนที่กำลังเลือกอยู่";
+const GUIDE_OTHER_CAREERS_TH = "ดูอาชีพอื่น";
 
 function eventPageFields(pageKey: string | null | undefined) {
   return pageKey ? { pageKey } : {};
@@ -42,7 +42,7 @@ function eventPageFields(pageKey: string | null | undefined) {
 // Sections
 // ---------------------------------------------------------------------------
 
-export interface GuideRequestSectionProps {
+interface GuideRequestSectionProps {
   tracker: GuideTracker;
   /** The current career, left out of the chips. */
   fieldSlug: string;
@@ -53,7 +53,7 @@ export interface GuideRequestSectionProps {
 }
 
 /** "อยากให้ทำอาชีพไหนต่อ?" with the other pilots as chips. */
-export function GuideRequestSection({ tracker, fieldSlug, suggestionsTh, look: lookProp, className }: GuideRequestSectionProps) {
+function GuideRequestSection({ tracker, fieldSlug, suggestionsTh, look: lookProp, className }: GuideRequestSectionProps) {
   const { look } = useFunnelContext(lookProp);
   const chips = suggestionsTh ?? RADAR_PILOT_CAREERS.filter((c) => c.slug !== fieldSlug).map((c) => c.nameTh);
   return (
@@ -63,7 +63,7 @@ export function GuideRequestSection({ tracker, fieldSlug, suggestionsTh, look: l
   );
 }
 
-export interface GuideShareSectionProps {
+interface GuideShareSectionProps {
   fieldSlug: string;
   fieldNameTh: string | null;
   tracker: GuideTracker;
@@ -75,7 +75,7 @@ export interface GuideShareSectionProps {
 }
 
 /** Share (LINE, copy, or the native sheet) and the follow line. */
-export function GuideShareSection({
+function GuideShareSection({
   fieldSlug,
   fieldNameTh,
   tracker,
@@ -114,7 +114,7 @@ export function GuideShareSection({
   );
 }
 
-export interface GuideOtherCareersProps {
+interface GuideOtherCareersProps {
   fieldSlug: string;
   tracker: GuideTracker;
   pageKey?: string | null;
@@ -126,7 +126,7 @@ export interface GuideOtherCareersProps {
 }
 
 /** "ดูอาชีพอื่น": cards for the other careers (`cta_click other-career`), then the hub. */
-export function GuideOtherCareers({
+function GuideOtherCareers({
   fieldSlug,
   tracker,
   pageKey,
@@ -288,8 +288,8 @@ export function GuideOutro({
 
 export type GuideIntentChoice = "yes" | "unsure" | "no";
 
-export const GUIDE_INTENT_SUB_TH = "กดไว้ เราจะรู้ว่าควรทำข้อมูลสายนี้ลึกขึ้น";
-export const GUIDE_INTENT_AFTER_TH = "ไม่ว่าจะกดอันไหน ถือว่าได้ข้อมูล คนที่ลองแล้วรู้ว่าไม่ใช่ ประหยัดเวลาไปหลายปี";
+const GUIDE_INTENT_SUB_TH = "กดไว้ เราจะรู้ว่าควรทำข้อมูลสายนี้ลึกขึ้น";
+const GUIDE_INTENT_AFTER_TH = "ไม่ว่าจะกดอันไหน ถือว่าได้ข้อมูล คนที่ลองแล้วรู้ว่าไม่ใช่ ประหยัดเวลาไปหลายปี";
 
 export interface GuideIntentButtonProps {
   tracker: GuideTracker;
@@ -475,10 +475,10 @@ export function GuideProgramLine({ tracker, lineTh, linkLabelTh, href, pageKey, 
 // Level 2 door
 // ---------------------------------------------------------------------------
 
-export const LEVEL_TWO_DOOR_HEADING_TH = "ลุยต่อ Level 2";
-export const LEVEL_TWO_DOOR_PAGES_TH = "เจาะลึกต่อเลย ทั้งรอบ 1 Portfolio เงินเดือน และที่เรียน";
-export const LEVEL_TWO_DOOR_DECK_TH = "ข้อมูลจัดเต็มของสายนี้ ทั้งเงินเดือน ตลาดงาน และทางเรียน";
-export const LEVEL_TWO_DOOR_CTA_TH = "ไป Level 2";
+const LEVEL_TWO_DOOR_HEADING_TH = "ลุยต่อ Level 2";
+const LEVEL_TWO_DOOR_PAGES_TH = "เจาะลึกต่อเลย ทั้งรอบ 1 Portfolio เงินเดือน และที่เรียน";
+const LEVEL_TWO_DOOR_DECK_TH = "ข้อมูลจัดเต็มของสายนี้ ทั้งเงินเดือน ตลาดงาน และทางเรียน";
+const LEVEL_TWO_DOOR_CTA_TH = "ไป Level 2";
 
 export interface GuideLevelTwoDoorProps {
   tracker: GuideTracker;

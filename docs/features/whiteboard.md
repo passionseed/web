@@ -91,8 +91,9 @@ again afterwards.
   backoff and full jitter (2 s base, doubling, 60 s cap, reset on success; `lib/whiteboard/save-retry.ts`),
   so boards don't all retry in step after an outage. The save route gives up after 6 s, well inside
   Vercel's 10 s limit, and answers 503 with `Retry-After` (also for statement timeouts, 57014, and
-  PostgREST pool timeouts, PGRST003); the browser waits at least that long, plus jitter. Ctrl+S
-  still saves at once.
+  PostgREST pool timeouts, PGRST003); the browser waits at least that long, plus jitter. New edits
+  wait out the same pause, so drawing on does not retry early. Ctrl+S, leaving the tab and coming
+  back online still save at once.
 - **Keeping it smooth:** every Excalidraw update re-renders the whole editor, and its
   `onChange` fires on every one (each cursor, each frame of a drag). So incoming cursors and
   edits are applied at most once per animation frame, the localStorage backup runs at most
@@ -253,6 +254,12 @@ they make until they end it counts as their work for that quest. Code: `lib/whit
   `backfill-<userId>`.
 - **Reading the work:** `pnpm whiteboard:read <id>` ends with **Quest work**: per quest, per person,
   the words they wrote and how many drawings. A tag whose label was deleted is still listed.
+
+## SHIFT High team answers (lasso submit)
+
+On a SHIFT High team's own board, its members get a bar at the top: the team's station, its
+question, and **ส่งคำตอบ**, which opens a lasso to send part of the board as the team's answer for
+a mentor to approve. See [`shift-high-teams.md`](shift-high-teams.md).
 
 ## SHIFT project canvas and note versions
 
@@ -631,6 +638,17 @@ The board is six columns read left to right, under the plot label and a one-line
 for parked ideas), ให้เขาลองใช้ (test, where /tester notes land) and เขาอยากได้ไหม (pitch). No
 evidence codes are shown to students. Each column starts with fill-in notes ("…" blanks, tagged
 `customData.template`); a note still reading as its template counts for nothing.
+
+Every column has an **อ่านก่อนทำ** chip on its title row, for everyone who can see the board
+(`components/whiteboard/shift/ColumnGuideLayer.tsx`, from 2026-12-06). It opens that step's guide on
+one flat panel: why it matters, three or four steps (the Mom Test rules for interviews, system
+mapping for the problem map), and one prompt. **เปิดใน ChatGPT** opens `chatgpt.com/?q=…` with it
+(copied too, in case ChatGPT opens empty). The prompt makes ChatGPT a coach: it teaches the idea in
+about five minutes, asks about the student's own team, has them try it and only points out
+mistakes, never writes their questions, summaries or picks, and ends with one thing to do today
+(Big: "dont put food in their mouth"). Nothing from the board goes out. A vermilion dot marks
+guides this browser has not opened. Copy lives in `lib/elemental/board/guides.ts` and is a draft
+until the Thai review.
 
 Generic pieces the columns use, for any project canvas:
 

@@ -27,7 +27,7 @@ const MEMBER_PAGE = 1000;
 const MAX_MEMBER_PAGES = 5;
 
 /** Whether this Discord is in the event server right now; null when Discord can't be asked. */
-export async function liveGuildMember(discordUserId: string): Promise<boolean | null> {
+async function liveGuildMember(discordUserId: string): Promise<boolean | null> {
   const guild = elementalGuild();
   if (!guild || !SNOWFLAKE.test(discordUserId)) return null;
   try {
@@ -49,7 +49,7 @@ export async function liveGuildMember(discordUserId: string): Promise<boolean | 
  * Discord refuses (listing members needs the bot's Server Members intent), or
  * when the list may be partial (over MAX_MEMBER_PAGES pages, or a stuck cursor).
  */
-export async function listGuildMemberIds(): Promise<Set<string> | null> {
+async function listGuildMemberIds(): Promise<Set<string> | null> {
   const guild = elementalGuild();
   if (!guild) return null;
   const ids = new Set<string>();

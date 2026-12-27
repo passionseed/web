@@ -12,7 +12,7 @@ import { isValidOrg } from "./owner-link";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-export function digestRecordKey(org: string, day: string): string {
+function digestRecordKey(org: string, day: string): string {
   if (!isValidOrg(org)) throw new Error(`Invalid org slug: ${org}`);
   if (!DAY.test(day)) throw new Error(`Invalid digest day: ${day}`);
   return `elemental-owners/${org}/_digest/${day}.json`;

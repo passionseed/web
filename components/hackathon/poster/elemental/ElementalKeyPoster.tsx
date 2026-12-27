@@ -259,10 +259,9 @@ export function Fact({ icon, children, color = EL.cream }: { icon: keyof typeof 
  * A copy made for one listing site or channel tags that channel instead,
  * ?src=dekd, so each site gets its own code (Big, 2026-11-28).
  */
-export function registerUrl(posterNo?: number, src?: string): string {
+function registerUrl(posterNo?: number, src?: string): string {
   return `https://www.${ELEMENTAL.url}?src=${src ?? posterSource(posterNo)}`;
 }
-export const REGISTER_URL = registerUrl();
 
 /** The sign-up QR code as ink pixels, drawn from the link above. */
 export function RegisterQr({ size, fill = EL.ink, posterNo, src }: { size: number; fill?: string; posterNo?: number; src?: string }) {

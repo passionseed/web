@@ -13,7 +13,7 @@ const STEPS = [
   { title: "อัดคลิป แล้วโพสต์", body: "ขออนุญาตก่อนอัดทุกครั้ง แล้วโพสต์ใน #progress ก่อน Day\u00a02" },
 ];
 
-export const INTERVIEW_PROMPT = `I'm a high school student. I have an idea for a product, and I'm going to talk to 15–20 people who might use it. My goal is NOT to prove my idea is good. My goal is to understand their real life and problems so I can design something better.
+const INTERVIEW_PROMPT = `I'm a high school student. I have an idea for a product, and I'm going to talk to 15–20 people who might use it. My goal is NOT to prove my idea is good. My goal is to understand their real life and problems so I can design something better.
 
 Don't give me a list of questions. Instead:
 1. Ask me 3 questions about my idea and who I'm talking to.

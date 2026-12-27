@@ -1,0 +1,200 @@
+/* A plain page on the site's night: one column, a way back, a title, then
+   rows split by hairlines. No cards. Colours and buttons come from site.css. */
+
+.page {
+  max-width: 760px;
+  margin-inline: auto;
+  padding: 20px 20px 88px;
+}
+.wide {
+  max-width: var(--site-max);
+}
+@media (min-width: 1024px) {
+  .page {
+    padding-block: 40px 120px;
+  }
+}
+
+.back {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--site-secondary);
+  transition: color 0.18s;
+}
+.back > svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+  color: var(--site-accent);
+  transition: translate 0.25s var(--site-press);
+}
+.back:active > svg {
+  translate: -4px 0;
+}
+
+.title {
+  margin-top: 12px;
+  font-family: var(--site-font-display);
+  font-size: clamp(34px, 9.2vw, 52px);
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+/* A headline that is a whole sentence. */
+.titleLong {
+  font-size: clamp(29px, 7.6vw, 44px);
+}
+.lede {
+  margin-top: 12px;
+  max-width: 40rem;
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: var(--site-secondary);
+}
+.meta {
+  margin-top: 6px;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--site-muted);
+}
+
+.section {
+  margin-top: 56px;
+}
+@media (min-width: 1024px) {
+  .section {
+    margin-top: 80px;
+  }
+}
+.h2 {
+  font-family: var(--site-font-display);
+  font-size: clamp(24px, 6.2vw, 32px);
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.text {
+  margin-top: 10px;
+  max-width: 42rem;
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: var(--site-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+@media (max-width: 479px) {
+  .actions > :global(.site-button) {
+    width: 100%;
+  }
+}
+
+/* ---------- Rows ---------- */
+
+.rows {
+  margin-top: 28px;
+  border-bottom: 1px solid var(--site-hair);
+}
+.h2 + .rows {
+  margin-top: 16px;
+}
+.rows > li,
+.rows > article {
+  border-top: 1px solid var(--site-hair);
+}
+.row {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: 16px;
+  padding-block: 18px;
+}
+.rowTop {
+  align-items: flex-start;
+}
+.rowBody {
+  display: block;
+  min-width: 0;
+  flex: 1;
+}
+.rowTitle {
+  display: block;
+  font-family: var(--site-font-display);
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--site-paper);
+  transition: color 0.18s;
+}
+.rowMeta {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--site-muted);
+}
+.rowText {
+  display: block;
+  margin-top: 4px;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--site-secondary);
+}
+.arrow {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: none;
+  color: var(--site-accent);
+  transition: translate 0.25s var(--site-press);
+}
+.rowTop > .arrow {
+  margin-top: 0.3rem;
+}
+a.row:active .rowTitle {
+  color: var(--site-accent);
+}
+a.row:active .arrow {
+  translate: 4px 0;
+}
+
+/* Two columns of rows on a computer. */
+@media (min-width: 1024px) {
+  .two {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 56px;
+  }
+}
+
+@media (hover: hover) {
+  .back:hover {
+    color: var(--site-paper);
+  }
+  a.row:hover .rowTitle {
+    color: var(--site-accent);
+  }
+  a.row:hover .arrow {
+    translate: 4px 0;
+  }
+}
+.back:focus-visible,
+.row:focus-visible {
+  outline: 2px solid var(--site-paper);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .back > svg,
+  .arrow {
+    transition: none;
+  }
+}

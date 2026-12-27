@@ -56,11 +56,11 @@ export const ROLE_LABELS: Record<AdminUserRole, string> = {
   "passion-seed-team": "PassionSeed team",
 };
 
-export function isAdminUserRole(value: unknown): value is AdminUserRole {
+function isAdminUserRole(value: unknown): value is AdminUserRole {
   return typeof value === "string" && (ADMIN_USER_ROLES as readonly string[]).includes(value);
 }
 
-export function isPrimaryRole(value: unknown): value is PrimaryRole {
+function isPrimaryRole(value: unknown): value is PrimaryRole {
   return typeof value === "string" && (PRIMARY_ROLES as readonly string[]).includes(value);
 }
 
@@ -71,7 +71,7 @@ export function isPrimaryRole(value: unknown): value is PrimaryRole {
 export const ADMIN_USERS_PAGE_SIZE = 25;
 export const ADMIN_USERS_MAX_PAGE_SIZE = 100;
 
-export type AdminUsersSort = "newest" | "oldest";
+type AdminUsersSort = "newest" | "oldest";
 
 export interface AdminUsersQuery {
   q: string;
@@ -136,7 +136,7 @@ export function adminUsersQueryToParams(
 // Search filter
 // ---------------------------------------------------------------------------
 
-export const USER_SEARCH_COLUMNS = ["username", "full_name", "email"] as const;
+const USER_SEARCH_COLUMNS = ["username", "full_name", "email"] as const;
 export function buildUserSearchFilter(raw: string): string | null {
   return buildIlikeSearchFilter(raw, USER_SEARCH_COLUMNS);
 }
@@ -146,7 +146,7 @@ export function buildUserSearchFilter(raw: string): string | null {
 // ---------------------------------------------------------------------------
 
 /** Explicit columns only: no birth dates or other sensitive fields. */
-export const ADMIN_USER_PROFILE_COLUMNS =
+const ADMIN_USER_PROFILE_COLUMNS =
   "id, username, full_name, email, avatar_url, discord_uid, created_at";
 
 export interface AdminUserRow {

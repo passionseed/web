@@ -1,4 +1,11 @@
-import { Routes, escapeMarkdown, type RESTPostAPIChannelMessageJSONBody } from "discord.js";
+import {
+  OverwriteType,
+  PermissionFlagsBits,
+  Routes,
+  escapeMarkdown,
+  type APIOverwrite,
+  type RESTPostAPIChannelMessageJSONBody,
+} from "discord.js";
 
 import type { ElementalFeature, ElementalRuntime } from "../context";
 import { TEAM_NOTES_POST } from "../copy/teamNotes";
@@ -18,7 +25,15 @@ import { teamNotesUrl } from "./vcboard";
  * live in elemental_team_memos, which the bot functions never read, and
  * isPostable still checks every row's kind before anything is sent. The post is in
  * the team's own channel (team, staff and the bot see it), never a DM, and
- * carries no staff name. Mentions never ping.
+ * carries no staff name.
+ *
+ * Pings (Big, 2026-12-07): the post @mentions the team's students, and only
+ * them. Students are the channel's member-type overwrites that allow View
+ * (channels.ts gives staff role-type overwrites, and the bot's own member
+ * overwrite is left out), read fresh from the channel before each post.
+ * allowed_mentions names those users only: never @everyone, @here or a role,
+ * and a mention typed inside the note never pings. If the channel cannot be
+ * read, the note is still posted, pinging nobody.
  *
  * Every POLL_MS: read up to BATCH due notes per guild (at least 2 minutes
  * old, so a writer can still delete a mis-sent note; only notes written after
@@ -40,6 +55,12 @@ export const SINCE_GRACE_MS = 30 * 60_000;
 export const BODY_MAX = 1_500;
 /** Discord's limit is 2,000 characters; the whole formatted message stays under this. */
 export const MESSAGE_MAX = 1_900;
+/**
+ * At most this many students pinged. Discord allows 100 users in
+ * allowed_mentions, but 25 mentions (about 600 characters) already leave the
+ * note most of MESSAGE_MAX; a team is far smaller.
+ */
+export const PING_MAX = 25;
 
 export interface DueNote {
   note_id: string;
@@ -67,24 +88,52 @@ export function isPostable(row: Partial<DueNote> | null | undefined): row is Due
 }
 
 /**
- * The message: the note quoted, markdown escaped, nobody pinged. Cut so the
- * final message (after escaping, the "> " on every line and the link) fits
- * MESSAGE_MAX: a long or many-line note is shortened, never refused.
+ * The team's students in a channel's overwrites: member-type overwrites that
+ * allow View, never the bot, real ids only, at most PING_MAX. Role overwrites
+ * (staff, @everyone) are never read as people.
  */
-export function postBody(row: DueNote): RESTPostAPIChannelMessageJSONBody {
+export function studentIds(overwrites: readonly APIOverwrite[] | null | undefined, botId: string | null | undefined): string[] {
+  const ids: string[] = [];
+  for (const o of overwrites ?? []) {
+    if (o.type !== OverwriteType.Member || o.id === botId || !isSnowflake(o.id) || ids.includes(o.id)) continue;
+    let allow: bigint;
+    try {
+      allow = BigInt(o.allow);
+    } catch {
+      continue;
+    }
+    if ((allow & PermissionFlagsBits.ViewChannel) === 0n) continue;
+    ids.push(o.id);
+    if (ids.length >= PING_MAX) break;
+  }
+  return ids;
+}
+
+/**
+ * The message: the students' mentions on the first line, then the note
+ * quoted, markdown escaped. Only the listed students are pinged. Cut so the
+ * final message (mentions, escaping, the "> " on every line and the link
+ * included) fits MESSAGE_MAX: a long or many-line note is shortened, never
+ * refused.
+ */
+export function postBody(row: DueNote, students: readonly string[] = []): RESTPostAPIChannelMessageJSONBody {
+  const users = students.filter(isSnowflake).slice(0, PING_MAX);
+  const lead = users.length ? `${users.map((id) => `<@${id}>`).join(" ")}\n` : "";
   const url = isUuid(row.hackathon_team_id) ? teamNotesUrl(row.hackathon_team_id) : null;
   let text = row.body.trim().slice(0, BODY_MAX);
   const cut = text.length < row.body.trim().length;
-  let content = TEAM_NOTES_POST.post(escapeMarkdown(text) + (cut ? "…" : ""), url);
+  let content = lead + TEAM_NOTES_POST.post(escapeMarkdown(text) + (cut ? "…" : ""), url);
   while (content.length > MESSAGE_MAX && text.length > 0) {
     text = text.slice(0, Math.max(0, text.length - Math.max(50, content.length - MESSAGE_MAX)));
-    content = TEAM_NOTES_POST.post(`${escapeMarkdown(text)}…`, url);
+    content = lead + TEAM_NOTES_POST.post(`${escapeMarkdown(text)}…`, url);
   }
-  return { content, allowed_mentions: { parse: [] } };
+  return { content, allowed_mentions: users.length ? { parse: [], users } : { parse: [] } };
 }
 
 export interface TeamNotesPorts {
   due(guildId: string, since: Date): Promise<DueNote[]>;
+  /** The students to ping in this channel (studentIds). May throw: the note is then posted with no pings. */
+  students(channelId: string): Promise<string[]>;
   post(channelId: string, body: RESTPostAPIChannelMessageJSONBody): Promise<void>;
   mark(guildId: string, noteIds: string[]): Promise<number>;
 }
@@ -123,8 +172,14 @@ export async function postDueNotes(
         await mark(guildId, [row.note_id]);
         continue;
       }
+      let students: string[] = [];
       try {
-        await ports.post(row.channel_id as string, postBody(row));
+        students = await ports.students(row.channel_id as string);
+      } catch (error) {
+        console.warn(`[elemental] team notes: students not read (${code(error)}), posting with no pings`);
+      }
+      try {
+        await ports.post(row.channel_id as string, postBody(row, students));
       } catch (error) {
         console.warn(`[elemental] team notes: post failed (${code(error)})`);
         continue;
@@ -140,12 +195,21 @@ export async function postDueNotes(
 }
 
 interface Rest {
+  get(route: string): Promise<unknown>;
   post(route: string, options?: unknown): Promise<unknown>;
 }
 
 function discordPorts(rt: ElementalRuntime): TeamNotesPorts {
   return {
     due: (guildId, since) => rt.api.rows<DueNote>(DUE_FN, guildId, since.toISOString(), BATCH),
+    students: async (channelId) => {
+      const botId = rt.client.user?.id;
+      if (!botId) throw Object.assign(new Error("no bot user"), { code: "no_bot_user" });
+      const channel = (await (rt.client.rest as unknown as Rest).get(Routes.channel(channelId))) as {
+        permission_overwrites?: APIOverwrite[];
+      } | null;
+      return studentIds(channel?.permission_overwrites, botId);
+    },
     post: async (channelId, body) => {
       await (rt.client.rest as unknown as Rest).post(Routes.channelMessages(channelId), { body });
     },

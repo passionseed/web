@@ -31,7 +31,7 @@ See the [deployment runbook](docs/operations/DEPLOYMENT_SETUP.md).
    why, what to look at closely, then everything else folded away. Say what changed for the
    person using it, not which files moved. No tool footer such as "Generated with Claude Code".
 2. **CI must pass before merging.** The `build` check runs lint, tests, and `pnpm build`. Run `pnpm lint && pnpm test && pnpm build` locally before pushing.
-3. **Check a CSII preview** for any UI change. Add `csii-preview` to a ready PR from this repository. Within about 15 minutes it opens at `https://pr-<number>.passionseed.org` (sign in with a `@passionseed.org` email).
+3. **Check the CSII preview** for any UI change. Every PR from this repository gets one, drafts included, usually a few minutes after each push. A comment on the PR and its `CSII preview` check show its progress, and it opens at `https://pr-<number>.passionseed.org` (sign in with a `@passionseed.org` email). If the build fails, the comment shows the log; add the `csii-redeploy` label to retry without a new push.
 4. **Squash-merge.** The branch is deleted automatically after merging.
 5. **Admin bypass is for emergencies only** (production down). Open a follow-up pull request explaining the bypass.
 
@@ -47,10 +47,16 @@ other. `scripts/worktree.sh` does the routine parts.
 **Starting work**
 
 1. Never edit in the main checkout (`~/dev/passionseed/web`). It stays on `main` with no changes, and it is where the other worktrees link their env files from.
-2. Start each task in a new worktree on a fresh branch from `origin/main`: `scripts/worktree.sh new feat/short-name`. This creates `../web-worktrees/feat-short-name`, links the env files, and runs `pnpm install`.
-3. A worktree made by a tool (T3 Code, `claude --worktree`, Superset) is fine. Run `scripts/worktree.sh setup` in it first if `.env.local` is missing.
+2. Start each task in a new worktree on a fresh branch from `origin/main`: `scripts/worktree.sh new feat/short-name`. This creates `../web-worktrees/feat-short-name`, leaves out the heavy media in `output/`, links the env files, and runs `pnpm install`.
+3. A worktree made by a tool (T3 Code, `claude --worktree`, Superset) is fine. Run `scripts/worktree.sh setup` in it first, always: it slims the worktree, links the env files and installs packages.
 4. Worktrees do not copy ignored files. `.env`, `.env.local` and `.env.production` are links to the main checkout's files, so never edit them from a worktree, and never commit them.
 5. Name branches `feat/`, `fix/`, `docs/`, `chore/`, `perf/` or `proto/` plus a short slug. A multi-branch project uses one `proj/<name>` branch and merges its parts into it.
+
+**Keeping worktrees small**
+
+- Worktrees leave out the images and videos in `output/`, about 300 MB each. The files are still in git, so `git status` saying "You are in a sparse checkout" is normal. Do not commit them as deleted, and do not copy them in by hand.
+- To look at one of those files, open it in the main checkout. To add or change some, run `scripts/worktree.sh full` first, then `scripts/worktree.sh slim` after you push.
+- Install packages with `pnpm install` only. pnpm shares its files between worktrees, so an install takes almost no extra disk. npm makes a full copy of about 1.7 GB.
 
 **While working**
 

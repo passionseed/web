@@ -314,13 +314,51 @@ describe("lessons schema", () => {
     expect(lessonProblems(LESSONS)).toEqual([]);
   });
 
-  it("every shipped part has a real clip and a stretch that fits it", () => {
+  it("every shipped part has a real clip (YouTube or Drive) and a stretch that fits it", () => {
     for (const lesson of SHIPPED) {
       for (const part of lesson.parts) {
-        expect(part.youtubeId).toMatch(/^[A-Za-z0-9_-]{11}$/);
+        if (part.driveId !== undefined) {
+          expect(part.driveId).toMatch(/^[A-Za-z0-9_-]{25,}$/);
+          expect(part.youtubeId ?? null).toBeNull();
+        } else {
+          expect(part.youtubeId).toMatch(/^[A-Za-z0-9_-]{11}$/);
+        }
         if (part.end !== undefined) expect(part.end).toBeGreaterThan(part.start ?? 0);
       }
     }
+  });
+
+  // A sample lesson on Google Drive: one file per part, so no start or end.
+  const DRIVE_ID = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123";
+  const DRIVE_LESSON: Lesson = {
+    id: "drive-sample",
+    title: "Drive sample",
+    thumbnail: "/elemental/lessons/drive-sample.jpg",
+    parts: [
+      { title: "p1", driveId: DRIVE_ID, stop: { kind: "question", prompt: "q" } },
+      { title: "p2", driveId: `${DRIVE_ID}b`, stop: null },
+    ],
+  };
+
+  it("takes a Drive lesson with a thumbnail", () => {
+    expect(lessonProblems([DRIVE_LESSON])).toEqual([]);
+  });
+
+  it("refuses a bad Drive id, a part with both clips, and a Drive part with a stretch", () => {
+    const withPart = (extra: Partial<Lesson["parts"][number]>): Lesson => ({ ...DRIVE_LESSON, parts: [{ ...DRIVE_LESSON.parts[1], ...extra }] });
+    expect(lessonProblems([withPart({ driveId: "short" })])).toEqual([expect.stringContaining("not a Drive file id")]);
+    expect(lessonProblems([withPart({ driveId: `${DRIVE_ID}/view` })])).toEqual([expect.stringContaining("not a Drive file id")]);
+    expect(lessonProblems([withPart({ youtubeId: "dQw4w9WgXcQ" })])).toEqual([expect.stringContaining("both youtubeId and driveId")]);
+    expect(lessonProblems([withPart({ youtubeId: null })])).toEqual([]);
+    expect(lessonProblems([withPart({ start: 10 })])).toEqual([expect.stringContaining("no start or end")]);
+    expect(lessonProblems([withPart({ end: 10 })])).toEqual([expect.stringContaining("no start or end")]);
+  });
+
+  it("refuses a thumbnail outside /elemental/lessons/ or not a jpg", () => {
+    for (const thumbnail of ["/elemental/lessons/a.png", "https://example.com/a.jpg", "/elemental/a.jpg", "/elemental/lessons/../x.jpg", ""]) {
+      expect(lessonProblems([{ ...DRIVE_LESSON, thumbnail }])).toEqual([expect.stringContaining("thumbnail")]);
+    }
+    expect(lessonProblems([{ ...DRIVE_LESSON, thumbnail: "/elemental/lessons/2026-12-07/drive-sample.jpg" }])).toEqual([]);
   });
 
   it("refuses a stretch that ends before it starts", () => {

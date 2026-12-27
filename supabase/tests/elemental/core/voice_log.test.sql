@@ -17,6 +17,8 @@ DECLARE
   r jsonb;
 BEGIN
   INSERT INTO t VALUES ('a', a);
+  -- Everyone here said "ok" to the voice-log notice (20261208000000_elemental_voice_consent.sql).
+  PERFORM public.elemental_bot_voice_consent_set(pg_temp.g_real(), pg_temp.uid(n), 'ok', 'voice-1') FROM generate_series(1, 3) n;
   PERFORM public.elemental_bot_team_set_channel(pg_temp.g_real(), a, pg_temp.chan(1), NULL, NULL, true);
   PERFORM public.elemental_bot_team_set_voice(pg_temp.g_real(), a, room, true);
 

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { cleanNoteBody, isTeamId, parseNoteKind, parseOnsiteScore, teamNotesHref } from "@/lib/hackathon/elemental/team-notes";
+import { parseRubric, rubricToScore } from "@/lib/hackathon/elemental/onsite-rubric";
 import { addTeamNote, deleteOwnTeamNote, resolveTeamNotesViewer, setOnsiteScore } from "@/lib/supabase/elemental-team-notes";
 import { createClient } from "@/utils/supabase/server";
 
@@ -40,6 +41,17 @@ export async function setOnsiteScoreAction(formData: FormData): Promise<void> {
   const staff = await staffFor(teamId);
   if (!staff) return;
   await setOnsiteScore(teamId, staff.userId, score);
+  revalidatePath(teamNotesHref(teamId));
+}
+
+/** The three criteria sliders (onsite-rubric.ts): saved with the 0-100 score the island rank reads. */
+export async function setOnsiteRubricAction(formData: FormData): Promise<void> {
+  const teamId = String(formData.get("teamId") ?? "");
+  const rubric = parseRubric((field) => formData.get(field));
+  if (!rubric) return;
+  const staff = await staffFor(teamId);
+  if (!staff) return;
+  await setOnsiteScore(teamId, staff.userId, rubricToScore(rubric), rubric);
   revalidatePath(teamNotesHref(teamId));
 }
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { RadarTerritoryExperience } from "@/components/radar/RadarTerritoryExperience";
+import { SiteChrome } from "@/components/site/SiteChrome";
 import { getCachedTerritory } from "@/lib/radar/territory";
 
 export const revalidate = 300;
@@ -30,5 +31,9 @@ export default async function RadarTerritoryPage({
 
   if (!territory || territory.professions.length === 0) notFound();
 
-  return <RadarTerritoryExperience territory={territory} />;
+  return (
+    <SiteChrome src="radar" stars>
+      <RadarTerritoryExperience territory={territory} />
+    </SiteChrome>
+  );
 }

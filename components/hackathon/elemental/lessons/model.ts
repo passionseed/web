@@ -1,4 +1,4 @@
-import { YOUTUBE_ID_PATTERN, type Lesson, type LessonGroup } from "@/lib/elemental/web/lessons";
+import { DRIVE_ID_PATTERN, YOUTUBE_ID_PATTERN, type Lesson, type LessonGroup } from "@/lib/elemental/web/lessons";
 import type { LessonViewer } from "@/lib/elemental/web/learn-actions";
 
 /** Where the lessons live. */
@@ -72,12 +72,32 @@ export function lessonStatus(lesson: Lesson, viewer: LessonViewer): LessonListSt
  * (the clip is still TODO) or not a YouTube id. start and end (whole seconds)
  * play one stretch of a longer video.
  */
-export function clipUrl(youtubeId: string | null, start?: number, end?: number): string | null {
+export function clipUrl(youtubeId: string | null | undefined, start?: number, end?: number): string | null {
   if (!youtubeId || !YOUTUBE_ID_PATTERN.test(youtubeId)) return null;
   const params = new URLSearchParams({ rel: "0", playsinline: "1", modestbranding: "1" });
   if (start !== undefined && Number.isInteger(start) && start > 0) params.set("start", String(start));
   if (end !== undefined && Number.isInteger(end) && end > (start ?? 0)) params.set("end", String(end));
   return `https://www.youtube-nocookie.com/embed/${youtubeId}?${params.toString()}`;
+}
+
+/**
+ * Drive's embeddable player for a Drive file, or null when the id is missing
+ * or not a Drive file id. The file must be shared "anyone with the link".
+ */
+export function driveClipUrl(driveId: string | undefined): string | null {
+  if (!driveId || !DRIVE_ID_PATTERN.test(driveId)) return null;
+  return `https://drive.google.com/file/d/${driveId}/preview`;
+}
+
+/**
+ * A lesson card's picture: the lesson's own thumbnail, else the first part's
+ * YouTube thumbnail, else null (the card shows a plain placeholder).
+ */
+export function lessonThumbnail(lesson: Lesson): string | null {
+  if (lesson.thumbnail) return lesson.thumbnail;
+  const youtubeId = lesson.parts[0]?.youtubeId;
+  if (youtubeId && YOUTUBE_ID_PATTERN.test(youtubeId)) return `https://i.ytimg.com/vi/${youtubeId}/mqdefault.jpg`;
+  return null;
 }
 
 /** The OAuth return URL that brings the viewer back to `next` (0.0.0.0 and [::] become localhost, where the PKCE cookie lives). */

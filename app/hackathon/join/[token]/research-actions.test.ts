@@ -2,7 +2,7 @@
 
 import { HAND_IN_DEADLINE, HAND_IN_NOT_YET_TH, KICKOFF_AT, RESEARCH_VOICE_TH } from "@/lib/hackathon/elemental/research";
 
-import { sendParentLink, setStudentResearchChoice, submitHandIn, submitQuestionnaire } from "./research-actions";
+import { getParentShareLink, handInUploadUrl, sendParentLink, setStudentResearchChoice, submitHandIn, submitQuestionnaire } from "./research-actions";
 
 jest.mock("server-only", () => ({}));
 jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
@@ -54,24 +54,54 @@ let mockReg: Record<string, unknown> | null;
 let mockTeam: { name: string; ready: boolean; parent: string; answered: boolean }[];
 
 const mockSaveHandIn = jest.fn(async () => undefined);
+let mockExistingHandIn: { submittedAt: string } | null = null;
 const mockSaveResponse = jest.fn(async () => undefined);
 const mockSetStudentResearchOptIn = jest.fn(async () => undefined);
+const mockOpenShared = jest.fn(async () => ({ token: "b".repeat(43), expiresAt: "2026-12-15T10:00:00.000Z" }));
 const mockSetParentLink = jest.fn(async () => ({ token: "a".repeat(43), expiresAt: "2026-12-15T10:00:00.000Z" }));
 jest.mock("@/lib/supabase/hackathon-research", () => ({
   getRegistrationForResearch: async () => mockReg,
   teamReadiness: async () => mockTeam,
-  getHandIn: async () => null,
+  getHandIn: async () => mockExistingHandIn,
   saveHandIn: (...a: unknown[]) => mockSaveHandIn(...(a as [])),
   saveResponse: (...a: unknown[]) => mockSaveResponse(...(a as [])),
   setParentLink: (...a: unknown[]) => mockSetParentLink(...(a as [])),
+  openSharedParentLink: (...a: unknown[]) => mockOpenShared(...(a as [])),
   setStudentResearchOptIn: (...a: unknown[]) => mockSetStudentResearchOptIn(...(a as [])),
   markParentEmailSent: async () => undefined,
   parentEmailsSentToday: async () => 0,
   parentEmailCapReached: (n: number) => n >= 3,
 }));
 
+// Files the team "uploaded": every key under its own prefix is there and small.
+let mockHead: { size: number } | null = { size: 1000 };
+jest.mock("@/lib/backblaze", () => ({
+  b2: {
+    headObject: async () => mockHead,
+    publicUrl: (k: string) => `https://bucket.s3.backblazeb2.com/${k}`,
+    getPresignedPutUrl: async (k: string) => `https://signed.example/${k}`,
+  },
+}));
+let mockTeamElement: string | null = "earth";
+let mockChangeResult: { state: string } = { state: "set" };
+const mockChangeTeamElement = jest.fn(async (_input: unknown) => mockChangeResult);
+jest.mock("@/lib/supabase/elemental-team-element", () => ({
+  loadTeamElement: async () => mockTeamElement,
+  changeTeamElement: (input: unknown) => mockChangeTeamElement(input),
+}));
+
 const TOKEN = "0123456789abcdef0123456789abcdef";
-const handIn = { token: TOKEN, projectName: "ดินดี", videoUrl: "https://youtu.be/x", description: "เครื่องวัดสารหนูราคาถูกสำหรับชุมชน" };
+const PREFIX = "hackathon/elemental/handins/elemental-2026/t1/";
+const handIn = {
+  token: TOKEN,
+  projectName: "ดินดี",
+  element: "fire",
+  problemTh: "ชุมชนไม่รู้ว่าน้ำบ่อมีสารหนู",
+  description: "เครื่องวัดสารหนูราคาถูกสำหรับชุมชน",
+  video: `${PREFIX}video-0123456789ab.mp4`,
+  cover: `${PREFIX}cover-0123456789ab.jpg`,
+  screenshots: [`${PREFIX}screenshot-0123456789ab.png`],
+};
 
 beforeEach(() => {
   mockUser = { id: "user-1" };
@@ -88,6 +118,11 @@ beforeEach(() => {
     members: [member],
   };
   mockTeam = [{ name: "มิว", ready: true, parent: "agreed", answered: true }];
+  mockHead = { size: 1000 };
+  mockTeamElement = "earth";
+  mockChangeResult = { state: "set" };
+  mockChangeTeamElement.mockClear();
+  mockSaveHandIn.mockClear();
   jest.useFakeTimers({ now: new Date("2026-12-08T12:00:00Z"), doNotFake: ["nextTick", "setImmediate"] });
 });
 afterEach(() => jest.useRealTimers());
@@ -122,11 +157,70 @@ describe("submitHandIn", () => {
   });
   it("saves once the whole team is ready", async () => {
     expect(await submitHandIn(handIn)).toEqual({ ok: true });
-    expect(mockSaveHandIn).toHaveBeenCalledWith(expect.objectContaining({ key: "t1", userId: "user-1", projectName: "ดินดี" }));
+    expect(mockSaveHandIn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        key: "t1",
+        userId: "user-1",
+        projectName: "ดินดี",
+        videoUrl: `https://bucket.s3.backblazeb2.com/${PREFIX}video-0123456789ab.mp4`,
+        videoKey: `${PREFIX}video-0123456789ab.mp4`,
+        coverImageUrl: `https://bucket.s3.backblazeb2.com/${PREFIX}cover-0123456789ab.jpg`,
+        screenshotUrls: [`https://bucket.s3.backblazeb2.com/${PREFIX}screenshot-0123456789ab.png`],
+      }),
+    );
   });
-  it("closes after the deadline", async () => {
+  it("lets the team change its element here, and moves the team so judges follow (Angpao, 2026-12-10)", async () => {
+    expect(await submitHandIn(handIn)).toEqual({ ok: true });
+    expect(mockChangeTeamElement).toHaveBeenCalledWith({ registrationId: "r1", teamId: "t1", element: "fire" });
+    expect(mockSaveHandIn).toHaveBeenCalledWith(expect.objectContaining({ element: "fire" }));
+  });
+  it("leaves the team alone when the element is the same", async () => {
+    expect(await submitHandIn({ ...handIn, element: "earth" })).toEqual({ ok: true });
+    expect(mockChangeTeamElement).not.toHaveBeenCalled();
+  });
+  it("refuses an element change once the team handed in on Discord", async () => {
+    mockChangeResult = { state: "handed_in" };
+    expect(await submitHandIn(handIn)).toMatchObject({ ok: false, error: expect.stringContaining("Discord") });
+    expect(mockSaveHandIn).not.toHaveBeenCalled();
+  });
+  it("takes a hand-in without a cover", async () => {
+    expect(await submitHandIn({ ...handIn, cover: "" })).toEqual({ ok: true });
+    expect(mockSaveHandIn).toHaveBeenCalledWith(expect.objectContaining({ coverImageUrl: null }));
+  });
+  it("refuses a file outside the team's own folder, or one that never finished uploading", async () => {
+    const other = "hackathon/elemental/handins/elemental-2026/t2/cover-0123456789ab.jpg";
+    expect(await submitHandIn({ ...handIn, cover: other })).toMatchObject({ ok: false });
+    expect(await submitHandIn({ ...handIn, cover: "https://evil.example/x.jpg" })).toMatchObject({ ok: false });
+    mockHead = null;
+    expect(await submitHandIn(handIn)).toMatchObject({ ok: false, error: expect.stringContaining("อัปโหลด") });
+    expect(mockSaveHandIn).not.toHaveBeenCalled();
+  });
+  it("refuses a video over 500 MB even when the browser sent it anyway", async () => {
+    mockHead = { size: 501 * 1024 * 1024 };
+    expect(await submitHandIn(handIn)).toMatchObject({ ok: false, error: expect.stringContaining("ใหญ่เกินไป") });
+  });
+  it("needs a video", async () => {
+    expect(await submitHandIn({ ...handIn, video: "" })).toMatchObject({ ok: false, error: expect.stringContaining("คลิป") });
+  });
+  it("closes after the deadline for a team that handed in on time", async () => {
     jest.setSystemTime(new Date(HAND_IN_DEADLINE.getTime() + 60_000));
-    expect(await submitHandIn(handIn)).toEqual({ ok: false, error: "ปิดรับผลงานแล้ว" });
+    mockExistingHandIn = { submittedAt: new Date(HAND_IN_DEADLINE.getTime() - 60_000).toISOString() };
+    try {
+      expect(await submitHandIn(handIn)).toEqual({ ok: false, error: "ปิดรับผลงานแล้ว" });
+      expect(mockSaveHandIn).not.toHaveBeenCalled();
+    } finally {
+      mockExistingHandIn = null;
+    }
+  });
+  it("after the deadline, still takes a team with no hand-in, and lets it edit its late one (Angpao, 2026-12-13)", async () => {
+    jest.setSystemTime(new Date(HAND_IN_DEADLINE.getTime() + 3 * 24 * 60 * 60_000));
+    expect(await submitHandIn(handIn)).toEqual({ ok: true });
+    mockExistingHandIn = { submittedAt: new Date(HAND_IN_DEADLINE.getTime() + 2 * 24 * 60 * 60_000).toISOString() };
+    try {
+      expect(await submitHandIn(handIn)).toEqual({ ok: true });
+    } finally {
+      mockExistingHandIn = null;
+    }
   });
   it("doesn't open before kickoff, and says when it does (Big, 2026-12-01)", async () => {
     jest.setSystemTime(new Date(KICKOFF_AT.getTime() - 60_000));
@@ -347,5 +441,50 @@ describe("sendParentLink refuses the student's own address (security review of #
     expect(logged).toContain("example.com");
     expect(logged).not.toContain("parent@");
     info.mockRestore();
+  });
+});
+
+describe("handInUploadUrl", () => {
+  it("signs a key under the team's own folder", async () => {
+    const r = await handInUploadUrl({ token: TOKEN, kind: "video", contentType: "video/mp4", size: 10_000_000 });
+    expect(r).toMatchObject({ ok: true, ref: expect.stringMatching(/^hackathon\/elemental\/handins\/elemental-2026\/t1\/video-[0-9a-f-]+\.mp4$/) });
+  });
+  it("refuses a file that's too big or the wrong type before signing anything", async () => {
+    expect(await handInUploadUrl({ token: TOKEN, kind: "video", contentType: "video/mp4", size: 600 * 1024 * 1024 })).toMatchObject({ ok: false });
+    expect(await handInUploadUrl({ token: TOKEN, kind: "cover", contentType: "image/gif", size: 1000 })).toMatchObject({ ok: false });
+  });
+  it("needs the sign-up's own account", async () => {
+    mockUser = { id: "someone-else" };
+    expect(await handInUploadUrl({ token: TOKEN, kind: "cover", contentType: "image/png", size: 1000 })).toMatchObject({ ok: false });
+  });
+});
+
+describe("getParentShareLink (Big, 2026-12-10: the student opens or shares the link, no email)", () => {
+  it("returns the parent link and sends no email", async () => {
+    const result = await getParentShareLink({ token: TOKEN, memberId: "m1" });
+    expect(result).toEqual({ ok: true, url: expect.stringContaining(`/hackathon/elemental/parent/${"b".repeat(43)}`) });
+    expect(mockOpenShared).toHaveBeenCalledWith("m1", null);
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+  it("keeps the emailed address's link when there is one", async () => {
+    mockReg = { ...mockReg!, members: [{ ...member, parent_email: "p@example.com" }] };
+    await getParentShareLink({ token: TOKEN, memberId: "m1" });
+    expect(mockOpenShared).toHaveBeenCalledWith("m1", "p@example.com");
+  });
+  it("needs the sign-up's own account", async () => {
+    mockUser = null;
+    expect(await getParentShareLink({ token: TOKEN, memberId: "m1" })).toMatchObject({ ok: false });
+    expect(mockOpenShared).not.toHaveBeenCalled();
+  });
+  it("won't reopen after the parent said no or withdrew: their answer stands", async () => {
+    for (const patch of [{ parent_declined_at: "2026-12-02T00:00:00Z" }, { parent_withdrawn_at: "2026-12-02T00:00:00Z" }]) {
+      mockReg = { ...mockReg!, members: [{ ...member, parent_email: "p@example.com", ...patch }] };
+      expect(await getParentShareLink({ token: TOKEN, memberId: "m1" })).toMatchObject({ ok: false });
+    }
+    expect(mockOpenShared).not.toHaveBeenCalled();
+  });
+  it("is not needed at 20 and over", async () => {
+    mockReg = { ...mockReg!, members: [{ ...member, age: 20 }] };
+    expect(await getParentShareLink({ token: TOKEN, memberId: "m1" })).toMatchObject({ ok: false });
   });
 });

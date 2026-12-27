@@ -22,7 +22,7 @@ export type OwnerFilter = Owner | "all";
 /** Links from the Today strip into the pipeline: open one card, or the Speakers tab. */
 export const PIPELINE_ITEM_HASH = "#pipeline-item-";
 export const PIPELINE_SPEAKERS_HREF = "#pipeline-kind-speaker";
-export const pipelineItemHref = (id: string) => `${PIPELINE_ITEM_HASH}${id}`;
+const pipelineItemHref = (id: string) => `${PIPELINE_ITEM_HASH}${id}`;
 
 export type TodayRow = {
   key: string;

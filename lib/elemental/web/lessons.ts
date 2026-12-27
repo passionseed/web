@@ -30,6 +30,10 @@
 export const LESSON_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 /** A YouTube video id. */
 export const YOUTUBE_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
+/** A Google Drive file id (the part after /file/d/ in a share link). */
+export const DRIVE_ID_PATTERN = /^[A-Za-z0-9_-]{25,}$/;
+/** A lesson thumbnail: a .jpg under public/elemental/lessons/. */
+export const LESSON_THUMBNAIL_PATTERN = /^\/elemental\/lessons\/[A-Za-z0-9_-][A-Za-z0-9_./-]*\.jpg$/;
 /** Parts are numbered 0..50 in SQL. */
 export const LESSON_PARTS_MAX = 51;
 /** elemental_lesson_progress.answer is at most 1000 characters. */
@@ -69,9 +73,18 @@ export type LessonStopKind = LessonStop["kind"];
 
 export interface LessonPart {
   title: string;
-  /** The clip, or null while it is still to be picked (TODO): the player shows a placeholder. */
-  youtubeId: string | null;
-  /** Where the part starts in the clip, in whole seconds (default 0). */
+  /**
+   * The YouTube clip, or null (or left out) while it is still to be picked
+   * (TODO): the player shows a placeholder. Never set together with driveId.
+   */
+  youtubeId?: string | null;
+  /**
+   * A Google Drive video instead ("anyone with the link" can view), for
+   * lessons YouTube would not take. One Drive file per part, so a Drive part
+   * never has start or end. Never set together with youtubeId.
+   */
+  driveId?: string;
+  /** Where the part starts in the YouTube clip, in whole seconds (default 0). */
   start?: number;
   /** Where the part stops playing, in whole seconds from the clip's start, after `start` (default: the clip's end). */
   end?: number;
@@ -82,6 +95,12 @@ export interface LessonPart {
 export interface Lesson {
   id: string;
   title: string;
+  /**
+   * The list card's picture: a path like /elemental/lessons/<id>.jpg (the file
+   * lives in public/). Left out: the first part's YouTube thumbnail, else a
+   * plain placeholder.
+   */
+  thumbnail?: string;
   parts: readonly LessonPart[];
 }
 
@@ -90,7 +109,10 @@ export interface Lesson {
  * (L2 "Find your one person" and the session around it), cut into six lessons,
  * then three from that evening's build session (tools, SeedStack, design),
  * then six from the EnLAW guest talk of Sun 6 Dec (environmental law: the
- * Klity case, evidence, local powers). Q&A stretches are left out.
+ * Klity case, evidence, local powers) and eight of its Q&A answers, then ten
+ * from the Chiang Mai Breath Council talk that afternoon (smoke sources, fire
+ * data, corn, incentives, funding, volunteers, haze, hotspot KPIs, air data).
+ * Clips the YouTube upload cap blocked are on Google Drive, one file per part.
  * Each lesson is one unlisted video on the Passion Seed YouTube channel; a
  * part plays its stretch of that video (start/end), so the pause cards
  * burned into the video between parts are never shown here: the stop below
@@ -404,6 +426,230 @@ export const LESSONS: readonly Lesson[] = [
       { title: "ภารกิจหลักคือรัฐต้องดูแลด้วย", youtubeId: "Krm9fcvAsuU", start: 49, end: 136, stop: null },
     ],
   },
+  // EnLAW Q&A answers (Sun 6 Dec 2026), on Google Drive: the YouTube upload cap blocked them.
+  {
+    id: "enlaw-toxic-floods-and-climate-risk",
+    title: "นอกจากปัญหาสารปนเปื้อนในน้ำแล้ว ยังมีปัญหาอื่นที่เกี่ยวข้องกับน้ำไหม",
+    thumbnail: "/elemental/lessons/enlaw-toxic-floods-and-climate-risk.jpg",
+    parts: [{ title: "นอกจากปัญหาสารปนเปื้อนในน้ำแล้ว ยังมีปัญหาอื่นที่เกี่ยวข้องกับน้ำไหม", driveId: "1W-eHDbyGRi3-rNqYlm-x0aggur55lcmB", stop: null }],
+  },
+  {
+    id: "enlaw-remote-communities-reaching-state",
+    title: "สถานที่ที่ไม่มีโซเชียล ไม่มีหน่วยงานรัฐ รัฐบาลจะรับรู้ผลกระทบนี้ยังไง",
+    thumbnail: "/elemental/lessons/enlaw-remote-communities-reaching-state.jpg",
+    parts: [{ title: "สถานที่ที่ไม่มีโซเชียล ไม่มีหน่วยงานรัฐ รัฐบาลจะรับรู้ผลกระทบนี้ยังไง", driveId: "1OiCK58Bx2-lo1Wkhm-FnqG_sInitMgPD", stop: null }],
+  },
+  {
+    id: "enlaw-flood-retention-farmers-around-bangkok",
+    title: "ปัญหาเกี่ยวกับเกษตรกรในพื้นที่รับน้ำรอบกรุงเทพ เช่น อยุธยาและนครนายก",
+    thumbnail: "/elemental/lessons/enlaw-flood-retention-farmers-around-bangkok.jpg",
+    parts: [{ title: "ปัญหาเกี่ยวกับเกษตรกรในพื้นที่รับน้ำรอบกรุงเทพ เช่น อยุธยาและนครนายก", driveId: "1xHs7yUAZcVvtThXHlUYElq6tIOQmY4jp", stop: null }],
+  },
+  {
+    id: "enlaw-most-urgent-water-pollution-cases",
+    title: "เรื่องน้ำมีปัญหาเยอะมาก อยากให้เลือกมาหนึ่งปัญหาที่อิมแพคที่สุดตอนนี้",
+    thumbnail: "/elemental/lessons/enlaw-most-urgent-water-pollution-cases.jpg",
+    parts: [{ title: "เรื่องน้ำมีปัญหาเยอะมาก อยากให้เลือกมาหนึ่งปัญหาที่อิมแพคที่สุดตอนนี้", driveId: "1LVuj-MV8GsYLvyTPLCDGa9Uz9FpKM7gF", stop: null }],
+  },
+  {
+    id: "enlaw-pollution-map-app-for-action",
+    title: "เปิดแอปเป็นแมป ทำยังไงให้เรื่องมันใหญ่จนหน่วยงานที่เกี่ยวข้องต้องมาแก้",
+    thumbnail: "/elemental/lessons/enlaw-pollution-map-app-for-action.jpg",
+    parts: [{ title: "เปิดแอปเป็นแมป ทำยังไงให้เรื่องมันใหญ่จนหน่วยงานที่เกี่ยวข้องต้องมาแก้", driveId: "19xGoboUrZ_L8OQNJz3V4yub0wHJlqV-b", stop: null }],
+  },
+  {
+    id: "enlaw-clean-water-access-low-income",
+    title: "บ้านที่ไม่ค่อยมีเงินเขาจะหาน้ำที่มันสะอาดที่ไหน",
+    thumbnail: "/elemental/lessons/enlaw-clean-water-access-low-income.jpg",
+    parts: [{ title: "บ้านที่ไม่ค่อยมีเงินเขาจะหาน้ำที่มันสะอาดที่ไหน", driveId: "1Dpv_n1TZweO-TA93fda45H5wUCxttBQP", stop: null }],
+  },
+  {
+    id: "enlaw-loose-laws-and-youth-voice",
+    title: "ความล้มเหลวของรัฐบาลหรือเปล่าที่กฎหมายหละหลวม คนตัวเล็กๆ ช่วยอะไรได้",
+    thumbnail: "/elemental/lessons/enlaw-loose-laws-and-youth-voice.jpg",
+    parts: [{ title: "ความล้มเหลวของรัฐบาลหรือเปล่าที่กฎหมายหละหลวม คนตัวเล็กๆ ช่วยอะไรได้", driveId: "1dBccW_e_8BnOEtXQABbUnFDy8-xufAfR", stop: null }],
+  },
+  {
+    id: "enlaw-accessing-ngo-university-water-data",
+    title: "ข้อมูลของภาคเอกชนอื่นๆ เราสามารถเข้าถึงได้ไหม ต้องไปขอจากส่วนไหน",
+    thumbnail: "/elemental/lessons/enlaw-accessing-ngo-university-water-data.jpg",
+    parts: [{ title: "ข้อมูลของภาคเอกชนอื่นๆ เราสามารถเข้าถึงได้ไหม ต้องไปขอจากส่วนไหน", driveId: "1-iHOp5s1MhFShPPqxmDfVBIMCoEo9m6c", stop: null }],
+  },
+  // The สภาลมหายใจเชียงใหม่ talk (ปริศนา พรหมมา), Sun 6 Dec 2026, 16:30. Lesson 1 is on YouTube, the rest on Google Drive, one file per part.
+  {
+    id: "smoke-sources",
+    title: "แหล่งกำเนิดใหญ่ของเชียงใหม่",
+    parts: [
+      {
+        title: "การเผาในที่โล่งในพื้นที่เกษตรและป่าไม้",
+        youtubeId: "gjw_NmapFd4", end: 150,
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "อะไรบ้างที่ใช้ไฟได้ อะไรที่ใช้ไม่ได้?", placeholder: "พิมพ์คำตอบ" },
+      },
+      {
+        title: "แหล่งที่สองของเชียงใหม่ก็คือภาคเมือง",
+        youtubeId: "gjw_NmapFd4", start: 157, end: 205,
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "ช่วงที่อากาศปิด ทำไมแหล่งกำเนิดในภาคเมืองถึงไม่สามารถลอยขึ้นไปข้างบนได้?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "แหล่งที่สามของเชียงใหม่เป็นข้ามแดน", youtubeId: "gjw_NmapFd4", start: 212, end: 298, stop: null },
+    ],
+  },
+  {
+    id: "fire-data",
+    title: "เราต้องมาแยกแยะและจัดระเบียบ",
+    thumbnail: "/elemental/lessons/fire-data.jpg",
+    parts: [
+      {
+        title: "เอาข้อมูลหลายๆ ตัวมาอยู่ในแอปพลิเคชันจองเผา",
+        driveId: "1SvMUK6KX8f9TgEPivAZDUTi1CsDBXoZ7",
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "ถ้าลักลอบจุดกันคืนตีหนึ่งตีสอง ทำไมความเสียหายมันถึงเยอะมากกว่า?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "เปลี่ยนตัวชี้วัด จากใช้จุดความร้อน ใช้ดาวเทียม มาเป็นพื้นที่เผาไหม้แทน", driveId: "1Ps29Sif1K43npLKTG7thuFsMDT9tWNag", stop: null },
+    ],
+  },
+  {
+    id: "highland-corn",
+    title: "ที่ยังมีปัญหาอยู่คือข้าวโพด",
+    thumbnail: "/elemental/lessons/highland-corn.jpg",
+    parts: [
+      {
+        title: "แต่ที่เหลือเนี่ย คือลำต้นที่มันอยู่ที่แปลง",
+        driveId: "19mIsd741WmZLVmBAej5XTpxe_5FVztOd",
+        // The speaker's own question.
+        stop: { kind: "question", prompt: "นอกจากใช้ไฟ มันจะมีวิธีการอื่นไหม?", placeholder: "พิมพ์คำตอบ" },
+      },
+      {
+        title: "การพัฒนาระบบน้ำยากมากในพื้นที่ที่กฎหมายมันทับอยู่",
+        driveId: "1YWdLwwUmqYZdkwh6ea6WV3iDSp4ZavuS",
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "เวลาที่จะเปลี่ยนจากเกษตรข้าวโพด ไปเป็นเกษตรไม่ใช้ไฟ มันต้องมีอะไร?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "เชียงใหม่เคยมีประสบการณ์โมเดลแม่แจ่ม", driveId: "1IuGcPoz01BKTTIyUDgQnXRrmSW06GD_A", stop: null },
+    ],
+  },
+  {
+    id: "fire-app-mapping",
+    title: "เราใช้แอปพลิเคชันไฟดี มาตั้งแต่ปี 64",
+    thumbnail: "/elemental/lessons/fire-app-mapping.jpg",
+    parts: [
+      {
+        title: "กระบวนการที่ได้มาซึ่งแผน",
+        driveId: "1I0TJXh6pcH5_It5E4tn5SMJBRQy0utpX",
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "กระบวนการที่ได้มาซึ่งแผน ใครเป็นผู้รวบรวม ใครลงระบบไฟดี แล้วใครเป็นคนอนุมัติ?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "ต้องมาทำแผนด้วยกัน ป่าไม้กับชาวบ้าน", driveId: "131IpjS7FwMbHc9H0irrmR59k0Jk35RHY", stop: null },
+    ],
+  },
+  {
+    id: "incentives-not-bans",
+    title: "ห้ามอย่างเดียว ถ้าเราไม่เข้าใจแรงจูงใจเขา",
+    thumbnail: "/elemental/lessons/incentives-not-bans.jpg",
+    parts: [
+      {
+        title: "ให้คุณให้โทษ มาตรการทางเศรษฐศาสตร์",
+        driveId: "14ApuO_MtIgErNkUzSUJo0kGHjG9TcyPB",
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "ถ้ายังมีคนดื้อในหมู่บ้าน นอกจากบังคับอย่างเดียว เราใช้มาตรการอะไรเข้าไปจัดการได้บ้าง?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "ไฟที่มันเกิดซ้ำๆ อยู่จุดแต่ละจุด มันเพราะอะไร", driveId: "1iD7H4iRwwqnbQrV2M34g820gNVJ9qC5a", stop: null },
+    ],
+  },
+  {
+    id: "forest-funding",
+    title: "กลไกทางการเงินที่จะให้ชุมชนเขาได้มีกองทุน",
+    thumbnail: "/elemental/lessons/forest-funding.jpg",
+    parts: [
+      {
+        title: "กลไกการเงินในแบบที่เรียกว่า Carbon Credit",
+        driveId: "1fX1ySgFFGaEAOBkeOppINUxLEuO4q7Ue",
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "ถ้าชุมชนมาเข้าโครงการ Carbon Credit เกณฑ์ที่จะได้งบคืออะไร?", placeholder: "พิมพ์คำตอบ" },
+      },
+      {
+        title: "เป็นการฟอกเขียวให้ภาคเอกชนหรือเปล่า",
+        driveId: "1f7fDlwP-pUgTUkWRt8u8By6XKt28FcZm",
+        // The speaker's own question.
+        stop: { kind: "question", prompt: "มันเป็นการฟอกเขียวให้ภาคเอกชนหรือเปล่า?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "แนวคิดเรื่องแทนคุณนิเวศ", driveId: "1KOYsG2DUWXh0GKDpdUkf6S8cOhoZTvwG", stop: null },
+    ],
+  },
+  {
+    id: "fire-volunteers",
+    title: "อาสาสมัครดูแลไฟป่าจิตอาสา",
+    thumbnail: "/elemental/lessons/fire-volunteers.jpg",
+    parts: [
+      {
+        title: "ส่วนใหญ่ก็จะนำโดยผู้ใหญ่บ้าน",
+        driveId: "1UFNWDOV3DaPUf936FKHwWCvhzPmElR4r",
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "ในบ้านที่เข้มแข็งอย่างบ้านม้งดอยปุย เขาจัดเวรดูแลไฟป่ากันยังไง?", placeholder: "พิมพ์คำตอบ" },
+      },
+      {
+        title: "เพราะอายุเยอะเขาก็จะมีโรคประจำตัว",
+        driveId: "17IlTGeIqYeiaFe4Qs7QkhM1YYu_cy68N",
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "การทำประกันให้อาสาสมัครดูแลไฟ ยังติดเงื่อนไขหรือมีปัญหาอะไรบ้าง?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "ตั้งงบประมาณอุดหนุนไปที่ชุดอาสาสมัครระดับหมู่บ้าน", driveId: "1BDCyjMN31oEZ2jFoOqrj1Se9UUp_tgbO", stop: null },
+    ],
+  },
+  {
+    id: "cross-border",
+    title: "ทำงานกับฝั่งพม่าและลาวซึ่งมีควันข้ามแดน",
+    thumbnail: "/elemental/lessons/cross-border.jpg",
+    parts: [
+      {
+        title: "ปฏิบัติการสร้างการเปลี่ยนแปลงนี้ยากมาก",
+        driveId: "1CB9e65Tw6NWOWwEboPLZmtVqH6w48OjR",
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "ทำไมโครงการรัฐต่อรัฐกับฝั่งพม่าและลาว ถึงยังทำได้แค่สนับสนุนข้อมูล?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "ทำแนวกันไฟสองแผ่นดิน", driveId: "1i6U0dxXvyXLuGn_Sa3F7ayGU2fuJCud5", stop: null },
+    ],
+  },
+  {
+    id: "hotspot-kpis",
+    title: "ต้องไม่มีจุดความร้อน เป็นหมู่บ้านปลอดการเผา",
+    thumbnail: "/elemental/lessons/hotspot-kpis.jpg",
+    parts: [
+      {
+        title: "การสนับสนุนเป็นหมู่บ้านปลอดการเผาแบบนั้น",
+        driveId: "1LbWgo48cRMPNuotQEsrdIlHRBaiIHQ6X",
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "ถ้าใช้เกณฑ์ต้องไม่มีจุดความร้อน หมู่บ้านแบบไหนที่ได้?", placeholder: "พิมพ์คำตอบ" },
+      },
+      {
+        title: "ต่อให้หลบจุดความร้อนได้ ข้อมูลพื้นที่เผาไหม้มันจะปรากฏ",
+        driveId: "1TmlnObyAWHfxxGQHGYe_yNAJLOmK6YOz",
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "ทำไมใช้ข้อมูลจุดความร้อนอย่างเดียวถึงไม่พอ?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "จะไม่ไปดูว่าเขาทำจริงหรือไม่ทำจริง แต่จะเอาเกณฑ์ความสำเร็จมาวัดเลย", driveId: "1f7ltGaD6YAFLUt1p98hJDQnIOtQNKmZ2", stop: null },
+    ],
+  },
+  {
+    id: "air-data-tools",
+    title: "ดูข้อมูลดาวเทียม จุดความร้อน ค่าคุณภาพอากาศ พื้นที่เผาไหม้",
+    thumbnail: "/elemental/lessons/air-data-tools.jpg",
+    parts: [
+      {
+        title: "ดูข้อมูลดาวเทียม จุดความร้อน ค่าคุณภาพอากาศ พื้นที่เผาไหม้",
+        driveId: "1codToLSMB6bT-RKaofNkhviV6Fjm83Kg",
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "ในเว็บไซต์ War Room ชุมชน เราเข้าไปดูข้อมูลอะไรย้อนหลังได้บ้าง?", placeholder: "พิมพ์คำตอบ" },
+      },
+      {
+        title: "แหล่งข้อมูลขนาดใหญ่ ที่เขาจะเอามาใช้วางแผนและวัดผล",
+        driveId: "1MnPfVodVSYAZqbtrmKLdNvUgpMsTxboU",
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "แอปพวกนี้รวมข้อมูลอะไรบ้าง ที่เอามาใช้วางแผนและวัดผล?", placeholder: "พิมพ์คำตอบ" },
+      },
+    ],
+  },
 ];
 
 /** A section of the lesson list: the workshop its lessons were cut from. */
@@ -437,9 +683,14 @@ export const LESSON_GROUPS: readonly LessonGroup[] = [
   {
     when: "อา. 6 ธ.ค. · 10:30",
     title: "ทอล์กพิเศษจาก EnLAW",
-    lessonIds: ["klity", "connected-rivers", "pollution-evidence", "after-the-lawsuit", "local-government", "community-tools"],
+    lessonIds: ["klity", "connected-rivers", "pollution-evidence", "after-the-lawsuit", "local-government", "community-tools", "enlaw-toxic-floods-and-climate-risk", "enlaw-remote-communities-reaching-state", "enlaw-flood-retention-farmers-around-bangkok", "enlaw-most-urgent-water-pollution-cases", "enlaw-pollution-map-app-for-action", "enlaw-clean-water-access-low-income", "enlaw-loose-laws-and-youth-voice", "enlaw-accessing-ngo-university-water-data"],
     // 3 Shorts cut from the same talk (Unlisted, Passion Seed channel).
     shortsPlaylist: "https://www.youtube.com/playlist?list=PLXdUB0PsbHN8",
+  },
+  {
+    when: "อา. 6 ธ.ค. · 16:30",
+    title: "ทอล์กพิเศษจากสภาลมหายใจเชียงใหม่",
+    lessonIds: ["smoke-sources", "fire-data", "highland-corn", "fire-app-mapping", "incentives-not-bans", "forest-funding", "fire-volunteers", "cross-border", "hotspot-kpis", "air-data-tools"],
   },
 ];
 
@@ -465,14 +716,22 @@ export function lessonProblems(lessons: readonly Lesson[] = LESSONS): string[] {
     if (seen.has(lesson.id)) problems.push(`${at}: id is not unique`);
     seen.add(lesson.id);
     if (!lesson.title.trim()) problems.push(`${at}: title is empty`);
+    if (lesson.thumbnail !== undefined && !LESSON_THUMBNAIL_PATTERN.test(lesson.thumbnail)) {
+      problems.push(`${at}: thumbnail must be a .jpg path under /elemental/lessons/`);
+    }
     if (lesson.parts.length < 1) problems.push(`${at}: has no parts`);
     if (lesson.parts.length > LESSON_PARTS_MAX) problems.push(`${at}: more than ${LESSON_PARTS_MAX} parts`);
     lesson.parts.forEach((part, p) => {
       const where = `${at} part ${p}`;
       const last = p === lesson.parts.length - 1;
       if (!part.title.trim()) problems.push(`${where}: title is empty`);
-      if (part.youtubeId !== null && !YOUTUBE_ID_PATTERN.test(part.youtubeId)) {
+      if (part.youtubeId != null && !YOUTUBE_ID_PATTERN.test(part.youtubeId)) {
         problems.push(`${where}: youtubeId is not a YouTube id`);
+      }
+      if (part.driveId !== undefined) {
+        if (!DRIVE_ID_PATTERN.test(part.driveId)) problems.push(`${where}: driveId is not a Drive file id`);
+        if (part.youtubeId != null) problems.push(`${where}: has both youtubeId and driveId`);
+        if (part.start !== undefined || part.end !== undefined) problems.push(`${where}: a Drive part has no start or end`);
       }
       for (const key of ["start", "end"] as const) {
         const v = part[key];

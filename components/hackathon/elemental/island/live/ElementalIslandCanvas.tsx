@@ -30,12 +30,29 @@ export interface ElementalIslandCanvasProps {
   orientation: Orientation;
   /** liveVersion(plots, health): the art is rebuilt only when it changes. */
   version: string;
+  /** False: the decor layer leaves out the name tags and badge pips (the whole island; flags and lanterns stay). Default true. */
+  labels?: boolean;
+  /**
+   * The team names, fitted and placed as the picture draws them (native px):
+   * the page draws them as text over the canvas, sharp at any zoom, so the
+   * canvas leaves them out of its pixels. Called once per art build.
+   */
+  onLabels?: (labels: LiveLabel[]) => void;
+  /** Native px the canvas shows (layout.ts frame): the island and the sea out to the screen's edges. Default: the scene. */
+  crop?: { x: number; y: number; w: number; h: number };
   paused?: boolean;
   still?: boolean;
   className?: string;
   scroller?: RefObject<HTMLElement | null>;
   onReady?: () => void;
   onFail?: () => void;
+}
+
+/** A team name as the page draws it over the canvas: the fitted text and its label box, native px. */
+export interface LiveLabel {
+  slot: number;
+  text: string;
+  rect: { x: number; y: number; w: number; h: number };
 }
 
 /** How long the names font may take before the canvas gives up and the PNG stays. */
@@ -82,7 +99,7 @@ function useNamesFont(): FontState {
   return state;
 }
 
-export default function ElementalIslandCanvas({ plots, health, orientation, version, paused, still, className, scroller, onReady, onFail }: ElementalIslandCanvasProps) {
+export default function ElementalIslandCanvas({ plots, health, orientation, version, labels = true, onLabels, crop, paused, still, className, scroller, onReady, onFail }: ElementalIslandCanvasProps) {
   const font = useNamesFont();
   const names = typeof font === "object" ? font.names : null;
 
@@ -99,15 +116,25 @@ export default function ElementalIslandCanvas({ plots, health, orientation, vers
       );
       const f = elementalFrames(scene, { layout: orientation, health, names });
       const { width, height } = f.scene;
-      const decorPx = new Surface(width, height);
-      f.decor(decorPx, { health: false });
-      const decorCanvas = document.createElement("canvas");
-      decorCanvas.width = width;
-      decorCanvas.height = height;
-      const decorCtx = decorCanvas.getContext("2d");
-      if (!decorCtx) return null;
-      decorCtx.putImageData(new ImageData(new Uint8ClampedArray(decorPx.px.buffer as ArrayBuffer, decorPx.px.byteOffset, decorPx.px.byteLength), width, height), 0, 0);
+      // Two overlay layers: close up (number tags and pips; the names are the page's text) and the whole
+      // island (flags and lanterns only). The engine rebakes when the decor changes.
+      const bake = (tags: boolean): HTMLCanvasElement | null => {
+        const decorPx = new Surface(width, height);
+        f.decor(decorPx, { health: false, tags, names: false });
+        const decorCanvas = document.createElement("canvas");
+        decorCanvas.width = width;
+        decorCanvas.height = height;
+        const decorCtx = decorCanvas.getContext("2d");
+        if (!decorCtx) return null;
+        decorCtx.putImageData(new ImageData(new Uint8ClampedArray(decorPx.px.buffer as ArrayBuffer, decorPx.px.byteOffset, decorPx.px.byteLength), width, height), 0, 0);
+        return decorCanvas;
+      };
+      const close = bake(true);
+      const bare = bake(false);
+      if (!close || !bare) return null;
+      const named: LiveLabel[] = f.plots.flatMap((p) => (p.name ? [{ slot: p.slot, text: p.name.lines.join(" "), rect: { ...p.tag } }] : []));
       return {
+        named,
         scene: f.scene,
         actors: f.actors,
         ground: (land: CanvasRenderingContext2D) => {
@@ -115,7 +142,8 @@ export default function ElementalIslandCanvas({ plots, health, orientation, vers
           f.liveGround(new Uint32Array(img.data.buffer, img.data.byteOffset, width * height));
           land.putImageData(img, 0, 0);
         },
-        decor: (overlay: CanvasRenderingContext2D) => overlay.drawImage(decorCanvas, 0, 0),
+        decorClose: (overlay: CanvasRenderingContext2D) => overlay.drawImage(close, 0, 0),
+        decorBare: (overlay: CanvasRenderingContext2D) => overlay.drawImage(bare, 0, 0),
       };
     } catch {
       return null;
@@ -128,13 +156,18 @@ export default function ElementalIslandCanvas({ plots, health, orientation, vers
     if (names && !art) onFail?.();
   }, [names, art, onFail]);
 
+  useEffect(() => {
+    if (art) onLabels?.(art.named);
+  }, [art, onLabels]);
+
   if (!art) return null;
   return (
     <IslandCanvas
       scene={art.scene}
       actors={art.actors}
       ground={art.ground}
-      decor={art.decor}
+      decor={labels ? art.decorClose : art.decorBare}
+      crop={crop}
       signposts={false}
       // Always daylight, like the PNG and the bot's GIF: the Elemental ground and decor are painted
       // in the day palette, so an evening tint on the atlas alone would leave dark trees on green land.

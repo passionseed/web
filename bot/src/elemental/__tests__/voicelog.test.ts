@@ -73,9 +73,9 @@ it("presentIn lists people in a channel, never bots", () => {
 });
 
 it("is off unless ELEMENTAL_VOICE_LOG=1", () => {
-  expect(voiceLogOn({})).toBe(false);
-  expect(voiceLogOn({ ELEMENTAL_VOICE_LOG: "true" })).toBe(false);
-  expect(voiceLogOn({ ELEMENTAL_VOICE_LOG: "1" })).toBe(true);
+  expect(voiceLogOn({} as unknown as NodeJS.ProcessEnv)).toBe(false);
+  expect(voiceLogOn({ ELEMENTAL_VOICE_LOG: "true" } as unknown as NodeJS.ProcessEnv)).toBe(false);
+  expect(voiceLogOn({ ELEMENTAL_VOICE_LOG: "1" } as unknown as NodeJS.ProcessEnv)).toBe(true);
 });
 
 describe("VoiceLog", () => {

@@ -14,7 +14,7 @@
  */
 
 /** Where an open came from, from the page's `?src=`; anything else is recorded as unknown. */
-export const OPEN_SOURCES = ["home", "reminder", "link"] as const;
+const OPEN_SOURCES = ["home", "reminder", "link"] as const;
 export type OpenSource = (typeof OPEN_SOURCES)[number];
 
 /** The `?src=` value as an open source, or null (missing, repeated or unknown). */
