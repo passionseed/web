@@ -2,11 +2,11 @@
 
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
-import type { Voyage } from "@/lib/shift-high/voyage";
+import { loopNumber, openLoop, type Voyage } from "@/lib/shift-high/voyage";
 import { SAMPLE_VOYAGES } from "@/lib/shift-high/voyageSample";
 
 /** Kept for the browser tab only, so the student and mentor sides show the same made-up story. Sent nowhere. */
-export const VOYAGE_KEY = "shift-high:voyage-preview:4";
+export const VOYAGE_KEY = "shift-high:voyage-preview:5";
 
 type VoyageState = {
   teams: readonly Voyage[];
@@ -27,6 +27,9 @@ export function useVoyage(): VoyageState {
   if (!voyage) throw new Error("useVoyage needs VoyageProvider");
   return voyage;
 }
+
+/** The plan form of the loop being flown, or of the next one. */
+export const planKey = (team: Voyage) => `plan:${team.id}:${loopNumber(team)}:${openLoop(team) !== undefined}`;
 
 /** A form that survives a reload. A new `key` starts a new form from `empty`. */
 export function useVoyageDraft<T extends object>(key: string, empty: T): [T, (patch: Partial<T>) => void] {

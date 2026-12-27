@@ -9,32 +9,32 @@ import s from "@/components/shift/high/loop/loop.module.css";
 import w from "@/components/shift/high/loop/send.module.css";
 import m from "@/components/shift/high/map/map.module.css";
 import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
-import { CAPTAIN, CIRCLES, circleOf, FIRST_LOOP, planetOf, PLANETS, PLANETS_A_LOOP, PROMPTS, PROMPTS_COPY, wayLabel, WAYS } from "@/lib/content/shift-high/voyage";
-import { captainsMax, dayChoices, dayName, flyLoop, isGuided, ledBy, LINE_MAX, loopNumber, openLoop, peopleMet, type Plan, planGap, QUESTION_MAX, ROLE_MAX, usedIn, type Voyage } from "@/lib/shift-high/voyage";
+import { CAPTAIN, CIRCLES, circleOf, FIRST_LOOP, guessWords, planetOf, PLANETS, PLANETS_A_LOOP, PROMPTS, PROMPTS_COPY, wayLabel, WAYS } from "@/lib/content/shift-high/voyage";
+import { captainsMax, dayName, flyLoop, isGuided, ledBy, LINE_MAX, loopNumber, openLoop, peopleMet, type Plan, planGap, QUESTION_MAX, ROLE_MAX, usedIn, type Voyage } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
 import { BeforeYouGo } from "./BeforeYouGo";
 import v from "./voyage.module.css";
-import { useVoyage, useVoyageDraft } from "./VoyageProvider";
+import { planKey, useVoyage, useVoyageDraft } from "./VoyageProvider";
+import { WeekStrip } from "./WeekStrip";
 
 /** The question and why the team picked it share a screen. */
 type Ask = Exclude<keyof Plan, "why">;
-type Draft = Omit<Plan, "circle" | "way"> & { circle: Plan["circle"] | undefined; way: Plan["way"] | undefined; at: Ask | typeof LOOK | null };
+type Draft = Omit<Plan, "circle" | "way" | "day"> & { day: Plan["day"] | undefined; circle: Plan["circle"] | undefined; way: Plan["way"] | undefined; at: Ask | typeof LOOK | null };
 
 /** DRAFT */
-const WORDS: Record<Ask, { ask: string; under?: string }> = {
+const WORDS: Record<Exclude<Ask, "guess">, { ask: string; under?: string }> = {
   captains: { ask: "รอบนี้ใครเป็นกัปตัน", under: CAPTAIN.does },
   question: { ask: PROMPTS_COPY.choose },
   way: { ask: "ทำยังไงถึงจะรู้", under: "เลือกวิธีที่ง่ายที่สุด ไม่ต้องสร้างทุกรอบ" },
   planets: { ask: "จะใช้ดาวดวงไหน", under: `เลือก ${PLANETS_A_LOOP.min} ถึง ${PLANETS_A_LOOP.max} ดวง ไปซ้ำได้` },
-  guess: { ask: "เดาว่าจะเจออะไร", under: "ผิดก็ได้ เดี๋ยวกลับมาเทียบกัน" },
   circle: { ask: "จะไปหาใคร", under: "ยิ่งเจอเรื่องนี้จริง ยิ่งบอกเราได้เยอะ" },
   role: { ask: "เขาเป็นใคร", under: "ไม่ต้องใส่ชื่อ" },
   day: { ask: "วันไหน" },
 };
 
-/** The first loop is picked for the team, so it only writes its guess, who and when. */
-const asksOf = (team: Voyage): Ask[] => (isGuided(team) ? ["captains", "guess", "circle", "role", "day"] : ["captains", "question", "way", "planets", "guess", "circle", "role", "day"]);
+/** The first loop is picked for the team, so it only writes who, when and its guess. The guess comes last: it is about that person. */
+const asksOf = (team: Voyage): Ask[] => (isGuided(team) ? ["captains", "circle", "role", "day", "guess"] : ["captains", "question", "way", "planets", "circle", "role", "day", "guess"]);
 
 function emptyPlan(team: Voyage): Draft {
   const open = openLoop(team);
@@ -44,7 +44,7 @@ function emptyPlan(team: Voyage): Draft {
   }
   const first = isGuided(team);
   // Opens on a named screen: without one, the first answer would jump on before a second captain is picked.
-  return { captains: [], question: first ? FIRST_LOOP.question : "", why: "", way: first ? FIRST_LOOP.way : undefined, planets: first ? [...FIRST_LOOP.planets] : [], guess: "", circle: undefined, role: "", day: "", at: "captains" };
+  return { captains: [], question: first ? FIRST_LOOP.question : "", why: "", way: first ? FIRST_LOOP.way : undefined, planets: first ? [...FIRST_LOOP.planets] : [], guess: "", circle: undefined, role: "", day: undefined, at: "captains" };
 }
 
 /** One question a screen, then one look. It starts the next loop, or changes the plan of the one being flown. */
@@ -53,7 +53,7 @@ export function PlanLoop() {
   const router = useRouter();
   const n = loopNumber(team);
   const flying = openLoop(team) !== undefined;
-  const [draft, setDraft] = useVoyageDraft<Draft>(`plan:${team.id}:${n}:${flying}`, emptyPlan(team));
+  const [draft, setDraft] = useVoyageDraft<Draft>(planKey(team), emptyPlan(team));
   const asks = asksOf(team);
   const gapAt = (now: Omit<Draft, "at">, ask: Ask) => planGap(team, now, ask) ?? (ask === "question" ? planGap(team, now, "why") : null);
   const { at, go, answer } = askFlow<Omit<Draft, "at">, Ask>({ draft, setDraft, asksFor: () => asks, gapAt, extras: ["way"] });
@@ -80,9 +80,9 @@ export function PlanLoop() {
           {asks.includes("question") && <LookRow label="เรายังเดาอยู่ว่า" text={draft.question} onEdit={() => go("question")} />}
           {asks.includes("planets") && <LookRow label="ดาว" text={draft.planets.map((planet) => planetOf(planet).name).join(", ")} onEdit={() => go("planets")} />}
           <LookRow label="วิธี" text={wayLabel(draft.way)} onEdit={() => go("way")} />
-          <LookRow label="เราเดาว่า" text={draft.guess} onEdit={() => go("guess")} />
           <LookRow label="ไปหา" text={`${draft.role} (${circleOf(draft.circle)?.label})`} onEdit={() => go("circle")} />
-          <LookRow label="วัน" text={dayName(draft.day)} onEdit={() => go("day")} />
+          <LookRow label="วัน" text={dayName(draft.day ?? null)} onEdit={() => go("day")} />
+          <LookRow label="เราเดาว่า" text={draft.guess} onEdit={() => go("guess")} />
         </ul>
         <button type="button" className={s.main} onClick={fly}>
           {flying ? "ใช้แผนนี้" : "ออกบิน"}
@@ -94,9 +94,9 @@ export function PlanLoop() {
   const place = asks.indexOf(at);
   // The way of loop 1 is picked for the team, so it is only opened from the last look.
   const back = () => go(place < 0 ? LOOK : (asks[place - 1] ?? at));
-  const { ask, under } = WORDS[at];
+  const { ask, under } = at === "guess" ? guessWords(draft.way ?? FIRST_LOOP.way, draft.circle ?? "near", draft.role) : WORDS[at];
   // Picking one of a few goes on by itself.
-  const picks = at === "way" || at === "circle" || at === "day";
+  const picks = at === "way" || at === "circle";
   return (
     <AskScreen key={at} ask={ask} under={under} place={place} count={asks.length} home={{ href: VOYAGE_ROUTES.sky, label: "ท้องฟ้าของทีม" }} onBack={back} gap={gapAt(draft, at)} onNext={() => answer({})} next={picks ? null : undefined}>
       {at === "captains" && <PickCaptains team={team} chosen={draft.captains} onChange={(captains) => setDraft({ captains })} />}
@@ -135,7 +135,7 @@ export function PlanLoop() {
         </>
       )}
       {at === "role" && <LineBox aria-label={ask} rows={1} max={ROLE_MAX} placeholder={circleOf(draft.circle)?.role} value={draft.role} onChange={(e) => setDraft({ role: e.target.value })} />}
-      {at === "day" && <Picks options={dayChoices(team.now).map((day) => ({ value: day, label: dayName(day) }))} chosen={draft.day || null} onPick={(day) => answer({ day })} />}
+      {at === "day" && <WeekStrip now={team.now} chosen={draft.day} who={`${draft.circle === "post" ? "โพสต์ถาม" : "ไปหา"}${draft.role}`} onPick={(day) => setDraft({ day })} />}
     </AskScreen>
   );
 }

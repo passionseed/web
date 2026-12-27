@@ -61,6 +61,11 @@ two that matter most in view.
   post is met without the mentor's yes.
 - The preview has no way to say no except in the reply.
 
+**Who, then when, then the guess** (Big, 27 Dec). The guess is about the person just chosen, and closing the loop shows it
+right above "เขาทำอะไร". The day is one week in a row with class nights marked. "ยังไม่ได้นัด" lets a team fly while it
+waits for an answer; such a loop asks for no yes and is never called quiet, so the real version should remind the team
+after a few days (it needs the time the loop was opened).
+
 **Teams that are ahead.** A team that met real people before it came to us writes what the one who taught it most
 showed it, skips our loop 1 and picks its own. That entry sits above loop 1 in the log and counts as no loop.
 

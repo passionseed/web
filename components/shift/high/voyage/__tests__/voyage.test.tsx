@@ -60,11 +60,17 @@ describe("the student side", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("กัปตัน");
     tap(/เอ/);
     tap("ต่อไป");
-    say("ทุกคนลืมรดน้ำ");
     expect(screen.getByText(VOYAGE_SAFETY.meet.hint).closest("summary")).not.toBeNull();
     tap(/^คนใกล้ตัว/);
     say("คนดูแลแปลงผัก");
-    fireEvent.click(screen.getAllByRole("button").at(-1)!);
+    tap("ต่อไป");
+    expect(screen.getByRole("alert")).toHaveTextContent("ยังไม่ได้นัด");
+    tap("ศ. 8 ม.ค.");
+    expect(screen.getByRole("status")).toHaveTextContent("ไปหาคนดูแลแปลงผัก ศ. 8 ม.ค. ก่อนคลาสเสาร์");
+    tap("ต่อไป");
+    // The guess comes last, and is about the person just chosen.
+    expect(asked()?.replace(/\u2060/g, "")).toBe("คิดว่าคนดูแลแปลงผักจะทำยังไงกับของเรา");
+    say("ทุกคนลืมรดน้ำ");
     expect(asked()).toBe(FIRST_LOOP.question);
     tap("ออกบิน");
     expect(saved("new").loops[0]).toMatchObject({ way: "build", planets: [1, 3, 5], captains: ["เอ"], circle: "near", landing: null });
@@ -101,6 +107,21 @@ describe("the student side", () => {
     expect(asked()).toBe("วันไหน");
   });
 
+  it("goes on without a day while someone has not answered, and asks for it later", () => {
+    window.sessionStorage.setItem(VOYAGE_KEY, JSON.stringify({ mineId: "new", drafts: { "plan:new:1:false": { captains: ["เอ"], circle: "near", role: "ครู", at: "day" } } }));
+    const plan = show(<PlanLoop />);
+    tap("ยังไม่ได้นัด");
+    tap("ต่อไป");
+    say("ลืม");
+    tap("ออกบิน");
+    expect(saved("new").loops[0].day).toBeNull();
+    plan.unmount();
+    show(<LoopPage />);
+    expect(screen.queryByRole("link", { name: "ไปเจอมาแล้ว" })).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: "นัดได้แล้ว ใส่วัน" }));
+    expect(JSON.parse(window.sessionStorage.getItem(VOYAGE_KEY)!).drafts["plan:new:1:true"].at).toBe("day");
+  });
+
   it("does not close a loop on praise or on nobody, and says what to do next", () => {
     as("three");
     show(<LandLoop />);
@@ -112,6 +133,8 @@ describe("the student side", () => {
     expect(screen.getByRole("link", { name: "เปลี่ยนคน วัน หรือวิธี" })).toHaveAttribute("href", "/shift-high/voyage/plan");
     expect(saved("three").loops[3].landing).toBeNull();
     tap("เราเห็นเขาทำ");
+    // What the team guessed sits right above what happened.
+    expect(screen.getByText("ครูจะเปิดใช้เองวันจันทร์")).toBeInTheDocument();
     say("เปิดใช้เองตอนเช้า");
     say("เขาใช้เองได้แล้ว");
     tap("ปิดรอบที่ 4");

@@ -5,7 +5,7 @@
  *
  * Nothing here waits for a mentor. A loop closes on one thing only: what a real person did or said.
  */
-import { type Circle, type FindOut, PLANETS, PLANETS_A_LOOP, type Proof, SHARE_FROM } from "@/lib/content/shift-high/voyage";
+import { type Circle, type FindOut, NO_DAY, PLANETS, PLANETS_A_LOOP, type Proof, SHARE_FROM } from "@/lib/content/shift-high/voyage";
 
 import { BREAKS } from "./loop";
 import { cleanLine } from "./teams";
@@ -30,8 +30,8 @@ export type Plan = {
   /** Who they test with: a role, never a name. */
   circle: Circle;
   role: string;
-  /** The day, as a Bangkok date: 2027-01-06. */
-  day: string;
+  /** The day, as a Bangkok date: 2027-01-06. Null: not agreed yet. */
+  day: string | null;
 };
 
 /** What came of it: what they did or told, and what the team thinks now. */
@@ -87,8 +87,8 @@ export function startAhead(team: Voyage, before: Before): Voyage {
   return before.circle && role && did && think ? { ...team, before: { circle: before.circle, role, did, think } } : team;
 }
 
-/** Someone new is met only after the team's mentor says yes. A post is not a meeting. */
-export const waitsForOk = (loop: Loop): boolean => loop.landing === null && loop.circle === "work" && loop.okBy === null;
+/** Someone new is met only after the team's mentor says yes to the day. A post is not a meeting. */
+export const waitsForOk = (loop: Loop): boolean => loop.landing === null && loop.circle === "work" && loop.day !== null && loop.okBy === null;
 export const giveOk = (team: Voyage, mentor: string): Voyage => ({ ...team, loops: team.loops.map((loop) => (waitsForOk(loop) ? { ...loop, okBy: mentor } : loop)) });
 
 /** The people a team has already met, the latest first: the easiest ones to go back to. */
@@ -132,7 +132,7 @@ export function planGap(team: Voyage, plan: Partial<Plan>, at: keyof Plan): stri
     case "role":
       return cleanLine(plan.role, ROLE_MAX) ? null : "บอกว่าเขาเป็นใคร ไม่ต้องใส่ชื่อ";
     case "day":
-      return plan.day ? null : "เลือกวันก่อน";
+      return plan.day === null || /^\d{4}-\d{2}-\d{2}$/.test(plan.day ?? "") ? null : "เลือกวัน หรือบอกว่ายังไม่ได้นัด";
   }
 }
 
@@ -171,8 +171,8 @@ export function closeLoop(team: Voyage, draft: LandingDraft): Voyage {
   const open = openLoop(team);
   if (!open || !landingReady(draft)) return team;
   // It is written after the test, so the team's clock is at least that evening.
-  const evening = `${open.day}T20:00:00+07:00`;
-  const now = new Date(evening) > new Date(team.now) ? evening : team.now;
+  const evening = open.day && `${open.day}T20:00:00+07:00`;
+  const now = evening && new Date(evening) > new Date(team.now) ? evening : team.now;
   const landing: Landing = { did: cleanLine(draft.did, LINE_MAX)!, think: cleanLine(draft.think, LINE_MAX)!, at: now };
   return { ...team, now, stuck: null, loops: [...finished(team), { ...open, landing }] };
 }
@@ -199,7 +199,7 @@ export function replyTo(team: Voyage, mentor: string, text: string): Voyage {
 /** The day has passed and nothing came back. */
 export const isQuiet = (team: Voyage): boolean => {
   const open = openLoop(team);
-  return open !== undefined && team.now.slice(0, 10) > open.day;
+  return !!open?.day && team.now.slice(0, 10) > open.day;
 };
 
 /** Who a mentor opens first: stuck, then waiting for a yes to meet someone, then quiet, then a finished loop to read. Others are only flying. */
@@ -214,21 +214,37 @@ export function mentorList(teams: readonly Voyage[]): { waiting: Voyage[]; flyin
   return { waiting: sorted.filter((team) => rank(team) < 4), flying: sorted.filter((team) => rank(team) === 4) };
 }
 
-/** The days a team can pick, from today, without the breaks. */
-export function dayChoices(now: string, count = 6): string[] {
-  const days: string[] = [];
-  // `now` is a Bangkok clock, so its date is the Bangkok date.
-  for (let t = Date.parse(`${now.slice(0, 10)}T00:00:00Z`); days.length < count; t += 86_400_000) {
-    const day = new Date(t).toISOString().slice(0, 10);
-    if (!BREAKS.some((rest) => day >= rest.from && day <= rest.to)) days.push(day);
-  }
-  return days;
+/** Class is at 19:00 on Monday, Wednesday and Saturday, outside the breaks. */
+const CLASS_DAYS: Readonly<Record<number, string>> = { 1: "จันทร์", 3: "พุธ", 6: "เสาร์" };
+const weekday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay();
+const dayAfter = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const isOff = (day: string) => BREAKS.some((rest) => day >= rest.from && day <= rest.to);
+const hasClass = (day: string) => !isOff(day) && weekday(day) in CLASS_DAYS;
+
+export type DayChoice = { day: string; today: boolean; class: boolean; /** A break: nothing happens that day. */ off: boolean };
+
+/** The week a team picks from, starting today. `now` is a Bangkok clock, so its date is the Bangkok date. */
+export function weekFrom(now: string): DayChoice[] {
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = dayAfter(now.slice(0, 10), i);
+    return { day, today: i === 0, class: hasClass(day), off: isOff(day) };
+  });
+}
+
+/** Which class comes after a day, so the team knows by when it has something to show. DRAFT */
+export function beforeClass(day: string, now: string): string {
+  const started = day === now.slice(0, 10) && Number(now.slice(11, 13)) >= 19;
+  if (hasClass(day) && !started) return "ก่อนคลาสคืนนั้น";
+  let next = dayAfter(day, 1);
+  while (!hasClass(next)) next = dayAfter(next, 1);
+  return `ก่อนคลาส${CLASS_DAYS[weekday(next)]}`;
 }
 
 const WEEKDAYS = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
 const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 /** "พ. 6 ม.ค." Written by hand: the server and a phone shorten Thai weekdays differently. */
-export function dayName(day: string): string {
+export function dayName(day: string | null): string {
+  if (day === null) return NO_DAY;
   const date = new Date(`${day}T00:00:00Z`);
   return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
 }

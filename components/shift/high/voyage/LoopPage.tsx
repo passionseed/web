@@ -14,11 +14,11 @@ import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 import { BeforeYouGo } from "./BeforeYouGo";
 import { LoopLines, PromptsFold, Replies } from "./LoopEntry";
 import v from "./voyage.module.css";
-import { useVoyage } from "./VoyageProvider";
+import { planKey, useVoyage } from "./VoyageProvider";
 
 /** The loop being flown: what to do with whom, the planets that help, and the way to close it. */
 export function LoopPage() {
-  const { mine: team } = useVoyage();
+  const { mine: team, setDraft } = useVoyage();
   const loop = openLoop(team);
   if (!loop) return <Back href={VOYAGE_ROUTES.sky}>ท้องฟ้าของทีม</Back>;
   return (
@@ -35,9 +35,15 @@ export function LoopPage() {
       {waitsForOk(loop) && <p className={s.wait}>{OK_COPY.waiting}</p>}
       {loop.okBy && <p className={s.strong}>{OK_COPY.given}</p>}
       <PlanetLinks team={team} planets={loop.planets} />
-      <Link className={s.main} href={VOYAGE_ROUTES.land}>
-        {DONE[loop.circle]}
-      </Link>
+      {loop.day === null ? (
+        <Link className={s.main} href={VOYAGE_ROUTES.plan} onClick={() => setDraft(planKey(team), { at: "day" })}>
+          นัดได้แล้ว ใส่วัน
+        </Link>
+      ) : (
+        <Link className={s.main} href={VOYAGE_ROUTES.land}>
+          {DONE[loop.circle]}
+        </Link>
+      )}
       <p className={v.opener}>
         <small>{OPENERS[loop.circle].label}</small>
         {`“${OPENERS[loop.circle].line}”`}

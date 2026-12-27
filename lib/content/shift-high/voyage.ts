@@ -153,6 +153,16 @@ export const OPENERS: Record<Circle, { label: string; line: string }> = {
   near: { label: "ไม่รู้จะเริ่มยังไง พูดแบบนี้ได้เลย", line: "ขอเวลา 10 นาทีได้ไหม ไม่สะดวกก็ไม่เป็นไร หยุดตอนไหนก็ได้" },
 };
 
+/** The guess is about the person the team chose, and is written before it meets them. DRAFT */
+export function guessWords(way: FindOut, circle: Circle, role: string): { ask: string; under: string } {
+  const end = circle === "post" ? "จะตอบว่าอะไร" : { ask: "จะเล่าว่าอะไร", watch: "จะทำยัง\u2060ไง", build: "จะทำยัง\u2060ไงกับของเรา" }[way];
+  const when = circle === "post" ? "เขียนไว้ก่อนโพสต์ พอมีคนตอบ" : "เขียนไว้ก่อนไปเจอ กลับมา";
+  return { ask: `คิดว่า${role}${end}`, under: `${when}จะได้เห็นว่าอะไรไม่เหมือนที่คิด` };
+}
+
+/** A team still waiting for someone to answer has no day yet, and may fly all the same. */
+export const NO_DAY = "ยังไม่ได้นัด";
+
 /** Before a first meeting with someone at work, the team's mentor says yes. */
 export const OK_COPY = {
   waiting: "บอกพี่แล้ว รอพี่ตอบว่าไปได้",

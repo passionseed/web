@@ -69,7 +69,7 @@ export function LandLoop() {
   const place = ASKS.indexOf(at);
   const words: Record<Ask, { ask: string; under?: string }> = {
     proof: { ask: "ได้อะไรกลับมา", under: loop.way === "build" ? RESULT_UNDER : undefined },
-    did: { ask: loop.way === "ask" ? "เขาเล่าว่าอะไร" : "เขาทำอะไร", under: `เราเดาไว้ว่า ${loop.guess}` },
+    did: { ask: loop.way === "ask" ? "เขาเล่าว่าอะไร" : "เขาทำอะไร" },
     think: { ask: "ตอนนี้เราเลยคิดว่าอะไร", under: "เดาถูกหรือเดาผิดก็ได้" },
   };
   const results: { value: Proof; label: string }[] = [{ value: "result", label: RESULTS[loop.way] }, ...NO_RESULTS];
@@ -79,6 +79,7 @@ export function LandLoop() {
       key={at}
       ask={words[at].ask}
       under={words[at].under}
+      above={at === "did" ? <Guessed text={loop.guess} /> : undefined}
       place={place}
       count={ASKS.length}
       home={{ href: VOYAGE_ROUTES.loop, label: "รอบนี้" }}
@@ -99,5 +100,15 @@ export function LandLoop() {
       {at === "did" && <LineBox aria-label={words.did.ask} rows={3} max={LINE_MAX} placeholder="ไม่ใส่ชื่อเขา" value={draft.did} onChange={(e) => setDraft({ did: e.target.value })} />}
       {at === "think" && <LineBox aria-label={words.think.ask} rows={3} max={LINE_MAX} value={draft.think} onChange={(e) => setDraft({ think: e.target.value })} />}
     </AskScreen>
+  );
+}
+
+/** What the team wrote before it went, right above what happened: the two read as one comparison. */
+function Guessed({ text }: { text: string }) {
+  return (
+    <p className={v.guessed}>
+      <small>{`ก่อนไป ${LOG_LINES.guess}`}</small>
+      {text}
+    </p>
   );
 }

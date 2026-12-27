@@ -1,6 +1,6 @@
 import { CIRCLES, FIRST_LOOP, HOLE, NO_RESULTS, PLANETS, PLANETS_A_LOOP, PROMPTS } from "@/lib/content/shift-high/voyage";
 
-import { captainsMax, closeLoop, dayChoices, dayName, finished, flyLoop, giveOk, glowOf, isGuided, isQuiet, type LandingDraft, leaveHole, loopNumber, mentorList, openLoop, parkShip, peopleMet, type Plan, planGap, replyTo, startAhead, stillToLead, usedIn, type Voyage, waitsForOk, waitsForReply } from "../voyage";
+import { beforeClass, captainsMax, closeLoop, dayName, finished, flyLoop, giveOk, glowOf, isGuided, isQuiet, type LandingDraft, leaveHole, loopNumber, mentorList, openLoop, parkShip, peopleMet, type Plan, planGap, replyTo, startAhead, stillToLead, usedIn, type Voyage, waitsForOk, waitsForReply, weekFrom } from "../voyage";
 import { SAMPLE_VOYAGES } from "../voyageSample";
 
 const teamOf = (id: string) => SAMPLE_VOYAGES.find((team) => team.id === id)!;
@@ -12,7 +12,7 @@ describe("planning a loop", () => {
   it("needs a captain, a question, one to three planets, a guess, someone in the circle and a day", () => {
     const team = teamOf("new");
     expect(flyLoop(team, plan()).loops).toHaveLength(1);
-    const broken: Partial<Plan>[] = [{ captains: [] }, { captains: ["ใครไม่รู้"] }, { question: " " }, { way: undefined }, { planets: [] }, { planets: [1, 2, 3, 4] }, { planets: [9] }, { guess: "" }, { circle: undefined }, { role: "" }, { day: "" }];
+    const broken: Partial<Plan>[] = [{ captains: [] }, { captains: ["ใครไม่รู้"] }, { question: " " }, { way: undefined }, { planets: [] }, { planets: [1, 2, 3, 4] }, { planets: [9] }, { guess: "" }, { circle: undefined }, { role: "" }, { day: "" }, { day: undefined }];
     for (const part of broken) expect(flyLoop(team, plan(part)).loops).toHaveLength(0);
     expect(planGap(team, plan({ planets: [2, 2, 2] }), "planets")).toBeNull();
   });
@@ -42,9 +42,31 @@ describe("planning a loop", () => {
     expect(flyLoop(teamOf("new"), plan({ captains: ["เอ", "บี"] })).loops).toHaveLength(0);
   });
 
-  it("offers no day in a break", () => {
-    expect(dayChoices("2027-01-04T21:00:00+07:00", 3)).toEqual(["2027-01-04", "2027-01-05", "2027-01-06"]);
-    expect(dayChoices("2027-01-29T21:00:00+07:00", 2)).toEqual(["2027-01-29", "2027-02-02"]);
+  it("offers a week from today, with class nights marked and breaks closed", () => {
+    const week = weekFrom("2027-01-05T20:00:00+07:00");
+    expect(week.map(({ day }) => day.slice(-2))).toEqual(["05", "06", "07", "08", "09", "10", "11"]);
+    expect(week.filter((choice) => choice.class).map(({ day }) => day.slice(-2))).toEqual(["06", "09", "11"]);
+    expect(week.filter((choice) => choice.today)).toHaveLength(1);
+    expect(weekFrom("2027-01-29T10:00:00+07:00").filter((choice) => choice.off).map(({ day }) => day)).toEqual(["2027-01-30", "2027-01-31", "2027-02-01"]);
+  });
+
+  it("says which class comes next", () => {
+    const now = "2027-01-04T21:00:00+07:00";
+    expect(beforeClass("2027-01-08", now)).toBe("ก่อนคลาสเสาร์");
+    expect(beforeClass("2027-01-06", now)).toBe("ก่อนคลาสคืนนั้น");
+    // Tonight's class has started already.
+    expect(beforeClass("2027-01-04", now)).toBe("ก่อนคลาสพุธ");
+    expect(beforeClass("2027-01-29", now)).toBe("ก่อนคลาสพุธ");
+  });
+
+  it("flies without a day, asks for no yes until there is one, and is never called quiet", () => {
+    const team = flyLoop(teamOf("new"), plan({ circle: "work", day: null }));
+    expect(openLoop(team)!.day).toBeNull();
+    expect(waitsForOk(openLoop(team)!)).toBe(false);
+    expect(isQuiet({ ...team, now: "2027-01-20T10:00:00+07:00" })).toBe(false);
+    expect(waitsForOk(openLoop(flyLoop(team, plan({ circle: "work" })))!)).toBe(true);
+    expect(finished(closeLoop(team, landing()))).toHaveLength(1);
+    expect(dayName(null)).toBe("ยังไม่ได้นัด");
   });
 });
 
