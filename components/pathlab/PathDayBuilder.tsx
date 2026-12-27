@@ -916,7 +916,7 @@ export function PathDayBuilder({
                                         if (d.day_number !== day.day_number) return d;
                                         const exists = d.activities?.some((a: any) => a.id === activityId);
                                         const activities = exists
-                                          ? d.activities.map((a: any) => a.id === activityId ? savedActivity : a)
+                                          ? d.activities!.map((a: any) => a.id === activityId ? savedActivity : a)
                                           : [...(d.activities || []), savedActivity];
                                         return { ...d, activities };
                                       }));

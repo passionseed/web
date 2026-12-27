@@ -96,7 +96,7 @@ export function CoverImageMaker({ onImageCreated, disabled = false }: CoverImage
     canvas.height = height;
 
     // Create gradient background
-    let gradient;
+    let gradient: CanvasGradient;
     if (currentGradient.type === "radial") {
       // Create multiple radial gradients for mesh effect
       gradient = ctx.createRadialGradient(width * 0.3, height * 0.2, 0, width * 0.3, height * 0.2, width * 0.7);
