@@ -41,7 +41,7 @@ export const STATIONS: Station[] = [
   {
     n: 3,
     seed: {
-      now: "ลองให้ AI ช่วยลิสต์ว่ามีใครทำเรื่องนี้อยู่บ้าง แล้วลงไปลองใช้ของเขาเองสักเจ้านะ", // DRAFT: Big rewrites
+      now: "ลองให้ AI ช่วยลิสต์ว่ามีใครทำเรื่องนี้อยู่บ้าง แล้วไปลองใช้ของเขาเองสัก 3 เจ้านะ", // DRAFT: Big rewrites
       next: "รอบคุยทีมครั้งหน้า พี่จะถามว่าตอนนี้เขาแก้ปัญหายังไงอยู่ เตรียมคำตอบจากปากคนจริงมานะ", // DRAFT: Big rewrites
     },
     name: "Competition", // Big's own terms (19 Dec), short form
@@ -59,7 +59,7 @@ export const STATIONS: Station[] = [
   {
     n: 4,
     seed: {
-      now: "ลองวาดผังระบบของปัญหาตามบทเรียนวาดระบบก่อนเลือกทางแก้ แล้ววงจุดที่ยังไม่มีใครทำดี", // DRAFT: Big rewrites
+      now: "ลองวาดผังระบบของปัญหาตามบทเรียน แล้ววงจุดที่ยังไม่มีใครทำดี", // DRAFT: Big rewrites
       next: "รอบคุยทีมครั้งหน้า เอาตารางเทียบคู่แข่งมา เดี๋ยวพี่ช่วยดูว่าจุดที่เจอมีหลักฐานจริงไหม", // DRAFT: Big rewrites
     },
     name: "White Space", // Big's own terms (19 Dec), short form
