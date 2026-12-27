@@ -1,0 +1,123 @@
+import { CIRCLES, FIRST_LOOP, HOLE, PLANETS, PLANETS_A_LOOP } from "@/lib/content/shift-high/voyage";
+
+import { captainsMax, closeLoop, dayChoices, dayName, finished, flyLoop, glowOf, isQuiet, type LandingDraft, leaveHole, loopNumber, mentorList, openLoop, parkShip, type Plan, planGap, replyTo, stillToLead, usedIn, type Voyage, waitsForReply } from "../voyage";
+import { SAMPLE_VOYAGES } from "../voyageSample";
+
+const teamOf = (id: string) => SAMPLE_VOYAGES.find((team) => team.id === id)!;
+const plan = (part: Partial<Plan> = {}): Plan => ({ captains: ["เอ"], question: "มีใครเจอจริงไหม", planets: [1, 3], guess: "ทุกคนลืม", circle: "school", role: "คนดูแลแปลง", day: "2027-01-06", ...part });
+const landing = (part: Partial<LandingDraft> = {}): LandingDraft => ({ proof: "saw", did: "รดน้ำแค่แปลงใกล้ก๊อก", change: "problem", changed: "ดูเรื่องสายยางแทน", ...part });
+const flown = (team: Voyage, planets: number[]) => closeLoop(flyLoop(team, plan({ planets })), landing());
+
+describe("planning a loop", () => {
+  it("needs a captain, a question, one to three planets, a guess, someone in the circle and a day", () => {
+    const team = teamOf("new");
+    expect(flyLoop(team, plan()).loops).toHaveLength(1);
+    const broken: Partial<Plan>[] = [{ captains: [] }, { captains: ["ใครไม่รู้"] }, { question: " " }, { planets: [] }, { planets: [1, 2, 3, 4] }, { planets: [9] }, { guess: "" }, { circle: undefined }, { role: "" }, { day: "" }];
+    for (const part of broken) expect(flyLoop(team, plan(part)).loops).toHaveLength(0);
+    expect(planGap(team, plan({ planets: [2, 2, 2] }), "planets")).toBeNull();
+  });
+
+  it("offers only people at home, at school or known by the family", () => {
+    expect(CIRCLES.map((item) => item.value)).toEqual(["home", "school", "known"]);
+  });
+
+  it("changes the plan of the loop being flown instead of opening a second one", () => {
+    const team = flyLoop(flyLoop(teamOf("new"), plan()), plan({ role: "คนอื่น", captains: ["บี"] }));
+    expect(team.loops).toHaveLength(1);
+    expect(openLoop(team)).toMatchObject({ role: "คนอื่น", captains: ["บี"] });
+  });
+
+  it("lets a pair lead only in a team of four or more, and knows who still has to", () => {
+    expect(captainsMax(teamOf("three"))).toBe(1);
+    expect(captainsMax(teamOf("one"))).toBe(2);
+    expect(stillToLead(teamOf("one"))).toEqual(["อี", "โอ"]);
+    expect(stillToLead(teamOf("three"))).toEqual([]);
+    expect(flyLoop(teamOf("new"), plan({ captains: ["เอ", "บี"] })).loops).toHaveLength(0);
+  });
+
+  it("offers no day in a break", () => {
+    expect(dayChoices("2027-01-04T21:00:00+07:00", 3)).toEqual(["2027-01-04", "2027-01-05", "2027-01-06"]);
+    expect(dayChoices("2027-01-29T21:00:00+07:00", 2)).toEqual(["2027-01-29", "2027-02-02"]);
+  });
+});
+
+it("names a day the same way everywhere", () => {
+  expect(["2027-01-06", "2027-02-07"].map(dayName)).toEqual(["พ. 6 ม.ค.", "อา. 7 ก.พ."]);
+});
+
+describe("closing a loop", () => {
+  const flying = flyLoop(teamOf("new"), plan());
+
+  it("takes only what a real person did or said", () => {
+    for (const part of [{ proof: null }, { proof: "praise" as const }, { proof: "nobody" as const }, { did: "  " }, { change: null }, { changed: "" }]) {
+      expect(closeLoop(flying, landing(part))).toBe(flying);
+    }
+    const team = closeLoop(flying, landing({ proof: "told" }));
+    expect(finished(team)).toHaveLength(1);
+    expect(loopNumber(team)).toBe(2);
+    expect(openLoop(team)).toBeUndefined();
+  });
+
+  it("never waits for a mentor: the next loop opens at once", () => {
+    const team = closeLoop(flying, landing());
+    expect(waitsForReply(team)).toBe(true);
+    expect(flyLoop(team, plan({ planets: [7] })).loops).toHaveLength(2);
+  });
+
+  it("happens after the test, so the next day offered is not before it", () => {
+    expect(closeLoop(flying, landing()).now).toContain("2027-01-06T20:00");
+  });
+});
+
+describe("planets", () => {
+  it("light only when a finished loop used them, and more each time", () => {
+    const start = teamOf("new");
+    expect(PLANETS.map((planet) => glowOf(start, planet.n))).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(glowOf(flyLoop(start, plan({ planets: [1] })), 1)).toBe(0);
+    let team = start;
+    for (const glow of [1, 2, 3, 3]) {
+      team = flown(team, [1]);
+      expect(glowOf(team, 1)).toBe(glow);
+    }
+    expect(usedIn(team, 1)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("start the first loop on 1, 3 and 5", () => {
+    expect(FIRST_LOOP.planets).toEqual([1, 3, 5]);
+    expect(PLANETS.map((planet) => planet.n)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(PLANETS_A_LOOP).toEqual({ min: 1, max: 3 });
+  });
+});
+
+describe("the black hole", () => {
+  it("keeps the loop, and the team leaves by itself or by closing a loop", () => {
+    const parked = parkShip(flyLoop(teamOf("new"), plan()), "ไม่มีใครตอบ");
+    expect(parked.stuck).toBe("ไม่มีใครตอบ");
+    expect(openLoop(parked)).toBeDefined();
+    expect(leaveHole(parked).stuck).toBeNull();
+    expect(closeLoop(parked, landing()).stuck).toBeNull();
+  });
+});
+
+describe("the mentor side", () => {
+  it("lists stuck teams, then quiet ones, then finished loops without a reply", () => {
+    const { waiting, flying } = mentorList(SAMPLE_VOYAGES);
+    expect(waiting.map((team) => team.id)).toEqual(["stuck", "quiet", "one"]);
+    expect(flying.map((team) => team.id)).toEqual(["new", "three"]);
+    expect(isQuiet(teamOf("quiet"))).toBe(true);
+  });
+
+  it("writes on the finished loop even when the team has flown on", () => {
+    const ahead = flyLoop(teamOf("one"), plan({ captains: ["อี"], day: "2027-01-12" }));
+    const answered = replyTo(ahead, "พี่", "เขาไปผิดตึกตอนไหน");
+    expect(answered.loops[0].replies).toHaveLength(1);
+    expect(answered.loops[1].replies).toHaveLength(0);
+    expect(waitsForReply(answered)).toBe(false);
+    expect(replyTo(teamOf("new"), "พี่", "x")).toEqual(teamOf("new"));
+  });
+});
+
+it("uses no em or en dashes and never says pilot", () => {
+  const words = JSON.stringify([PLANETS, HOLE, FIRST_LOOP, SAMPLE_VOYAGES]);
+  expect(words).not.toMatch(/[—–]|pilot/i);
+});

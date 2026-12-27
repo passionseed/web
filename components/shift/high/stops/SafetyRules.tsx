@@ -7,13 +7,13 @@ import s from "./safety.module.css";
 /** One picture a rule, in the order of SAFETY_GLANCE. */
 const ICONS = [ShieldCheck, Users, DoorOpen, MessageCircle];
 
-/** The four rules at a glance, always in view, with every rule in full one tap away. `extra` is what one stop adds. */
-export function SafetyRules({ extra = [] }: { extra?: readonly string[] }) {
-  const groups = [{ label: "จำ 4 ข้อนี้", lines: SAFETY_TOP }, ...SAFETY_GROUPS, ...(extra.length > 0 ? [{ label: "เฉพาะสถานีนี้", lines: extra }] : [])];
+/** The four rules at a glance, always in view, with every rule in full one tap away. `extra` is what one stop adds; `rules` replaces the four. */
+export function SafetyRules({ extra = [], rules = { glance: SAFETY_GLANCE, top: SAFETY_TOP } }: { extra?: readonly string[]; rules?: { glance: readonly string[]; top: readonly string[] } }) {
+  const groups = [{ label: "จำ 4 ข้อนี้", lines: rules.top }, ...SAFETY_GROUPS, ...(extra.length > 0 ? [{ label: "เฉพาะสถานีนี้", lines: extra }] : [])];
   return (
     <section className={s.rules} aria-label="ก่อนไปเจอใคร">
       <ul className={s.glance}>
-        {SAFETY_GLANCE.map((rule, i) => {
+        {rules.glance.map((rule, i) => {
           const Icon = ICONS[i];
           return (
             <li key={rule}>

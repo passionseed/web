@@ -26,6 +26,18 @@ export const SAFETY_TOP: readonly string[] = [
   "ถึงแล้วบอก กลับแล้วบอก ในห้องของทีม",
 ];
 
+/**
+ * For the voyage, where most talks are at home or at school: those need no check, any other place still does
+ * (r1-curriculum, section 5: staff look at each place before the first visit). The other three rules are the same. DRAFT
+ */
+const ELSEWHERE = `นอกบ้านและนอกโรงเรียน รอ${CHECKER} ตรวจที่ก่อน ${ASK_AT}`;
+export const VOYAGE_SAFETY = {
+  glance: ["ที่อื่น รอทีมงานตรวจก่อน", ...SAFETY_GLANCE.slice(1)],
+  top: [ELSEWHERE, ...SAFETY_TOP.slice(1)],
+  /** Said on a loop with someone the family knows, who may be anywhere. */
+  elsewhere: ELSEWHERE,
+} as const;
+
 /** The rest, folded right under them, in the order a student needs them. At most four short lines each. */
 export const SAFETY_GROUPS: readonly { label: string; lines: readonly string[] }[] = [
   {

@@ -1,0 +1,189 @@
+/**
+ * The voyage's rules: a team flies loops, and planets are knowledge it uses on the way. Pure, no database,
+ * no React. PREVIEW ONLY (/shift-high/voyage, made-up teams). What the real version needs:
+ * docs/features/shift-high-voyage.md.
+ *
+ * Nothing here waits for a mentor. A loop closes on one thing only: what a real person did or said.
+ */
+import { type Change, type Circle, PLANETS, PLANETS_A_LOOP, type Proof, SHARE_FROM } from "@/lib/content/shift-high/voyage";
+
+import { BREAKS } from "./loop";
+import { cleanLine } from "./teams";
+
+export const QUESTION_MAX = 60;
+export const LINE_MAX = 160;
+export const ROLE_MAX = 40;
+
+/** What a team decides before it flies. */
+export type Plan = {
+  /** Who leads this loop: one student, or two in a bigger team. */
+  captains: string[];
+  question: string;
+  /** One to three of the 7. */
+  planets: number[];
+  guess: string;
+  /** Who they test with: a role, never a name. */
+  circle: Circle;
+  role: string;
+  /** The day, as a Bangkok date: 2027-01-06. */
+  day: string;
+};
+
+export type Landing = { proof: Extract<Proof, "saw" | "told">; did: string; change: Change; changed: string; at: string };
+export type Reply = { mentor: string; text: string; at: string };
+export type Loop = Plan & { /** Null while the loop is being flown. */ landing: Landing | null; replies: Reply[] };
+
+export type Voyage = {
+  id: string;
+  name: string;
+  goal: string;
+  /** First names only: students are minors. */
+  people: string[];
+  mentors: string[];
+  /** Oldest first. Only the last may be open. */
+  loops: Loop[];
+  /** Parked in the black hole, with the team's own line. Null: flying. */
+  stuck: string | null;
+  /** What time it is for this team. The made-up ones live in different weeks. */
+  now: string;
+};
+
+const last = <T,>(list: readonly T[]): T | undefined => list[list.length - 1];
+
+export const openLoop = (team: Voyage): Loop | undefined => team.loops.find((loop) => loop.landing === null);
+/** The ship's progress, and the only one: loops finished. */
+export const finished = (team: Voyage): Loop[] => team.loops.filter((loop) => loop.landing !== null);
+/** The number of the loop being flown, or of the next one. */
+export const loopNumber = (team: Voyage): number => finished(team).length + 1;
+
+/** In which finished loops a planet was used. The more, the brighter. Reading about it lights nothing. */
+export const usedIn = (team: Voyage, planet: number): number[] => finished(team).flatMap((loop, i) => (loop.planets.includes(planet) ? [i + 1] : []));
+
+type Glow = 0 | 1 | 2 | 3;
+export const glowOf = (team: Voyage, planet: number): Glow => Math.min(usedIn(team, planet).length, 3) as Glow;
+
+/** How many may lead one loop together. */
+export const captainsMax = (team: Voyage): number => (team.people.length >= SHARE_FROM ? 2 : 1);
+
+/** The loops a student has led, the one being flown too. */
+export const ledBy = (team: Voyage, person: string): number[] => team.loops.flatMap((loop, i) => (loop.captains.includes(person) ? [i + 1] : []));
+
+/** Who has not led a loop yet. */
+export const stillToLead = (team: Voyage): string[] => team.people.filter((person) => ledBy(team, person).length === 0);
+
+/** What is missing from a plan. Null: ready to fly. DRAFT */
+export function planGap(team: Voyage, plan: Partial<Plan>, at: keyof Plan): string | null {
+  switch (at) {
+    case "captains": {
+      const captains = plan.captains ?? [];
+      const fits = captains.length >= 1 && captains.length <= captainsMax(team) && captains.every((person) => team.people.includes(person));
+      return fits ? null : "เลือกกัปตันก่อน";
+    }
+    case "question":
+      return cleanLine(plan.question, QUESTION_MAX) ? null : "เขียนคำถาม 1 ข้อก่อน";
+    case "planets": {
+      const count = new Set(plan.planets).size;
+      const known = (plan.planets ?? []).every((n) => PLANETS.some((planet) => planet.n === n));
+      return known && count >= PLANETS_A_LOOP.min && count <= PLANETS_A_LOOP.max ? null : `เลือกดาว ${PLANETS_A_LOOP.min} ถึง ${PLANETS_A_LOOP.max} ดวง`;
+    }
+    case "guess":
+      return cleanLine(plan.guess, LINE_MAX) ? null : "เดามาก่อน ผิดก็ได้";
+    case "circle":
+      return plan.circle ? null : "เลือกว่าเขาเป็นคนจากไหน";
+    case "role":
+      return cleanLine(plan.role, ROLE_MAX) ? null : "บอกว่าเขาเป็นใคร ไม่ต้องใส่ชื่อ";
+    case "day":
+      return plan.day ? null : "เลือกวันก่อน";
+  }
+}
+
+const PLAN_KEYS: readonly (keyof Plan)[] = ["captains", "question", "planets", "guess", "circle", "role", "day"];
+
+const tidy = (plan: Plan): Plan => ({
+  captains: [...new Set(plan.captains)],
+  question: cleanLine(plan.question, QUESTION_MAX)!,
+  planets: [...new Set(plan.planets)].sort((a, b) => a - b),
+  guess: cleanLine(plan.guess, LINE_MAX)!,
+  circle: plan.circle,
+  role: cleanLine(plan.role, ROLE_MAX)!,
+  day: plan.day,
+});
+
+/** Starts a loop, or changes the plan of the one being flown. A plan with a gap changes nothing. */
+export function flyLoop(team: Voyage, plan: Plan): Voyage {
+  if (PLAN_KEYS.some((key) => planGap(team, plan, key) !== null)) return team;
+  const open = openLoop(team);
+  const next: Loop = { ...tidy(plan), landing: null, replies: open?.replies ?? [] };
+  return { ...team, loops: [...finished(team), next] };
+}
+
+export type LandingDraft = { proof: Proof | null; did: string; change: Change | null; changed: string };
+/** A loop may close once a real person did or said something, and the team has said what it changes. */
+const landingReady = (draft: LandingDraft): boolean =>
+  (draft.proof === "saw" || draft.proof === "told") && cleanLine(draft.did, LINE_MAX) !== null && draft.change !== null && cleanLine(draft.changed, LINE_MAX) !== null;
+
+/** Closes the loop being flown. Without something a real person did or said, it stays open. */
+export function closeLoop(team: Voyage, draft: LandingDraft): Voyage {
+  const open = openLoop(team);
+  if (!open || !landingReady(draft)) return team;
+  // It is written after the test, so the team's clock is at least that evening.
+  const evening = `${open.day}T20:00:00+07:00`;
+  const now = new Date(evening) > new Date(team.now) ? evening : team.now;
+  const landing: Landing = { proof: draft.proof as Landing["proof"], did: cleanLine(draft.did, LINE_MAX)!, change: draft.change!, changed: cleanLine(draft.changed, LINE_MAX)!, at: now };
+  return { ...team, now, stuck: null, loops: [...finished(team), { ...open, landing }] };
+}
+
+export const parkShip = (team: Voyage, line: string): Voyage => ({ ...team, stuck: cleanLine(line, LINE_MAX) ?? team.stuck });
+export const leaveHole = (team: Voyage): Voyage => ({ ...team, stuck: null });
+
+/** A finished loop nobody has written about since. The team flies on either way. */
+export function waitsForReply(team: Voyage): boolean {
+  const loop = last(finished(team));
+  return loop !== undefined && !loop.replies.some((reply) => new Date(reply.at) >= new Date(loop.landing!.at));
+}
+
+/** The loop a mentor writes about: one that waits for a reply, or else the latest. -1: the team has not flown yet. */
+export const loopToAnswer = (team: Voyage): number => (waitsForReply(team) ? finished(team).length : team.loops.length) - 1;
+
+export function replyTo(team: Voyage, mentor: string, text: string): Voyage {
+  const line = cleanLine(text, LINE_MAX);
+  const at = loopToAnswer(team);
+  if (!line || at < 0) return team;
+  return { ...team, loops: team.loops.map((loop, i) => (i === at ? { ...loop, replies: [...loop.replies, { mentor, text: line, at: team.now }] } : loop)) };
+}
+
+/** The day has passed and nothing came back. */
+export const isQuiet = (team: Voyage): boolean => {
+  const open = openLoop(team);
+  return open !== undefined && team.now.slice(0, 10) > open.day;
+};
+
+/** Who a mentor opens first: stuck, then quiet, then a finished loop to read. Others are only flying. */
+export function mentorList(teams: readonly Voyage[]): { waiting: Voyage[]; flying: Voyage[] } {
+  const rank = (team: Voyage) => {
+    if (team.stuck) return 0;
+    if (isQuiet(team)) return 1;
+    return waitsForReply(team) ? 2 : 3;
+  };
+  const sorted = [...teams].sort((a, b) => rank(a) - rank(b));
+  return { waiting: sorted.filter((team) => rank(team) < 3), flying: sorted.filter((team) => rank(team) === 3) };
+}
+
+/** The days a team can pick, from today, without the breaks. */
+export function dayChoices(now: string, count = 6): string[] {
+  const days: string[] = [];
+  // `now` is a Bangkok clock, so its date is the Bangkok date.
+  for (let t = Date.parse(`${now.slice(0, 10)}T00:00:00Z`); days.length < count; t += 86_400_000) {
+    const day = new Date(t).toISOString().slice(0, 10);
+    if (!BREAKS.some((rest) => day >= rest.from && day <= rest.to)) days.push(day);
+  }
+  return days;
+}
+
+const WEEKDAYS = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
+const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+/** "พ. 6 ม.ค." Written by hand: the server and a phone shorten Thai weekdays differently. */
+export function dayName(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
+}

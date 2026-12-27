@@ -1,0 +1,130 @@
+import { SAMPLE_MENTOR } from "./loopSample";
+import type { Loop, Voyage } from "./voyage";
+
+/** Made-up teams for the voyage preview. Nothing comes from a real team, and what people did is described, never quoted. */
+export const VOYAGE_MENTOR = SAMPLE_MENTOR;
+
+const loop = (part: Omit<Loop, "replies"> & Partial<Loop>): Loop => ({ replies: [], ...part });
+
+/** The student side's teams, as a reviewer picks them. */
+export const STUDENT_TEAMS: readonly { id: string; label: string }[] = [
+  { id: "new", label: "เพิ่งเริ่ม" },
+  { id: "one", label: "จบรอบ 1" },
+  { id: "three", label: "บินมา 3 รอบ" },
+  { id: "stuck", label: "อยู่หลุมดำ" },
+];
+
+export const SAMPLE_VOYAGES: readonly Voyage[] = [
+  // Right after the first class. Loop 1 is picked, nothing is written yet.
+  {
+    id: "new",
+    name: "ทีมสมมติ ก",
+    goal: "อยากช่วยคนที่ลืมรดน้ำแปลงผักของโรงเรียน",
+    people: ["เอ", "บี"],
+    mentors: ["พี่สมมติ 2"],
+    loops: [],
+    stuck: null,
+    now: "2027-01-04T21:00:00+07:00",
+  },
+  // Closed loop 1 in class. No mentor has written back, and the team can still pick loop 2.
+  {
+    id: "one",
+    name: "ทีมสมมติ ข",
+    goal: "ช่วยคนที่ย้ายมาโรงเรียนใหม่ ให้หาห้องเรียนเจอในสัปดาห์แรก",
+    people: ["ซี", "ดี", "อี", "โอ"],
+    mentors: ["พี่สมมติ 2"],
+    loops: [
+      loop({
+        captains: ["ซี", "ดี"],
+        question: "เรื่องที่เราอยากแก้ มีใครเจอจริงไหม",
+        planets: [1, 3, 5],
+        guess: "คนย้ายมาใหม่อยากได้แผนที่โรงเรียนในมือถือ",
+        circle: "school",
+        role: "เพื่อนที่เพิ่งย้ายมาเทอมนี้",
+        day: "2027-01-08",
+        landing: { proof: "told", did: "เล่าว่าสัปดาห์แรกไปผิดตึก 2 ครั้ง เพราะตารางเรียนไม่บอกตึก", change: "made", changed: "เลิกทำแผนที่ มาทำตารางที่บอกตึกแทน", at: "2027-01-09T20:10:00+07:00" },
+      }),
+    ],
+    stuck: null,
+    now: "2027-01-09T20:30:00+07:00",
+  },
+  // Three loops in the log, each further than the last, and the fourth on its way.
+  {
+    id: "three",
+    name: "ทีมสมมติ ค",
+    goal: "ช่วยครูห้องสมุดที่ต้องเขียนใบทวงหนังสือทุกวัน ให้เสร็จเร็วขึ้น",
+    people: ["เอฟ", "จี", "เอช"],
+    mentors: ["พี่สมมติ 1", "พี่สมมติ 2"],
+    loops: [
+      loop({
+        captains: ["เอฟ"],
+        question: "เรื่องที่เราอยากแก้ มีใครเจอจริงไหม",
+        planets: [1, 3, 5],
+        guess: "ครูห้องสมุดอยากได้แอปยืมหนังสือ",
+        circle: "school",
+        role: "ครูห้องสมุด",
+        day: "2027-01-08",
+        landing: { proof: "told", did: "เล่าว่าเมื่อวานเขียนใบทวงมือ 12 ใบ ใช้ไป 25 นาที", change: "made", changed: "เลิกทำแอปยืม มาทำใบทวงแทน", at: "2027-01-09T20:00:00+07:00" },
+        replies: [{ mentor: "พี่สมมติ 1", text: "25 นาทีนี้นับเองหรือครูบอก รอบหน้าลองไปนั่งดูตอนครูเขียน", at: "2027-01-10T10:00:00+07:00" }],
+      }),
+      loop({
+        captains: ["จี"],
+        question: "ครูใช้ใบทวงของเราแทนเขียนมือได้ไหม",
+        planets: [2, 4],
+        guess: "ครูจะกรอกครบทุกช่อง",
+        circle: "school",
+        role: "ครูห้องสมุด",
+        day: "2027-01-15",
+        landing: { proof: "saw", did: "ข้ามช่องเบอร์โทร แล้วหยุดนานตรงเลือกห้อง", change: "made", changed: "ตัดช่องเบอร์โทรออก แล้วใส่ชื่อห้องไว้ให้เลย", at: "2027-01-16T20:00:00+07:00" },
+        replies: [{ mentor: "พี่สมมติ 2", text: "เห็นตรงที่ครูหยุดแล้ว ในวันที่ครูรีบจริงๆ จะเป็นยังไง", at: "2027-01-17T11:00:00+07:00" }],
+      }),
+      loop({
+        captains: ["เอช"],
+        question: "วันที่งานยุ่ง ครูยังใช้ของเราไหม",
+        planets: [4, 5],
+        guess: "ครูจะใช้แทนเขียนมือทั้งหมด",
+        circle: "school",
+        role: "ครูห้องสมุด",
+        day: "2027-01-20",
+        landing: { proof: "saw", did: "พิมพ์เอง 9 ใบ อีก 3 ใบยังเขียนมือ เพราะไม่มีห้องนั้นให้เลือก", change: "made", changed: "เพิ่มห้องที่ขาดไป 3 ห้อง", at: "2027-01-20T20:30:00+07:00" },
+        replies: [{ mentor: "พี่สมมติ 2", text: "ถ้าสัปดาห์หน้าทีมไม่ไปหา ครูจะยังเปิดใช้เองไหม", at: "2027-01-21T09:30:00+07:00" }],
+      }),
+      loop({
+        captains: ["เอฟ"],
+        question: "ครูกลับมาใช้เองไหม ถ้าเราไม่ตาม",
+        planets: [5, 6],
+        guess: "ครูจะเปิดใช้เองวันจันทร์",
+        circle: "school",
+        role: "ครูห้องสมุด",
+        day: "2027-01-25",
+        landing: null,
+      }),
+    ],
+    stuck: null,
+    now: "2027-01-23T20:30:00+07:00",
+  },
+  {
+    id: "stuck",
+    name: "ทีมสมมติ ง",
+    goal: "ช่วยคนที่ทำของหายในโรงเรียน ให้ได้ของคืนเร็วขึ้น",
+    people: ["ไอ", "เจ"],
+    mentors: ["พี่สมมติ 2"],
+    loops: [
+      loop({ captains: ["ไอ"], question: "เรื่องที่เราอยากแก้ มีใครเจอจริงไหม", planets: [1, 3, 5], guess: "คนทำของหายอยากได้กลุ่มแจ้งของหาย", circle: "school", role: "เพื่อนที่เคยทำของหาย", day: "2027-01-08", landing: null }),
+    ],
+    stuck: "ถามแล้ว 2 คน ไม่มีใครเดือดร้อนเลย",
+    now: "2027-01-08T19:00:00+07:00",
+  },
+  {
+    id: "quiet",
+    name: "ทีมสมมติ จ",
+    goal: "ช่วยให้ต้นไม้ที่ปลูกบนระเบียงไม่ตาย",
+    people: ["เค", "แอล", "เอ็ม"],
+    mentors: ["พี่สมมติ 1"],
+    loops: [
+      loop({ captains: ["เค"], question: "เรื่องที่เราอยากแก้ มีใครเจอจริงไหม", planets: [1, 3, 5], guess: "คนลืมรดน้ำเพราะไม่มีใครเตือน", circle: "home", role: "คนที่ปลูกต้นไม้ในบ้าน", day: "2027-01-08", landing: null }),
+    ],
+    stuck: null,
+    now: "2027-01-11T18:00:00+07:00",
+  },
+];
