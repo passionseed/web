@@ -19,7 +19,7 @@ export interface FooterColumn {
 }
 
 export const GALLERY_HREF = "/hackathon/elemental/gallery";
-const INSTAGRAM_URL = "https://www.instagram.com/passionseed";
+export const INSTAGRAM_URL = "https://www.instagram.com/passion_seed.th";
 
 export const SITE_NAV_LINKS: HomeLink[] = [
   { href: "/shift-high", label: "SHIFT High" },
