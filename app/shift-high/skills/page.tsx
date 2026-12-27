@@ -5,11 +5,11 @@ import { PrivacyPicker } from "@/components/shift/high/map/PrivacyPicker";
 import { ShiftHighShell } from "@/components/shift/high/map/ShiftHighShell";
 import { SiteChrome } from "@/components/site/SiteChrome";
 import { SkyMap } from "@/components/shift/high/map/SkyMap";
+import { NO_TEAM_DATA, pageDb } from "@/lib/shift-high/pageDb";
 import { getShiftHighViewer } from "@/lib/shift-high/viewer";
 import { mapTeamOf } from "@/lib/shift-high/teams";
 import { getTreeVisibility, listGrants } from "@/lib/supabase/shift-high-skills";
 import { teamForUser, teamShipSeed } from "@/lib/supabase/shift-high-teams";
-import { createServiceRoleClient } from "@/utils/supabase/server";
 
 export const metadata: Metadata = {
   title: "สกิลของฉัน | SHIFT High",
@@ -24,12 +24,19 @@ const VIEWS = { journey: "/shift-high/map", skills: "/shift-high/skills" };
 
 export default async function Page() {
   const viewer = await getShiftHighViewer();
-  const db = viewer ? createServiceRoleClient() : null;
+  const db = viewer ? pageDb() : null;
   const [grants, team, visibility] =
     db && viewer
       ? await Promise.all([listGrants(db, viewer.userId), teamForUser(db, viewer.userId), getTreeVisibility(db, viewer.userId)])
       : [[], null, null];
   const mapTeam = mapTeamOf(team, team && db ? await teamShipSeed(db, team.id) : 0);
+  let slot = (
+    <p>
+      <Link href="/login?next=/shift-high/skills">ล็อกอิน</Link> เพื่อดูเลเวลของตัวเอง
+    </p>
+  );
+  if (viewer && visibility) slot = <PrivacyPicker userId={viewer.userId} initial={visibility} />;
+  else if (viewer && !db) slot = <p>{NO_TEAM_DATA}</p>;
   return (
     <SiteChrome src="shift-high" underNav>
       <ShiftHighShell
@@ -46,15 +53,7 @@ export default async function Page() {
           signedIn={Boolean(viewer)}
           initialLayer="skills"
           viewHref={VIEWS}
-          slot={
-            viewer && visibility ? (
-              <PrivacyPicker userId={viewer.userId} initial={visibility} />
-            ) : (
-              <p>
-                <Link href="/login?next=/shift-high/skills">ล็อกอิน</Link> เพื่อดูเลเวลของตัวเอง
-              </p>
-            )
-          }
+          slot={slot}
         />
       </ShiftHighShell>
     </SiteChrome>

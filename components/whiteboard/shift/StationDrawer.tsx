@@ -4,11 +4,13 @@ import { X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { Rocket } from "@/components/request-for-winners/theme-test/Rocket";
+import { AskCoach } from "@/components/shift/high/AskCoach";
 import { highAnuphan } from "@/components/shift/high/fonts";
 import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
 import { StationBody, StationHead } from "@/components/shift/high/map/SkySheet";
 import s from "@/components/shift/high/map/sky.module.css";
 import { stationByN } from "@/lib/content/shift-high";
+import type { CoachTeam } from "@/lib/shift-high/coachPrompt";
 import { currentZone } from "@/lib/shift-high/reach";
 import { rocketColors } from "@/lib/shift-high/rocket";
 import { LAST_STATION } from "@/lib/shift-high/teams";
@@ -25,6 +27,7 @@ export function StationDrawer({
   station: teamStation,
   focus,
   shipSeed,
+  coach = null,
 }: {
   open: boolean;
   onClose: () => void;
@@ -33,6 +36,8 @@ export function StationDrawer({
   /** The station the board is working on: the ship's, or the next one while it waits. */
   focus: number;
   shipSeed: number;
+  /** The team's own context for ถาม AI on the station being read. */
+  coach?: CoachTeam | null;
 }) {
   // Which station is being read; back to the board's station each time the drawer opens.
   const [reading, setReading] = useState(focus);
@@ -85,6 +90,7 @@ export function StationDrawer({
               <p className={s.boardDrawerNote}>{whereNote(reading, teamStation, focus)}</p>
             }
           />
+          <AskCoach station={reading} team={coach} />
         </div>
       )}
     </aside>
