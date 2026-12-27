@@ -144,7 +144,7 @@ export async function getLeadFunnelStats(): Promise<LeadFunnelStage[]> {
   }));
 }
 
-export interface InterestFrequency {
+interface InterestFrequency {
   interest: string;
   count: number;
   covered: boolean;

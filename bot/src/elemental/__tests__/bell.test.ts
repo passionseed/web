@@ -203,11 +203,12 @@ function fakeDiscord() {
   };
 }
 
-function setup(opts: { news?: string | null } = {}) {
+function setup(opts: { news?: string | null; newsDigest?: string[] } = {}) {
   const clock = { now: Date.UTC(2026, 11, 4, 13, 0, 0) };
   const db = fakeDb(opts);
   const discord = fakeDiscord();
-  const runtime = (): ElementalRuntime => createRuntime({ client: discord.client, api: db.api, env: ENV });
+  const env = opts.newsDigest ? { ...ENV, newsDigest: opts.newsDigest } : ENV;
+  const runtime = (): ElementalRuntime => createRuntime({ client: discord.client, api: db.api, env });
   const rt = runtime();
   const bellOf = (r: ElementalRuntime = rt): Bell => bellFor(r, { now: () => clock.now, sleep: async () => undefined });
   const bell = bellOf();
@@ -227,6 +228,22 @@ beforeEach(() => {
   errorSpy = jest.spyOn(console, "error").mockImplementation(() => undefined);
 });
 afterEach(() => errorSpy.mockRestore());
+
+describe("news digest (ELEMENTAL_NEWS_DIGEST, HAC-120)", () => {
+  test("on in this server: the bell claims nothing and posts nothing, so the nightly digest names the team", async () => {
+    const s = setup({ newsDigest: [GUILD] });
+    expect(await s.bell.ring(s.first())).toBe("skip");
+    expect(s.sent).toHaveLength(0);
+    expect(s.posts.get(`${BELL_KIND}|${FIRE_TEAM}`)).toBeUndefined();
+    expect(s.bell.pending()).toBe(0);
+  });
+
+  test("on only in another server: this server's bell rings as today", async () => {
+    const s = setup({ newsDigest: [OTHER_GUILD] });
+    expect(await s.bell.ring(s.first())).toBe("sent");
+    expect(s.sent).toHaveLength(1);
+  });
+});
 
 describe("the bell rings once per team", () => {
   test("the first event posts in news; a repeated event posts nothing", async () => {

@@ -11,7 +11,7 @@ import { MENTOR_DOOR_PATH } from "@/lib/elemental/core/mentor";
 import { sortQaForElement } from "@/lib/elemental/core/qa";
 import { DOOR_COPY, DOOR_HOME_PATH, bookingTeamLabel, elementTh, groupDoor, noTeamNote, noTeamStep, type DoorMentorView } from "@/lib/hackathon/elemental/mentor-door";
 import { loadStudentQa } from "@/lib/hackathon/elemental/owner-qa-store";
-import { loadMentorCards, loadMentorDoor, loadNoTeamSignup, type MentorDoorResult } from "@/lib/supabase/elemental-mentor-door";
+import { expireUnansweredTalks, loadMentorCards, loadMentorDoor, loadNoTeamSignup, type MentorDoorResult } from "@/lib/supabase/elemental-mentor-door";
 import { createClient } from "@/utils/supabase/server";
 
 // Open times change by the minute and depend on who is signed in.
@@ -46,6 +46,8 @@ const SIGN_IN_HREF = `/login?next=${encodeURIComponent(MENTOR_DOOR_PATH)}`;
 
 async function loadFor(userId: string): Promise<MentorDoorResult | "error"> {
   try {
+    // A talk the mentor left unanswered too long is cancelled before the team sees its talks.
+    await expireUnansweredTalks();
     return await loadMentorDoor(userId);
   } catch (error) {
     console.error(`[mentor door] page load failed: ${error instanceof Error ? error.message.split(":")[0] : "error"}`);

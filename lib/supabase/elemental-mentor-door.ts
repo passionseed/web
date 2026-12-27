@@ -1,5 +1,5 @@
 import { parseMentorDoor, type MentorDoor } from "@/lib/elemental/core/mentor";
-import { mentorLinks, type MentorLink } from "@/lib/hackathon/elemental/mentor-door";
+import { AUTO_CANCEL_REASON, UNANSWERED_CUTOFF_MINUTES, mentorLinks, type MentorLink } from "@/lib/hackathon/elemental/mentor-door";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 /**
@@ -11,7 +11,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
  */
 
 /** Who is asking: ok, or why there's no door (no sign-up on this account, not paid, no island team yet). */
-export type MentorDoorState = "ok" | "no_signup" | "not_paid" | "no_team";
+type MentorDoorState = "ok" | "no_signup" | "not_paid" | "no_team";
 
 export type MentorDoorResult = { state: Exclude<MentorDoorState, "ok"> } | { state: "ok"; door: MentorDoor };
 
@@ -88,8 +88,40 @@ export async function bookMentorTalk(userId: string, mentorId: string, slot: str
   };
 }
 
+/**
+ * Cancels every island team's talk the mentor has still not answered
+ * UNANSWERED_CUTOFF_MINUTES before it starts (and any older one left
+ * unanswered). The slot reopens and the team may book again; the bot tells the
+ * team in its channel that the mentor could not make that time
+ * (elemental__mentor_updates, kind 'no'), which is true here.
+ *
+ * Runs from the 10-minute cron, and again wherever a team or a mentor is about
+ * to read or answer bookings, so nobody acts on a talk that is already too
+ * late. Returns how many were cancelled; never throws.
+ */
+export async function expireUnansweredTalks(now = new Date()): Promise<number> {
+  try {
+    const cutoff = new Date(now.getTime() + UNANSWERED_CUTOFF_MINUTES * 60_000).toISOString();
+    const { data, error } = await createAdminClient()
+      .from("mentor_bookings")
+      .update({ status: "cancelled", discord_room: null, cancellation_reason: AUTO_CANCEL_REASON })
+      .eq("status", "pending")
+      .not("elemental_team_id", "is", null)
+      .lte("slot_datetime", cutoff)
+      .select("id");
+    if (error) {
+      console.error(`[mentor door] unanswered talks not cancelled: ${error.code ?? "error"}`);
+      return 0;
+    }
+    return (data ?? []).length;
+  } catch {
+    console.error("[mentor door] unanswered talks not cancelled: error");
+    return 0;
+  }
+}
+
 /** What the mentor reads as the reason when a team cancels its own talk. */
-export const TEAM_CANCEL_REASON = "ทีมยกเลิกนัดนี้เอง";
+const TEAM_CANCEL_REASON = "ทีมยกเลิกนัดนี้เอง";
 
 export type CancelledTalk =
   | { status: "cancelled"; mentorId: string; mentorName: string; slot: string; wasConfirmed: boolean; teamLabel: string }

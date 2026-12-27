@@ -4,7 +4,7 @@
  * onboarding gate, and the admin "copy link" route.
  */
 
-export const SHIFT_JOIN_PREFIX = "/shift/join/";
+const SHIFT_JOIN_PREFIX = "/shift/join/";
 
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{20,64}$/;
 

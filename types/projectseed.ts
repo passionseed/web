@@ -5,9 +5,9 @@
  * batch 1 does not need a migration to start, but nothing reads them yet.
  */
 
-export type PseedAudience = "alumni" | "student";
-export type PseedRole = "alumni" | "student" | "mentor";
-export type PseedPickStatus = "draft" | "submitted";
+type PseedAudience = "alumni" | "student";
+type PseedRole = "alumni" | "student" | "mentor";
+type PseedPickStatus = "draft" | "submitted";
 
 export interface PseedCohort {
   id: string;
@@ -137,7 +137,7 @@ export interface PseedHubState {
   participantCount: number;
 }
 
-export type PseedStepId = "discord" | "project" | "brief" | "schedule";
+type PseedStepId = "discord" | "project" | "brief" | "schedule";
 
 export interface PseedStep {
   id: PseedStepId;

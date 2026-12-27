@@ -665,7 +665,7 @@ export function AdminHackathonEmailSender() {
   const previewEmail = renderCustomEmail(
     subjectTemplate || "Subject Preview",
     bodyTemplate || "<p>Body Preview</p>",
-    previewVars
+    previewVars as EmailTemplateVars & Record<string, string>
   );
 
   return (

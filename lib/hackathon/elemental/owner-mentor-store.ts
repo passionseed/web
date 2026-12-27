@@ -1,18 +1,12 @@
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { b2 } from "@/lib/backblaze";
-import {
-  createOwnerMentorProfile,
-  findMentorByEmail,
-  findMentorById,
-  replaceMentorAvailability,
-  setMentorAcceptingBookings,
-} from "@/lib/hackathon/mentor-db";
+import { createOwnerMentorProfile, findMentorByEmail, findMentorById } from "@/lib/hackathon/mentor-db";
 import { ownerMentorMarkKey } from "@/lib/hackathon/mentor-slots-server";
 import type { MentorProfile } from "@/types/mentor";
 
 import type { OwnerConfirmRecord } from "./owner-confirm";
 import type { OwnerElement } from "./owner-link";
-import { MENTOR_DATES, cellsToAvailability, qaSessionCell, type MentorCell } from "./owner-mentor";
+import { MENTOR_DATES, qaSessionCell, type MentorCell } from "./owner-mentor";
 import { deleteOwnerQa, loadOwnerQa } from "./owner-qa-store";
 import { ownerUploadsAllowed } from "./owner-register-store";
 
@@ -108,12 +102,6 @@ export async function ensureOwnerMentor(
   return profile;
 }
 
-/** Replaces the owner's open hours. Empty cells close them. */
-export async function saveOwnerMentorCells(mentorId: string, cells: readonly MentorCell[]): Promise<void> {
-  await replaceMentorAvailability(mentorId, cellsToAvailability(cells));
-  if (cells.length > 0) await setMentorAcceptingBookings(mentorId, true);
-}
-
 /**
  * Best effort: when an owner turns mentor off, their group Q&A session (and
  * its staff fields) is deleted, so students and the bot stop seeing it.
@@ -128,7 +116,7 @@ export async function closeOwnerMentor(org: string): Promise<void> {
 }
 
 /** A booking as the owner sees it: no student names, the team name and their note. */
-export type OwnerBookingView = {
+type OwnerBookingView = {
   id: string;
   slot: string;
   status: "pending" | "confirmed";

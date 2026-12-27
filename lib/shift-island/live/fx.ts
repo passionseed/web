@@ -256,6 +256,8 @@ export class IslandFx {
    */
   defer = false;
   pending = false;
+  /** The last bake painted a caller's own ground (bakeLand's `ground`): no terrain to build. Always false for SHIFT. */
+  private ownGround = false;
 
   constructor(private readonly kit: FxCanvasKit) {}
 
@@ -301,6 +303,7 @@ export class IslandFx {
     this.shadows.clear();
     this.halos.clear();
     this.pending = false;
+    this.ownGround = ground != null;
     this.bakeWater(land, model, phase);
     // The terrain: its ground under every shadow, its hedges, fences, rocks and driftwood over their own.
     const terrain = ground ? null : this.terrainOf(model, phase);
@@ -384,6 +387,8 @@ export class IslandFx {
       this.water = { scene, field: waterField(scene, model.sea) };
       return true;
     }
+    // A caller's own ground (Elemental) never draws SHIFT's terrain, so a deferred bake never builds it.
+    if (this.ownGround) return false;
     if (!this.terrain || this.terrain.scene !== scene) {
       if (!this.building || this.building.scene !== scene) this.building = { scene, steps: terrainSteps(model) };
       const step = this.building.steps.next();

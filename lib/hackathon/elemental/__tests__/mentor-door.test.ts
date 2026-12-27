@@ -117,3 +117,12 @@ describe("web mentor door", () => {
     }
   });
 });
+
+describe("unanswered talks", () => {
+  it("are cancelled 20 minutes before the start, and the ticket says when", () => {
+    const { answerDeadline, DOOR_COPY, AUTO_CANCEL_REASON } = jest.requireActual("../mentor-door");
+    expect(answerDeadline("2026-12-07T07:00:00.000Z")).toBe("2026-12-07T06:40:00.000Z");
+    expect(DOOR_COPY.ticketAutoCancel("13:40")).toContain("13:40");
+    expect(AUTO_CANCEL_REASON).toContain("20");
+  });
+});

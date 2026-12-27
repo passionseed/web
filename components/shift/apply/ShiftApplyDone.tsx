@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { CalendarDays, Check, CreditCard, Mail } from "lucide-react";
 
-import { INK, MISREG_TEXT } from "@/components/shift/poster/riso";
+import { T, tint } from "@/components/shift/theme/tokens";
 import { ShiftPayment } from "@/components/shift/ShiftPayment";
 import { DiscordIcon } from "@/components/shift/join/DiscordIcon";
 import { DiscordSteps } from "@/components/shift/join/DiscordSteps";
@@ -27,12 +27,10 @@ import { applicantNeedsParent } from "@/lib/shift/parentConsent";
  * "สมัครอะไรไป".
  */
 
-const paper = (alpha: string) => `${INK.paper}${alpha}`;
-
 function ReceiptRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex gap-4 py-2.5">
-      <dt className="w-24 shrink-0 text-sm" style={{ color: paper("80") }}>
+      <dt className="w-24 shrink-0 text-sm" style={{ color: tint("80") }}>
         {label}
       </dt>
       <dd className="min-w-0 flex-1 break-words text-sm font-semibold">{value}</dd>
@@ -44,8 +42,7 @@ function Receipt({ cohort, values }: { cohort: ShiftCohort; values: ShiftApplica
   const ig = cleanIgHandle(values.igHandle ?? "");
   return (
     <dl
-      className="mx-auto mt-10 max-w-md divide-y divide-[rgba(242,234,217,0.12)] rounded-xl px-5 py-2 text-left"
-      style={{ backgroundColor: paper("0a"), boxShadow: `inset 0 0 0 1px ${paper("1f")}` }}
+      className="mx-auto max-w-md divide-y divide-white/10 text-left"
     >
       <ReceiptRow label="รุ่น" value={cohort.name} />
       <ReceiptRow
@@ -72,11 +69,10 @@ function joinTokenFrom(joinUrl: string | null): string | null {
 function DiscordStep({ cohort, token }: { cohort: ShiftCohort; token: string }) {
   return (
     <div
-      className="mx-auto mt-10 max-w-md rounded-xl px-5 py-6 text-left"
-      style={{ backgroundColor: paper("0a"), boxShadow: `inset 0 0 0 1px ${paper("1f")}` }}
+      className="mx-auto mt-8 max-w-md text-left"
     >
       <p className="flex items-center gap-3 font-kodchasan text-xl font-semibold"><DiscordIcon className="h-7 w-7 shrink-0" />เข้าห้องเรียน SHIFT</p>
-      <p className="mt-2 text-sm leading-relaxed" style={{ color: paper("b3") }}>
+      <p className="mt-2 leading-relaxed" style={{ color: tint("cc") }}>
         เราเรียนและคุยกันใน Discord กดปุ่มนี้เพื่อเข้าห้องของ {cohort.name}
       </p>
       <div className="mt-5">
@@ -108,10 +104,10 @@ function NextSteps({
     <ol className="mx-auto mt-10 max-w-md space-y-4 text-left">
       {steps.map(({ icon: Icon, title, detail }) => (
         <li key={title} className="flex items-start gap-3">
-          <Icon className="mt-1 h-6 w-6 shrink-0" aria-hidden="true" style={{ color: INK.yellow }} />
+          <Icon className="mt-1 h-6 w-6 shrink-0" aria-hidden="true" style={{ color: T.accent3 }} />
           <span className="leading-relaxed">
             <strong className="block">{title}</strong>
-            <span style={{ color: paper("c2") }}>{detail}</span>
+            <span style={{ color: tint("c2") }}>{detail}</span>
           </span>
         </li>
       ))}
@@ -141,17 +137,17 @@ export function ShiftApplyDone({
   // Under 20 the parent also agrees from an emailed link (PDPA).
   const parentEmail = applicantNeedsParent(values.birthDate) ? values.parentEmail?.trim() || null : null;
   return (
-    <div className="py-16 text-center">
+    <div className="pb-10 text-center">
       <p
         className="mx-auto flex h-14 w-14 items-center justify-center rounded-full"
-        style={{ backgroundColor: INK.paper }}
+        style={{ backgroundColor: T.text }}
       >
-        <Check className="h-7 w-7" style={{ color: INK.black }} />
+        <Check className="h-7 w-7" style={{ color: T.bg }} />
       </p>
-      <h2 className="mt-8 font-kodchasan text-3xl font-bold sm:text-4xl" style={MISREG_TEXT}>
+      <h2 className="site-h2 mt-6">
         ได้รับใบสมัครแล้ว{nickname ? ` ${nickname}` : ""}
       </h2>
-      <p className="mx-auto mt-4 max-w-md leading-relaxed" style={{ color: paper("b3") }}>
+      <p className="mx-auto mt-4 max-w-md leading-relaxed" style={{ color: tint("b3") }}>
         แคปหน้านี้เก็บไว้ แล้วทำตามขั้นตอนด้านล่างได้เลย
       </p>
 
@@ -163,7 +159,7 @@ export function ShiftApplyDone({
       />
 
       {cohort.priceBaht > 0 && (
-        <div className="mx-auto mt-12 max-w-xl border-t pt-10" style={{ borderColor: paper("1f") }}>
+        <div className="mx-auto mt-12 max-w-xl border-t pt-10" style={{ borderColor: tint("1f") }}>
           <p className="mb-6 font-kodchasan text-xl font-semibold">ยืนยันที่นั่ง: โอนแล้วส่งสลิป</p>
           <ShiftPayment
             cohort={cohort}
@@ -190,7 +186,7 @@ export function ShiftApplyDone({
           type="button"
           onClick={onApplyAgain}
           className="mx-auto mt-12 inline-flex min-h-12 items-center text-sm font-semibold underline underline-offset-4"
-          style={{ color: paper("b3") }}
+          style={{ color: tint("b3") }}
         >
           สมัครให้อีกคน
         </button>

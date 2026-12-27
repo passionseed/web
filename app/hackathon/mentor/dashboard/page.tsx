@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { OwnerFrame, Tag } from "@/components/hackathon/elemental/owner-kit/OwnerFrame";
+import { StaffMenu } from "@/components/hackathon/elemental/staff/StaffMenu";
 import MentorBookingCard from "@/components/hackathon/mentor/MentorBookingCard";
 import { MentorCalendarSync, type ConnectResult } from "@/components/hackathon/mentor/MentorCalendarSync";
 import { MentorSchedule } from "@/components/hackathon/mentor/MentorSchedule";
@@ -178,7 +179,8 @@ export default function MentorDashboardPage() {
 
   return (
     <OwnerFrame tag="Mentor">
-      <h1 className="mt-12 break-words text-[40px] leading-[1.15] sm:text-[60px]" style={{ fontWeight: 200 }}>
+      <StaffMenu current="dashboard" className="mt-8" />
+      <h1 className="mt-8 break-words text-[40px] leading-[1.15] sm:text-[60px]" style={{ fontWeight: 200 }}>
         {mentor.full_name}
       </h1>
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1">

@@ -35,6 +35,11 @@ test("Parent payment surfaces stay public", () => {
 test("App Store support and legal pages stay public without login", () => {
   assert.equal(isPublicRoute("/support"), true);
   assert.equal(isPublicRoute("/contact"), true);
+  // Password reset, for people who are signed out.
+  assert.equal(isPublicRoute("/forgot-password"), true);
+  assert.equal(isPublicRoute("/reset-password"), true);
+  assert.equal(isPublicRoute("/api/auth/forgot-password"), true);
+  assert.equal(isPublicRoute("/api/auth"), false);
   assert.equal(isPublicRoute("/privacy"), true);
   assert.equal(isPublicRoute("/terms"), true);
   assert.equal(isPublicRoute("/tos"), true);
@@ -59,9 +64,19 @@ test("Request for Winners is readable without an account", () => {
   // Contest winners and their parents land here from posts. A login wall
   // would stop them before they read anything.
   assert.equal(isPublicRoute("/request-for-winners"), true);
+  assert.equal(isPublicRoute("/shift-high"), true);
 });
 
 test("The BAScii internship page is reachable without an account", () => {
   // Year 1 students open it from a shared link, signed out. A login wall would hide the listing.
   assert.equal(isPublicRoute("/internship"), true);
+});
+
+test("The tax invoice details page is reachable without an account", () => {
+  // Suppliers open this link to copy our company details onto a tax invoice.
+  // They have no account, so a login wall makes the link useless.
+  assert.equal(isPublicRoute("/tax-invoice"), true);
+  assert.equal(isPublicRoute("/tax-invoice/opengraph-image.png"), true);
+  assert.equal(isPublicRoute("/tax-invoices"), false);
+  assert.equal(isPublicRoute("/dashboard"), false);
 });

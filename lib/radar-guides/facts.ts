@@ -4,7 +4,7 @@
 import type { Fact, FactId } from "@/lib/radar-guide/guide-types";
 import { SHARED_FACTS } from "./_shared/facts";
 
-export class DuplicateFactIdError extends Error {
+class DuplicateFactIdError extends Error {
   constructor(public readonly ids: readonly string[]) {
     super(`duplicate fact ids: ${ids.join(", ")}`);
     this.name = "DuplicateFactIdError";
@@ -25,7 +25,7 @@ export function mergeFacts(career: readonly Fact[], shared: readonly Fact[] = SH
   return out;
 }
 
-export function factMap(facts: readonly Fact[]): ReadonlyMap<FactId, Fact> {
+function factMap(facts: readonly Fact[]): ReadonlyMap<FactId, Fact> {
   return new Map(facts.map((f) => [f.id, f]));
 }
 

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type {
   CcDashboardPayload,
+  CcFeedbackEvent,
   CcLeadStatus,
   CcOutreachAttempt,
   CcPersona,
@@ -90,7 +91,7 @@ function quoteCsv(value: string): string {
   return `"${escaped}"`;
 }
 
-function serializePayload(payload: CcDashboardPayload): string {
+function serializePayload(payload: CcDashboardPayload & { feedbackEvents?: CcFeedbackEvent[] }): string {
   const rows: string[] = [];
   rows.push("record_type,lead_id,persona,institution,status,scheduled_at,outcome,pain_themes,notes");
 

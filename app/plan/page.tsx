@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { PlanWizard } from "@/components/my-path/wizard/PlanWizard";
+import { SiteChrome } from "@/components/site/SiteChrome";
 import { isAnonymousUser } from "@/lib/supabase/auth";
 import { resolvePlanEntry } from "@/lib/my-path/entries";
 import type { SeedPathlab } from "@/lib/my-path/pathlab-match";
@@ -130,12 +131,14 @@ export default async function PlanPage({
     : null;
 
   return (
-    <PlanWizard
-      careers={careers}
-      seeds={seeds}
-      isSignedIn={isSignedIn}
-      initialDraft={persistedState?.draft ?? null}
-      hasPersistedPath={persistedState?.hasPersistedPath ?? false}
-    />
+    <SiteChrome src="plan" stars>
+      <PlanWizard
+        careers={careers}
+        seeds={seeds}
+        isSignedIn={isSignedIn}
+        initialDraft={persistedState?.draft ?? null}
+        hasPersistedPath={persistedState?.hasPersistedPath ?? false}
+      />
+    </SiteChrome>
   );
 }

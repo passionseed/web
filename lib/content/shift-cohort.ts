@@ -4,7 +4,7 @@
  * not a page rewrite.
  */
 
-export interface ShiftDay {
+interface ShiftDay {
   /** ISO date, used for ordering and for the machine-readable schedule. */
   date: string;
   /** Day number inside the 7-day sprint. */
@@ -43,16 +43,19 @@ export interface ShiftCohort {
   /** The start date announced before a postponement, so posters can say
    *  "moved from" instead of leaving people to spot the change. */
   postponedFrom?: string;
-  /** 1200x630 listing banner shown on the /shift gallery card. */
+  /** 1200x630 PNG, for link previews. Pages show the WebP beside it (bannerPicture). */
   bannerSrc?: string;
   /** 1200x630 link preview for this round's register link only
    *  (/shift/apply?round=N). Falls back to bannerSrc. */
   applyPreviewSrc?: string;
-  /** Seasonal look for this round's register page. Unset keeps the riso look. */
-  applyTheme?: "halloween";
   /** Live projects the round shipped, shown once it is over. Titles only:
    *  students are minors, so no names or handles go on the public page. */
   showcase?: ShiftShowcaseProject[];
+}
+
+/** The banner as a page shows it: the WebP next to the PNG, up to 12 times smaller. */
+export function bannerPicture(bannerSrc: string): string {
+  return bannerSrc.replace(/\.png$/, ".webp");
 }
 
 export interface ShiftShowcaseProject {
@@ -301,10 +304,9 @@ export const SHIFT_COHORT_3: ShiftCohort = {
    *  the first session is 19:00. */
   applyDeadline: "2026-11-09",
   firstMeetDate: "2026-11-09",
-  // Register link and page match the Halloween pixel poster
+  // The register link's preview matches the Halloween pixel poster
   // (components/shift/poster/pixel/halloween).
   applyPreviewSrc: "/shift/banners/shift-3-apply-halloween.png",
-  applyTheme: "halloween",
 };
 
 /** The round the printed posters are promoting right now. */

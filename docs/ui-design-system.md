@@ -2163,3 +2163,78 @@ focus and visibility events from the same return. The toolbar and quest canvas
 section also offer an explicit refresh with a busy state. Keep the open sheet,
 unsent text and valid note selections while fresh data loads; never reload the
 whole document or treat a canvas edit as an approved quest.
+
+## Keepsakes: photo dissolve and parallax
+
+The house style for things people keep and share: certificates, IG stories, and
+other keepsake images. Big picked it in December 2026 as the reference taste.
+The reference build is the Elemental certificate: `fadingPhoto()` and
+`renderLayers()` in `lib/og/elemental-certificate.ts`, and
+`components/hackathon/elemental/certificate/TiltCertificate.tsx`. Try it at
+`/hackathon/elemental/certificate/demo?state=done&element=fire`.
+
+**The image.** One real photo of the place, not an illustration. It dissolves
+into warm paper instead of ending at a hard edge or fading under a white veil.
+
+**The dissolve.** Small pixel grains, and never uniform ones:
+
+- Mixed sizes (1 to 4 cells at a 3px cell), a wandering edge (a few summed sine
+  waves), and a different reach on every row.
+- The grains come from the photo. Real pieces break off, lighter areas let go
+  first and travel furthest, and the drift has a direction that fits the theme
+  (each Elemental element drifts its own way).
+- A few accent dots in the theme colours, mixed about 30% toward the photo
+  colour under them. They join the photo; they are not confetti on top.
+
+**Depth.** Pieces sit in three layers. Far pieces are small and barely move;
+near ones are large and travel furthest. On the page the image tilts in
+parallax: pointer, phone tilt (iOS asks permission on the first tap), and a
+gentle sway when idle. It pauses off screen. Reduced motion shows the flat
+image, and downloads (PNG, PDF) are always flat.
+
+**Paper and ink.**
+
+- Cream paper and dark ink type.
+- A big event logotype, and small bracketed mono labels such as
+  `[ CERTIFICATE ]`.
+- Real logo art for the organisers and a real signature.
+- A QR only when it opens something real, such as the team's published gallery
+  entry.
+
+**Avoid.** These were all tried and rejected:
+
+- A serial number in a corner.
+- A heavy white wash over the photo.
+- Blocky or evenly sized grains.
+- Dots so dense they read as noise.
+
+Privacy still comes first. On a student's keepsake, show only the name they
+typed or confirmed and the team details, with no school, contact details or
+photo of the student.
+
+## App chrome checklist
+
+Checked rules from the whiteboard design review (HAC-119, 2026-12-07). Apply them to any tool
+surface (boards, panels, dialogs), including third-party UI we restyle.
+
+1. Anything clickable has text at 4.5:1 or more. Library greys fail on our paper: Excalidraw's
+   `#999` menu text measured 2.6:1 and its `#b8b8b8` hint 1.8:1 on `#f5f5f3`. Use
+   `--wb-text-mid` for actions and `--wb-text-soft` for hints.
+2. An outline that is the only thing identifying a control is 3:1 or more against its ground
+   (a toolbar shape on the card measured 1.6:1 with `--wb-rule`; use `--wb-field-line`).
+3. Thai is never letter-spaced, and Thai labels and hints use a line height of 1.5 or more.
+4. No numbered or tracked section labels ("01 เกม"): a section label is a plain small word.
+5. A state that needs the person to act (offline, a save failing) shows words, not only an
+   icon with a tooltip: phones have no hover. Two states never share one icon.
+6. Every panel that loads data has three different states: loading (`role="status"` with
+   words), failed (with a retry button) and empty. A failed fetch never says "nothing yet".
+7. Under `@media (pointer: coarse)`, every control a finger has to hit is 44px, or grows an
+   invisible 44px hit area.
+8. The primary (bloom) button does exactly what its label says for that viewer. If a role only
+   gets a list, the button is plain and named for the list.
+9. Reduced motion also covers motion started from JavaScript: camera moves
+   (`animate: !reduced`) and `scrollIntoView` (`behavior: "auto"`), not just CSS.
+10. A floating card (comment composer, popover) is clamped inside `window.visualViewport` with
+    12px margins, so a phone keyboard or edge never hides it.
+11. English-only strings from a library are replaced with our bilingual labels, or hidden on
+    touch when they describe mouse or keyboard actions.

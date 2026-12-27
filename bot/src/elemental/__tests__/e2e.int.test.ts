@@ -801,6 +801,9 @@ describe("Elemental end to end", () => {
   // -------------------------------------------------------------------------
 
   it("19:55 posts the call, the island and the legend; 20:30 posts the card with the right totals", async () => {
+    // Growth is board evidence now (20261206210000): give the fire team three filled columns, as the sync would.
+    const fireTeamId = psql(`SELECT id FROM public.elemental_teams WHERE edition = 'elemental-2026' AND slot = ${teamA.slot}`);
+    await api.call("elemental_bot_evidence_set", "elemental-2026", JSON.stringify([{ team_id: fireTeamId, boxes: 0b0000111 }]));
     const totals = await api.call<Record<string, unknown>>("elemental_bot_totals", "elemental-2026", TODAY);
     expect(totals).toMatchObject({
       helped: 10,
@@ -808,7 +811,7 @@ describe("Elemental end to end", () => {
       checked_in: 2,
       teams_total: 2,
       top_element: "fire",
-      levels: { water: 0, earth: 0, air: 0, fire: 10, aether: 0 },
+      levels: { water: 0, earth: 0, air: 0, fire: 3, aether: 0 },
       teams: { water: 1, earth: 0, air: 0, fire: 1, aether: 0 },
     });
 
@@ -854,7 +857,10 @@ describe("Elemental end to end", () => {
         checkedIn: 2,
         teamsTotal: 2,
         topElement: "fire",
-        levels: { water: 0, earth: 0, air: 0, fire: 10, aether: 0 },
+        // The sync runs right before the card and reads the fire board itself: its test column is filled
+        // by the /tester entries, so the seeded three columns become the board's real one.
+        levels: { water: 0, earth: 0, air: 0, fire: 1, aether: 0 },
+        fullBoards: 0,
       })
     );
     expect(card.body.allowed_mentions).toEqual({ parse: [] });

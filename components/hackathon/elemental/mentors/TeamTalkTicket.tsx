@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { mentorClockLabel, mentorDayLabel, mentorDayOf, type MentorDoorBooking } from "@/lib/elemental/core/mentor";
-import { DOOR_COPY } from "@/lib/hackathon/elemental/mentor-door";
+import { DOOR_COPY, answerDeadline } from "@/lib/hackathon/elemental/mentor-door";
 
 import { Fine, Tag, v } from "../share/ui";
 import { TeamTalkCancel } from "./TeamTalkCancel";
@@ -104,6 +104,7 @@ export function TeamTalkTicket({ booking, teamLabel }: { booking: MentorDoorBook
         ) : (
           <Fine>{accepted ? DOOR_COPY.confirmed(null) : DOOR_COPY.ticketRoomWait}</Fine>
         )}
+        {!accepted ? <Fine className="mt-2">{DOOR_COPY.ticketAutoCancel(mentorClockLabel(answerDeadline(booking.slot)))}</Fine> : null}
         <div className="mt-3">
           <TeamTalkCancel bookingId={booking.bookingId} mentorName={booking.mentorName} slot={booking.slot} />
         </div>

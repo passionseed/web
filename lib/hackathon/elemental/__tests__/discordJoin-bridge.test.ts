@@ -32,6 +32,13 @@ jest.mock("@/lib/projectseed/discord", () => ({
   extractDiscordIdentity: () => ({ userId: "900000000000000001", username: "tester" }),
 }));
 
+const mockHomeToken = jest.fn<Promise<string | null>, unknown[]>(async () => null);
+const mockUnclaimed = jest.fn<Promise<string | null>, unknown[]>(async () => null);
+jest.mock("@/lib/supabase/hackathon-event-registrations", () => ({
+  homePayTokenFor: (...a: unknown[]) => mockHomeToken(...a),
+  unclaimedPaidTokenForEmail: (...a: unknown[]) => mockUnclaimed(...a),
+}));
+
 /** A chainable stand-in for the admin client: every query resolves to what the test set. */
 jest.mock("@/utils/supabase/admin", () => ({
   createAdminClient: () => {
@@ -48,7 +55,7 @@ jest.mock("@/utils/supabase/admin", () => ({
   },
 }));
 
-import { completeElementalDiscordLink } from "../discordJoin";
+import { completeElementalDiscordFromAccount, completeElementalDiscordLink, isServerLimitError } from "../discordJoin";
 
 const user = { id: "22222222-2222-4222-8222-222222222222" } as User;
 
@@ -168,5 +175,65 @@ describe("one Discord account on two paid sign-ups (sync state 'conflict')", () 
       await expect(completeElementalDiscordLink({ token: TOKEN, user, providerToken: null })).resolves.toBe("joined");
     }
     expect(mockNotify).not.toHaveBeenCalled();
+  });
+});
+
+it("a Discord already in 100 servers gets its own answer, not a generic error", async () => {
+  mockJoin.mockResolvedValue({
+    ok: false,
+    state: "error",
+    message: 'Discord 400: {"message": "You are at the 100 server limit.", "code": 30001}',
+  });
+  mockSync.mockResolvedValue("new");
+  await expect(completeElementalDiscordLink({ token: TOKEN, user, providerToken: null })).resolves.toBe("server_limit");
+});
+
+it("recognises only Discord's server-limit error", () => {
+  expect(isServerLimitError('Discord 400: {"message": "You are at the 100 server limit.", "code": 30001}')).toBe(true);
+  expect(isServerLimitError('Discord 403: {"message": "Missing Access", "code": 50001}')).toBe(false);
+  expect(isServerLimitError('Discord 400: {"code": 300011}')).toBe(false);
+});
+
+describe("the sign-up's own Discord again (HAC-117 permanent link)", () => {
+  it("puts it back in the server even when the sign-up stays with another account, with no owner state", async () => {
+    loaded = { ...loaded, user_id: "33333333-3333-4333-8333-333333333333", discord_user_id: "900000000000000001", discord_joined_at: "2026-12-05T10:00:00Z" };
+    mockJoin.mockResolvedValue({ ok: true });
+    mockSync.mockResolvedValue("existing");
+    await expect(completeElementalDiscordLink({ token: TOKEN, user, providerToken: null })).resolves.toBe("joined");
+    expect(mockJoin).toHaveBeenCalledTimes(1);
+    // No claim: the only write is the join record, and it keeps the first join time.
+    expect(updates).toEqual([{ discord_joined_at: "2026-12-05T10:00:00Z", discord_error: null }]);
+  });
+
+  it("still answers taken for a different Discord on a claimed sign-up", async () => {
+    loaded = { ...loaded, user_id: "33333333-3333-4333-8333-333333333333", discord_user_id: "900000000000000099" };
+    await expect(completeElementalDiscordLink({ token: TOKEN, user, providerToken: null })).resolves.toBe("taken");
+    expect(mockJoin).not.toHaveBeenCalled();
+  });
+
+  it("never re-joins a cancelled sign-up", async () => {
+    loaded = { ...loaded, status: "cancelled", discord_user_id: "900000000000000001" };
+    await expect(completeElementalDiscordLink({ token: TOKEN, user, providerToken: null })).resolves.toBe("error");
+    expect(mockJoin).not.toHaveBeenCalled();
+  });
+});
+
+describe("the permanent link finds a never-claimed sign-up by verified email", () => {
+  it("claims the one unclaimed paid sign-up under the account's verified email", async () => {
+    mockHomeToken.mockResolvedValueOnce(null);
+    mockUnclaimed.mockResolvedValueOnce(TOKEN);
+    mockJoin.mockResolvedValue({ ok: true });
+    mockSync.mockResolvedValue("new");
+    const verified = { ...user, email: "student@example.invalid", email_confirmed_at: "2026-12-07T00:00:00Z" } as User;
+    await expect(completeElementalDiscordFromAccount({ user: verified, providerToken: null, eventSlug: "elemental-2026" })).resolves.toBe("joined");
+    expect(mockUnclaimed).toHaveBeenCalledWith("elemental-2026", "student@example.invalid");
+  });
+
+  it("never matches by an unverified email", async () => {
+    mockHomeToken.mockResolvedValueOnce(null);
+    mockUnclaimed.mockClear();
+    const unverified = { ...user, email: "student@example.invalid" } as User;
+    await expect(completeElementalDiscordFromAccount({ user: unverified, providerToken: null, eventSlug: "elemental-2026" })).resolves.toBeNull();
+    expect(mockUnclaimed).not.toHaveBeenCalled();
   });
 });

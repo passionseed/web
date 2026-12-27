@@ -1,7 +1,9 @@
 import { cookies } from "next/headers";
 import { getSessionParticipant } from "@/lib/hackathon/db";
 import { SESSION_COOKIE } from "@/lib/hackathon/auth";
-import LandingPage from "@/components/hackathon/LandingPage";
+import { HealthcarePast } from "@/components/hackathon/past/HealthcarePast";
+import styles from "@/components/hackathon/past/healthcare.module.css";
+import { SiteChrome } from "@/components/site/SiteChrome";
 import { Metadata } from "next";
 
 /**
@@ -28,5 +30,9 @@ export default async function HealthcareHackathonPage() {
     }
   }
 
-  return <LandingPage isLoggedIn={isLoggedIn} />;
+  return (
+    <SiteChrome src="hackathon" stars className={styles.sea}>
+      <HealthcarePast isLoggedIn={isLoggedIn} />
+    </SiteChrome>
+  );
 }

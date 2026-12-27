@@ -1,4 +1,8 @@
+import { PERSON_LINE_LABELS, stripPersonLines } from "@/lib/elemental/board/evidence";
 import { piiKind } from "@/lib/elemental/core/pii";
+
+/** Moved to the bot-safe board evidence rule (lib/elemental/board/evidence.ts); re-exported for existing callers. */
+export { PERSON_LINE_LABELS, stripPersonLines };
 
 /**
  * Board-note redaction for the team evidence view (team-evidence.ts).
@@ -24,10 +28,6 @@ import { piiKind } from "@/lib/elemental/core/pii";
  * Known false holds, kept on purpose: "line chart" and "มือถือ 10 คน".
  */
 
-/** Line starts that describe a person or quote one. */
-export const PERSON_LINE_LABELS = ["คนที่คุย", "คนที่ลอง", "คนที่ดู", "ใครลอง", "เขาพูดว่า"] as const;
-/** A line that is only a quotation: the /tester note's quote line before the board's labels. */
-const QUOTE_LINE = /^["“”'‘’«]/;
 
 const INVISIBLE = /[\u00ad\u200b-\u200d\u2060\ufeff]/g;
 const THAI_DIGITS = /[๐-๙]/g;
@@ -87,13 +87,3 @@ export function holdsContact(text: string): boolean {
   return PHONE_LABEL.test(n) || DIGIT_RUN.test(n);
 }
 
-/** The text without its lines about a person or quoting one. */
-export function stripPersonLines(text: string): string {
-  return text
-    .split(/\r\n?|\n/)
-    .filter((line) => {
-      const start = line.trim();
-      return !QUOTE_LINE.test(start) && !PERSON_LINE_LABELS.some((label) => start.startsWith(label));
-    })
-    .join("\n");
-}

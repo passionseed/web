@@ -22,7 +22,7 @@ export const REEL_CORE_METRICS = [
  * Asked for one at a time, because Instagram fails the whole request when one
  * metric is unavailable for the media type or the token's permissions.
  */
-export const REEL_OPTIONAL_METRICS = ["follows", "profile_visits", "total_interactions"] as const;
+const REEL_OPTIONAL_METRICS = ["follows", "profile_visits", "total_interactions"] as const;
 
 /** How far back to keep snapshotting a reel. */
 export const REEL_INSIGHTS_DAYS = 30;

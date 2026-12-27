@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { ShiftApplyButton } from "@/components/shift/ShiftApplyButton";
 import { ShiftAttributedLink } from "@/components/shift/ShiftAttributedLink";
 import { ShiftSeatsRemaining } from "@/components/shift/ShiftSeatsRemaining";
@@ -9,33 +9,24 @@ import { ShiftParentShare } from "@/components/shift/ShiftParentShare";
 import { MetaPixel } from "@/components/shift/MetaPixel";
 import { ShiftPageView } from "@/components/shift/ShiftPageView";
 import { ShiftPayment } from "@/components/shift/ShiftPayment";
-import { ShiftTopBar } from "@/components/shift/ShiftTopBar";
-import type { RisoIconName } from "@/components/shift/poster/RisoIcons";
-import { ShiftIcon } from "@/components/shift/round/ShiftIcon";
-import { RisoHeading } from "@/components/shift/ShiftRiso";
-import { ShiftGlance } from "@/components/shift/round/ShiftGlance";
-import { ShiftProblem } from "@/components/shift/round/ShiftProblem";
-import { ShiftSdt } from "@/components/shift/round/ShiftSdt";
-import { ShiftShowcase } from "@/components/shift/round/ShiftShowcase";
-import { ShiftSquads } from "@/components/shift/round/ShiftSquads";
+import { ShiftRows, ShiftSection } from "@/components/shift/ShiftSub";
 import {
-  ShiftCadence,
-  ShiftSchedule,
-} from "@/components/shift/round/ShiftTimeline";
-import { floatClass, revealClass } from "@/components/shift/round/motion";
-import "@/components/shift/round/shiftRound.css";
-import { SHIFT_DELIVERABLES as deliverables, buildShiftFaqs as buildFaqs } from "@/lib/content/shift-pitch";
-import { themeForRound } from "@/components/shift/theme";
+  RoundDeliverables,
+  RoundFacts,
+  RoundProblem,
+  RoundSchedule,
+  RoundShowcase,
+  RoundSkills,
+  RoundTracks,
+  RoundVoices,
+  RoundWhy,
+} from "@/components/shift/round/RoundSections";
+import styles from "@/components/shift/shiftSub.module.css";
+import { SiteAnswers } from "@/components/site/SiteAnswers";
+import { SiteChrome } from "@/components/site/SiteChrome";
+import { buildShiftFaqs as buildFaqs } from "@/lib/content/shift-pitch";
 import {
-  HEADING,
-  T,
-  THEME_HAIR as HAIR,
-  accentFor as inkFor,
-  paletteVars,
-  tint as paper,
-} from "@/components/shift/theme/tokens";
-
-import {
+  bannerPicture,
   PAIR_DISCOUNT_BAHT,
   PAIR_TOTAL_DISCOUNT_BAHT,
   SHIFT_COHORTS,
@@ -48,9 +39,6 @@ import {
   teamSizeLabel,
   type ShiftCohort,
 } from "@/lib/content/shift-cohort";
-import { SHIFT_TESTIMONIAL_GROUPS, SHIFT_TESTIMONIAL_REELS } from "@/lib/content/shift-testimonials";
-import { TestimonialQuote } from "@/components/shift/TestimonialQuote";
-import { TestimonialReels } from "@/components/shift/TestimonialReels";
 import { shiftSocialMetadata } from "@/lib/shift/socialMetadata";
 
 /** Status flips on Bangkok dates, so re-render at least hourly. */
@@ -109,59 +97,62 @@ const baht = (amount: number) => `฿${amount.toLocaleString("en-US")}`;
 function ApplyButton({
   cohort,
   children,
-  className = "",
-  location = "hero",
+  location,
 }: {
   cohort: ShiftCohort;
   children: React.ReactNode;
-  className?: string;
-  location?: string;
+  location: string;
 }) {
   if (cohortStatus(cohort) !== "open") {
     return (
-      <ShiftAttributedLink href="/shift" className={`shift-button ${className}`}>
+      <ShiftAttributedLink href="/shift" className="site-button w-full sm:w-auto">
         <span>ปิดรับสมัครแล้ว · ดูรุ่นอื่น</span>
-        <ArrowRight className="h-4 w-4" />
+        <ArrowRight size={18} aria-hidden="true" />
       </ShiftAttributedLink>
     );
   }
   return (
-    <ShiftApplyButton
-      className={className}
-      location={location}
-      href={cohort.applyUrl}
-    >
+    <ShiftApplyButton className="site-lead w-full sm:w-auto" location={location} href={cohort.applyUrl}>
       {children}
     </ShiftApplyButton>
   );
 }
 
-const tracks: {
-  icon: RisoIconName;
-  title: string;
-  tag: string;
-  body: string;
-}[] = [
-  {
-    icon: "flask",
-    title: "Engineering Track",
-    tag: "Chem Eng / EE / Hardware",
-    body: "เปลี่ยนงานคราฟต์งานวิทยาศาสตร์ (เช่น โคมไฟน้ำทะเล หรือ Sensor Board) ให้เป็น Engineering Optimization Study พร้อม voltage logs และ stress-test data จริง",
-  },
-  {
-    icon: "trend",
-    title: "Finance & BBA Track",
-    tag: "Equity Research",
-    body: "ก้าวข้าม binary options และ paper trading ไปสู่ 1-Page Equity Research Note & Valuation Model ที่อาจารย์ BBA มองว่าเป็นงานจริง",
-  },
-  {
-    icon: "code",
-    title: "Tech & Product Track",
-    tag: "Zero-Code Ship",
-    body: "ปล่อย micro-tool จาก zero-code stack (Tally / Carrd / Notion) แล้วหาผู้ใช้งานจริง 10-20 คนพร้อม feedback จริง",
-  },
-];
-
+/** Why there is an application, what it costs together, how to pay. Only while the round takes sign-ups. */
+function HowToJoin({ cohort }: { cohort: ShiftCohort }) {
+  const paid = cohort.priceBaht > 0;
+  return (
+    <>
+      <ShiftSection id="join" title="ทำไมต้องสมัครคัดเลือก">
+        <ShiftRows
+          rows={[
+            {
+              title: `รับ ${cohort.seats} คน · ดูแลทั่วถึง`,
+              body: `ทำคนเดียวหรือเป็นทีม ${teamSizeLabel(cohort)} ก็ได้ เรียนสกิลใหม่ด้วยกันและช่วยกันหาคนมาลอง ทุกเย็นโชว์ของจริงให้ทั้งห้องดู`,
+            },
+            ...(paid
+              ? [
+                  {
+                    title: priceLabel(cohort),
+                    body: `มากับเพื่อนเป็นคู่ ลดรวม ${baht(PAIR_TOTAL_DISCOUNT_BAHT)} (คนละ ${baht(PAIR_DISCOUNT_BAHT)}) โอนผ่าน QR พร้อมเพย์ แล้วส่งสลิปทาง LINE เพื่อยืนยันที่นั่ง ถ้าทำครบทุกขั้นตอนทั้ง 7 วันแล้วยังรู้สึกว่าไม่คุ้ม คืนเงินเต็มจำนวน`,
+                  },
+                ]
+              : []),
+            {
+              title: `สมัคร 2 นาที · ปิด ${formatThaiDate(cohort.applyDeadline)}`,
+              body: "ตอบคำถามสั้นๆ เรื่องคณะเป้าหมายใน TCAS 1 และไอเดียโปรเจกต์ดิบที่อยากลองปั้น",
+            },
+          ]}
+        />
+      </ShiftSection>
+      {paid && (
+        <ShiftSection id="pay" title="จ่ายยังไง">
+          <ShiftPayment cohort={cohort} />
+        </ShiftSection>
+      )}
+    </>
+  );
+}
 
 function buildJsonLd(cohort: ShiftCohort, faqs: ReturnType<typeof buildFaqs>) {
   const url = `https://www.passionseed.org${cohortPath(cohort)}`;
@@ -208,425 +199,92 @@ function buildJsonLd(cohort: ShiftCohort, faqs: ReturnType<typeof buildFaqs>) {
 
 export default async function ShiftRoundPage({ params }: RoundParams) {
   const cohort = await cohortFrom(params);
-  const COHORT_DATES = formatThaiDateRange(cohort.startDate, cohort.endDate);
-  const DEADLINE = formatThaiDate(cohort.applyDeadline);
-  const PRICE = priceLabel(cohort);
   const isOpen = cohortStatus(cohort) === "open";
-  // Free rounds (the pilot) never show a price, not even "free".
-  const showPrice = cohort.priceBaht > 0;
   const faqs = buildFaqs(cohort);
   const shiftJsonLd = buildJsonLd(cohort, faqs);
-  const theme = themeForRound(cohort.round);
-  const { Hero, Texture, Bookend } = theme;
 
   return (
-    <div
-      className="relative min-h-screen font-bai-jamjuree antialiased"
-      style={paletteVars(theme.palette)}
-      data-shift-kind={theme.kind}
-    >
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(shiftJsonLd) }}
-      />
-      <ShiftPageView pagePath={cohortPath(cohort)} />
-      <MetaPixel pagePath={cohortPath(cohort)} viewContent={{ content_name: cohort.name }} />
-      {Texture && <Texture />}
+    <SiteChrome src={`shift-${cohort.round}`} stars underNav>
+      <div className={styles.page} lang="th">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(shiftJsonLd) }}
+        />
+        <ShiftPageView pagePath={cohortPath(cohort)} />
+        <MetaPixel pagePath={cohortPath(cohort)} viewContent={{ content_name: cohort.name }} />
 
-      {/* ============ 1. HERO ============ */}
-      <div className="relative">
-        <ShiftTopBar back={{ href: "/shift", label: "SHIFT ทุกรุ่น" }} />
-        <Hero
-          cohort={cohort}
-          headline={
-            <>
-              7 วัน ปั้น 1
-              <br />
-              โปรเจกต์จริง
-            </>
-          }
-        >
-          <p
-            className="max-w-2xl text-base leading-relaxed sm:text-lg"
-            style={{ color: paper("b3") }}
-          >
-            สำหรับ ม.4-ม.6 สาย Tech / ธุรกิจ / วิศวะ
-            เลิกสะสมใบเซอร์ค่ายนั่งฟังที่ใครๆ ก็มี แล้วเปลี่ยนจุดพังและ Data
-            จริง ให้กลายเป็นพอร์ต TCAS 1 ที่เล่าได้จริง พร้อมสอนใช้ AI แบบที่ AI
-            แทนเราไม่ได้
-          </p>
-          <div className="mt-10">
-            <ApplyButton cohort={cohort}>
-              จองที่นั่ง {cohort.name} (รับ {cohort.seats} คน)
-            </ApplyButton>
-            {isOpen && (
-              <div className="mt-4">
-                <ShiftSeatsRemaining round={cohort.round} capacity={cohort.seats} />
-                <ShiftParentShare cohort={cohort} />
+        <main className="site-wrap">
+          <div className="site-first">
+            {cohort.bannerSrc && (
+              <div className={styles.picture}>
+                <Image
+                  src={bannerPicture(cohort.bannerSrc)}
+                  alt={`โปสเตอร์ ${cohort.name}`}
+                  width={1200}
+                  height={630}
+                  sizes="(min-width: 1024px) 600px, 92vw"
+                  priority
+                />
               </div>
             )}
-          </div>
-          <p
-            className="mt-8 font-kodchasan text-lg font-semibold sm:text-xl"
-            style={HEADING}
-          >
-            {COHORT_DATES}
-            {showPrice && ` · ${PRICE}`}
-          </p>
-          {isOpen && (
-            <p
-              className="mt-3 text-sm font-semibold sm:text-base"
-              style={{ color: T.accent3 }}
-            >
-              ปิดรับสมัคร {DEADLINE}
-            </p>
-          )}
-        </Hero>
-      </div>
-
-      <main className="relative mx-auto max-w-5xl px-5 pb-10 sm:px-8">
-        <ShiftGlance cohort={cohort} kind={theme.kind} />
-
-        {/* ============ 1b. WHAT THIS ROUND SHIPPED (finished rounds) ============ */}
-        <ShiftShowcase cohort={cohort} kind={theme.kind} />
-
-        {/* ============ 2. THE PROBLEM ============ */}
-        <ShiftProblem kind={theme.kind} />
-
-        {/* ============ 3. CADENCE + DATED SCHEDULE ============ */}
-        <ShiftCadence kind={theme.kind} />
-        <ShiftSchedule cohort={cohort} dates={COHORT_DATES} kind={theme.kind} />
-
-        {/* ============ 3c. SQUADS & DAILY SHOW ============ */}
-        <ShiftSquads cohort={cohort} kind={theme.kind} />
-
-        {/* ============ 3d. WHY IT WORKS (SDT) ============ */}
-        <ShiftSdt kind={theme.kind} />
-
-        {/* ============ 4. TRACKS ============ */}
-        <section className="py-16 sm:py-24">
-          <RisoHeading eyebrow="Project Tracks">
-            โปรเจกต์จริงที่ปั้นใน SHIFT
-          </RisoHeading>
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
-            {tracks.map((track, i) => (
-              <div
-                key={track.title}
-                className={`shift-tile ${revealClass(i)} p-6`}
-                style={{ borderTop: `3px solid ${inkFor(i)}` }}
-              >
-                <ShiftIcon
-                    kind={theme.kind}
-                  name={track.icon}
-                  ink={inkFor(i)}
-                  size={52}
-                  className={floatClass(i)}
-                />
-                <h3 className="mt-5 font-kodchasan text-xl font-semibold">
-                  {track.title}
-                </h3>
-                <p
-                  className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em]"
-                  style={{ color: paper("73") }}
-                >
-                  {track.tag}
-                </p>
-                <p
-                  className="mt-3 text-sm leading-relaxed"
-                  style={{ color: paper("99") }}
-                >
-                  {track.body}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ============ 5. DELIVERABLES ============ */}
-        <section className="py-16 sm:py-24">
-          <RisoHeading eyebrow="What You Will Ship">
-            ครบ 7 วัน คุณถือของ 3 ชิ้นนี้ออกไป
-          </RisoHeading>
-          <div className="mt-12 grid gap-4 md:grid-cols-3">
-            {deliverables.map((item, i) => (
-              <div
-                key={item.num}
-                className={`shift-tile ${revealClass(i)} p-6 sm:p-7`}
-              >
-                <div className="flex items-end gap-3">
-                  <ShiftIcon
-                    kind={theme.kind}
-                    name={item.icon}
-                    ink={inkFor(i)}
-                    size={64}
-                    className={floatClass(i)}
-                  />
-                  <span
-                    className="font-kodchasan text-3xl font-bold leading-none"
-                    style={{
-                      color: inkFor(i),
-                      textShadow: `1.5px -1px 1.5px color-mix(in srgb, ${T.accent4} 60%, transparent)`,
-                    }}
-                  >
-                    {item.num}
-                  </span>
-                </div>
-                <h3 className="mt-5 font-kodchasan text-xl font-semibold">
-                  {item.title}
-                </h3>
-                <p
-                  className="mt-2 text-sm leading-relaxed"
-                  style={{ color: paper("99") }}
-                >
-                  {item.body}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ============ 6. TESTIMONIALS ============ */}
-        <section className="py-16 sm:py-24">
-          <RisoHeading eyebrow="Proof of Execution">
-            เสียงจริงจากรุ่นพี่ที่ลงมือสร้าง
-          </RisoHeading>
-          <p
-            className="mt-4 flex max-w-2xl items-start gap-2 text-xs leading-relaxed sm:text-sm"
-            style={{ color: paper("80") }}
-          >
-            <ShieldCheck
-              className="mt-0.5 h-4 w-4 shrink-0"
-              style={{ color: T.accent3 }}
-            />
-            จากคำบอกเล่าหลังจบ SHIFT, ฟอร์มประเมินหลังจบกิจกรรม TechSeed #3,
-            #5 และบันทึกการวิเคราะห์พอร์ตรายบุคคลของ PassionSeed
-          </p>
-
-          <TestimonialReels
-            reels={SHIFT_TESTIMONIAL_REELS}
-            colors={{ inks: [inkFor(0), inkFor(1)], caption: T.accent3 }}
-            className="mt-12"
-          />
-
-          {SHIFT_TESTIMONIAL_GROUPS.map((group, gi) => (
-            <div key={group.label} className="mt-14">
-              <p
-                className="mb-6 font-mono text-xs font-bold uppercase tracking-[0.24em]"
-                style={{ color: inkFor(gi) }}
-              >
-                {group.label}
+            <div className="site-first-copy">
+              <h1 className="site-first-title">
+                <span className={styles.name}>{cohort.name}</span>
+                <span className={styles.pitch}>7 วัน ปั้น 1 โปรเจกต์จริง</span>
+              </h1>
+              <p className="site-first-line">
+                {formatThaiDateRange(cohort.startDate, cohort.endDate)}
+                {isOpen && ` · ปิดรับสมัคร ${formatThaiDate(cohort.applyDeadline)}`}
               </p>
-              <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-3">
-                {group.cards.map((card, ci) => (
-                  <figure
-                    key={card.id ?? card.name}
-                    className={`${revealClass(ci)} relative flex flex-col border-l-2 pl-5`}
-                    style={{ borderColor: inkFor(gi) }}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -top-6 left-3 font-kodchasan text-6xl font-bold leading-none"
-                      style={{
-                        color: `color-mix(in srgb, ${inkFor(gi)} 35%, transparent)`,
-                      }}
-                    >
-                      &ldquo;
-                    </span>
-                    <TestimonialQuote card={card} style={{ color: paper("d9") }} />
-                    {card.shift && (
-                      <p
-                        className="mt-4 text-xs font-semibold leading-relaxed"
-                        style={{ color: T.accent3 }}
-                      >
-                        {card.shift}
-                      </p>
-                    )}
-                    <figcaption className="mt-3">
-                      <p className="text-sm font-semibold">{card.name}</p>
-                      <p
-                        className="mt-0.5 text-xs"
-                        style={{ color: paper("80") }}
-                      >
-                        {card.meta}
-                      </p>
-                      {card.project && (
-                        <a href={card.project.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block py-3 text-sm underline underline-offset-4" style={{ color: T.accent3 }}>
-                          {card.project.title}
-                        </a>
-                      )}
-                    </figcaption>
-                  </figure>
-                ))}
+              <div className={styles.actions}>
+                <ApplyButton cohort={cohort} location="hero">
+                  จองที่นั่ง {cohort.name}
+                </ApplyButton>
               </div>
-            </div>
-          ))}
-
-          <div className="mt-14">
-            <Link
-              href="/techseed"
-              className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.16em] underline decoration-[color:var(--shift-accent2,#ff48b0)] decoration-2 underline-offset-8 transition "
-              style={{ color: T.accent3 }}
-            >
-              <span>สำรวจคลังชิ้นงานจริงของรุ่นพี่ที่ TechSeed Gallery</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </section>
-
-        {/* ============ 7. COHORT & PRICING ============ */}
-        <section className="py-16 sm:py-24">
-          <RisoHeading eyebrow="Cohort Details">
-            ทำไมต้องสมัครคัดเลือก
-          </RisoHeading>
-          <div className={`mt-10 grid gap-4 ${showPrice ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
-              <div className={`shift-tile ${revealClass(0)} p-6`}>
-                <ShiftIcon kind={theme.kind} name="people" ink={inkFor(0)} size={44} className="mb-4" />
-                <h3 className="font-kodchasan text-xl font-semibold">
-                  รับ {cohort.seats} คน · ดูแลทั่วถึง
-                </h3>
-                <p
-                  className="mt-3 text-sm leading-relaxed"
-                  style={{ color: paper("99") }}
-                >
-                  ทำคนเดียวหรือเป็นทีม {teamSizeLabel(cohort)} ก็ได้
-                  เรียนสกิลใหม่ด้วยกันและช่วยกันหาคนมาลอง
-                  ทุกเย็นโชว์ของจริงให้ทั้งห้องดู
-                </p>
-              </div>
-              {showPrice && (
-                <div
-                  className={`shift-tile ${revealClass(1)} p-6`}
-                  style={{
-                    borderColor: `color-mix(in srgb, ${T.accent2} 50%, transparent)`,
-                  }}
-                >
-                  <ShiftIcon kind={theme.kind} name="target" ink={T.accent2} size={44} className="mb-4" />
-                  <h3
-                    className="font-kodchasan text-3xl font-bold"
-                    style={HEADING}
-                  >
-                    {PRICE}
-                  </h3>
-                  <p
-                    className="mt-2 text-sm font-semibold"
-                    style={{ color: T.accent2 }}
-                  >
-                    มากับเพื่อนเป็นคู่ ลดรวม {baht(PAIR_TOTAL_DISCOUNT_BAHT)} (คนละ {baht(PAIR_DISCOUNT_BAHT)})
-                  </p>
-                  <p
-                    className="mt-3 text-sm leading-relaxed"
-                    style={{ color: paper("99") }}
-                  >
-                    โอนผ่าน QR พร้อมเพย์ แล้วส่งสลิปทาง LINE เพื่อยืนยันที่นั่ง
-                    ถ้าทำครบทุกขั้นตอนทั้ง 7 วันแล้วยังรู้สึกว่าไม่คุ้ม คืนเงินเต็มจำนวน
-                  </p>
+              {isOpen && (
+                <div className="mt-4">
+                  <ShiftSeatsRemaining round={cohort.round} capacity={cohort.seats} />
+                  <ShiftParentShare cohort={cohort} />
                 </div>
               )}
-              <div className={`shift-tile ${revealClass(2)} p-6`}>
-                <ShiftIcon kind={theme.kind} name="calendar" ink={T.accent3} size={44} className="mb-4" />
-                <h3 className="font-kodchasan text-xl font-semibold">
-                  สมัคร 2 นาที · ปิด {DEADLINE}
-                </h3>
-                <p
-                  className="mt-3 text-sm leading-relaxed"
-                  style={{ color: paper("99") }}
-                >
-                  ตอบคำถามสั้นๆ เรื่องคณะเป้าหมายใน TCAS 1
-                  และไอเดียโปรเจกต์ดิบที่อยากลองปั้น
-                </p>
-              </div>
-          </div>
-        </section>
-
-        {/* ============ 7b. PAYMENT ============ */}
-        {isOpen && showPrice && (
-          <section id="pay" className="scroll-mt-24 py-16 sm:py-24">
-            <RisoHeading eyebrow="Payment">จ่ายยังไง</RisoHeading>
-            <div className="mt-10">
-              <ShiftPayment cohort={cohort} />
             </div>
-          </section>
+          </div>
+
+          <RoundFacts cohort={cohort} />
+          <RoundShowcase cohort={cohort} />
+          <RoundProblem />
+          <RoundSchedule cohort={cohort} />
+          <RoundSkills cohort={cohort} />
+          <RoundWhy />
+          <RoundTracks />
+          <RoundDeliverables />
+          <RoundVoices />
+          {isOpen && <HowToJoin cohort={cohort} />}
+
+          <ShiftSection id="faq" title="คำถามที่เจอบ่อย">
+            <SiteAnswers rows={faqs} />
+            <div className={styles.actions}>
+              <ApplyButton cohort={cohort} location="final_cta">
+                จองที่นั่ง {cohort.name}
+              </ApplyButton>
+            </div>
+          </ShiftSection>
+        </main>
+
+        {isOpen && (
+          <div className={`${styles.bar} ${styles.barInPage}`}>
+            <div>
+              <p>
+                {cohort.name}
+                {cohort.priceBaht > 0 && ` · ${priceLabel(cohort)}`}
+              </p>
+              <ShiftApplyButton className="site-lead" location="sticky_bar" href={cohort.applyUrl}>
+                สมัครเลย
+              </ShiftApplyButton>
+            </div>
+          </div>
         )}
-
-        {/* ============ 8. FAQ ============ */}
-        <section className="py-16 sm:py-24">
-          <RisoHeading eyebrow="FAQ">คำถามที่เจอบ่อย</RisoHeading>
-          <div className={`mt-10 border-t ${HAIR}`}>
-            {faqs.map((faq) => (
-              <details key={faq.q} className={`group border-b py-6 ${HAIR}`}>
-                <summary className="flex cursor-pointer list-none items-start justify-between gap-6 font-kodchasan text-base font-semibold leading-relaxed marker:hidden sm:text-lg [&::-webkit-details-marker]:hidden">
-                  {faq.q}
-                  <span
-                    className="mt-1 font-mono text-lg leading-none transition-transform group-open:rotate-45"
-                    style={{ color: T.accent1 }}
-                  >
-                    +
-                  </span>
-                </summary>
-                <p
-                  className="mt-3 max-w-3xl text-sm leading-relaxed"
-                  style={{ color: paper("99") }}
-                >
-                  {faq.a}
-                </p>
-              </details>
-            ))}
-          </div>
-        </section>
-      </main>
-
-      {/* ============ 9. FINAL CTA: sunrise bookend ============ */}
-      <section className="relative overflow-hidden pb-64 pt-20 text-center sm:pb-72 sm:pt-28">
-        {Bookend && <Bookend />}
-        <div className="relative mx-auto max-w-5xl px-5 sm:px-8">
-          <RisoHeading
-            eyebrow={`${cohort.name} · ${COHORT_DATES}`}
-            align="center"
-          >
-            พร้อมเลิกสะสมใบเซอร์
-            <br />
-            แล้วมาสร้างโปรเจกต์จริงหรือยัง
-          </RisoHeading>
-          <p className="mx-auto mt-6 max-w-xl" style={{ color: paper("b3") }}>
-            {isOpen
-              ? `เปิด ${cohort.seats} ที่นั่งสำหรับ ${cohort.name} ดูแลทั่วถึงทุกคน ปิดรับสมัคร ${DEADLINE}`
-              : `${cohort.name} ปิดรับสมัครแล้ว ดูรุ่นที่ยังเปิดอยู่ได้ที่หน้า SHIFT`}
-            ถ้าคุณมีไอเดียดิบที่อยากเห็นมันกลายเป็นของจริง นี่คือพื้นที่ของคุณ
-          </p>
-          <div className="mt-10">
-            <ApplyButton cohort={cohort} location="final_cta">
-              จองที่นั่ง {cohort.name}
-            </ApplyButton>
-          </div>
-        </div>
-      </section>
-
-      {/* ============ STICKY CTA BAR ============ */}
-      <div
-        className={`fixed inset-x-0 bottom-0 z-20 border-t backdrop-blur-md ${HAIR}`}
-        style={{ backgroundColor: T.bar }}
-      >
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3 sm:px-8">
-          <p className="hidden text-sm sm:block" style={{ color: paper("99") }}>
-            <span className="font-mono tracking-[0.18em]">{cohort.name}</span> ·{" "}
-            {COHORT_DATES} · รับ {cohort.seats} คน
-          </p>
-          <p
-            className="font-mono text-[11px] uppercase tracking-[0.18em] sm:hidden"
-            style={{ color: paper("99") }}
-          >
-            {cohort.name}
-            {showPrice && ` · ${PRICE}`}
-          </p>
-          <ApplyButton
-            cohort={cohort}
-            location="sticky_bar"
-            className="!px-5 !py-2.5 !text-sm"
-          >
-            สมัครเลย
-          </ApplyButton>
-        </div>
       </div>
-    </div>
+    </SiteChrome>
   );
 }

@@ -45,7 +45,7 @@ const SCHEDULE: readonly ElementalSlot[] = [
   { date: "2026-12-06", until: "2026-12-09", time: null, th: "สร้างผลงาน ถึง พ. 9 ธ.ค.", en: "Build, to Wed 9 Dec", kind: "build", whereTh: "Discord" },
   { date: "2026-12-07", time: "19:00", th: "เวิร์กช็อป: การนำเสนอ", en: "Workshop: presenting", kind: "workshop", whoTh: "DooDee Future", whereTh: "Discord" },
   { date: "2026-12-08", time: "19:00", th: "รอบคัดเลือก ถึง 21:00", en: "Qualifier, to 21:00", kind: "qualifier", whereTh: "Discord" },
-  { date: "2026-12-10", time: "18:00", th: "ส่งผลงาน", en: "Hand-in", kind: "due" },
+  { date: "2026-12-10", time: "19:30", th: "ส่งผลงาน", en: "Hand-in", kind: "due" },
   { date: "2026-12-11", time: null, th: "กรรมการตรวจผลงาน", en: "Judges review the work", kind: "judge", whereTh: "ออนไลน์" },
   { date: "2026-12-12", time: "13:00", th: "Demo Day ถึง 17:00 (ทีมที่ได้รับเชิญ)", en: "Demo Day to 17:00 (invited teams)", kind: "demo", whereTh: "ตึก CSII จุฬาฯ" },
 ];
@@ -76,6 +76,10 @@ const SCHEDULE: readonly ElementalSlot[] = [
  *   the Claude credit drops to 3,000 / 2,500 / 2,000, and the winner of
  *   each track gets 500 of Claude credit. A track is one of the five
  *   elements (confirmed by Angpao the same day), so the total stays 20,000.
+ *   Changed by Angpao, 2026-12-03 (company-brain numbers.md and
+ *   decisions/log.md): AirGradient's 5 monitors (฿20,000) and DHA
+ *   Siamwalla's 20 stationery sets (฿8,000) count in the prize value, so
+ *   the total value is 48,000 (Big confirmed 48,000 for the site, 2026-12-07).
  * - Who can join: M.3 to M.6, from anywhere in Thailand (Angpao, 2026-11-24;
  *   it replaces M.4 to M.6, Big, 2026-11-22; company-brain decisions/log.md).
  * - Online, on Discord; groups of up to 5 (Bunyasit, 2026-11-20). Demo Day
@@ -112,10 +116,11 @@ export const ELEMENTAL = {
   groupPriceBaht: 149,
   /** One friend invited by a paid solo (฿199) payer: 199 + 99 = 2 × 149 (Big, 2026-11-26). */
   buddyPriceBaht: 99,
-  prizeTotalBaht: 20000,
+  /** Total prize value, cash, credit and sponsor prizes in kind. */
+  prizeTotalBaht: 48000,
   /**
    * The three prizes: cash and Claude credit, in baht. With the five element
-   * prizes below they add up to prizeTotalBaht.
+   * prizes and the sponsor prizes below they add up to prizeTotalBaht.
    */
   prizes: [
     { place: 1, cashBaht: 7000, creditBaht: 3000 },
@@ -124,6 +129,18 @@ export const ELEMENTAL = {
   ],
   /** Claude credit for the winner of each element ("each track"), in baht. */
   elementPrizeCreditBaht: 500,
+  /**
+   * Sponsor prizes in kind, in baht of value. The Thai lines are the
+   * guidebook's (lib/hackathon/elemental/guidebook.ts, AWARDS.more).
+   */
+  sponsorPrizes: [
+    {
+      sponsor: "AirGradient",
+      valueBaht: 20000,
+      th: "เครื่องวัดคุณภาพอากาศ 5 เครื่อง เครื่องละ 4,000 บาท สำหรับ 5 ทีมที่ AirGradient เลือก",
+    },
+    { sponsor: "DHA Siamwalla", valueBaht: 8000, th: "ชุดเครื่องเขียน 20 ชุด (8,000 บาท) สำหรับคนที่มางานที่ CSII" },
+  ],
   /** Who can join: school years, from anywhere in Thailand. */
   gradesTh: "ม.3–ม.6",
   /**
@@ -168,6 +185,14 @@ export const ELEMENTAL = {
     time: "13:00–17:00",
     whoTh: "เฉพาะผลงานที่ได้รับเชิญ",
     optional: true,
+    /** The room: CSII agreed to it (company-brain decisions/log.md, 2026-11-27). */
+    room: "CSII Networking Lounge",
+    /** CSII's building and street address, from csii.chula.ac.th/contact. */
+    buildingTh: "อาคารเฉลิมราชกุมารี 60 พรรษา (จามจุรี 10) จุฬาฯ",
+    buildingEn: "Chaloem Rajakumari 60 Building (Chamchuri 10), Chulalongkorn University",
+    address: "254 Phayathai Road, Pathumwan, Bangkok 10330",
+    /** A Google Maps search for CSII, so the pin is Google's own place for the school. */
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Chulalongkorn+School+of+Integrated+Innovation",
     city: "Bangkok",
     country: "TH",
   },
@@ -206,7 +231,7 @@ export function thaiDayRange(): string {
   return `${s.day}–${formatThaiDate(ELEMENTAL.endDate, false)}`;
 }
 
-/** "20,000". */
+/** "48,000". */
 export function prizeTotal(): string {
   return ELEMENTAL.prizeTotalBaht.toLocaleString("en-US");
 }

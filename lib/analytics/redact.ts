@@ -31,8 +31,8 @@ const TOKEN_ROUTES: readonly (readonly string[])[] = [
 
 const NOT_A_TOKEN = new Set(["demo"]);
 const SENSITIVE_PARAM = /token|code|secret|key|sig|signature|password|otp|invite|email|auth/i;
-export const REDACTED = "redacted";
-export const TOKEN_SEGMENT = "[token]";
+const REDACTED = "redacted";
+const TOKEN_SEGMENT = "[token]";
 
 /** Long hex (pay tokens, hashes) or long base64url: never a page slug. */
 function looksLikeCredential(value: string): boolean {

@@ -49,13 +49,13 @@ function useRadarInteract(): RadarGuideInteractions {
 
 // ── content shapes (one per radar_cards.kind) ────────────────────────────────
 
-export interface CardBase {
+interface CardBase {
   eyebrow?: string;
   title?: string;
 }
 
-export type HookContent = CardBase & { body?: string; stat?: string; statLabel?: string };
-export type FantasyRealityContent = CardBase & { fantasy?: string; reality?: string };
+type HookContent = CardBase & { body?: string; stat?: string; statLabel?: string };
+type FantasyRealityContent = CardBase & { fantasy?: string; reality?: string };
 export type TextContent = CardBase & {
   body?: string | string[];
   presentation?: "skills" | "startCarousel";
@@ -70,14 +70,14 @@ export type TextContent = CardBase & {
     cta?: string;
   }>;
 };
-export type ReflectionContent = CardBase & {
+type ReflectionContent = CardBase & {
   rating?: boolean;
   chips?: string[];
   allowText?: boolean;
   chapterKey: string;
   placeholder?: string;
 };
-export type JobsContent = CardBase & {
+type JobsContent = CardBase & {
   jobs?: Array<{
     title: string;
     salary?: string;
@@ -87,7 +87,7 @@ export type JobsContent = CardBase & {
     listings?: Array<{ title: string; company?: string; url: string; source?: string }>;
   }>;
 };
-export type SalaryProgressionContent = CardBase & {
+type SalaryProgressionContent = CardBase & {
   currency?: string; // default currency code (e.g. 'USD')
   levels?: Array<{ level: string; years?: string; salary?: string; note?: string }>;
   // Optional Thai-Baht variant; UI shows a TH/USD toggle when present
@@ -95,18 +95,18 @@ export type SalaryProgressionContent = CardBase & {
   title_thb?: string;
   levels_thb?: Array<{ level: string; years?: string; salary?: string; note?: string }>;
 };
-export type GrowthCompareContent = CardBase & {
+type GrowthCompareContent = CardBase & {
   unit?: string;
   items?: Array<{ label: string; growth: number; self?: boolean }>;
 };
-export type ListContent = CardBase & { items?: string[] };
-export type AiImpactContent = CardBase & {
+type ListContent = CardBase & { items?: string[] };
+type AiImpactContent = CardBase & {
   verdict?: string;
   augmented?: string[];
   automated?: string[];
   ai_risk_score?: number;
 };
-export type MarketThailandContent = CardBase & {
+type MarketThailandContent = CardBase & {
   body?: string;
   openings?: string;
   companies?: string[];
@@ -121,8 +121,8 @@ export type MarketThailandContent = CardBase & {
     methodology?: string;
   };
 };
-export type DayInLifeContent = CardBase & { steps?: Array<{ time?: string; label: string; detail?: string }> };
-export type EntryRoutesContent = CardBase & {
+type DayInLifeContent = CardBase & { steps?: Array<{ time?: string; label: string; detail?: string }> };
+type EntryRoutesContent = CardBase & {
   description?: string;
   faculties?: Array<{
     name: string;
@@ -131,7 +131,7 @@ export type EntryRoutesContent = CardBase & {
     note?: string;
   }>;
 };
-export type RisksContent = CardBase & { risks?: string[] };
+type RisksContent = CardBase & { risks?: string[] };
 export type RealPeopleContent = CardBase & {
   // NOTE: If you change this shape, also update the prompt template in
   // app/admin/radar-interview/RadarInterviewClient.tsx so AI-generated
@@ -155,17 +155,17 @@ export type CtaContent = CardBase & {
   button?: string;
   resources?: Array<{ label: string; url: string; note?: string }>;
 };
-export type FutureOutlookContent = CardBase & {
+type FutureOutlookContent = CardBase & {
   growthRate?: string;
   growthLabel?: string;
   timeline?: Array<{ year?: string; event: string }>;
   demandSignal?: string;
   risk?: string;
 };
-export type SourcesContent = CardBase & {
+type SourcesContent = CardBase & {
   items?: Array<{ ref: number; title: string; publisher?: string; url: string }>;
 };
-export type CareerSurvivalContent = CardBase & {
+type CareerSurvivalContent = CardBase & {
   metrics?: {
     demand_growth?: number | null;
     grad_employment_pct?: number | null;

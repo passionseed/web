@@ -1,295 +1,127 @@
 "use client";
-import Link from "next/link";
-import Image from "next/image";
-import { useState, useEffect } from "react";
-import { useRouter, usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
-import { checkClientAuth } from "@/lib/supabase/auth-client";
-import {
-  Sheet,
-  SheetContent,
-  SheetTrigger,
-  SheetTitle,
-  VisuallyHidden,
-} from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
-import { Menu, Globe, X, Compass, Beaker, User, Wrench, Target, PenTool } from "lucide-react";
-import { useLanguage } from "@/lib/i18n/language-context";
 
-const navItems = [
-  { href: "/about", label: { en: "About", th: "เกี่ยวกับ" }, icon: Compass },
-  { href: "/map", label: { en: "Pathlab", th: "Pathlab" }, icon: Beaker },
-  { href: "/me", label: { en: "My Path", th: "เส้นทางของฉัน" }, icon: User },
-  { href: "/radar", label: { en: "Radar", th: "เรดาร์" }, icon: Target },
-  { href: "/whiteboard", label: { en: "Whiteboard", th: "ไวท์บอร์ด" }, icon: PenTool },
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { X } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+
+import { Lockup } from "@/components/brand/Lockup";
+import { highAnuphan } from "@/components/shift/high/fonts";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { checkClientAuth } from "@/lib/supabase/auth-client";
+
+import styles from "./app-header.module.css";
+
+type NavItem = { href: string; label: { en: string; th: string } };
+
+/** Shown to everyone, signed in or not. */
+const HACKATHON: NavItem = { href: "/hackathon", label: { en: "Hackathon", th: "Hackathon" } };
+
+const SIGNED_IN_ITEMS: NavItem[] = [
+  { href: "/about", label: { en: "About", th: "เกี่ยวกับ" } },
+  { href: "/map", label: { en: "Pathlab", th: "Pathlab" } },
+  { href: "/me", label: { en: "My Path", th: "เส้นทางของฉัน" } },
+  { href: "/radar", label: { en: "Radar", th: "เรดาร์" } },
+  { href: "/whiteboard", label: { en: "Whiteboard", th: "ไวท์บอร์ด" } },
 ];
 
-// Easing curves from design system
-const EASE_TENSION: [number, number, number, number] = [0.05, 0.7, 0.35, 0.99];
-const EASE_SPRING: [number, number, number, number] = [0.34, 1.56, 0.64, 1];
+const BUILD: NavItem = { href: "/build", label: { en: "Build", th: "สร้าง" } };
 
-export function MainNav({ isAuthenticated = false }: { isAuthenticated?: boolean }) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [hasBuildAccess, setHasBuildAccess] = useState(false);
-  const router = useRouter();
-  const pathname = usePathname();
-  const { language, setLanguage } = useLanguage();
-
-  // Hackathon mode enabled globally for the duration of the event
-  const isHackathon = true;
-
+function useBuildAccess() {
+  const [allowed, setAllowed] = useState(false);
   useEffect(() => {
-    const checkAccess = async () => {
-      const { hasRole } = await checkClientAuth("passion-seed-team");
-      setHasBuildAccess(!!hasRole);
-    };
-    checkAccess();
+    void checkClientAuth("passion-seed-team").then(({ hasRole }) => setAllowed(!!hasRole));
   }, []);
+  return allowed;
+}
 
-  const toggleLanguage = () => {
-    setLanguage(language === "en" ? "th" : "en");
-  };
+/**
+ * The row inside the signed-in tools' header: the lockup, the links (a menu
+ * on phones) and, between them, whatever the header passes in (language,
+ * account).
+ */
+export function MainNav({ isAuthenticated = false, children }: { isAuthenticated?: boolean; children?: ReactNode }) {
+  const hasBuildAccess = useBuildAccess();
+  const pathname = usePathname() ?? "";
+  const { language } = useLanguage();
 
-  const handleNavClick = () => {
-    setMenuOpen(false);
-  };
+  const items = isAuthenticated
+    ? [...SIGNED_IN_ITEMS, HACKATHON, ...(hasBuildAccess ? [BUILD] : [])]
+    : [HACKATHON];
+  const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <div className="relative flex items-center justify-between w-full sm:px-4 lg:px-8 min-h-16">
-      {/* Logo and Hamburger */}
-      <div className="flex space-x-2 min-w-0">
-        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-          <SheetTrigger asChild>
-            <Button
-              variant="ghost"
-              className="md:hidden p-2 rounded-lg focus:outline-none text-white/60 hover:text-white hover:bg-white/[0.08] transition-all duration-200"
-              aria-label="Toggle menu"
-              suppressHydrationWarning
-            >
-              <Menu className="w-5 h-5" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent 
-            side="left" 
-            aria-describedby={undefined}
-            className="w-[280px] sm:w-[320px] border-r border-white/[0.06] bg-gradient-to-b from-[#1a0a2e] via-[#2d1449] to-[#0d0d0d] p-0 [&>button]:hidden"
-          >
-            <VisuallyHidden.Root>
-              <SheetTitle>Menu</SheetTitle>
-            </VisuallyHidden.Root>
-            
-            {/* Menu Header with Close */}
-            <div className="flex items-center justify-between p-4 border-b border-white/[0.06]">
-              <div className="flex items-center gap-2">
-                <Image
-                  src="/passionseed-logo.svg"
-                  alt="Passion Seed Logo"
-                  width={24}
-                  height={24}
-                  className="w-6 h-6 object-contain"
-                />
-                <span className="font-bold text-sm text-white">
-                  Passion Seed
-                </span>
-                {isHackathon && (
-                  <>
-                    <div className="w-px h-4 bg-white/20 mx-1" />
-                    <Link href="/hackathon" className="hover:opacity-80 transition-opacity">
-                      <Image
-                        src="/hackathon/HackLogo.png"
-                        alt="Hackathon Logo"
-                        width={32}
-                        height={32}
-                        className="w-8 h-8 object-contain"
-                      />
-                    </Link>
-                  </>
-                )}
-              </div>
-              <button
-                onClick={() => setMenuOpen(false)}
-                className="p-2 rounded-lg text-white/50 hover:text-white hover:bg-white/[0.08] transition-all duration-200"
-                aria-label="Close menu"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Menu Content */}
-            <nav className="flex flex-col p-3 gap-1">
-              {isAuthenticated && (
-                <>
-                  {/* Welcome text */}
-                  <div className="px-3 py-2 mb-2">
-                    <p className="text-xs text-white/40 uppercase tracking-wider font-medium">
-                      {language === 'th' ? 'การนำทาง' : 'Navigation'}
-                    </p>
-                  </div>
-                  
-                  {/* Nav items with icons */}
-                  {navItems.map((item, index) => (
-                    <motion.div
-                      key={item.href}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ 
-                        delay: index * 0.05, 
-                        duration: 0.3, 
-                        ease: EASE_TENSION 
-                      }}
-                    >
-                      <Link
-                        href={item.href}
-                        onClick={handleNavClick}
-                        className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/70 hover:text-white hover:bg-white/[0.06] transition-all duration-200"
-                      >
-                        <div className="w-8 h-8 rounded-lg bg-white/[0.05] border border-white/[0.08] flex items-center justify-center group-hover:border-white/[0.12] group-hover:bg-white/[0.08] transition-all duration-200">
-                          <item.icon className="w-4 h-4 text-amber-400" />
-                        </div>
-                        <span className="text-sm font-medium">
-                          {item.label[language]}
-                        </span>
-                      </Link>
-                    </motion.div>
-                  ))}
-
-                  {/* Build link for team members */}
-                  {hasBuildAccess && (
-                    <motion.div
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ 
-                        delay: navItems.length * 0.05, 
-                        duration: 0.3, 
-                        ease: EASE_TENSION 
-                      }}
-                    >
-                      <Link
-                        href="/build"
-                        onClick={handleNavClick}
-                        className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/70 hover:text-white hover:bg-white/[0.06] transition-all duration-200"
-                      >
-                        <div className="w-8 h-8 rounded-lg bg-white/[0.05] border border-white/[0.08] flex items-center justify-center group-hover:border-white/[0.12] group-hover:bg-white/[0.08] transition-all duration-200">
-                          <Wrench className="w-4 h-4 text-violet-400" />
-                        </div>
-                        <span className="text-sm font-medium">
-                          {language === 'th' ? 'สร้าง' : 'Build'}
-                        </span>
-                      </Link>
-                    </motion.div>
-                  )}
-
-                  <div className="h-px bg-white/[0.06] my-3" />
-                </>
-              )}
-
-              {/* Language toggle */}
-              <div className="px-3 py-2 mb-2">
-                <p className="text-xs text-white/40 uppercase tracking-wider font-medium">
-                  {language === 'th' ? 'ภาษา' : 'Language'}
-                </p>
-              </div>
-              <button
-                onClick={toggleLanguage}
-                className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/70 hover:text-white hover:bg-white/[0.06] transition-all duration-200"
-              >
-                <div className="w-8 h-8 rounded-lg bg-white/[0.05] border border-white/[0.08] flex items-center justify-center group-hover:border-white/[0.12] group-hover:bg-white/[0.08] transition-all duration-200">
-                  <Globe className="w-4 h-4 text-emerald-400" />
-                </div>
-                <span className="text-sm font-medium">
-                  {language === "en" ? "ภาษาไทย" : "English"}
-                </span>
-                <span className="ml-auto text-[10px] text-white/30 px-2 py-0.5 rounded-full bg-white/[0.05]">
-                  {language.toUpperCase()}
-                </span>
-              </button>
-            </nav>
-
-            {/* Bottom glow effect - atmospheric */}
-            <div className="absolute bottom-0 left-0 right-0 h-24 pointer-events-none">
-              <div className="absolute inset-0 bg-gradient-to-t from-amber-500/5 via-transparent to-transparent" />
-            </div>
-          </SheetContent>
-        </Sheet>
-        <div className="flex items-center">
-          <Link href="/" className="flex items-center space-x-2 min-w-0">
-            <Image
-              src="/passionseed-logo.svg"
-              alt="Passion Seed Logo"
-              width={28}
-              height={28}
-              className="w-7 h-7 object-contain"
-            />
-            <span className="font-bold text-base text-white hidden sm:block">
-              Passion Seed
-            </span>
+    <div className={styles.row}>
+      <Link href="/" className={styles.home} aria-label="passionseed หน้าแรก">
+        <Lockup />
+      </Link>
+      <nav className={styles.links} aria-label={language === "th" ? "การนำทาง" : "Navigation"}>
+        {items.map((item) => (
+          <Link key={item.href} href={item.href} aria-current={isCurrent(item.href) ? "page" : undefined} className={styles.link}>
+            {item.label[language]}
           </Link>
-          {isHackathon && (
-            <>
-              <div className="w-px h-6 bg-white/20 mx-2 hidden sm:block" />
-              <Link href="/hackathon" className="hover:opacity-80 transition-opacity">
-                <Image
-                  src="/hackathon/HackLogo.png"
-                  alt="Hackathon Logo"
-                  width={40}
-                  height={40}
-                  className="w-10 h-10 object-contain"
-                  // Header mark is the LCP element on nav-bearing pages (radar
-                  // included). `priority` implies eager loading + fetchpriority=high.
-                  priority
-                />
-              </Link>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Desktop nav */}
-      <nav className="hidden md:flex items-center gap-1 ml-auto">
-        {isAuthenticated && (
-          <>
-            <Link
-              href="/about"
-              className="text-sm font-medium transition-colors hover:text-white whitespace-nowrap px-3 py-2 text-gray-400"
-            >
-              About
-            </Link>
-            <Link
-              href="/map"
-              className="text-sm font-medium transition-colors hover:text-white whitespace-nowrap px-3 py-2 text-gray-400"
-            >
-              Pathlab
-            </Link>
-            <Link
-              href="/me"
-              className="text-sm font-medium transition-colors hover:text-white whitespace-nowrap px-3 py-2 text-gray-400"
-            >
-              My Path
-            </Link>
-            <Link
-              href="/radar"
-              className="text-sm font-medium transition-colors hover:text-white whitespace-nowrap px-3 py-2 text-gray-400"
-            >
-              Radar
-            </Link>
-            <Link
-              href="/whiteboard"
-              className="text-sm font-medium transition-colors hover:text-white whitespace-nowrap px-3 py-2 text-gray-400"
-            >
-              Whiteboard
-            </Link>
-            {hasBuildAccess && (
-              <Link
-                href="/build"
-                className="text-sm font-medium transition-colors hover:text-white whitespace-nowrap px-3 py-2 text-gray-400"
-              >
-                Build
-              </Link>
-            )}
-            <div className="w-px h-5 bg-white/10 mx-2" />
-          </>
-        )}
+        ))}
       </nav>
+      {children}
+      <PhoneMenu items={items} isCurrent={isCurrent} />
     </div>
+  );
+}
+
+function PhoneMenu({ items, isCurrent }: { items: NavItem[]; isCurrent: (href: string) => boolean }) {
+  const [open, setOpen] = useState(false);
+  const { language, setLanguage } = useLanguage();
+  const step = (i: number) => ({ "--i": i }) as CSSProperties;
+
+  // Turning a tablet can bring the desktop links back while the menu is open.
+  useEffect(() => {
+    if (!open) return;
+    const close = () => window.innerWidth >= 1024 && setOpen(false);
+    window.addEventListener("resize", close);
+    return () => window.removeEventListener("resize", close);
+  }, [open]);
+
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
+      <DialogPrimitive.Trigger className={`${styles.round} ${styles.menuButton}`} aria-label={language === "en" ? "Toggle menu" : "เมนู"}>
+        <span className={styles.burger} aria-hidden />
+      </DialogPrimitive.Trigger>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Content aria-describedby={undefined} className={`${styles.bar} ${styles.menu} ${highAnuphan.variable}`}>
+          <div className={styles.row}>
+            <Link href="/" onClick={() => setOpen(false)} className={styles.home} aria-label="passionseed หน้าแรก">
+              <Lockup />
+            </Link>
+            <DialogPrimitive.Close className={styles.round} aria-label={language === "en" ? "Close menu" : "ปิด"}>
+              <X className="h-5 w-5" aria-hidden />
+            </DialogPrimitive.Close>
+          </div>
+          <nav className={styles.items}>
+            <DialogPrimitive.Title className="sr-only">{language === "th" ? "การนำทาง" : "Navigation"}</DialogPrimitive.Title>
+            {items.map((item, i) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setOpen(false)}
+                aria-current={isCurrent(item.href) ? "page" : undefined}
+                className={styles.item}
+                style={step(i)}
+              >
+                {item.label[language]}
+              </Link>
+            ))}
+            <button
+              type="button"
+              onClick={() => setLanguage(language === "en" ? "th" : "en")}
+              className={styles.item}
+              style={step(items.length)}
+            >
+              {language === "en" ? "ภาษาไทย" : "English"}
+            </button>
+          </nav>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

@@ -4,6 +4,17 @@ import { getShiftCohort } from "@/lib/content/shift-cohort";
 
 import ShiftRoundPage from "./page";
 
+// The site header checks for a signed-in visitor on mount.
+jest.mock("@/utils/supabase/client", () => ({
+  createClient: () => ({
+    auth: {
+      getSession: () => Promise.resolve({ data: { session: null } }),
+      getUser: () => Promise.resolve({ data: { user: null } }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+    },
+  }),
+}));
+
 // Only the clock is frozen: timers stay real so effects and waitFor behave normally.
 const ONLY_DATE = [
   "nextTick", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout",

@@ -116,22 +116,6 @@ export interface Review {
   reviewed_at: string | null;
 }
 
-export interface SubmissionRevision {
-  n: number;
-  text_answer: string | null;
-  image_url: string | null;
-  file_urls: string[] | null;
-  submitted_at: string;
-  review: {
-    status: ReviewStatus;
-    score_awarded: number | null;
-    points_possible: number | null;
-    feedback: string;
-    reviewed_by: string | null;
-    reviewed_at: string | null;
-  } | null;
-}
-
 // Activity grouping (used in team submissions)
 export interface ActivityGroup {
   activity_id: string;
@@ -184,7 +168,7 @@ export interface HackathonTeam {
   hackathon_team_members: TeamMember[];
 }
 
-export interface LeaderboardMember {
+interface LeaderboardMember {
   name: string;
   email: string;
   university: string;
@@ -239,60 +223,6 @@ export interface Assessment {
   points_possible: number | null;
   is_graded: boolean | null;
   metadata: Record<string, unknown> | null;
-}
-
-export interface AdminSubmission {
-  scope: SubmissionScope;
-  id: string;
-  status: string;
-  review_status: ReviewStatus;
-  submitted_at: string | null;
-  text_answer: string | null;
-  image_url: string | null;
-  file_urls: string[];
-  revisions: SubmissionRevision[];
-  participant: Person | null;
-  team: { id: string; name: string | null; lobby_code: string | null } | null;
-  team_members: Person[];
-  submitted_by: Person | null;
-  activity: Activity | null;
-  assessment: Assessment | null;
-  review: Review | null;
-}
-
-export interface SubmissionCounts {
-  total: number;
-  pending_review: number;
-  passed: number;
-  revision_required: number;
-}
-
-// Cluster visualization
-export interface ClusterData {
-  id: string;
-  cluster_index: number;
-  label: string | null;
-  summary: string | null;
-  member_count: number;
-  color: string | null;
-}
-
-export interface ClusterPoint {
-  assignmentId: string;
-  clusterId: string;
-  embeddingId: string;
-  x: number;
-  y: number;
-  distance: number | null;
-  snippet: string;
-}
-
-export interface ClusteringMeta {
-  id: string;
-  k: number;
-  sample_count: number;
-  created_at: string;
-  algorithm: string;
 }
 
 // Status label map

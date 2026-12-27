@@ -9,7 +9,7 @@
 /** The most copies one print sheet makes. */
 export const MAX_POSTER_NO = 200;
 /** The print sheet's range when none is given (Big's first guess was 30 posters). */
-export const DEFAULT_POSTER_RANGE = { from: 1, to: 30 } as const;
+const DEFAULT_POSTER_RANGE = { from: 1, to: 30 } as const;
 
 /** The ?src= tag for a poster: "poster" for the unnumbered one, "poster-7" for copy 7. */
 export function posterSource(posterNo?: number): string {

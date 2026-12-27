@@ -22,5 +22,9 @@ export function RestoredApplyDone({ cohort, children }: { cohort: ShiftCohort; c
   }, [cohort.round]);
 
   if (!submitted) return <>{children}</>;
-  return <ShiftApplyDone cohort={cohort} values={submitted.values} joinUrl={submitted.joinUrl} />;
+  return (
+    <div className="pt-24">
+      <ShiftApplyDone cohort={cohort} values={submitted.values} joinUrl={submitted.joinUrl} />
+    </div>
+  );
 }

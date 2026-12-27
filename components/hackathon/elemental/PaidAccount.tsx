@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
-import type { ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
+import type { ElementalDiscordOutcome, ElementalDiscordReturn } from "@/lib/hackathon/elemental/discordLink";
 
 import { CONNECT_DISCORD_LABEL, ConnectDiscord, OWNER_SESSION_COPY } from "./ConnectDiscord";
 import { EmailCodeStep, HOME_PATH } from "./EmailCodeStep";
@@ -35,6 +35,8 @@ const DISCORD_FAILED = "เชื่อม Discord ไม่สำเร็จ �
 
 export const DISCORD_OUTCOME_COPY: Partial<Record<ElementalDiscordOutcome, string>> = {
   not_member: "เชื่อมบัญชีแล้ว แต่พาเข้า Discord ของงานให้ไม่ได้ เข้าด้วยลิงก์เชิญด้านล่างแทนได้เลย",
+  server_limit:
+    "Discord ของคุณอยู่ครบ 100 เซิร์ฟเวอร์แล้ว จึงเข้าเซิร์ฟเวอร์ใหม่ไม่ได้ ออกจากเซิร์ฟเวอร์ที่ไม่ใช้แล้วสักอัน แล้วกดเชื่อม Discord อีกครั้ง",
   taken: "การสมัครนี้เชื่อมกับ Discord อีกบัญชีไปแล้ว ถ้าไม่ใช่บัญชีของเรา ทักไลน์ทีมงาน",
   owner_session: OWNER_SESSION_COPY,
   // One Discord account on two paid sign-ups: never shown as success; staff were pinged.
@@ -51,7 +53,13 @@ export const DISCORD_OUTCOME_COPY: Partial<Record<ElementalDiscordOutcome, strin
 };
 
 /** The outcome line and, only when Discord didn't add them, the plain invite link. */
-export function DiscordOutcomeNote({ links, discordOutcome, token, demo }: Pick<Common, "links" | "discordOutcome" | "demo"> & { token?: string }) {
+export function DiscordOutcomeNote({
+  links,
+  discordOutcome,
+  token,
+  returnTo,
+  demo,
+}: Pick<Common, "links" | "discordOutcome" | "demo"> & { token?: string; returnTo?: ElementalDiscordReturn }) {
   const message = discordOutcome ? DISCORD_OUTCOME_COPY[discordOutcome] : undefined;
   if (!message) return null;
   return (
@@ -61,18 +69,22 @@ export function DiscordOutcomeNote({ links, discordOutcome, token, demo }: Pick<
       </p>
       {/* The Discord is on another PassionSeed account (often the student's own, made with
           Discord sign-in): sign in with it instead of linking, and the callback attaches it to
-          this sign-up, which stays with its account (the owner's one-time state allows it). */}
+          this sign-up, which stays with its account (the owner's one-time state allows it).
+          Right after the student's own press it does this once on its own (discord-signin-retry.ts). */}
       {discordOutcome === "identity_taken" && token && (
         <ConnectDiscord
           token={token}
           label={USE_THIS_DISCORD_LABEL}
+          retryAfterLink
+          returnTo={returnTo}
           className="inline-flex w-full items-center justify-center rounded-full px-6 py-3 text-sm font-semibold"
           style={{ boxShadow: `inset 0 0 0 2px ${EL.flame}`, color: EL.flame }}
           demo={demo}
         />
       )}
-      {/* No invite next to a conflict or someone else's Discord: the right account comes first. */}
-      {links.discord && discordOutcome !== "owner_session" && discordOutcome !== "conflict" && discordOutcome !== "identity_taken" && (
+      {/* No invite next to a conflict or someone else's Discord: the right account comes first.
+          None for a full Discord either: the invite fails the same way until they leave a server. */}
+      {links.discord && discordOutcome !== "owner_session" && discordOutcome !== "conflict" && discordOutcome !== "identity_taken" && discordOutcome !== "server_limit" && (
         <a href={links.discord} target="_blank" rel="noopener noreferrer" className="block text-center text-sm underline underline-offset-4" style={{ color: EL.inkSoft }}>
           หรือเข้าด้วยลิงก์เชิญ
         </a>

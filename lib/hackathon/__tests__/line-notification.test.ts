@@ -1,7 +1,7 @@
 import { sendMentorBookingNotification, validateLineSignature } from "../line";
 import type { MentorProfile, MentorBooking } from "@/types/mentor";
 
-const baseMentor: MentorProfile = {
+const baseMentor = {
   id: "m1",
   user_id: "u1",
   full_name: "Dr. Test",
@@ -15,9 +15,9 @@ const baseMentor: MentorProfile = {
   is_approved: true,
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
-};
+} as MentorProfile;
 
-const baseBooking: MentorBooking = {
+const baseBooking = {
   id: "b1",
   mentor_id: "m1",
   student_id: null,
@@ -26,7 +26,7 @@ const baseBooking: MentorBooking = {
   status: "pending",
   notes: null,
   created_at: "2026-04-04T00:00:00Z",
-};
+} as MentorBooking;
 
 describe("sendMentorBookingNotification", () => {
   it("returns early without calling Line API when mentor has no line_user_id", async () => {
