@@ -29,7 +29,7 @@ export const SUN_DIR = new THREE.Vector3(-0.8, 0.45, 0.22).normalize();
 export const SUN_COLOR = new THREE.Color(1.0, 0.93, 0.83);
 export const SUN_INTENSITY = 3.1;
 /** Average sky light on an upward surface (linear), matching the environment map's upper half. */
-export const SKY_AMBIENT = new THREE.Color(0.15, 0.24, 0.46);
+const SKY_AMBIENT = new THREE.Color(0.15, 0.24, 0.46);
 
 const EARTH_R = 6.371e6;
 

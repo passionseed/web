@@ -239,7 +239,7 @@ export type RegistrationTotalsRow = {
   paidAt: string | null;
 };
 
-export type SourceTotals = {
+type SourceTotals = {
   source: string;
   /** Sign-ups from this link, cancelled ones left out. */
   signups: number;

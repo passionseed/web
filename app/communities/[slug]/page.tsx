@@ -471,7 +471,7 @@ export default function CommunityPage() {
                         <Icons.calendar className="h-4 w-4 text-muted-foreground mr-2" />
                         <span>
                           Created{" "}
-                          {formatDistanceToNow(new Date(community.created_at), {
+                          {formatDistanceToNow(new Date(community.created_at!), {
                             addSuffix: true,
                           })}
                         </span>

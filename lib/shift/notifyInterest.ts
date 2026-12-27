@@ -27,7 +27,7 @@ function rangesLabel(ranges: readonly DateRange[]): string {
   return ranges.map((r) => formatThaiDateRange(r.start, r.end)).join("\n");
 }
 
-export function buildShiftInterestPayload({ interest, updated, topWindow }: ShiftInterestNotice) {
+function buildShiftInterestPayload({ interest, updated, topWindow }: ShiftInterestNotice) {
   const stage = SHIFT_INTEREST_STAGES.find((s) => s.value === interest.stage)?.label ?? interest.stage;
   const top = topWindow
     ? `${formatThaiDateRange(topWindow.start, topWindow.end)} · ${topWindow.count}/${MIN_BUILDERS} คน`

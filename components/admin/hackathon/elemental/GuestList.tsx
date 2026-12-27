@@ -12,7 +12,7 @@ import {
   type GuestRow,
 } from "@/lib/hackathon/elemental/demo-day-guests";
 
-export const GUEST_EXPORT_HREF = "/api/admin/hackathon/guests/export";
+const GUEST_EXPORT_HREF = "/api/admin/hackathon/guests/export";
 
 /** Counts, search, the day-of check-in tick and the name-tag CSV for the Demo Day guest list. */
 export function GuestList({ rows }: { rows: GuestRow[] }) {

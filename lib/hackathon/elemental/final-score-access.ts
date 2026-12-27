@@ -16,7 +16,7 @@ import { readOwnerToken } from "./owner-session";
  * all-teams list scores every handed-in team.
  */
 
-export type ScoringJudge = { org: string; element: OwnerElement | null; judge: JudgeKey; elements: OwnerElement[] | "all" };
+type ScoringJudge = { org: string; element: OwnerElement | null; judge: JudgeKey; elements: OwnerElement[] | "all" };
 export type JudgeAccess = { kind: "judge"; judge: ScoringJudge } | { kind: "signed-out" } | { kind: "not-judge"; org: string };
 export type SignedLink = { o?: unknown; el?: unknown; s?: unknown };
 

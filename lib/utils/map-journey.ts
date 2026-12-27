@@ -24,7 +24,7 @@ export interface JourneyEdgeInput {
   destination: string;
 }
 
-export interface JourneyStop {
+interface JourneyStop {
   id: string;
   title: string;
   sprite_url: string | null;

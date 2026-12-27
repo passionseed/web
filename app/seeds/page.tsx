@@ -1,4 +1,5 @@
 import { createClient } from "@/utils/supabase/server";
+import { ToolPage } from "@/components/site/ToolPage";
 import { SeedGallery } from "@/components/seeds/SeedGallery";
 import { redirect } from "next/navigation";
 
@@ -100,7 +101,7 @@ export default async function SeedsPage({ searchParams }: { searchParams: Promis
     }
 
     return (
-        <div className="container mx-auto py-8 px-4">
+        <ToolPage>
             <SeedGallery
                 seeds={seeds || []}
                 mentoredRooms={mentoredRooms}
@@ -109,6 +110,6 @@ export default async function SeedsPage({ searchParams }: { searchParams: Promis
                 currentRoom={null}
                 initialSeedType={params.type === "pathlab" ? "pathlab" : "collaborative"}
             />
-        </div>
+        </ToolPage>
     );
 }

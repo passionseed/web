@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { ParentSignPanel } from "../ParentSignPanel";
@@ -29,7 +30,9 @@ function clock() {
   return () => (t += 12);
 }
 
-function panel(onSign = jest.fn(async () => ({ ok: true as const }))) {
+type OnSign = ComponentProps<typeof ParentSignPanel>["onSign"];
+
+function panel(onSign = jest.fn<ReturnType<OnSign>, Parameters<OnSign>>(async () => ({ ok: true as const }))) {
   render(<ParentSignPanel studentName="เด็กเอ ทดสอบ" teamName="เมนิเฟส" onSign={onSign} clock={clock()} />);
   return onSign;
 }

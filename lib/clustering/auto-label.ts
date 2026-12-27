@@ -10,67 +10,6 @@ export interface ClusterLabel {
   keywords: string[];
 }
 
-export async function autoLabelCluster(
-  clusterId: string,
-  opts: {
-    modelName?: string;
-    adminClient?: SupabaseClient;
-  } = {}
-): Promise<ClusterLabel> {
-  const admin = opts.adminClient ?? createAdminClient();
-
-  const { data: assignments } = await admin
-    .from("hackathon_team_direction_cluster_assignments")
-    .select(`
-      distance_to_centroid,
-      hackathon_team_direction_embeddings!inner(
-        team_id,
-        source_text,
-        hackathon_teams!inner(name)
-      )
-    `)
-    .eq("cluster_id", clusterId)
-    .order("distance_to_centroid", { ascending: true })
-    .limit(5);
-
-  const teams = (assignments ?? []).map((a: any) => {
-    const row = a as any;
-    const emb = Array.isArray(row.hackathon_team_direction_embeddings)
-      ? row.hackathon_team_direction_embeddings[0]
-      : row.hackathon_team_direction_embeddings;
-    const team = Array.isArray(emb?.hackathon_teams) ? emb.hackathon_teams[0] : emb?.hackathon_teams;
-    return {
-      name: team?.name ?? "Unknown",
-      text: (emb?.source_text ?? "").slice(0, 400),
-    };
-  });
-
-  const { object } = await generateObject({
-    model: getModel(opts.modelName),
-    schema: z.object({
-      label: z.string().describe("Short label (2-4 words) for this cluster"),
-      summary: z.string().describe("One sentence describing what teams in this cluster have in common"),
-      keywords: z.array(z.string()).describe("3-5 keywords that characterize this cluster"),
-    }),
-    prompt: `Label this cluster of hackathon teams based on their submissions.
-
-Teams in cluster:
-${teams.map((t) => `- ${t.name}: ${t.text}`).join("\n")}
-
-Provide a concise label, summary, and keywords.`,
-  });
-
-  await admin
-    .from("hackathon_team_direction_clusters")
-    .update({
-      label: object.label,
-      summary: object.summary,
-    })
-    .eq("id", clusterId);
-
-  return object;
-}
-
 export async function autoLabelAllClusters(
   clusteringId: string,
   opts: {

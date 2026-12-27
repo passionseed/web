@@ -4,7 +4,7 @@
  * anyone's identity, so the response is safe to log and to post to staff.
  */
 
-export type IntegrationCheckName = "instagram_token" | "instagram_webhook" | "line_webhook";
+type IntegrationCheckName = "instagram_token" | "instagram_webhook" | "line_webhook";
 
 export interface IntegrationCheck {
   name: IntegrationCheckName;
@@ -23,7 +23,7 @@ export interface IntegrationHealth {
  * spell in Oct to Nov 2026 was 12.3 hours, overnight. Eighteen hours of
  * silence means deliveries have stopped, not that nobody wrote.
  */
-export const INSTAGRAM_WEBHOOK_SILENCE_HOURS = 18;
+const INSTAGRAM_WEBHOOK_SILENCE_HOURS = 18;
 
 /**
  * LINE OA is quiet for days at a time (58 hours with no message in Oct 2026),
@@ -31,7 +31,7 @@ export const INSTAGRAM_WEBHOOK_SILENCE_HOURS = 18;
  * LINE's own endpoint test instead.
  */
 
-export function hoursSince(iso: string | null, now: Date): number | null {
+function hoursSince(iso: string | null, now: Date): number | null {
   if (!iso) return null;
   return (now.getTime() - new Date(iso).getTime()) / 3_600_000;
 }

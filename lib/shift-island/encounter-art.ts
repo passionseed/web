@@ -23,7 +23,7 @@ import { treeItem } from "./tree-style";
 export const CLIP_SIZE = { w: 96, h: 80 } as const;
 
 /** One frame of a clip: RGBA bytes at CLIP_SIZE, and how long it stays up. */
-export interface ClipFrame {
+interface ClipFrame {
   rgba: Uint8ClampedArray;
   ms: number;
 }

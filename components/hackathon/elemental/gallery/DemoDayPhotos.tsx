@@ -1,4 +1,4 @@
-import { DEMO_DAY_PHOTOS, demoDayPhotoUrl } from "./demo-day-photos";
+import { DEMO_DAY_PHOTOS, demoDayPhotoSources } from "./demo-day-photos";
 
 /** One swipeable row of Demo Day photos between the gallery's title and its projects. */
 export function DemoDayPhotos() {
@@ -9,9 +9,7 @@ export function DemoDayPhotos() {
         <li key={p.id} style={{ aspectRatio: `${p.width} / ${p.height}` }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- already sized WebP on our CDN */}
           <img
-            src={demoDayPhotoUrl(p.id)}
-            srcSet={`${demoDayPhotoUrl(p.id, "small")} ${Math.round(p.width / 2)}w, ${demoDayPhotoUrl(p.id)} ${p.width}w`}
-            sizes={`(min-width: 640px) ${Math.round((340 * p.width) / p.height)}px, ${Math.round((208 * p.width) / p.height)}px`}
+            {...demoDayPhotoSources(p, `(max-width: 639px) ${Math.round((208 * p.width) / p.height)}px, ${Math.round((340 * p.width) / p.height)}px`)}
             width={p.width}
             height={p.height}
             alt={p.alt}

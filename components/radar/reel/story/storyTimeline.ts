@@ -18,7 +18,7 @@ import { RADAR_REEL_BEAT } from "../radarReel";
 
 export type CastWho = Exclude<Who, "text">;
 /** Left to right on stage. */
-export const CAST_ORDER: readonly CastWho[] = ["student", "friend", "parent", "host"];
+const CAST_ORDER: readonly CastWho[] = ["student", "friend", "parent", "host"];
 
 export const STORY_REEL_TIMING = {
   /** Typewriter: ms per character, and at most this share of the beat. */
@@ -36,7 +36,7 @@ export const STORY_REEL_TIMING = {
   endCoinMs: 900,
 } as const;
 
-export interface StoryCastMember {
+interface StoryCastMember {
   who: CastWho;
   /** On stage from this frame (the host pops in on its first line). */
   enterF: number;
@@ -89,7 +89,7 @@ const sec = (f: number) => Math.round((f / STORY_FPS) * 1000) / 1000;
 const frames = (ms: number) => Math.round(ms / FRAME_MS);
 
 /** Frames to type `line`: about 28 ms a character, never more than 45% of the beat. */
-export function typeFrames(line: string, beatF: number): number {
+function typeFrames(line: string, beatF: number): number {
   const want = frames(charCount(line) * STORY_REEL_TIMING.typeMsPerChar);
   return Math.max(1, Math.min(want, Math.floor(beatF * STORY_REEL_TIMING.typeMaxShare)));
 }

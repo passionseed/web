@@ -1,20 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 
 import { AlumniCalendar } from "@/components/shift/alumni/AlumniCalendar";
 import { AlumniShowcase } from "@/components/shift/alumni/AlumniShowcase";
 import { MetaPixel } from "@/components/shift/MetaPixel";
 import { ShiftPageView } from "@/components/shift/ShiftPageView";
-import { ShiftTopBar } from "@/components/shift/ShiftTopBar";
-import { ShiftNextCosmos, ShiftNextHero } from "@/components/shift/next/ShiftNextHero";
-import { ShiftNextLight } from "@/components/shift/next/ShiftNextLight";
-import { ShiftGalleryMotion } from "@/components/shift/ShiftGalleryMotion";
-import space from "@/components/shift/next/shiftNext.module.css";
-import styles from "@/components/shift/alumni/alumni.module.css";
-import { ALUMNI_PAGE_URL, alumniCalendar, longThaiDate, sessionDetails, timeRangeLabel } from "@/lib/content/shift-alumni";
-import { AFTERSHIFT_PROMISE, AFTERSHIFT_SUPPORT } from "@/lib/content/aftershift";
+import { ShiftPhoto, ShiftRows, ShiftSection } from "@/components/shift/ShiftSub";
+import styles from "@/components/shift/shiftSub.module.css";
+import { SiteChrome } from "@/components/site/SiteChrome";
+import { ALUMNI_PAGE_URL, alumniCalendar } from "@/lib/content/shift-alumni";
+import { AFTERSHIFT_SUPPORT } from "@/lib/content/aftershift";
 import { bangkokToday } from "@/lib/content/shift-cohort";
+import { islandSeasonLine } from "@/lib/content/shift-island";
 import { currentShiftAdmin } from "@/lib/shift/admin";
 import { loadAlumniCalendar } from "@/lib/supabase/shift-alumni-calendar";
 import { countAlumniRsvps, listAlumniRsvps, type AlumniRsvp } from "@/lib/supabase/shift-alumni-rsvps";
@@ -59,117 +57,65 @@ export default async function ShiftAlumniPage() {
   const today = bangkokToday();
   const { upcoming } = alumniCalendar(doc, today);
   const upcomingDates = upcoming.map((s) => s.date);
-  const next = upcoming.find((s) => !s.cancelled);
   const [rsvpCounts, rsvpNames] = await Promise.all([
     countAlumniRsvps(upcomingDates),
     admin ? rsvpNamesByDate(upcomingDates) : undefined,
   ]);
 
-  const details = next ? sessionDetails(next, doc.defaults) : null;
-
   return (
-    <div className={`${space.page} font-bai-jamjuree antialiased`} lang="th">
-      <ShiftNextCosmos />
-      <ShiftNextLight />
-      <ShiftGalleryMotion />
-      <ShiftPageView pagePath="/shift/alumni" />
-      <MetaPixel pagePath="/shift/alumni" />
+    <SiteChrome src="shift-alumni" stars underNav>
+      <div className={styles.page} lang="th">
+        <ShiftPageView pagePath="/shift/alumni" />
+        <MetaPixel pagePath="/shift/alumni" />
 
-      <ShiftNextHero>
-        <ShiftTopBar back={{ href: "/shift", label: "SHIFT ทุกรุ่น" }} />
-        <div className={`${space.container} ${space.heroInner}`}>
-          <div className={space.heroCopy}>
-            <p className={space.missionTag}>
-              <span className={space.liveDot} aria-hidden="true" />
-              Your next chapter starts here
-            </p>
-            <div className={`${space.wordmark} ${styles.wordmark}`} aria-hidden="true">
-              <span className={space.wordmarkText}>SHIFT</span> <span className={styles.high}>High</span>
+        <main className="site-wrap">
+          <div className="site-first">
+            <ShiftPhoto id="06" />
+            <div className="site-first-copy">
+              <h1 className={`site-first-title ${styles.long}`}>
+                <span className="sr-only">SHIFT High: </span>
+                พาโปรเจ&#8288;กต์ออกไป
+                <br />
+                เจอผู้ใช้จริง
+              </h1>
+              <p className="site-first-line">SHIFT High คอมมูนิตี้สำหรับคนที่จบ SHIFT</p>
+              <div className={styles.actions}>
+                <a href="#calendar" className="site-button w-full sm:w-auto">
+                  <span>ดูตารางนัด</span>
+                  <ArrowDown size={18} aria-hidden="true" />
+                </a>
+              </div>
             </div>
-            <p className={styles.alumniLabel}>คอมมูนิตี้สำหรับคนที่จบ SHIFT</p>
-            <h1 className={space.headline}>
-              <span className="sr-only">SHIFT High: </span>
-              พาโปรเจกต์ออกไป
-              <br />
-              <span>เจอผู้ใช้จริง</span>
-            </h1>
-            <p className={space.lede}>
-              {AFTERSHIFT_PROMISE}
-            </p>
-            <div className={space.ctaRow}>
-              <Link href="/shift/island" className={space.cta}>
-                <span>เข้าเกาะ SHIFT High Island</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-              <a href="#calendar" className={space.ghost}>ดูตารางนัด</a>
-            </div>
-            <p className={space.preorder}>สำหรับทุกคนที่จบ SHIFT แล้ว ลิงก์เข้าห้องอยู่ในกลุ่มของรุ่น</p>
           </div>
-          {next && details && (
-            <dl className={`${space.glass} ${styles.sessionReadout}`} data-glass>
-              <div>
-                <dt>นัดต่อไป</dt>
-                <dd>{longThaiDate(next.date)}</dd>
-              </div>
-              <div>
-                <dt>เวลา</dt>
-                <dd>{timeRangeLabel(details.startTime, details.endTime) ?? "แจ้งในกลุ่ม"}</dd>
-              </div>
-              {details.place && <div><dt>เจอกันที่</dt><dd>{details.place}</dd></div>}
-            </dl>
-          )}
-        </div>
-      </ShiftNextHero>
 
-      <main className={styles.content}>
-        <section id="aftershift" aria-labelledby="aftershift-heading" className={styles.intro}>
-          <p className={styles.eyebrow}>AFTER THE SEVEN DAYS</p>
-          <h2 id="aftershift-heading" className={styles.sectionTitle}>SHIFT High ช่วยอะไรเราได้บ้าง</h2>
-          <p className={styles.introCopy}>มีโปรเจกต์แล้ว ก้าวต่อไปคือทำให้คนใช้จริง มาคิด ทดลอง และพัฒนาต่อไปด้วยกัน</p>
-          <ol className={styles.buildLoop}>
-            {AFTERSHIFT_SUPPORT.map((support, index) => (
-              <li key={support.title}>
-                <span className={styles.loopIndex}>{String(index + 1).padStart(2, "0")}</span>
-                <div><h3>{support.title}</h3><p>{support.detail}</p></div>
-              </li>
-            ))}
-          </ol>
-          <p className={styles.introCopy}>ลงมือทำผ่านเป้าหมายรายสัปดาห์ อัปเดตกับทีมเล็ก ๆ และเอาสิ่งที่ติดมาคุยกับเพื่อนและพี่เมนเทอร์ใน Discord</p>
-          <Link href="/shift/island" className={styles.boardLink}>
-            เข้าเกาะ SHIFT High Island <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-          <p className={styles.accessNote}>เข้าเกาะด้วยบัญชี Discord ที่ใช้ในกลุ่ม SHIFT</p>
-        </section>
-        <div id="calendar" className={styles.calendar}>
-          <AlumniCalendar
-            initial={doc}
-            updatedAt={updatedAt}
-            canEdit={admin !== null}
-            today={today}
-            rsvpCounts={rsvpCounts}
-            rsvpNames={rsvpNames}
-          />
-        </div>
+          <div id="calendar" className={styles.section}>
+            <AlumniCalendar
+              initial={doc}
+              updatedAt={updatedAt}
+              canEdit={admin !== null}
+              today={today}
+              rsvpCounts={rsvpCounts}
+              rsvpNames={rsvpNames}
+            />
+          </div>
 
-        <AlumniShowcase />
+          <ShiftSection id="aftershift" title="SHIFT High ช่วยอะไรเราได้บ้าง">
+            <ShiftRows rows={AFTERSHIFT_SUPPORT.map((item) => ({ title: item.title, body: item.detail }))} />
+          </ShiftSection>
 
-        <Link
-          href="/shift/island"
-          className="mt-14 flex items-center justify-center gap-2 text-base font-semibold underline underline-offset-4"
-        >
-          เข้าเกาะ: ดูทีม เควสต์ และความคืบหน้า
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
+          <AlumniShowcase />
 
-        <Link
-          href="/shift"
-          className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold underline underline-offset-4"
-          style={{ color: "var(--mist)" }}
-        >
-          ยังไม่เคยลง SHIFT? ดูรอบที่เปิดรับสมัคร
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
-      </main>
-    </div>
+          {/* The season line changes by itself, so the island is never sold as open once it has ended. */}
+          <ShiftSection id="island" title="SHIFT High Island">
+            <p className="leading-relaxed">{islandSeasonLine()}</p>
+            <p className="mt-2 flex flex-wrap gap-x-6">
+              <Link href="/shift/island" className="site-link">เข้าเกาะ SHIFT High Island</Link>
+              <Link href="/shift" className="site-link">ยังไม่เคยลง SHIFT? ดูทุกรุ่น</Link>
+            </p>
+            <p className={`${styles.quiet} text-sm`}>เข้าเกาะด้วยบัญชี Discord ที่ใช้ในกลุ่ม SHIFT</p>
+          </ShiftSection>
+        </main>
+      </div>
+    </SiteChrome>
   );
 }

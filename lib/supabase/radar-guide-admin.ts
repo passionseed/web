@@ -44,7 +44,7 @@ import type {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type RadarAdminDb = SupabaseClient<any, "public", any>;
 
-export class RadarGuideAdminError extends Error {
+class RadarGuideAdminError extends Error {
   constructor(
     message: string,
     readonly code: string | null = null
@@ -74,16 +74,6 @@ export interface RadarGuideFieldMeta {
   name_th: string | null;
   name_en: string | null;
   is_published: boolean;
-}
-
-export async function getGuideField(db: RadarAdminDb, fieldId: string): Promise<RadarGuideFieldMeta | null> {
-  const { data, error } = await db
-    .from("radar_fields")
-    .select("id, slug, name_th, name_en, is_published")
-    .eq("id", fieldId)
-    .maybeSingle();
-  if (error) fail("Failed to read radar field", error);
-  return (data as RadarGuideFieldMeta | null) ?? null;
 }
 
 /** Published fields for the reel and link pickers, in deck order. */
@@ -193,7 +183,7 @@ export async function listFunnelRows(
 }
 
 /** Per-page rows from `analytics_radar_guide_pages` (code guide pages), newest week first. */
-export async function listGuidePageViews(
+async function listGuidePageViews(
   db: RadarAdminDb,
   { fromWeek, slug }: { fromWeek: string; slug?: string | null }
 ): Promise<RadarGuidePageViewRow[]> {
@@ -204,7 +194,7 @@ export async function listGuidePageViews(
   return (data ?? []) as RadarGuidePageViewRow[];
 }
 
-export async function listReelInsights(db: RadarAdminDb, reelIds: string[]): Promise<RadarReelInsightRow[]> {
+async function listReelInsights(db: RadarAdminDb, reelIds: string[]): Promise<RadarReelInsightRow[]> {
   if (reelIds.length === 0) return [];
   const { data, error } = await db
     .from("radar_reel_insights")
@@ -216,7 +206,7 @@ export async function listReelInsights(db: RadarAdminDb, reelIds: string[]): Pro
   return (data ?? []) as RadarReelInsightRow[];
 }
 
-export interface ReelDmRow {
+interface ReelDmRow {
   reel_id: string | null;
   status: string;
   comment_id: string;
@@ -224,7 +214,7 @@ export interface ReelDmRow {
 }
 
 /** DM log rows per reel, with the commenter's IG id for distinct counts. Never returned to the browser raw. */
-export async function listReelDmRows(db: RadarAdminDb, reelIds: string[]): Promise<ReelDmRow[]> {
+async function listReelDmRows(db: RadarAdminDb, reelIds: string[]): Promise<ReelDmRow[]> {
   if (reelIds.length === 0) return [];
   const { data, error } = await db
     .from("radar_comment_dms")
@@ -258,7 +248,7 @@ export type CareerRequestAdminRow = Pick<
 >;
 
 /** Newest first. Session, visit and user ids are not selected: the admin view has no use for them. */
-export async function listCareerRequests(db: RadarAdminDb, limit = 500): Promise<CareerRequestAdminRow[]> {
+async function listCareerRequests(db: RadarAdminDb, limit = 500): Promise<CareerRequestAdminRow[]> {
   const { data, error } = await db
     .from("radar_career_requests")
     .select("id, source, from_field_slug, request_text, matched_field_slug, status, created_at")

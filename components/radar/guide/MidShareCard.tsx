@@ -25,7 +25,7 @@ export interface MidShareCardProps {
   className?: string;
 }
 
-export const MID_SHARE_LINE_TH = "ข้อมูลแบบนี้ มีเพื่อนที่ควรเห็นไหม";
+const MID_SHARE_LINE_TH = "ข้อมูลแบบนี้ มีเพื่อนที่ควรเห็นไหม";
 
 export function MidShareCard({
   fieldSlug,

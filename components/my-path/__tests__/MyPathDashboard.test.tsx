@@ -46,7 +46,7 @@ function projectSeed(
     href: "/projectseed",
     cta: "ดู ProjectSeed",
     ...overrides,
-  };
+  } as ProjectSeedMeSummary;
 }
 
 function renderDashboard(

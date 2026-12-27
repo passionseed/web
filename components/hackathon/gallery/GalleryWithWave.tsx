@@ -13,7 +13,7 @@ interface Props {
 }
 
 export default function GalleryWithWave({ products, allTags, initialTag }: Props) {
-  const waveRef = useRef<GalleryWaveOverlayHandle>(null);
+  const waveRef = useRef<GalleryWaveOverlayHandle>(null!);
 
   return (
     <>

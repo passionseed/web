@@ -1,3 +1,5 @@
+import type { CoachTeam } from "./coachPrompt";
+
 /**
  * Pure helpers for SHIFT High teams and their station answers (PS-343). No database, no React.
  * Tables: supabase/migrations/20261221120000_shift_high_teams.sql.
@@ -11,7 +13,7 @@ export const REVIEW_NOTE_MAX = 1000;
 export const MAX_MEMBERS = 8;
 /** The most elements one answer may hold, and its largest size as JSON. */
 export const ANSWER_MAX_ELEMENTS = 500;
-export const ANSWER_MAX_BYTES = 1_500_000;
+const ANSWER_MAX_BYTES = 1_500_000;
 export const LAST_STATION = 12;
 
 export type SubmissionStatus = "pending" | "approved" | "returned" | "withdrawn";
@@ -238,6 +240,8 @@ export type MapTeam = {
   boardId: string | null;
   /** The team's rocket design (lib/shift-high/rocket.ts). */
   shipSeed: number;
+  /** The viewer's own team only: what the ถาม AI prompt may say about it. */
+  coach?: CoachTeam | null;
 };
 
 export function mapTeamOf(team: Pick<Team, "name" | "station" | "dangerSince" | "whiteboardId"> | null, shipSeed = 0): MapTeam | null {

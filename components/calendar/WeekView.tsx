@@ -35,12 +35,12 @@ export function WeekView({
 
   return (
     <div className="cal-line overflow-hidden rounded-2xl border">
-      <div className="cal-line grid grid-cols-[3rem_repeat(7,1fr)] border-b text-xs">
+      <div className="cal-line grid grid-cols-[3rem_repeat(7,1fr)] border-b text-sm">
         <div />
         {Array.from({ length: 7 }, (_, d) => {
           const date = addDays(monday, d);
           return (
-            <div key={date} className={`px-2 py-2 font-medium ${date === today ? "text-orange-400" : "opacity-70"}`}>
+            <div key={date} className={`px-2 py-2 font-medium ${date === today ? "text-[var(--site-accent)]" : "opacity-70"}`}>
               {shortThaiDay(date)}
             </div>
           );
@@ -50,7 +50,7 @@ export function WeekView({
         <div className="relative grid grid-cols-[3rem_repeat(7,1fr)]" style={{ height: hours.length * HOUR_PX }}>
           <div>
             {hours.map((h) => (
-              <div key={h} className="pr-1.5 text-right text-[10px] opacity-50" style={{ height: HOUR_PX }}>
+              <div key={h} className="pr-1.5 text-right text-xs opacity-60" style={{ height: HOUR_PX }}>
                 {String(h).padStart(2, "0")}:00
               </div>
             ))}
@@ -58,7 +58,7 @@ export function WeekView({
           {Array.from({ length: 7 }, (_, d) => {
             const date = addDays(monday, d);
             return (
-              <div key={date} className={`cal-grid-line relative border-l ${date === today ? "bg-orange-400/5" : ""}`}>
+              <div key={date} className={`cal-grid-line relative border-l ${date === today ? "bg-white/[0.03]" : ""}`}>
                 {hours.map((h) => (
                   <button
                     key={h}
@@ -76,17 +76,19 @@ export function WeekView({
                       key={b.id}
                       type="button"
                       onClick={() => onOpen(b)}
-                      className="absolute overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px] leading-tight text-white shadow-sm transition-transform hover:z-10 hover:scale-[1.02]"
+                      className="absolute overflow-hidden rounded-lg px-2 py-1 text-left text-xs leading-snug text-[var(--site-paper)] transition-transform hover:z-10 hover:scale-[1.02] active:scale-[0.98]"
                       style={{
                         top: px(b.top),
                         height: Math.max(px(b.height) - 2, 18),
                         left: `calc(${(b.lane / b.lanes) * 100}% + 2px)`,
                         width: `calc(${100 / b.lanes}% - 4px)`,
-                        background: KIND_STYLE[b.kind].color,
-                        outline: b.joined ? "2px solid #fff" : undefined,
+                        background: `color-mix(in srgb, ${KIND_STYLE[b.kind].color} 26%, #14141c)`,
                       }}
                     >
-                      <span className="block truncate font-semibold">{b.title}</span>
+                      <span className="block truncate font-semibold">
+                        {b.joined ? "✓ " : ""}
+                        {b.title}
+                      </span>
                       <span className="block truncate opacity-90">
                         {timeRange(b)}
                         {b.source === "block" ? ` · ${b.people.length} คน` : ""}

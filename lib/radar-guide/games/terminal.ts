@@ -18,9 +18,9 @@
  */
 import type { FakeTerminalData } from "../guide-types";
 
-export type TermLineKind = "input" | "output" | "note" | "error" | "alert";
+type TermLineKind = "input" | "output" | "note" | "error" | "alert";
 
-export interface TermLine {
+interface TermLine {
   id: number;
   kind: TermLineKind;
   text: string;
@@ -46,9 +46,9 @@ export interface TerminalState {
   feedback: { tone: "good" | "bad" | "info"; text: string } | null;
 }
 
-export const MAX_TERMINAL_LINES = 80;
-export const WRONG_LINE_TH = "ยังไม่ใช่บรรทัดนี้ ลองอีกที";
-export const WRONG_ANSWER_TH = "ยังไม่ใช่ ลองดูผลลัพธ์อีกที";
+const MAX_TERMINAL_LINES = 80;
+const WRONG_LINE_TH = "ยังไม่ใช่บรรทัดนี้ ลองอีกที";
+const WRONG_ANSWER_TH = "ยังไม่ใช่ ลองดูผลลัพธ์อีกที";
 
 export function initTerminal(): TerminalState {
   return {
@@ -84,7 +84,7 @@ export function findCommand(data: FakeTerminalData, input: string): TerminalComm
   return data.commands.find((c) => c.match.some((m) => normalizeCommand(m) === norm));
 }
 
-export function resolveOutput(data: FakeTerminalData, output: TerminalCommand["output"]): string[] {
+function resolveOutput(data: FakeTerminalData, output: TerminalCommand["output"]): string[] {
   if (Array.isArray(output)) return [...(output as readonly string[])];
   const spec = output as Exclude<TerminalCommand["output"], readonly string[]>;
   let lines = [...(data.files[spec.file] ?? [])];
@@ -130,11 +130,11 @@ function conditionMet(state: TerminalState, c: Condition): boolean {
   }
 }
 
-export function conditionsMet(state: TerminalState, mission: Mission): boolean {
+function conditionsMet(state: TerminalState, mission: Mission): boolean {
   return parseDoneWhen(mission.doneWhen).every((c) => conditionMet(state, c));
 }
 
-export function missionDone(state: TerminalState, mission: Mission): boolean {
+function missionDone(state: TerminalState, mission: Mission): boolean {
   return conditionsMet(state, mission) && (!mission.question || state.answered.includes(mission.id));
 }
 
@@ -144,7 +144,7 @@ function withMissions(state: TerminalState, data: FakeTerminalData): TerminalSta
 }
 
 /** The first mission not done yet, in authored order. */
-export function currentMission(state: TerminalState, data: FakeTerminalData): Mission | undefined {
+function currentMission(state: TerminalState, data: FakeTerminalData): Mission | undefined {
   return data.missions.find((m) => !state.missionsDone.includes(m.id));
 }
 

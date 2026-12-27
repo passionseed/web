@@ -5,7 +5,7 @@ import type { JourneyEventType } from "./types";
 
 export const RADAR_MY_PATH_QUEUE_KEY = "my_path_pending_radar_events_v1";
 
-export const radarFieldIntentSchema = z.enum([
+const radarFieldIntentSchema = z.enum([
   "opened",
   "interested",
   "saved",

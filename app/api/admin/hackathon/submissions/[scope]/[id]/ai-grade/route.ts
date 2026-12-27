@@ -41,6 +41,16 @@ async function requireAdmin() {
   return roles?.length ? user : null;
 }
 
+type SubmissionPhase = { id: string; phase_number: number | null; title: string | null };
+type SubmissionActivity = {
+  id: string;
+  title: string | null;
+  instructions: string | null;
+  display_order: number | null;
+  phase_id: string | null;
+  hackathon_program_phases: SubmissionPhase | SubmissionPhase[] | null;
+};
+
 function pickOne<T>(value: T | T[] | null | undefined): T | null {
   if (Array.isArray(value)) return value[0] ?? null;
   return value ?? null;
@@ -434,7 +444,11 @@ async function gatherPromptContext(
     return null;
   }
 
-  const sub = submission as Record<string, unknown>;
+  const sub = submission as Record<string, unknown> & {
+    hackathon_phase_activities: SubmissionActivity | SubmissionActivity[] | null;
+    image_url: string | null;
+    text_answer: string | null;
+  };
   const activity = pickOne(sub.hackathon_phase_activities);
   const phase = pickOne(activity?.hackathon_program_phases);
 
@@ -644,7 +658,7 @@ export async function GET(
   } catch (err: unknown) {
     console.error("[admin/hackathon/ai-grade] GET error:", err);
     return NextResponse.json(
-      { error: "Failed to load prompt", message: err?.message ?? String(err) },
+      { error: "Failed to load prompt", message: (err as Error | undefined)?.message ?? String(err) },
       { status: 500 }
     );
   }
@@ -815,7 +829,7 @@ export async function POST(
           console.error("[admin/hackathon/ai-grade] persist draft failed:", persistErr);
           send({
             type: "error",
-            message: persistErr?.message?.includes("No rows matched")
+            message: (persistErr as Error | undefined)?.message?.includes("No rows matched")
               ? "Another grade was just submitted — please review the updated result."
               : "Failed to save AI draft. Please try again.",
           });
@@ -910,7 +924,7 @@ async function runModelStream(opts: {
     return accumulated;
   } catch (err: unknown) {
     console.error(`[admin/hackathon/ai-grade] ${label} model error:`, err);
-    send({ type: "error", message: `${label} failed: ${err?.message ?? String(err)}`, model: label });
+    send({ type: "error", message: `${label} failed: ${(err as Error | undefined)?.message ?? String(err)}`, model: label });
     return null;
   }
 }

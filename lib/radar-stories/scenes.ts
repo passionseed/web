@@ -15,7 +15,7 @@ const CAREER_SCENE = new RegExp(`^career:(${KEY})/(${KEY})$`);
 
 export type ParsedScene = { kind: "generic"; scene: GenericScene } | { kind: "career"; slug: string; page: string };
 
-export function isGenericScene(scene: string): scene is GenericScene {
+function isGenericScene(scene: string): scene is GenericScene {
   return (GENERIC_SCENES as readonly string[]).includes(scene);
 }
 

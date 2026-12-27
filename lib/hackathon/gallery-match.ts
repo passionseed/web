@@ -36,7 +36,7 @@ export const WHAT_TAGS = [
 export type WhoTag = (typeof WHO_TAGS)[number]["value"];
 export type WhatTag = (typeof WHAT_TAGS)[number]["value"];
 
-export type TargetPersonas = {
+type TargetPersonas = {
   who: WhoTag[];
   what: WhatTag[];
 };

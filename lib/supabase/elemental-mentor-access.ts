@@ -23,12 +23,12 @@ import { createClient } from "@/utils/supabase/server";
  */
 
 /** Discord roles that let a person read every team: the bot's board editors (Host, Safety) and viewers (Helper, Mentor). */
-export const TEAM_VIEW_ROLES = ["host", "safety", "helper", "mentor"] as const;
+const TEAM_VIEW_ROLES = ["host", "safety", "helper", "mentor"] as const;
 
 export type MentorRefusal = "signed_out" | "no_discord" | "not_member" | "no_role" | "unavailable";
 export type MentorAccess = { ok: true; via: "admin" | "discord" } | { ok: false; reason: MentorRefusal };
 
-export type EditionGuild = { guildId: string; roleIds: Record<string, unknown> };
+type EditionGuild = { guildId: string; roleIds: Record<string, unknown> };
 
 export type MentorAccessDeps = {
   isAdmin: (userId: string) => Promise<boolean>;

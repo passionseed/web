@@ -102,7 +102,7 @@ export default function MatchFlow({ products }: MatchFlowProps) {
             }}
           >
             <img
-              src="/hackathon/HackLogo.png"
+              src="/hackathon/HackLogo-header.png"
               alt="The Next Decade Hackathon"
               style={{
                 height: "36px",

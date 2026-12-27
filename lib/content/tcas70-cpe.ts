@@ -9,12 +9,11 @@
  * `refCycle`. Re-check before reusing for a later cycle.
  */
 
-import type { TcasPosterData, TcasProject, TcasTakeaway, TcasUniversity } from "./tcas70-poster";
+import type { TcasPosterData, TcasTakeaway, TcasUniversity } from "./tcas70-poster";
 
-export const TCAS_CPE_AS_OF = "20 ต.ค. 2569";
+const TCAS_CPE_AS_OF = "20 ต.ค. 2569";
 
-export type TcasCpeProject = TcasProject;
-export type TcasCpeUniversity = TcasUniversity;
+type TcasCpeUniversity = TcasUniversity;
 
 const CU_APPLY = "3-12 พ.ย. 69";
 const CU_SCORING = "พอร์ตคัดเข้าสัมภาษณ์ · สัมภาษณ์ผ่าน 70/100";
@@ -22,7 +21,7 @@ const CMU_APPLY = "ปิดพอร์ต 6 พ.ย. 69";
 const KMITL_APPLY = "ปี 70 ยังไม่ประกาศ (ปี 69 ปิด 22 ธ.ค. 68)";
 const KMITL_SEATS = "40 คนทั้งรอบ 1 ไม่แยกตามโครงการ (ปี 69)";
 
-export const TCAS_CPE_UNIVERSITIES: TcasCpeUniversity[] = [
+const TCAS_CPE_UNIVERSITIES: TcasCpeUniversity[] = [
   {
     key: "cu",
     nameTh: "จุฬาฯ",
@@ -399,14 +398,14 @@ export const TCAS_CPE_UNIVERSITIES: TcasCpeUniversity[] = [
 ];
 
 /** Which universities go on which table sheet. */
-export const TCAS_CPE_SHEETS = [
+const TCAS_CPE_SHEETS = [
   ["cu", "kmitl"],
   ["ku", "kmutt", "tu", "psu"],
   ["cmu", "mu", "kmutnb", "kku", "sut", "swu"],
 ];
 
 /** What they have in common, for a student building a portfolio project. */
-export const TCAS_CPE_TAKEAWAYS: TcasTakeaway[] = [
+const TCAS_CPE_TAKEAWAYS: TcasTakeaway[] = [
   {
     en: "Award = Ticket",
     icon: "trophy",
@@ -446,7 +445,7 @@ export const TCAS_CPE_TAKEAWAYS: TcasTakeaway[] = [
 ];
 
 /** Key dates on one line, oldest first. */
-export const TCAS_CPE_DATES = [
+const TCAS_CPE_DATES = [
   { date: "10 ก.ย. 69", label: "มหิดล ปิดรับแล้ว", done: true },
   { date: "14 ต.ค. 69", label: "ม.เกษตร ช้างเผือก ปิดแล้ว", done: true },
   { date: "2 พ.ย. 69", label: "ขอนแก่น ปิดรับ" },
@@ -458,7 +457,7 @@ export const TCAS_CPE_DATES = [
   { date: "4 ก.พ. 70", label: "ม.เกษตร โอลิมปิก ปิดรับ" },
 ];
 
-export const TCAS_CPE_SOURCES = [
+const TCAS_CPE_SOURCES = [
   "admission.chula.ac.th",
   "tcas.mahidol.ac.th",
   "admission.reg.cmu.ac.th",

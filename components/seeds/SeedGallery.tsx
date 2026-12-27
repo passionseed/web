@@ -2,16 +2,14 @@
 
 import { useState, useEffect } from "react";
 import { Seed } from "@/types/seeds";
-import { GameBoxCard } from "./GameBoxCard";
 import { MentoredLobbyCard } from "./MentoredLobbyCard";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Plus, Users, Building2 } from "lucide-react";
+import { Plus, Sprout } from "lucide-react";
+import Link from "next/link";
 import { CreateSeedModal } from "./CreateSeedModal";
 import { CurrentLobby } from "./CurrentLobby";
 import { AdminLobbies } from "./AdminLobbies";
 import { useRouter } from "next/navigation";
-import { cn } from "@/lib/utils";
+import styles from "@/components/site/tool.module.css";
 
 interface SeedGalleryProps {
     seeds: Seed[];
@@ -51,181 +49,110 @@ export function SeedGallery({
         return seed.seed_type !== "pathlab";
     });
 
+    const seedsByCategory = filteredSeeds.reduce<Record<string, Seed[]>>((groups, seed) => {
+        (groups[seed.category?.name || "Uncategorized"] ??= []).push(seed);
+        return groups;
+    }, {});
+
     return (
         <div className="space-y-8">
             <CurrentLobby room={currentRoom} />
 
             {/* Tabs for Instructors and Admins */}
             {(isInstructor || isAdmin) && mentoredRooms.length > 0 && (
-                <div className="flex items-center gap-2 border-b border-neutral-800">
-                    <button
-                        onClick={() => setActiveTab("mentored")}
-                        className={cn(
-                            "px-4 py-2 font-semibold text-sm transition-colors border-b-2 -mb-px flex items-center gap-2",
-                            activeTab === "mentored"
-                                ? "border-blue-500 text-blue-400"
-                                : "border-transparent text-neutral-500 hover:text-neutral-300"
-                        )}
-                    >
-                        <Users className="w-4 h-4" />
+                <div className="site-chips">
+                    <button type="button" onClick={() => setActiveTab("mentored")} aria-pressed={activeTab === "mentored"} className="site-chip">
                         My Lobbies ({mentoredRooms.length})
                     </button>
-                    <button
-                        onClick={() => setActiveTab("catalog")}
-                        className={cn(
-                            "px-4 py-2 font-semibold text-sm transition-colors border-b-2 -mb-px flex items-center gap-2",
-                            activeTab === "catalog"
-                                ? "border-blue-500 text-blue-400"
-                                : "border-transparent text-neutral-500 hover:text-neutral-300"
-                        )}
-                    >
-                        <Building2 className="w-4 h-4" />
+                    <button type="button" onClick={() => setActiveTab("catalog")} aria-pressed={activeTab === "catalog"} className="site-chip">
                         Browse Catalog
                     </button>
                 </div>
             )}
 
             {activeTab === "mentored" && mentoredRooms.length > 0 ? (
-                <div className="space-y-6">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <h2 className="text-3xl font-bold text-white tracking-tight">My Mentored Lobbies</h2>
-                            <p className="text-neutral-400 mt-1">Manage your active sessions and track student progress</p>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div>
+                    <h1 className={styles.title}>My Mentored Lobbies</h1>
+                    <div className={`${styles.rows} mt-4`}>
                         {mentoredRooms.map((room) => (
                             <MentoredLobbyCard key={room.id} room={room} />
                         ))}
                     </div>
                 </div>
             ) : (
-                <div className="space-y-6">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div className="space-y-8">
+                    <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
                         <div>
-                            <h2 className="text-3xl font-bold text-white tracking-tight">
+                            <h1 className={styles.title}>
                                 {activeSeedType === "pathlab" ? "PathLab Explorations" : "Workshop Seeds"}
-                            </h2>
-                            <p className="text-neutral-400 mt-1">
+                            </h1>
+                            <p className={styles.lead}>
                                 {activeSeedType === "pathlab"
                                     ? "Solo, self-paced paths with intentional decision points"
                                     : "Collaborative workshop experiences with lobbies"}
                             </p>
                         </div>
 
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
                             {activeSeedType === "collaborative" && (
                                 <>
-                                    <div className="relative group">
-                                        <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
-                                            <span className="text-neutral-500 font-mono text-xs">#</span>
-                                        </div>
-                                        <Input
-                                            placeholder="Enter Code"
-                                            className="pl-7 bg-neutral-900/50 border-neutral-800 hover:border-neutral-700 focus:border-blue-500/50 transition-all w-32 focus:w-40 text-sm h-10"
-                                            maxLength={6}
-                                            onChange={(e) => {
-                                                const code = e.target.value.toUpperCase();
-                                                if (code.length === 6) {
-                                                    router.push(`/seeds/room/${code}`);
-                                                }
-                                            }}
-                                        />
-                                    </div>
-
-                                    <div className="h-6 w-px bg-neutral-800 mx-1" />
-
+                                    <input
+                                        placeholder="Enter Code"
+                                        aria-label="Enter Code"
+                                        className={`${styles.input} !w-40`}
+                                        maxLength={6}
+                                        autoCapitalize="characters"
+                                        autoComplete="off"
+                                        onChange={(e) => {
+                                            const code = e.target.value.toUpperCase();
+                                            if (code.length === 6) {
+                                                router.push(`/seeds/room/${code}`);
+                                            }
+                                        }}
+                                    />
                                     <AdminLobbies isAdmin={isAdmin} />
                                 </>
                             )}
 
                             {isAdmin && (
-                                <Button
-                                    onClick={() => setIsCreateModalOpen(true)}
-                                    className="gap-2 bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-900/20"
-                                >
-                                    <Plus className="w-4 h-4" />
+                                <button type="button" onClick={() => setIsCreateModalOpen(true)} className="site-button">
+                                    <Plus className="h-5 w-5" aria-hidden />
                                     Create Seed
-                                </Button>
+                                </button>
                             )}
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                        <button
-                            onClick={() => setActiveSeedType("collaborative")}
-                            className={cn(
-                                "rounded-full border px-4 py-2 text-sm transition-colors",
-                                activeSeedType === "collaborative"
-                                    ? "border-white/60 bg-white/10 text-white"
-                                    : "border-neutral-700 text-neutral-400 hover:text-white"
-                            )}
-                        >
+                    <div className="flex gap-2">
+                        <button type="button" onClick={() => setActiveSeedType("collaborative")} aria-pressed={activeSeedType === "collaborative"} className="site-chip">
                             Workshops
                         </button>
-                        <button
-                            onClick={() => setActiveSeedType("pathlab")}
-                            className={cn(
-                                "rounded-full border px-4 py-2 text-sm transition-colors",
-                                activeSeedType === "pathlab"
-                                    ? "border-white/60 bg-white/10 text-white"
-                                    : "border-neutral-700 text-neutral-400 hover:text-white"
-                            )}
-                        >
+                        <button type="button" onClick={() => setActiveSeedType("pathlab")} aria-pressed={activeSeedType === "pathlab"} className="site-chip">
                             PathLab
                         </button>
                     </div>
 
-                    {/* Group seeds by category */}
-                    {(() => {
-                        // Group seeds by category
-                        const grouped = filteredSeeds.reduce((acc, seed) => {
-                            const categoryName = seed.category?.name || "Uncategorized";
-                            if (!acc[categoryName]) {
-                                acc[categoryName] = [];
-                            }
-                            acc[categoryName].push(seed);
-                            return acc;
-                        }, {} as Record<string, typeof seeds>);
-
-                        return Object.entries(grouped).map(([categoryName, categorySeeds]) => (
-                            <div key={categoryName} className="space-y-4">
-                                <h3 className="text-xl font-bold text-white tracking-tight">{categoryName}</h3>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-                                    {categorySeeds.map((seed) => (
-                                        <GameBoxCard
-                                            key={seed.id}
-                                            seed={seed}
-                                            href={`/seeds/${seed.id}`}
-                                            className="transform transition-transform duration-300"
-                                        />
-                                    ))}
-                                </div>
-                            </div>
-                        ));
-                    })()}
+                    {Object.entries(seedsByCategory).map(([categoryName, categorySeeds]) => (
+                        <section key={categoryName}>
+                            <h2 className={styles.subtitle}>{categoryName}</h2>
+                            <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
+                                {categorySeeds.map((seed) => (
+                                    <li key={seed.id}>
+                                        <SeedTile seed={seed} />
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    ))}
 
                     {filteredSeeds.length === 0 && (
-                        <div className="flex flex-col items-center justify-center py-24 text-center bg-neutral-900/30 rounded-3xl border border-neutral-800 border-dashed">
-                            <div className="w-16 h-16 bg-neutral-800 rounded-full flex items-center justify-center mb-4">
-                                <div className="w-8 h-8 border-2 border-neutral-600 rounded-full animate-spin-slow" />
-                            </div>
-                            <h3 className="text-xl font-semibold text-white mb-2">No Seeds Found</h3>
-                            <p className="text-neutral-400 max-w-md mx-auto">
+                        <div>
+                            <h2 className={styles.subtitle}>No Seeds Found</h2>
+                            <p className={`${styles.quiet} mt-1`}>
                                 {activeSeedType === "pathlab"
                                     ? "No PathLab explorations are available right now."
                                     : "No workshop seeds are available right now."}
                             </p>
-                            {isAdmin && (
-                                <Button
-                                    onClick={() => setIsCreateModalOpen(true)}
-                                    variant="link"
-                                    className="mt-4 text-blue-400 hover:text-blue-300"
-                                >
-                                    Create your first seed
-                                </Button>
-                            )}
                         </div>
                     )}
                 </div>
@@ -236,5 +163,27 @@ export function SeedGallery({
                 onClose={() => setIsCreateModalOpen(false)}
             />
         </div>
+    );
+}
+
+/** A seed in the list: its cover picture, then its name. */
+function SeedTile({ seed }: { seed: Seed }) {
+    const [broken, setBroken] = useState(false);
+    const path = seed.path as { total_days?: number } | { total_days?: number }[] | null | undefined;
+    const days = (Array.isArray(path) ? path[0] : path)?.total_days;
+
+    return (
+        <Link href={`/seeds/${seed.id}`} className="block transition-transform duration-200 active:scale-[0.98]">
+            <span className="grid aspect-[4/5] place-items-center overflow-hidden rounded-xl bg-[var(--site-ink-raised)] sm:rounded-2xl">
+                {seed.cover_image_url && !broken ? (
+                    <img src={seed.cover_image_url} alt="" loading="lazy" className="h-full w-full object-cover" onError={() => setBroken(true)} />
+                ) : (
+                    <Sprout className="h-8 w-8 text-[var(--site-muted)]" aria-hidden />
+                )}
+            </span>
+            <span className="mt-3 block font-semibold leading-snug">{seed.title}</span>
+            {seed.slogan && <span className="mt-1 line-clamp-2 text-sm text-[var(--site-secondary)]">{seed.slogan}</span>}
+            {seed.seed_type === "pathlab" && days ? <span className="mt-1 block text-sm text-[var(--site-muted)]">{days} days</span> : null}
+        </Link>
     );
 }

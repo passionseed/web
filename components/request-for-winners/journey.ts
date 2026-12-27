@@ -125,7 +125,7 @@ export function sessionsLineTh(weeks: CalendarWeek[], facts = RFW): string {
 }
 
 /** Today's date in Bangkok, as YYYY-MM-DD. */
-export function bangkokIso(now: Date): string {
+function bangkokIso(now: Date): string {
   return new Date(now.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 

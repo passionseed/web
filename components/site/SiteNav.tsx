@@ -2,7 +2,6 @@
 
 import "./site.css";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
@@ -14,6 +13,7 @@ import { SITE_NAV_LINKS, type HomeLink as HomeLinkItem } from "@/lib/content/sit
 import type { LeadCta } from "@/lib/content/home-lead";
 import { createClient } from "@/utils/supabase/client";
 import { onSkyFrame } from "@/components/shift/high/map/frame";
+import { LogoMark } from "@/components/brand/LogoMark";
 import { Wordmark } from "@/components/brand/Wordmark";
 
 function useSignedInUser() {
@@ -39,7 +39,7 @@ function isCurrent(pathname: string, href: string, links: HomeLinkItem[] = SITE_
 function HomeLink({ onClick }: { onClick?: () => void }) {
   return (
     <Link href="/" onClick={onClick} className="site-glass site-glass-pill gap-2.5 pl-2 pr-4" aria-label="passionseed หน้าแรก">
-      <Image src="/passion-seed-logo.png" alt="" width={30} height={30} unoptimized />
+      <LogoMark />
       <Wordmark className="text-lg" style={{ color: "var(--site-paper)" }} />
     </Link>
   );
@@ -168,10 +168,11 @@ function RocketLink({ href, label }: { href: string; label: string }) {
       <span aria-hidden="true" className="site-nav-rocket-art">
         <span className="site-nav-rocket-fly">
           <span className="site-nav-rocket-trail" />
+          {/* Lazy, because phones hide this button and should not download its art. */}
           {/* eslint-disable-next-line @next/next/no-img-element -- tiny fixed art, already sized WebP */}
-          <img src="/shift-high/scene/rocket-plume.webp" alt="" className="site-nav-rocket-plume" />
+          <img src="/shift-high/scene/rocket-plume-nav.webp" alt="" loading="lazy" className="site-nav-rocket-plume" />
           {/* eslint-disable-next-line @next/next/no-img-element -- tiny fixed art, already sized WebP */}
-          <img src="/shift-high/scene/rocket-body.webp" alt="" className="site-nav-rocket-hull" />
+          <img src="/shift-high/scene/rocket-body-nav.webp" alt="" loading="lazy" className="site-nav-rocket-hull" />
         </span>
       </span>
     </Link>

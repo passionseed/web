@@ -28,10 +28,10 @@ import {
 
 import { ShiftNextDone } from "./ShiftNextDone";
 import { ShiftRangePicker } from "./ShiftRangePicker";
-import styles from "./shiftNext.module.css";
+import styles from "./nextForm.module.css";
 
 /**
- * The /shift/next pre-order form. One screen, no login. The schema is the
+ * The /shift/next sign-up form. One screen, no login. The schema is the
  * same one the API runs, so errors show before submit; the server still
  * decides.
  */
@@ -71,7 +71,7 @@ function FieldError({ children }: { children?: string }) {
   );
 }
 
-/** One numbered question on the glass console. */
+/** One numbered question. */
 function Question({
   num,
   label,
@@ -90,7 +90,7 @@ function Question({
       <legend className="sr-only">{label}</legend>
       <div className={styles.fieldRow}>
         <span className={styles.fieldNum} aria-hidden="true">
-          {String(num).padStart(2, "0")}
+          {num}
         </span>
         <div className="min-w-0 flex-1">
           <p className={styles.fieldLabel}>{label}</p>
@@ -333,7 +333,7 @@ export function ShiftNextForm({ today }: { today: string }) {
           <button
             type="submit"
             disabled={status === "sending"}
-            className={styles.cta}
+            className="site-button"
           >
             <span>
               {status === "sending"
