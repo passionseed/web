@@ -34,6 +34,8 @@ const PUBLIC_ROUTE_PREFIXES = [
   "/business-model-canvas",
   "/radar",
   "/plan",
+  // Made-up people only, and a 404 outside dev and pull request previews (app/me/demo). /me itself needs a session.
+  "/me/demo",
   "/qr",
   "/pay",
   // Company details for suppliers who issue our tax invoices. They have no account.
