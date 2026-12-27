@@ -2,7 +2,7 @@ import type { createClient } from "@/utils/supabase/server";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
-export class RadarCanonicalReadError extends Error {}
+class RadarCanonicalReadError extends Error {}
 
 export async function listCanonicalRadarFields(supabase: SupabaseClient) {
   const { data, error } = await supabase

@@ -6,7 +6,7 @@ import type { DmConversation, DmLeadStage } from "@/types/dm-leads";
  * needs, a suggested next action, and a reply priority.
  */
 
-export type LeadPriority = "hot" | "reply" | "normal";
+type LeadPriority = "hot" | "reply" | "normal";
 
 export interface LeadSummary {
   /** e.g. "ม.5 · สนใจแพทยศาสตร์ · กำลังสำรวจ" */

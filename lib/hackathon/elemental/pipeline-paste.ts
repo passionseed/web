@@ -21,16 +21,16 @@ import {
  * stores personal numbers. Pure, so it is tested.
  */
 
-export type PasteColumn = "kind" | "name" | "organisation" | "why_fit" | "reach";
+type PasteColumn = "kind" | "name" | "organisation" | "why_fit" | "reach";
 
-export type PastedRow = {
+type PastedRow = {
   line: number;
   input: PipelineCreateInput;
 };
 
-export type PasteError = { line: number; message: string };
+type PasteError = { line: number; message: string };
 
-export type PasteWarning = { line: number; message: string };
+type PasteWarning = { line: number; message: string };
 
 export type PasteResult = {
   rows: PastedRow[];

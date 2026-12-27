@@ -235,7 +235,7 @@ describe("one person, one sign-up", () => {
     expect(createTeam).not.toHaveBeenCalled();
 
     // The email goes out after the answer, to the address the sign-up was made with, with the team ready to join.
-    await jest.mocked(after).mock.calls[0][0]();
+    await (jest.mocked(after).mock.calls[0][0] as () => Promise<unknown>)();
     expect(payTokensForEmail).toHaveBeenCalledWith("elemental-2026", "first@example.com");
     expect(sendMyPageEmail).toHaveBeenCalledWith({ to: "first@example.com", payTokens: ["a".repeat(32)], joinCode: "0123456789ab" });
   });

@@ -114,7 +114,7 @@ export function classifyConversationText(messages: string[]): DmLeadClassificati
   };
 }
 
-export function stageToProduct(stage: DmLeadStage): string {
+function stageToProduct(stage: DmLeadStage): string {
   switch (stage) {
     case "exploring":
       return "PathLab — https://www.passionseed.org/pathlab";

@@ -1,6 +1,6 @@
 import { CERT_GALLERY_INDEX, CERTIFICATE_CONTENT_TYPE, certificateFilename, isCertificateFormat, isCertificateKind, printable } from "@/lib/hackathon/elemental/certificate";
 import { isElementKey } from "@/lib/elemental/core/elements";
-import { renderCertificateLandscape, renderCertificateLayers, renderCertificatePdf, renderCertificateStory } from "@/lib/og/elemental-certificate";
+import { renderCertificateLandscape, renderCertificateLayers, renderCertificatePdf, renderCertificateStory, renderCertificateStoryLayers } from "@/lib/og/elemental-certificate";
 
 export const runtime = "nodejs";
 
@@ -27,10 +27,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ form
     galleryUrl: CERT_GALLERY_INDEX,
   };
   try {
-    // ?layers=1 on the A4: the same certificate in layers, for the page's tilt.
-    const layers = format === "print" && new URL(request.url).searchParams.get("layers") === "1";
+    // ?layers=1 on the A4 or the story: the same certificate in layers, for the page's tilt.
+    const layers = format !== "pdf" && new URL(request.url).searchParams.get("layers") === "1";
     const body = layers
-      ? await renderCertificateLayers(content)
+      ? format === "story"
+        ? await renderCertificateStoryLayers(content)
+        : await renderCertificateLayers(content)
       : format === "story"
         ? await renderCertificateStory(content)
         : format === "pdf"

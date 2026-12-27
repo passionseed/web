@@ -17,7 +17,7 @@ export const WAV_UPLOAD_LIMITS = {
   maxSampleRate: 96_000,
 } as const;
 
-export interface ParsedWav {
+interface ParsedWav {
   audioFormat: number;
   channels: number;
   sampleRate: number;
@@ -85,7 +85,7 @@ export function resampleMono(
 }
 
 /** Float [-1, 1] sample to signed 16-bit PCM integer. */
-export function floatToInt16(sample: number): number {
+function floatToInt16(sample: number): number {
   if (!Number.isFinite(sample)) return 0;
   if (sample <= -1) return -32768;
   if (sample >= 1) return 32767;

@@ -259,6 +259,8 @@ export function useWhiteboardSync({
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Saves that failed in a row; sets how long the next retry waits. */
   const failedSaves = useRef(0);
+  /** After a failed save, the earliest time the next one may go out; 0 when saves work. */
+  const retryAt = useRef(0);
   const saving = useRef<Promise<void> | null>(null);
   const lastSceneVersion = useRef(-1);
   // Who may change each SHIFT canvas; Postgres enforces the same rule on save (canvas-access.ts).
@@ -435,7 +437,8 @@ export function useWhiteboardSync({
 
   const scheduleSave = useCallback((delay = SAVE_DEBOUNCE_MS) => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => void saveRef.current(), delay);
+    // New edits wait out the backoff too, or anyone still drawing would retry a busy database every 1.2 s.
+    saveTimer.current = setTimeout(() => void saveRef.current(), Math.max(delay, retryAt.current - Date.now()));
   }, []);
 
   const save = useCallback(
@@ -461,6 +464,7 @@ export function useWhiteboardSync({
           send("saved", changed.length <= 1000 ? { ids: changed.map((el) => el.id) } : {});
           writeBackup();
           failedSaves.current = 0;
+          retryAt.current = 0;
           const more = changedSince(allElements(), savedSeen.current).length > 0;
           setSaveState(more ? "unsaved" : "saved");
           if (more) scheduleSave();
@@ -469,7 +473,9 @@ export function useWhiteboardSync({
           setSaveState(navigator.onLine ? "error" : "offline");
           // Back off with jitter (lib/whiteboard/save-retry.ts) so boards don't all retry in step after an outage.
           const failure = error instanceof BoardApiError ? error : undefined;
-          scheduleSave(nextSaveDelay(failedSaves.current++, failure));
+          const delay = nextSaveDelay(failedSaves.current++, failure);
+          retryAt.current = Date.now() + delay;
+          scheduleSave(delay);
         } finally {
           saving.current = null;
         }
@@ -1084,7 +1090,10 @@ export function useWhiteboardSync({
       void save({ keepalive: true });
     };
     const onHide = () => document.visibilityState === "hidden" && flush();
-    const onOnline = () => scheduleSave(200);
+    const onOnline = () => {
+      retryAt.current = 0;
+      scheduleSave(200);
+    };
     window.addEventListener("pagehide", flush);
     window.addEventListener("online", onOnline);
     document.addEventListener("visibilitychange", onHide);

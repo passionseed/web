@@ -27,7 +27,7 @@ export type AdminQueueKey =
   | "round_jobs_failed";
 
 /** How soon the queue goes stale: money or a closing reply window is "now". */
-export type AdminQueueUrgency = "now" | "today" | "soon";
+type AdminQueueUrgency = "now" | "today" | "soon";
 
 export interface AdminQueueDefinition {
   key: AdminQueueKey;

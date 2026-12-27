@@ -31,6 +31,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import type { BoardTeam } from "@/lib/supabase/shift-high-teams";
 import type { WhiteboardDetail } from "@/lib/supabase/whiteboards";
 import { canEdit, type LinkAccess } from "@/lib/whiteboard/core";
 import { exportBackgroundFor } from "@/lib/whiteboard/settings";
@@ -65,6 +66,7 @@ import { CardVersionsLayer } from "./shift/CardVersionsLayer";
 import { useShiftCardCaret } from "./shift/useShiftCardCaret";
 import { useCanvasFit } from "./shift/useCanvasFit";
 import { ColumnGuideLayer } from "./shift/ColumnGuideLayer";
+import { TeamAnswerBar } from "./shift/TeamAnswerBar";
 import { ZoneAddLayer } from "./shift/ZoneAddLayer";
 import { openQuestPanel, QuestPane, useQuestPane } from "./quest/QuestPane";
 import { useBoardPeople } from "./useBoardPeople";
@@ -116,11 +118,13 @@ export default function WhiteboardCanvas({
   me,
   templateId,
   focusId,
+  team,
 }: {
   board: WhiteboardDetail;
   me: Me;
   templateId?: string | null;
   focusId?: string | null;
+  team?: BoardTeam | null;
 }) {
   const editable = canEdit(board.role);
   const isAdmin = Boolean(me.isAdmin);
@@ -616,6 +620,7 @@ export default function WhiteboardCanvas({
             onInvite={board.role === "owner" ? openShare : undefined}
           />
           {isAdmin && showAuthors && <AuthorsLayer api={api} nameOf={nameOf} />}
+          {editable && team && <TeamAnswerBar api={api} boardId={board.id} initial={team} saveNow={saveNow} />}
         </>
       )}
 

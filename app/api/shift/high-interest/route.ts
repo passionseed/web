@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 
 import { safeServerError } from "@/lib/security/route-guards";
 import { shiftHighInterestSchema, toHighInterestErrors } from "@/lib/shift/highInterest";
-import { saveShiftHighInterest } from "@/lib/shift/highInterestStore";
+import { ROUND_DISCORD_INVITE } from "@/lib/shift/discordInvite";
+import { rfwPayPath, saveShiftHighInterest } from "@/lib/shift/highInterestStore";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 /**
@@ -32,8 +33,11 @@ export async function POST(request: Request) {
   }
 
   try {
-    await saveShiftHighInterest(createAdminClient(), interest);
-    return NextResponse.json({ ok: true });
+    const { payToken } = await saveShiftHighInterest(createAdminClient(), interest);
+    // Sent back: the pay link (the page goes straight to paying), and for a winner, whose place is
+    // free, the round's Discord invite (Big, 2026-12-18).
+    const discordUrl = interest.form === "winner" ? ROUND_DISCORD_INVITE : undefined;
+    return NextResponse.json({ ok: true, ...(payToken && { payUrl: rfwPayPath(payToken) }), ...(discordUrl && { discordUrl }) });
   } catch (error) {
     return safeServerError("Failed to save SHIFT High interest", error);
   }

@@ -3,23 +3,10 @@
 import { useEffect, useRef } from "react";
 
 import { EL } from "@/components/hackathon/poster/elemental/brand";
-import { CERT_LAYER_COUNT } from "@/lib/hackathon/elemental/certificate";
+import { CERT_SHEEN_ALPHA, CERT_TILT_LAYERS } from "@/lib/hackathon/elemental/certificate-motion";
 
-/**
- * The CERT_LAYER_COUNT layers in the sprite the server draws (renderCertificateLayers in
- * lib/og/elemental-certificate.ts), top to bottom: the photo, the print on
- * the paper, then the loose pieces far, mid and near.
- */
-const LAYERS = [
-  // The photo sits back: it moves against the tilt, a touch larger so its edges never show.
-  { shift: -1.4, scale: 1.04 },
-  // The print is the card itself.
-  { shift: 0, scale: 1 },
-  // The pieces float off it, the nearer the further.
-  { shift: 1, scale: 1 },
-  { shift: 2.1, scale: 1 },
-  { shift: 3.4, scale: 1 },
-] as const satisfies readonly unknown[] & { length: typeof CERT_LAYER_COUNT };
+/** The layer depths, shared with the moving IG story the student downloads. */
+const LAYERS = CERT_TILT_LAYERS;
 
 /** Degrees of tilt at the card's edge. */
 const TILT = { x: 9, y: 7 };
@@ -38,13 +25,16 @@ type OrientationPermission = { requestPermission?: () => Promise<"granted" | "de
  */
 export function TiltCertificate({
   src,
+  aspect,
   alt,
   onLoad,
   onError,
   children,
 }: {
-  /** The layer sprite: the A4 image route with ?layers=1. */
+  /** The layer sprite: the A4 or story image route with ?layers=1. */
   src: string;
+  /** The card's shape, as a CSS aspect-ratio ("1754 / 1240", "1080 / 1920"). */
+  aspect: string;
   alt: string;
   onLoad: () => void;
   onError: () => void;
@@ -98,7 +88,7 @@ export function TiltCertificate({
         if (node) node.style.transform = `translate3d(${(x * l.shift).toFixed(3)}%, ${(y * l.shift).toFixed(3)}%, 0) scale(${l.scale})`;
       });
       if (sheen.current) {
-        sheen.current.style.background = `radial-gradient(circle at ${50 + x * 45}% ${50 + y * 45}%, rgba(255,255,255,0.16), rgba(255,255,255,0) 55%)`;
+        sheen.current.style.background = `radial-gradient(circle at ${50 + x * 45}% ${50 + y * 45}%, rgba(255,255,255,${CERT_SHEEN_ALPHA}), rgba(255,255,255,0) 55%)`;
       }
     };
     raf = requestAnimationFrame(tick);
@@ -143,7 +133,7 @@ export function TiltCertificate({
         role="img"
         aria-label={alt}
         className="relative overflow-hidden rounded-lg shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]"
-        style={{ aspectRatio: "1754 / 1240", backgroundColor: EL.cream, willChange: "transform" }}
+        style={{ aspectRatio: aspect, backgroundColor: EL.cream, willChange: "transform" }}
       >
         {LAYERS.map((l, i) => (
           <div

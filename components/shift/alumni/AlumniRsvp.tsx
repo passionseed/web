@@ -3,10 +3,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Check } from "lucide-react";
 
-import space from "../next/shiftNext.module.css";
 
 import { ChoiceChips, INPUT } from "@/components/shift/form/ShiftQuestion";
-import { INK } from "@/components/shift/poster/riso";
+import { T, tint } from "@/components/shift/theme/tokens";
 import { RSVP_COHORTS, RSVP_NOTICE, rsvpCountLabel } from "@/lib/shift/alumniRsvp";
 
 /**
@@ -15,7 +14,6 @@ import { RSVP_COHORTS, RSVP_NOTICE, rsvpCountLabel } from "@/lib/shift/alumniRsv
  * and the device remembers who you are, so next week is one tap.
  */
 
-const paper = (alpha: string) => `${INK.paper}${alpha}`;
 export const doneKey = (date: string) => `shift-alumni-rsvp:${date}`;
 const ME_KEY = "shift-alumni-me";
 /** Fired on success so the sticky bar can step aside. */
@@ -49,14 +47,14 @@ function Done({ nickname, count }: { nickname: string; count: number }) {
     <div className="flex items-center gap-3">
       <span
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
-        style={{ backgroundColor: INK.yellow, color: INK.black }}
+        style={{ backgroundColor: T.accent3, color: T.bg }}
       >
         <Check className="h-5 w-5" strokeWidth={3} />
       </span>
       <div>
-        <p className="font-kodchasan text-lg font-semibold">ลงชื่อแล้ว เจอกันนะ {nickname}</p>
+        <p className="text-lg font-semibold">ลงชื่อแล้ว เจอกันนะ {nickname}</p>
         {count > 0 && (
-          <p className="text-sm" style={{ color: paper("99") }}>
+          <p className="text-sm" style={{ color: tint("99") }}>
             {rsvpCountLabel(count)}
           </p>
         )}
@@ -133,7 +131,7 @@ export function AlumniRsvp({ date, initialCount }: { date: string; initialCount:
   if (mode === "done") return <Done nickname={nickname} count={count} />;
 
   const errorLine = error && (
-    <p className="text-sm font-semibold" style={{ color: INK.pink }} role="alert">
+    <p className="text-sm font-semibold" style={{ color: T.accent2 }} role="alert">
       {error}
     </p>
   );
@@ -141,13 +139,13 @@ export function AlumniRsvp({ date, initialCount }: { date: string; initialCount:
   if (mode === "known") {
     return (
       <div className="space-y-3">
-        <button type="button" onClick={() => void send()} disabled={sending} className={`${space.cta} w-full disabled:opacity-50 sm:w-auto`}>
+        <button type="button" onClick={() => void send()} disabled={sending} className="site-button w-full disabled:opacity-50 sm:w-auto">
           <span>{sending ? "กำลังส่ง..." : `ไปด้วย ในชื่อ ${nickname} · ${cohort}`}</span>
         </button>
         {errorLine}
-        <p className="text-sm" style={{ color: paper("99") }}>
+        <p className="text-sm" style={{ color: tint("99") }}>
           {rsvpCountLabel(count)} ·{" "}
-          <button type="button" onClick={() => setMode("form")} className="underline underline-offset-4">
+          <button type="button" onClick={() => setMode("form")} className="min-h-11 underline underline-offset-4">
             ไม่ใช่เรา?
           </button>
         </p>
@@ -167,7 +165,7 @@ export function AlumniRsvp({ date, initialCount }: { date: string; initialCount:
         enterKeyHint="send"
         aria-label="ชื่อเล่น"
         className={INPUT}
-        style={{ borderColor: paper("33"), color: INK.paper }}
+        style={{ borderColor: tint("33"), color: T.text }}
       />
       <ChoiceChips name="รุ่น" options={RSVP_COHORTS} value={cohort} onChange={setCohort} />
       {/* Honeypot: hidden from people, visible to naive bots */}
@@ -182,13 +180,13 @@ export function AlumniRsvp({ date, initialCount }: { date: string; initialCount:
         aria-hidden="true"
       />
       {errorLine}
-      <button type="submit" disabled={sending} className={`${space.cta} w-full disabled:opacity-50 sm:w-auto`}>
-        <span>{sending ? "กำลังส่ง..." : "ไปด้วย 🙋"}</span>
+      <button type="submit" disabled={sending} className="site-button w-full disabled:opacity-50 sm:w-auto">
+        <span>{sending ? "กำลังส่ง..." : "ไปด้วย"}</span>
       </button>
-      <p className="text-sm" style={{ color: paper("99") }}>
+      <p className="text-sm" style={{ color: tint("99") }}>
         {rsvpCountLabel(count)}
       </p>
-      <p className="text-xs leading-relaxed" style={{ color: paper("66") }}>
+      <p className="text-sm leading-relaxed" style={{ color: tint("99") }}>
         {RSVP_NOTICE}
       </p>
     </form>
@@ -198,11 +196,11 @@ export function AlumniRsvp({ date, initialCount }: { date: string; initialCount:
 /** Who said yes, for admins only. The server never sends names to anyone else. */
 export function AlumniRsvpNames({ rsvps }: { rsvps: { nickname: string; cohort: string }[] }) {
   return (
-    <div className="mt-4 rounded-lg p-3 text-sm" style={{ boxShadow: `inset 0 0 0 1px ${INK.yellow}66` }}>
-      <p className="text-xs font-semibold" style={{ color: INK.yellow }}>
+    <div className="mt-4 border-t border-white/10 pt-3 text-sm">
+      <p className="text-xs font-semibold" style={{ color: T.accent3 }}>
         ใครลงชื่อ (เห็นเฉพาะแอดมิน)
       </p>
-      <p className="mt-1 leading-relaxed" style={{ color: paper("cc") }}>
+      <p className="mt-1 leading-relaxed" style={{ color: tint("cc") }}>
         {rsvps.length === 0 ? "ยังไม่มี" : rsvps.map((r) => `${r.nickname} (${r.cohort})`).join(", ")}
       </p>
     </div>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { DemoDayPhotos } from "@/components/hackathon/elemental/gallery/DemoDayPhotos";
 import { GalleryGrid } from "@/components/hackathon/elemental/gallery/GalleryGrid";
 import { GalleryEmpty } from "@/components/hackathon/elemental/gallery/GalleryEmpty";
 import { GalleryHero, GalleryShell } from "@/components/hackathon/elemental/gallery/GalleryShell";
@@ -16,8 +17,9 @@ export default async function GalleryDemoPage({ searchParams }: { searchParams: 
   const { empty } = await searchParams;
   const entries = empty === "1" ? [] : DEMO_GALLERY;
   return (
-    <GalleryShell>
+    <GalleryShell scene>
       <GalleryHero count={entries.length} />
+      <DemoDayPhotos />
       {entries.length === 0 ? (
         <GalleryEmpty />
       ) : (

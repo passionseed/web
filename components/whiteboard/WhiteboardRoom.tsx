@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 
 import { TeamNotesUnreadDot } from "@/components/hackathon/elemental/team-notes/TeamNotesUnreadDot";
+import type { BoardTeam } from "@/lib/supabase/shift-high-teams";
 import type { WhiteboardDetail } from "@/lib/supabase/whiteboards";
 
 // Excalidraw touches window on import, so it only loads in the browser.
@@ -21,6 +22,8 @@ export function WhiteboardRoom(props: {
   templateId?: string | null;
   /** An element to scroll to once the board loads (/whiteboard/<id>?focus=<element>). */
   focusId?: string | null;
+  /** Set on a SHIFT High team's board for its members: the lasso submit bar. */
+  team?: BoardTeam | null;
 }) {
   return (
     <>

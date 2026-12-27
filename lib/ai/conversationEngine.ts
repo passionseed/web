@@ -1,4 +1,5 @@
 import { generateObject } from "ai";
+import type { LanguageModel } from "ai";
 import { z } from "zod";
 import { AssessmentAnswers } from "@/types/direction-finder";
 import { getModel } from "./modelRegistry";
@@ -20,7 +21,7 @@ export async function summarizeConversation(
     `;
 
         const { object } = await generateObject({
-            model: getModel("google/gemini-2.5-flash"), // Use fast model for summary
+            model: getModel("google/gemini-2.5-flash") as LanguageModel, // Use fast model for summary
             schema: z.object({ summary: z.string() }),
             prompt,
         });
@@ -108,7 +109,7 @@ export async function conductDirectionConversation(
     `;
 
         const { object } = await generateObject({
-            model: getModel(modelName),
+            model: getModel(modelName) as LanguageModel,
             system: systemPrompt,
             messages: history,
             schema: z.object({

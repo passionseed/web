@@ -70,6 +70,11 @@ PREVIEW_LABEL = "csii-preview"
 OPT_OUT_LABEL = "no-preview"
 REDEPLOY_LABEL = "csii-redeploy"
 PREVIEW_IDLE_DAYS = 7
+# A closed PR's link keeps working this long: merged ones send people to the
+# same page on staging, the rest get a "this preview was closed" page.
+CLOSED_KEEP_DAYS = 30
+CLOSED_PREVIEWS = STATE / "closed-previews.json"
+CLOSED_REFRESH_SECONDS = 600
 GITHUB_TOKEN = STATE / "github.token"
 # GitHub deployment per slot and commit, so a restart keeps reporting to it.
 DEPLOYMENTS = STATE / "github-deployments.json"
@@ -251,6 +256,10 @@ def github(method, path, payload=None, auth=True):
         raise
 
 
+def github_time(text):
+    return datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+
+
 def wants_preview(pull, now):
     """Every open PR from this repository, drafts and any base branch
     included, like a Vercel preview. Not a fork (its code is not ours to run),
@@ -262,7 +271,7 @@ def wants_preview(pull, now):
         return False
     if PREVIEW_LABEL in labels:
         return True
-    updated = datetime.strptime(pull["updated_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    updated = github_time(pull["updated_at"])
     return pull["user"]["type"] != "Bot" and now - updated < timedelta(days=PREVIEW_IDLE_DAYS)
 
 
@@ -292,6 +301,47 @@ def preview_pull_requests():
         next_page = re.search(r'<([^>]+)>; rel="next"', link)
         url = next_page[1] if next_page else None
     return previews, redeploy
+
+
+def closed_pull_requests(now):
+    """PRs from this repository closed in the last CLOSED_KEEP_DAYS (slot ->
+    what the gateway needs to answer their old link). Sorted by last update,
+    newest first, and a PR is never updated before it closes, so the listing
+    stops at the first PR updated before the cutoff."""
+    cutoff = now - timedelta(days=CLOSED_KEEP_DAYS)
+    closed = {}
+    url = (f"https://api.github.com/repos/{REPO}/pulls"
+           "?state=closed&sort=updated&direction=desc&per_page=100")
+    while url:
+        pulls, link = github("GET", url)
+        for pull in pulls:
+            if github_time(pull["updated_at"]) < cutoff:
+                return closed
+            if (pull["head"]["repo"] or {}).get("full_name") != REPO:
+                continue
+            if not pull["closed_at"] or github_time(pull["closed_at"]) < cutoff:
+                continue
+            merged = bool(pull["merged_at"])
+            closed[f"pr-{pull['number']}"] = {
+                "base": pull["base"]["ref"],
+                "closed_at": pull["closed_at"],
+                "merged": merged,
+                "merge_sha": pull["merge_commit_sha"] if merged else None,
+            }
+        next_page = re.search(r'<([^>]+)>; rel="next"', link)
+        url = next_page[1] if next_page else None
+    return closed
+
+
+def save_closed_previews(closed):
+    """Write CLOSED_PREVIEWS for the gateway. True when it changed."""
+    text = json.dumps(closed, indent=1, sort_keys=True) + "\n"
+    if CLOSED_PREVIEWS.exists() and CLOSED_PREVIEWS.read_text() == text:
+        return False
+    pending = CLOSED_PREVIEWS.with_suffix(".tmp")
+    pending.write_text(text)
+    pending.replace(CLOSED_PREVIEWS)
+    return True
 
 
 def remove_label(number, label):
@@ -1230,6 +1280,8 @@ class Syncer:
         self.redeploy = set()  # slots labeled csii-redeploy, not handled yet
         self.pulls_heads = None  # PR refs when that list was read
         self.pulls_at = float("-inf")
+        self.closed_at = float("-inf")  # when closed-previews.json was last refreshed
+        self.closed_skip_logged = False
         self.reports = Reports()
         self.wake = threading.Event()  # a build ended: poll again now
         self.staging_pool = ThreadPoolExecutor(1, thread_name_prefix="staging")
@@ -1299,9 +1351,10 @@ class Syncer:
                 file.stem for file in STATE.glob("pr-*.json")
                 if file.stem not in self.previews and file.stem not in self.building
             ]
+        closed_refreshed = self.refresh_closed(force=bool(gone))
         # Also retry the routes after a failed gateway run, so a preview whose
         # DNS failed still gets its link and comment.
-        if gone or not routes_ready:
+        if gone or closed_refreshed or not routes_ready:
             with ops_lock:
                 for slot in gone:
                     try:
@@ -1314,6 +1367,30 @@ class Syncer:
                 if slot in self.building:
                     continue
             self.reports.removed(slot)
+
+    def refresh_closed(self, force):
+        """Read the recently closed PRs when a preview goes away (so its link
+        turns into a redirect in the same pass) and every CLOSED_REFRESH_SECONDS
+        (so old entries drop out and a merge staging never got stops waiting).
+        True when the routes should be published again. A failure keeps the
+        last file and is retried on the next PR list refresh. Without
+        github.token it does nothing: anonymous reads (60 an hour) are kept
+        for the PR list that previews need."""
+        if not GITHUB_TOKEN.exists():
+            if not self.closed_skip_logged:
+                log("No github.token: closed PRs' links are not redirected", error=True)
+                self.closed_skip_logged = True
+            return False
+        if not force and time.monotonic() - self.closed_at < CLOSED_REFRESH_SECONDS:
+            return False
+        try:
+            save_closed_previews(closed_pull_requests(datetime.now(timezone.utc)))
+        except (HTTPError, OSError, ValueError, KeyError, TypeError) as error:
+            log(f"Could not read the closed PRs: {error}", error=True)
+            self.closed_at = float("-inf")
+            return False
+        self.closed_at = time.monotonic()
+        return True
 
     def take_redeploys(self):
         """A `csii-redeploy` label rebuilds the PR's commit now: past the wait

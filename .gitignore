@@ -143,3 +143,6 @@ __pycache__/
 
 # Elemental owner digest drafts (scripts/elemental-owner-digest.ts): they hold student progress text
 /drafts/
+
+# Local public-site screenshots and frame timings
+output/site-check/

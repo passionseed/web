@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { MetaPixel } from "@/components/shift/MetaPixel";
-import { ShiftGalleryMotion } from "@/components/shift/ShiftGalleryMotion";
 import { SchoolArc } from "@/components/shift/school/SchoolArc";
 import {
   SCHOOL_CONTACT_ID,
@@ -15,11 +14,10 @@ import { SchoolPartnership } from "@/components/shift/school/SchoolPartnership";
 import { SchoolPosters } from "@/components/shift/school/SchoolPosters";
 import { SchoolPromise } from "@/components/shift/school/SchoolPromise";
 import { SchoolData } from "@/components/shift/school/SchoolData";
-import { SchoolTexture } from "@/components/shift/school/SchoolTexture";
 import { SchoolVoices } from "@/components/shift/school/SchoolVoices";
 import { SchoolWho } from "@/components/shift/school/SchoolWho";
-import gallery from "@/components/shift/shiftGallery.module.css";
-import styles from "@/components/shift/school/shiftSchool.module.css";
+import sub from "@/components/shift/shiftSub.module.css";
+import { SiteChrome } from "@/components/site/SiteChrome";
 import { SCHOOL_META } from "@/lib/content/shift-school";
 
 export const metadata: Metadata = {
@@ -35,32 +33,20 @@ export const metadata: Metadata = {
 };
 
 /**
- * /shift/school: the proposal a teacher reads to open a SHIFT cohort
- * for their students, and the link they forward to parents. Same riso print run as the
- * /shift gallery. The pixel poster set (/shift/poster/school) comes first
- * for readers who skim; then the full brief follows the reader's questions: what students do,
- * how they learn, what we promise, how we use the data and what the family consents to,
- * what the school does, proof, who we are, FAQ, then the one door (an Instagram DM).
+ * /shift/school: the proposal a teacher reads to open a SHIFT cohort for
+ * their students, and the link they forward to parents. It follows the
+ * reader's questions: what students do, how they learn, what we promise, how
+ * we use the data and what the family consents to, what the school does,
+ * proof, who we are, FAQ, posters to save, then the one door (an Instagram DM).
  * Copy lives in lib/content/shift-school.ts.
  */
 export default function ShiftSchoolPage() {
   return (
-    <div
-      id="top"
-      className={`${gallery.page} font-bai-jamjuree antialiased`}
-      lang="th"
-    >
-      <MetaPixel pagePath="/shift/school" />
-      <SchoolTexture />
-      <ShiftGalleryMotion />
-
-      {/* The ink layer: lifts every word above the grain and sets the
-          page's contrast scale (see .ink in shiftSchool.module.css). */}
-      <div className={styles.ink}>
-        <SchoolHero />
-
-        <main className={`${gallery.container} ${styles.main}`}>
-          <SchoolPosters />
+    <SiteChrome src="shift-school" stars underNav>
+      <div className={sub.page} lang="th">
+        <MetaPixel pagePath="/shift/school" />
+        <main className="site-wrap">
+          <SchoolHero />
           <SchoolArc />
           <SchoolLearning />
           <SchoolPromise />
@@ -69,11 +55,11 @@ export default function ShiftSchoolPage() {
           <SchoolVoices />
           <SchoolWho />
           <SchoolFaq />
+          <SchoolPosters />
           <SchoolContact />
         </main>
-
         <SchoolDmFab contactId={SCHOOL_CONTACT_ID} />
       </div>
-    </div>
+    </SiteChrome>
   );
 }

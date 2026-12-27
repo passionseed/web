@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { Eye } from "lucide-react";
 import type { GalleryProductSummary } from "@/lib/hackathon/gallery";
 import { useLang, t } from "@/lib/hackathon/gallery-lang";
+import { inOurBucket } from "@/lib/media/cdn";
 
 interface ProductCardProps {
   product: GalleryProductSummary;
@@ -95,7 +96,7 @@ export default function ProductCard({ product, style, onNavigate }: ProductCardP
       >
         {product.cover_image_url ? (
           <img
-            src={product.cover_image_url}
+            src={inOurBucket(product.cover_image_url) ? `${href}/cover` : product.cover_image_url}
             alt={`${product.product_name} preview`}
             className="absolute inset-0 w-full h-full object-cover object-top"
             loading="lazy"

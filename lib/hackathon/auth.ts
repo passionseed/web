@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -35,7 +35,7 @@ export function generateSessionToken(): string {
 export const SESSION_COOKIE = "hackathon_token";
 export const SESSION_EXPIRY_DAYS = 60;
 
-export const ALLOWED_ORIGINS = [
+const ALLOWED_ORIGINS = [
   "https://passion-seed.expo.app",
   "https://app.passionseed.org",
   "https://www.passionseed.org",

@@ -50,9 +50,10 @@ test("a double tap sends once, then the form becomes the thank-you", async () =>
 
   respond({ ok: true, status: 200, json: async () => ({ ok: true }) });
   expect(await screen.findByRole("status")).toHaveTextContent("ได้รับข้อมูลแล้ว");
-  expect(screen.getByRole("status")).toHaveTextContent("เดี๋ยวพี่ๆ โทรคุยรายละเอียดกับเราอีกทีวันอาทิตย์");
-  expect(screen.queryByRole("link")).toBeNull();
-  expect(screen.queryByRole("button")).toBeNull();
+  // What happens next, then a way to send the details to the parent who pays.
+  expect(screen.getByRole("status")).toHaveTextContent("ทีมส่ง QR PromptPay ให้ทาง LINE");
+  expect(screen.getByRole("button", { name: "ส่งรายละเอียดให้ผู้ปกครองทาง LINE" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /ส่งข้อมูล/ })).toBeNull();
 });
 
 test("a failed send keeps the answers and a retry reuses the same id", async () => {

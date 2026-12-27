@@ -1,30 +1,18 @@
-import { DawnScene } from "@/components/projectseed/dawn-scene";
-
-// Dawn-themed skeleton for the Pathlabs lobby. Warm-glass blocks mirror the
+// Skeleton for the Pathlabs lobby. Quiet blocks mirror the
 // real layout in client-page.tsx: centered HeroHeader, then map sections of
 // square vinyl cards. Decorative only; pulse stops under reduced motion.
 export default function Loading() {
   return (
-    <div className="dawn-theme min-h-screen">
-      <DawnScene />
-
+    <div className="min-h-screen bg-[#080811]">
       <div
         role="status"
         aria-label="Loading"
         className="relative z-10 motion-safe:animate-pulse"
       >
-        {/* Hero header skeleton (mirrors components/map/HeroHeader.tsx) */}
-        <div className="border-b border-white/5">
-          <div className="container mx-auto flex flex-col items-center gap-5 px-6 py-8">
-            <div className="flex items-center gap-4">
-              <div className="h-12 w-12 rounded-full border border-white/10 bg-white/5" />
-              <div className="space-y-2">
-                <div className="h-6 w-28 rounded bg-white/10" />
-                <div className="h-3 w-36 rounded bg-white/5" />
-              </div>
-            </div>
-            <div className="h-4 w-full max-w-3xl rounded bg-white/5" />
-          </div>
+        {/* Heading skeleton (mirrors components/map/HeroHeader.tsx) */}
+        <div className="container mx-auto space-y-4 px-6 pb-2 pt-12">
+          <div className="h-10 w-44 rounded bg-white/10" />
+          <div className="h-4 w-full max-w-2xl rounded bg-white/5" />
         </div>
 
         {/* Map section skeleton (mirrors components/map/MapSection.tsx) */}

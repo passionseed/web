@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
@@ -102,6 +102,13 @@ export type GlobeLook = {
   phoneZoom?: number;
   /** Satellite lights blink (false holds them steady and dim). */
   blink?: boolean;
+  /** Draw the starfield (false when the planet sits in a daytime sky). */
+  stars?: boolean;
+  /** Highest device pixel ratio the canvas renders at (default 1.75). */
+  maxDpr?: number;
+  /** Stop drawing once the planet has arrived and the rings have faded.
+   *  Only for a still planet: pointer drift needs every frame. */
+  settle?: boolean;
 };
 
 function Planet({ still, onReady, onArrive, focusThailand, animateFocus, look }: {
@@ -559,23 +566,36 @@ export function ShiftGlobe({ onReady, onArrive, focusThailand = false, animateFo
 }) {
   const reduced = usePrefersReducedMotion();
   const { ref, visible } = useOnScreen<HTMLDivElement>();
+  const [settled, setSettled] = useState(false);
+  const mountedAt = useRef(0);
+  useEffect(() => {
+    mountedAt.current = performance.now();
+  }, []);
+  const settle = look.settle && !(look.drift ?? 0);
+  const ringSeconds = look.ringSeconds ?? 0;
+  const handleArrive = useCallback(() => {
+    onArrive?.();
+    if (!settle) return;
+    const ringsLeft = ringSeconds * 1000 - (performance.now() - mountedAt.current);
+    window.setTimeout(() => setSettled(true), Math.max(0, ringsLeft) + 200);
+  }, [onArrive, settle, ringSeconds]);
 
   return (
     <div ref={ref} className="absolute inset-0" aria-hidden="true">
       <Canvas
-        dpr={[1, 1.75]}
+        dpr={[1, look.maxDpr ?? 1.75]}
         camera={{ position: [0, 0, CAMERA_DISTANCE], fov: 38 }}
         gl={{
           antialias: true,
           alpha: true,
           powerPreference: "high-performance",
         }}
-        frameloop={visible && !reduced ? "always" : "demand"}
+        frameloop={visible && !reduced && !settled ? "always" : "demand"}
         fallback={null}
       >
         <Suspense fallback={null}>
-          <Stars still={reduced} />
-          <Planet still={reduced} onReady={onReady} onArrive={onArrive} focusThailand={focusThailand} animateFocus={animateFocus} look={look} />
+          {look.stars !== false && <Stars still={reduced} />}
+          <Planet still={reduced} onReady={onReady} onArrive={handleArrive} focusThailand={focusThailand} animateFocus={animateFocus} look={look} />
         </Suspense>
       </Canvas>
     </div>

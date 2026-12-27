@@ -64,7 +64,7 @@ export type TaskProgress = {
 };
 
 /** A top-level issue whose title matches this is the promotion operation. */
-export const PROMOTION_TITLE = /promo|โปรโมท|โปรโมต/i;
+const PROMOTION_TITLE = /promo|โปรโมท|โปรโมต/i;
 
 /**
  * The team's issue list in Linear, built from any issue URL

@@ -35,6 +35,11 @@ test("Parent payment surfaces stay public", () => {
 test("App Store support and legal pages stay public without login", () => {
   assert.equal(isPublicRoute("/support"), true);
   assert.equal(isPublicRoute("/contact"), true);
+  // Password reset, for people who are signed out.
+  assert.equal(isPublicRoute("/forgot-password"), true);
+  assert.equal(isPublicRoute("/reset-password"), true);
+  assert.equal(isPublicRoute("/api/auth/forgot-password"), true);
+  assert.equal(isPublicRoute("/api/auth"), false);
   assert.equal(isPublicRoute("/privacy"), true);
   assert.equal(isPublicRoute("/terms"), true);
   assert.equal(isPublicRoute("/tos"), true);
@@ -59,6 +64,7 @@ test("Request for Winners is readable without an account", () => {
   // Contest winners and their parents land here from posts. A login wall
   // would stop them before they read anything.
   assert.equal(isPublicRoute("/request-for-winners"), true);
+  assert.equal(isPublicRoute("/shift-high"), true);
 });
 
 test("The BAScii internship page is reachable without an account", () => {

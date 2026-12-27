@@ -205,7 +205,7 @@ const count = (v: unknown, max = Number.MAX_SAFE_INTEGER): number => {
 };
 
 /** A sprite's size from MOTION_SIZES. */
-export function plazaSpriteSize(name: MotionSpriteName): { w: number; h: number } {
+function plazaSpriteSize(name: MotionSpriteName): { w: number; h: number } {
   const [w, h] = MOTION_SIZES[name];
   return { w, h };
 }

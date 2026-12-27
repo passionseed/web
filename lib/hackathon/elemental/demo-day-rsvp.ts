@@ -183,7 +183,6 @@ export const parentSignSchema = z.object({
   photoOk: z.boolean(),
   strokes: z.unknown(),
 });
-export type ParentSign = z.infer<typeof parentSignSchema>;
 
 // ---------------------------------------------------------------------------
 // Where a student stands.

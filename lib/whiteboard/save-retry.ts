@@ -39,7 +39,7 @@ export function parseRetryAfter(header: string | null | undefined, now = Date.no
 }
 
 /** Statuses that mean "the server is overloaded, try later" rather than "this save is wrong". */
-export const RETRY_AFTER_STATUSES = new Set([429, 503, 504]);
+const RETRY_AFTER_STATUSES = new Set([429, 503, 504]);
 
 /**
  * How long to wait before retry `attempt`. When the server sent Retry-After with an overload

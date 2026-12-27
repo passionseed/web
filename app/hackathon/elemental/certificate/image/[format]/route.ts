@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { CERTIFICATE_CONTENT_TYPE, certificateFilename, certificateGalleryUrl, certificateSerial, isCertificateFormat, type CertificateLang } from "@/lib/hackathon/elemental/certificate";
-import { renderCertificateLandscape, renderCertificateLayers, renderCertificatePdf, renderCertificateStory } from "@/lib/og/elemental-certificate";
+import { renderCertificateLandscape, renderCertificateLayers, renderCertificatePdf, renderCertificateStory, renderCertificateStoryLayers } from "@/lib/og/elemental-certificate";
 import { loadCertificateSigner } from "@/lib/supabase/elemental-demo-day-letters";
 import { loadCertificateOwner } from "@/lib/supabase/elemental-feedback";
 import { createClient } from "@/utils/supabase/server";
@@ -40,10 +40,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ form
       serial: certificateSerial(createHash("sha256").update(owner.registrationId).digest("hex")),
       galleryUrl: owner.galleryId ? certificateGalleryUrl(owner.galleryId) : null,
     };
-    // ?layers=1 on the A4: the same certificate in layers, for the page's tilt.
-    const layers = format === "print" && new URL(request.url).searchParams.get("layers") === "1";
+    // ?layers=1 on the A4 or the story: the same certificate in layers, for the page's tilt.
+    const layers = format !== "pdf" && new URL(request.url).searchParams.get("layers") === "1";
     const body = layers
-      ? await renderCertificateLayers(content)
+      ? format === "story"
+        ? await renderCertificateStoryLayers(content)
+        : await renderCertificateLayers(content)
       : format === "story"
         ? await renderCertificateStory(content)
         : format === "pdf"

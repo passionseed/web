@@ -32,7 +32,7 @@ function cohortOrThrow(round: number): ShiftCohort {
   return cohort;
 }
 
-export const studioApplyUrl = (cohort: ShiftCohort) =>
+const studioApplyUrl = (cohort: ShiftCohort) =>
   `https://passionseed.org/shift/apply?round=${cohort.round}&utm_source=ig-studio`;
 
 export function OfferView({ slide, inks }: Props<OfferSlide>) {

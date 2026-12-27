@@ -10,6 +10,7 @@ import { certificateFilename, type CertificateFormat, type CertificateLang } fro
 import { CERTIFICATE_NAME_MAX, certificateNameEnSchema, certificateNameSchema, type CertificateFacts, type CertificateGate, type FeedbackRecord } from "@/lib/hackathon/elemental/feedback";
 
 import { errorText, type FeedbackApi } from "./api";
+import { MotionDownloads } from "./MotionDownloads";
 import { TiltCertificate } from "./TiltCertificate";
 import { Tag, accent, display, ghostButton, primaryButton } from "./ui";
 
@@ -100,7 +101,7 @@ export function CertificateView({
         key={`${lang}:${format}:${name}`}
         format={format}
         src={imageUrl(format, { name, lang })}
-        layersSrc={format === "print" && !reduced ? imageUrl("print", { name, layers: true, lang }) : null}
+        layersSrc={reduced ? null : imageUrl(format, { name, layers: true, lang })}
         alt={`เกียรติบัตร Elemental ของ ${name}`}
         veil={null}
       />}
@@ -110,6 +111,7 @@ export function CertificateView({
           <Download className="h-5 w-5" aria-hidden="true" />
           {COPY.saveStory}
         </a>
+        <MotionDownloads spriteUrl={imageUrl("story", { name, layers: true, lang })} lang={lang} />
         <a href={imageUrl("pdf", { download: true, name, lang })} download={certificateFilename("pdf", lang)} className={ghost.className} style={ghost.style}>
           <FileText className="h-5 w-5" aria-hidden="true" />
           {COPY.savePdf}
@@ -297,7 +299,7 @@ function FormatSwitch({ value, onChange }: { value: "print" | "story"; onChange:
 
 /**
  * The image with its own loading and error states; the reveal veil sits on
- * top. With `layersSrc` (the A4, motion allowed) it is the tilting card.
+ * top. With `layersSrc` (motion allowed) it is the tilting card.
  */
 function Preview({
   format,
@@ -348,8 +350,8 @@ function Preview({
 
   if (layersSrc) {
     return (
-      <div className={`transition-opacity duration-300 ${state === "loading" && !veil ? "opacity-90" : "opacity-100"}`}>
-        <TiltCertificate key={attempt} src={retry(layersSrc)} alt={alt} onLoad={() => setState("ready")} onError={() => setState("failed")}>
+      <div className={story ? "mx-auto w-full max-w-[300px]" : "w-full"}>
+        <TiltCertificate key={attempt} src={retry(layersSrc)} aspect={story ? "1080 / 1920" : "1754 / 1240"} alt={alt} onLoad={() => setState("ready")} onError={() => setState("failed")}>
           {overlays}
         </TiltCertificate>
       </div>

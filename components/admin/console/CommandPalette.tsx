@@ -114,7 +114,7 @@ const ACTIONS: readonly PaletteAction[] = [
 ];
 
 /** Actions whose label or hint starts with every query word. */
-export function matchActions(query: string): PaletteAction[] {
+function matchActions(query: string): PaletteAction[] {
   const tokens = tokenize(query);
   if (tokens.length === 0) return [...ACTIONS];
   return ACTIONS.filter((action) => {
@@ -129,7 +129,7 @@ export function matchActions(query: string): PaletteAction[] {
  * Open queues the client knows, most urgent first. A key from a newer server
  * (a tab left open across a deploy) is dropped instead of breaking the sort.
  */
-export function knownOpenQueues(
+function knownOpenQueues(
   snapshot: AdminQueueSnapshot | null,
 ): AdminQueueCount[] {
   if (!snapshot) return [];

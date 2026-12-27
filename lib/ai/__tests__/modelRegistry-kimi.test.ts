@@ -2,6 +2,7 @@
 
 import { getModel, normalizeModelName, AVAILABLE_MODELS, getAllModels } from "@/lib/ai/modelRegistry";
 import { generateText } from "ai";
+import type { LanguageModel } from "ai";
 
 const RUN_LIVE_TESTS = process.env.RUN_LIVE_AI_MODEL_TESTS === "true";
 
@@ -38,7 +39,7 @@ describe("Kimi model provider", () => {
 
   it("Kimi appears in AVAILABLE_MODELS registry with provider: 'kimi'", () => {
     expect(AVAILABLE_MODELS).toHaveProperty("kimi");
-    const kimiModels = (AVAILABLE_MODELS as Record<string, Array<{ id: string }>>)["kimi"];
+    const kimiModels = (AVAILABLE_MODELS as unknown as Record<string, Array<{ id: string }>>)["kimi"];
     expect(kimiModels).toBeInstanceOf(Array);
     expect(kimiModels.length).toBeGreaterThan(0);
     expect(kimiModels.some((m) => m.id === "kimi-for-coding")).toBe(true);
@@ -80,7 +81,7 @@ describeLive("Kimi model provider — live integration", () => {
   jest.setTimeout(60_000);
 
   it("Kimi model supports multimodal input (text + images)", async () => {
-    const model = getModel("kimi-for-coding");
+    const model = getModel("kimi-for-coding") as LanguageModel;
 
     const result = await generateText({
       model,
@@ -106,7 +107,7 @@ describeLive("Kimi model provider — live integration", () => {
     const resolvedName = normalizeModelName("kimi-for-coding");
     expect(resolvedName).toBe("kimi-for-coding");
 
-    const model = getModel(resolvedName);
+    const model = getModel(resolvedName) as LanguageModel;
     expect(model).toBeDefined();
 
     const result = await generateText({

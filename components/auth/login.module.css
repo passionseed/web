@@ -1,41 +1,71 @@
+/* The sign-in page wears the site look (components/site/site.css); these
+   names map the form's colours onto the site tokens. */
 .scene {
-  min-height: 100svh;
+  --star: var(--site-paper);
+  --mist: var(--site-muted);
+  --horizon: clamp(280px, 38svh, 340px);
+  position: relative;
+  overflow: hidden;
 }
 
 .inner {
   position: relative;
   z-index: 1;
   display: flex;
-  align-items: center;
+  justify-content: center;
   min-height: 100svh;
-  padding-block: 7rem 3rem;
+  /* The copy starts below the planet. */
+  padding: calc(var(--horizon) + 1.5rem) 20px 4rem;
+}
+
+/* The planet runs on under the copy; the night darkens over it there so
+   the text and buttons stay readable. */
+.scrim {
+  position: absolute;
+  inset: var(--horizon) 0 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(8 8 17 / 0) 0, rgb(8 8 17 / 0.78) 96px, rgb(8 8 17 / 0.9) 100%);
+}
+
+/* Wide screens: the copy on the left, the planet on the right, as on the
+   live site. */
+@media (min-width: 900px) {
+  .scene {
+    --horizon: clamp(260px, 34svh, 320px);
+  }
+
+  .inner {
+    justify-content: flex-start;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: 2.5rem;
+  }
+
+  .scrim {
+    inset: 0 auto 0 0;
+    width: min(46rem, 60%);
+    background: linear-gradient(90deg, rgb(8 8 17 / 0.9) 50%, rgb(8 8 17 / 0));
+  }
 }
 
 .copy {
   width: 100%;
   max-width: 27rem;
-  animation: arrive 700ms var(--glide) both;
-}
-
-.brand {
-  font-size: clamp(38px, 5vw, 62px);
-  line-height: 1.2;
-  color: var(--star, #fff);
 }
 
 .title {
-  margin-top: 2rem;
-  font-family: var(--font-kodchasan), sans-serif;
-  font-size: clamp(28px, 3.3vw, 40px);
-  font-weight: 500;
-  line-height: 1.5;
+  font-family: var(--site-font-display);
+  font-size: clamp(36px, 10.4vw, 54px);
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .description {
   margin-top: 0.65rem;
-  color: var(--mist);
-  font-size: 1rem;
-  line-height: 1.8;
+  color: var(--site-secondary);
+  font-size: 1.0625rem;
+  line-height: 1.7;
 }
 
 .providers {
@@ -44,7 +74,7 @@
   margin-top: 2rem;
 }
 
-.providers button {
+.providers .provider {
   width: 100%;
   justify-content: flex-start;
   gap: 1rem;
@@ -64,10 +94,6 @@
   flex-shrink: 0;
 }
 
-.arrow {
-  margin-left: auto;
-}
-
 .providers button > span {
   white-space: nowrap;
 }
@@ -79,27 +105,9 @@
   opacity: 0.7;
 }
 
-.last + .arrow {
-  margin-left: 0.5rem;
-}
-
-/* The primary button stays flat here: no halo competing with the planet. */
-.providers .flat {
-  background: var(--star);
-  box-shadow: none;
-}
-
-.providers .flat::after {
-  display: none;
-}
-
 .error {
   margin-top: 1rem;
-  padding: 0.75rem 1rem;
-  border-left: 2px solid var(--flare);
   color: var(--star);
-  background: rgba(255, 143, 177, 0.08);
-  font-size: 0.875rem;
   line-height: 1.7;
 }
 
@@ -115,12 +123,10 @@
 }
 
 .terms {
-  margin-top: 1.5rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--line);
+  margin-top: 0.5rem;
   color: var(--mist);
   font-size: 0.875rem;
-  line-height: 1.9;
+  line-height: 1.8;
 }
 
 .terms a {
@@ -131,57 +137,14 @@
 
 .scene a:focus-visible,
 .scene button:focus-visible {
-  outline: 3px solid var(--aurora);
-  outline-offset: 5px;
+  outline: 2px solid var(--site-paper);
+  outline-offset: 3px;
 }
 
-.scrim {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(90deg, var(--void), rgba(3, 4, 11, 0.94) 42%, rgba(3, 4, 11, 0.6) 50%, transparent 62%);
-}
-
-@keyframes arrive {
-  from { opacity: 0; transform: translateY(14px); filter: blur(4px); }
-  to { opacity: 1; transform: translateY(0); filter: blur(0); }
-}
-
-@media (max-aspect-ratio: 105/100) {
-  /* Phones: planet and Bangkok up top, copy and buttons in thumb reach below. */
-  .inner {
-    align-items: flex-end;
-    padding-top: 34svh;
-    padding-bottom: 2rem;
-  }
-
-  .copy {
-    max-width: 29rem;
-  }
-
-  /* The top bar already carries the wordmark on phones. */
-  .brand {
-    display: none;
-  }
-
-  .title {
-    margin-top: 1rem;
-  }
-
-  .scrim {
-    background: linear-gradient(180deg, transparent 0 28%, rgba(3, 4, 11, 0.92) 42%);
-  }
-
-  .providers button {
+@media (max-width: 639px) {
+  .providers .provider {
     padding-inline: 1.25rem;
     gap: 0.75rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .copy, .providers svg {
-    animation: none;
   }
 }
 
@@ -192,10 +155,8 @@
   gap: 1rem;
   margin-top: 1.5rem;
   padding: 0.75rem;
-  border: 1px solid rgba(254, 217, 92, 0.22);
   border-radius: 1rem;
-  background: linear-gradient(165deg, rgba(34, 26, 20, 0.72), rgba(20, 16, 20, 0.82));
-  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: #191a24;
 }
 
 .boardPreview {
@@ -238,7 +199,7 @@
 
 .boardTitle {
   overflow: hidden;
-  font-family: var(--font-kodchasan), sans-serif;
+  font-family: var(--site-font-display);
   font-size: 1.2rem;
   font-weight: 600;
   line-height: 1.5;

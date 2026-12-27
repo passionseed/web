@@ -11,6 +11,7 @@ import { ReadinessStep, type ReadinessLevel } from "./steps/ReadinessStep";
 import { PlanSummaryStep } from "./steps/PlanSummaryStep";
 import { PayLaterSheet } from "./PayLaterSheet";
 import { WizardProgress } from "./WizardProgress";
+import styles from "./wizard.module.css";
 import type { TrialShareInfo } from "@/components/trials/TrialShareActions";
 import {
   applyJourneyEvent,
@@ -489,12 +490,12 @@ export function PlanWizard({
   }
   if (!draft) {
     return (
-      <main className="dawn-theme flex min-h-[100dvh] items-center justify-center bg-slate-950 text-slate-100">
-        <div className="w-full max-w-xl px-4">
-          <div className="ei-skeleton h-9 max-w-2xl" />
-          <div className="ei-skeleton mt-5 h-5 max-w-xl" />
+      <div className={styles.wizard}>
+        <div className={`${styles.column} ${styles.step}`}>
+          <div className={styles.wait} />
+          <div className={styles.wait} />
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -506,13 +507,11 @@ export function PlanWizard({
   const isLastStep = step === TOTAL_STEPS - 1;
 
   return (
-    <main className="dawn-theme relative flex min-h-[100dvh] flex-col overflow-x-hidden bg-[linear-gradient(180deg,#020617_0%,#0f172a_28%,#1e1b4b_58%,#172554_82%,#0f2942_100%)] font-bai-jamjuree text-slate-100">
-      <DawnAtmosphere />
-
-      <div className="relative z-10 flex min-h-[100dvh] flex-col">
+    <>
+      <div className={styles.wizard}>
         <WizardProgress step={step} totalSteps={TOTAL_STEPS} />
 
-        <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pb-28 pt-8 sm:px-6 sm:pt-12">
+        <div key={step} className={`${styles.column} ${styles.step} ${styles.enter}`}>
           {step === 0 && (
             <ReadinessStep
               value={readinessLevel}
@@ -559,29 +558,20 @@ export function PlanWizard({
           )}
         </div>
 
-        <nav
-          className="fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-slate-950/80 backdrop-blur-md"
-          aria-label="ขั้นตอนของแผน"
-        >
-          <div className="mx-auto flex w-full max-w-2xl items-center gap-3 px-4 py-3 sm:px-6">
-            {step > 0 ? (
-              <button
-                type="button"
-                onClick={() => goTo(step - 1)}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/10 px-4 text-sm font-semibold text-slate-300 hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
-              >
+        <nav className={`${styles.bar} ${isLastStep ? styles.barLast : ""}`} aria-label="ขั้นตอนของแผน">
+          <div className={styles.column}>
+            {step > 0 && (
+              <button type="button" onClick={() => goTo(step - 1)} className="site-button-ghost">
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 ย้อนกลับ
               </button>
-            ) : (
-              <span className="hidden sm:block" aria-hidden="true" />
             )}
             {!isLastStep && (
               <button
                 type="button"
                 onClick={() => canProceed && goTo(step + 1)}
                 disabled={!canProceed}
-                className="ei-button-dawn min-h-12 flex-1 justify-center disabled:cursor-not-allowed disabled:opacity-40"
+                className="site-button"
               >
                 <span>
                   {step === 0
@@ -602,33 +592,20 @@ export function PlanWizard({
               </button>
             )}
             {isLastStep && (
-              <p className="flex-1 text-center text-xs text-slate-500">
-                แก้ทุกอย่างได้เสมอ — ย้อนกลับไปปรับได้ทุกขั้น
-              </p>
+              <p className={`${styles.note} flex-1`}>แก้ทุกอย่างได้เสมอ</p>
             )}
           </div>
         </nav>
-        <PayLaterSheet
-          open={payLaterSheet !== null}
-          state={payLaterSheet?.status ?? "loading"}
-          trial={payLaterSheet?.trial ?? null}
-          enrollmentUrl={payLaterSheet?.enrollmentUrl ?? null}
-          seedTitle={firstActionSeed?.title ?? "PathLab"}
-          onRetry={startTrialLaunch}
-          onClose={closeTrialLaunch}
-        />
       </div>
-    </main>
-  );
-}
-
-function DawnAtmosphere() {
-  return (
-    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-      <div className="absolute -left-32 top-24 h-[32rem] w-[32rem] rounded-full bg-blue-500/10 blur-[110px]" />
-      <div className="absolute -right-36 top-[28rem] h-[30rem] w-[30rem] rounded-full bg-violet-400/10 blur-[120px]" />
-      <div className="absolute inset-x-0 top-[34rem] h-[26rem] bg-[radial-gradient(ellipse_at_center,rgba(254,217,92,0.10),transparent_66%)]" />
-      <div className="absolute inset-0 opacity-[0.055] [background-image:radial-gradient(circle,rgba(226,232,240,0.85)_1px,transparent_1px)] [background-size:26px_26px]" />
-    </div>
+      <PayLaterSheet
+        open={payLaterSheet !== null}
+        state={payLaterSheet?.status ?? "loading"}
+        trial={payLaterSheet?.trial ?? null}
+        enrollmentUrl={payLaterSheet?.enrollmentUrl ?? null}
+        seedTitle={firstActionSeed?.title ?? "PathLab"}
+        onRetry={startTrialLaunch}
+        onClose={closeTrialLaunch}
+      />
+    </>
   );
 }

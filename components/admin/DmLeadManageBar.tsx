@@ -15,7 +15,7 @@ import { updateLead, type LeadMetaPatch } from "@/app/admin/dm-leads/actions";
 import { refreshAdminCounts } from "@/components/admin/console/live-counts";
 import type { DmConversation, DmLeadStatus } from "@/types/dm-leads";
 
-export const LEAD_STATUS_OPTIONS: { value: DmLeadStatus; label: string }[] = [
+const LEAD_STATUS_OPTIONS: { value: DmLeadStatus; label: string }[] = [
   { value: "new", label: "New" },
   { value: "contacted", label: "Contacted" },
   { value: "qualified", label: "Qualified" },
@@ -47,7 +47,7 @@ function nextMondayAt9(): string {
   return d.toISOString();
 }
 
-export function formatFollowUp(iso: string): string {
+function formatFollowUp(iso: string): string {
   return new Date(iso).toLocaleString("en-GB", {
     day: "2-digit",
     month: "short",

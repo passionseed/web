@@ -290,6 +290,3 @@ export class MilestoneSyncManager {
     MilestoneSyncManager.instance = null;
   }
 }
-
-// Export singleton instance getter
-export const getMilestoneSyncManager = () => MilestoneSyncManager.getInstance();

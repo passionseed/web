@@ -13,7 +13,7 @@ import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
  */
 
 export type CertificateFormat = "story" | "print" | "pdf";
-export const CERTIFICATE_FORMATS: readonly CertificateFormat[] = ["story", "print", "pdf"];
+const CERTIFICATE_FORMATS: readonly CertificateFormat[] = ["story", "print", "pdf"];
 
 export function isCertificateFormat(v: string): v is CertificateFormat {
   return (CERTIFICATE_FORMATS as readonly string[]).includes(v);
@@ -25,7 +25,7 @@ export function isCertificateFormat(v: string): v is CertificateFormat {
  * line and sentence.
  */
 export type CertificateKind = "participation" | "finalist" | "first" | "second" | "third" | "element";
-export const CERTIFICATE_KINDS: readonly CertificateKind[] = ["participation", "finalist", "first", "second", "third", "element"];
+const CERTIFICATE_KINDS: readonly CertificateKind[] = ["participation", "finalist", "first", "second", "third", "element"];
 
 export function isCertificateKind(v: unknown): v is CertificateKind {
   return typeof v === "string" && (CERTIFICATE_KINDS as readonly string[]).includes(v);
@@ -75,7 +75,7 @@ export function eventDatesTh(): string {
 }
 
 /** "4 to 12 December 2026" on the English certificate. */
-export function eventDatesEn(): string {
+function eventDatesEn(): string {
   const [y, m, startDay] = ELEMENTAL.startDate.split("-").map(Number);
   const endDay = Number(ELEMENTAL.endDate.split("-")[2]);
   const month = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
@@ -107,7 +107,7 @@ export const CERT_COPY = {
  * leads into the event's name (A4, then the shorter one on the story).
  * DRAFT copy, for Big to confirm.
  */
-export const CERT_KIND_COPY: Record<CertificateKind, { award: string; prize: boolean; leadTh: string; storyLeadTh: string; leadEn: string }> = {
+const CERT_KIND_COPY: Record<CertificateKind, { award: string; prize: boolean; leadTh: string; storyLeadTh: string; leadEn: string }> = {
   participation: { award: "of Participation", prize: false, leadTh: "ได้ร่วมแข่งขันและส่งผลงานใน", storyLeadTh: "ร่วมแข่งขันและส่งผลงานใน", leadEn: "took part and handed in a project in" },
   finalist: { award: "Demo Day Finalist", prize: true, leadTh: "ได้ผ่านเข้ารอบ Demo Day ใน", storyLeadTh: "ผ่านเข้ารอบ Demo Day ใน", leadEn: "reached Demo Day in" },
   first: { award: "1st Place", prize: true, leadTh: "ได้รับรางวัลชนะเลิศใน", storyLeadTh: "รางวัลชนะเลิศใน", leadEn: "won 1st place in" },
@@ -212,6 +212,11 @@ export function certificateFilename(format: CertificateFormat, lang: Certificate
   const en = lang === "en" ? "-en" : "";
   if (format === "pdf") return `elemental-certificate${en}.pdf`;
   return format === "story" ? `elemental-certificate-story${en}.png` : `elemental-certificate${en}.png`;
+}
+
+/** The moving IG story the student makes on their phone: an MP4 for Instagram, a GIF for chats. */
+export function certificateMotionFilename(kind: "mp4" | "gif", lang: CertificateLang = "th"): string {
+  return `elemental-certificate-story${lang === "en" ? "-en" : ""}.${kind}`;
 }
 
 export const CERTIFICATE_CONTENT_TYPE: Record<CertificateFormat, string> = {

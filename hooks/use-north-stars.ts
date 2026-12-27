@@ -2,14 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { NorthStar } from "@/types/journey";
-import {
-  getNorthStars,
-  createNorthStar,
-  updateNorthStar,
-  deleteNorthStar,
-  getNorthStarById,
-} from "@/lib/supabase/north-star";
-import { toast } from "sonner";
+import { getNorthStars } from "@/lib/supabase/north-star";
 
 export function useNorthStars() {
   const [northStars, setNorthStars] = useState<NorthStar[]>([]);
@@ -62,41 +55,5 @@ export function useNorthStars() {
     error,
     refreshNorthStars,
     updateNorthStarPositionLocal,
-  };
-}
-
-export function useNorthStar(id: string | null) {
-  const [northStar, setNorthStar] = useState<NorthStar | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-
-  useEffect(() => {
-    if (!id) {
-      setNorthStar(null);
-      return;
-    }
-
-    const loadNorthStar = async () => {
-      try {
-        setIsLoading(true);
-        setError(null);
-        const data = await getNorthStarById(id);
-        setNorthStar(data);
-      } catch (err) {
-        const error = err as Error;
-        setError(error);
-        console.error("Error loading North Star:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    loadNorthStar();
-  }, [id]);
-
-  return {
-    northStar,
-    isLoading,
-    error,
   };
 }
