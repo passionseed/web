@@ -145,11 +145,11 @@ function wayBetween(from: Point, to: Point, flying: number, below: number): Way 
       // A long leg costs more, so a loop lands on the near side of its planet.
       const start = long / 40 + swing + turned(out, straight) + turned(out, flying);
       for (const into of HEADINGS) {
-        const most = best?.cost ?? below;
+        const most: number = best?.cost ?? below;
         const bend = start + turned(into, straight);
         if (bend >= most) continue;
         const leg: Leg = [from, towards(from, out, long * swing), towards(to, into + Math.PI, long * swing), to];
-        const cost = bend + faults(leg, out, most - bend);
+        const cost: number = bend + faults(leg, out, most - bend);
         if (cost < most) best = { leg, cost };
       }
     }
