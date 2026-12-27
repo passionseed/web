@@ -14,6 +14,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ToolPage, toolDialogClass } from "@/components/site/ToolPage";
+import styles from "@/components/site/tool.module.css";
 import type { WhiteboardSummary } from "@/lib/supabase/whiteboards";
 import { TEMPLATES, type TemplateId } from "@/lib/whiteboard/templates";
 
@@ -112,58 +114,38 @@ export function WhiteboardList({ boards: initial }: { boards: WhiteboardSummary[
   };
 
   return (
-    <main className="min-h-screen bg-[#0f0d1a] px-5 py-10 text-white sm:px-10">
-      <div className="mx-auto max-w-6xl">
-        <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight">ไวท์บอร์ด</h1>
-            <p className="mt-1 text-sm text-white/60">วาด คิด วางแผนกับเพื่อนแบบเรียลไทม์ บันทึกให้อัตโนมัติ</p>
-          </div>
-          <div className="flex gap-2">
-            <Link
-              href="/calendar"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-sm text-white/80 hover:border-white/30 hover:text-white"
-            >
-              <CalendarDays className="h-4 w-4" /> ปฏิทิน
-            </Link>
-            <button
-              type="button"
-              onClick={() => setGalleryOpen(true)}
-              className="rounded-xl border border-white/15 px-4 py-2.5 text-sm text-white/80 hover:border-white/30 hover:text-white"
-            >
+    <ToolPage>
+        <header className="mb-7 flex flex-wrap items-end justify-between gap-5">
+          <h1 className={styles.title}>ไวท์บอร์ด</h1>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" onClick={() => void create()} disabled={creating !== null} className="site-button">
+              {creating === "blank" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Plus className="h-5 w-5" />}
+              บอร์ดใหม่
+            </button>
+            <button type="button" onClick={() => setGalleryOpen(true)} className="site-button-ghost">
               จากเทมเพลต
             </button>
-            <button
-              type="button"
-              onClick={() => void create()}
-              disabled={creating !== null}
-              className="ei-button-dusk inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium"
-            >
-              {creating === "blank" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-              บอร์ดใหม่ · New board
-            </button>
+            <Link href="/calendar" className="site-button-ghost">
+              <CalendarDays className="h-4 w-4" aria-hidden /> ปฏิทิน
+            </Link>
           </div>
         </header>
 
         {boards.length > 0 && (
-          <div className="mb-6 flex flex-wrap items-center gap-3">
-            <div className="relative min-w-56 flex-1">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
+          <div className="mb-7 flex flex-wrap items-center gap-3">
+            <div className="relative w-full sm:w-auto sm:min-w-56 sm:flex-1">
+              <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--site-muted)]" aria-hidden />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="ค้นหาบอร์ด · Search"
-                className="w-full rounded-xl border border-white/10 bg-white/5 py-2 pl-9 pr-3 text-sm outline-none focus:border-orange-400/60"
+                aria-label="ค้นหาบอร์ด · Search"
+                className={`${styles.input} !pl-11`}
               />
             </div>
-            <div className="flex rounded-xl border border-white/10 p-0.5">
+            <div className="flex gap-2">
               {FILTERS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setFilter(f.id)}
-                  className={`rounded-lg px-3 py-1.5 text-sm ${filter === f.id ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}
-                >
+                <button key={f.id} type="button" onClick={() => setFilter(f.id)} aria-pressed={filter === f.id} className="site-chip">
                   {f.label}
                 </button>
               ))}
@@ -171,7 +153,8 @@ export function WhiteboardList({ boards: initial }: { boards: WhiteboardSummary[
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
-              className="rounded-xl border border-white/10 bg-[#0f0d1a] px-3 py-2 text-sm text-white/80"
+              aria-label="Sort"
+              className={`${styles.input} !w-auto`}
             >
               <option value="recent">แก้ล่าสุด · Recent</option>
               <option value="name">ชื่อ · Name</option>
@@ -180,29 +163,29 @@ export function WhiteboardList({ boards: initial }: { boards: WhiteboardSummary[
         )}
 
         {boards.length === 0 ? (
-          <EmptyState onBlank={() => void create()} onTemplate={(id) => void create(id)} creating={creating} />
+          <EmptyState onTemplate={(id) => void create(id)} creating={creating} />
         ) : visible.length === 0 ? (
-          <p className="py-20 text-center text-sm text-white/50">ไม่เจอบอร์ดที่ค้นหา</p>
+          <p className={`${styles.quiet} py-16 text-center`}>ไม่เจอบอร์ดที่ค้นหา</p>
         ) : (
-          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-6 sm:gap-y-9 lg:grid-cols-3">
             {visible.map((board) => (
-              <li key={board.id} className="ei-card group overflow-hidden">
-                <Link href={`/whiteboard/${board.id}`} className="block">
-                  <div className="aspect-[16/10] w-full bg-[#f8f7f4]">
+              <li key={board.id}>
+                <Link href={`/whiteboard/${board.id}`} className="block transition-transform duration-200 active:scale-[0.98]" tabIndex={-1} aria-hidden>
+                  <div className={`aspect-[16/10] w-full overflow-hidden rounded-xl sm:rounded-2xl ${board.thumbnail ? "bg-[#f8f7f4]" : "bg-[var(--site-ink-raised)]"}`}>
                     {board.thumbnail ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={board.thumbnail} alt="" className="h-full w-full object-contain" />
                     ) : (
-                      <div className="flex h-full items-center justify-center text-neutral-300">
-                        <PenLine className="h-8 w-8" />
+                      <div className="flex h-full items-center justify-center text-[var(--site-muted)]">
+                        <PenLine className="h-7 w-7" />
                       </div>
                     )}
                   </div>
                 </Link>
-                <div className="flex items-start gap-2 p-4">
-                  <Link href={`/whiteboard/${board.id}`} className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{board.title}</p>
-                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-white/50">
+                <div className="mt-2 flex items-start">
+                  <Link href={`/whiteboard/${board.id}`} className="min-w-0 flex-1 py-1">
+                    <p className="truncate font-semibold">{board.title}</p>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-[var(--site-muted)]">
                       {board.role !== "owner" && <Users className="h-3 w-3" />}
                       {board.role === "owner" ? "ของคุณ" : `จาก ${board.ownerName}`}
                       <span aria-hidden>·</span>
@@ -210,10 +193,10 @@ export function WhiteboardList({ boards: initial }: { boards: WhiteboardSummary[
                     </p>
                   </Link>
                   <DropdownMenu>
-                    <DropdownMenuTrigger aria-label="Board options" className="rounded-md p-1 text-white/50 hover:bg-white/10 hover:text-white">
-                      <MoreHorizontal className="h-4 w-4" />
+                    <DropdownMenuTrigger aria-label="Board options" className={`${styles.icon} -mr-2`}>
+                      <MoreHorizontal className="h-5 w-5" />
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
+                    <DropdownMenuContent align="end" className="rounded-2xl border-0 bg-[#14141c] p-2 text-[#f5f5f7] [&_[role=menuitem]:focus]:bg-[#252630] [&_[role=menuitem]:focus]:text-[#f5f5f7] [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:rounded-[10px] [&_[role=menuitem]]:text-[15px]">
                       {board.role === "owner" && (
                         <DropdownMenuItem onSelect={() => setRenaming(board)}>
                           <Pencil className="mr-2 h-4 w-4" /> เปลี่ยนชื่อ · Rename
@@ -223,7 +206,7 @@ export function WhiteboardList({ boards: initial }: { boards: WhiteboardSummary[
                         <Copy className="mr-2 h-4 w-4" /> ทำสำเนา · Duplicate
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onSelect={() => void remove(board)} className="text-red-500">
+                      <DropdownMenuItem onSelect={() => void remove(board)} className="text-[#ff9d9d]">
                         <Trash2 className="mr-2 h-4 w-4" />
                         {board.role === "owner" ? "ลบบอร์ด · Delete" : "ออกจากบอร์ด · Leave"}
                       </DropdownMenuItem>
@@ -234,21 +217,20 @@ export function WhiteboardList({ boards: initial }: { boards: WhiteboardSummary[
             ))}
           </ul>
         )}
-      </div>
 
       <Dialog open={galleryOpen} onOpenChange={setGalleryOpen}>
-        <DialogContent className="max-w-3xl border-white/10 bg-[#141120] text-white">
+        <DialogContent className={`${toolDialogClass} max-w-3xl`}>
           <DialogHeader>
-            <DialogTitle>เริ่มจากเทมเพลต · Templates</DialogTitle>
+            <DialogTitle className={styles.subtitle}>เริ่มจากเทมเพลต · Templates</DialogTitle>
           </DialogHeader>
           <TemplateGrid onPick={(id) => void create(id)} creating={creating} />
         </DialogContent>
       </Dialog>
 
       <Dialog open={renaming !== null} onOpenChange={(open) => !open && setRenaming(null)}>
-        <DialogContent className="max-w-sm border-white/10 bg-[#141120] text-white">
+        <DialogContent className={`${toolDialogClass} max-w-sm`}>
           <DialogHeader>
-            <DialogTitle>เปลี่ยนชื่อบอร์ด</DialogTitle>
+            <DialogTitle className={styles.subtitle}>เปลี่ยนชื่อบอร์ด</DialogTitle>
           </DialogHeader>
           {renaming && (
             <form
@@ -263,33 +245,36 @@ export function WhiteboardList({ boards: initial }: { boards: WhiteboardSummary[
                 autoFocus
                 defaultValue={renaming.title}
                 maxLength={120}
-                className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm"
+                aria-label="เปลี่ยนชื่อบอร์ด"
+                className={`${styles.input} !w-auto flex-1`}
               />
-              <button type="submit" className="ei-button-dusk px-4 text-sm">
+              <button type="submit" className="site-button">
                 Save
               </button>
             </form>
           )}
         </DialogContent>
       </Dialog>
-    </main>
+    </ToolPage>
   );
 }
 
 function TemplateGrid({ onPick, creating }: { onPick: (id: TemplateId) => void; creating: string | null }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-2 sm:grid-cols-2">
       {TEMPLATES.map((t) => (
         <button
           key={t.id}
           type="button"
           disabled={creating !== null}
           onClick={() => onPick(t.id)}
-          className="ei-card flex flex-col items-start gap-2 p-4 text-left"
+          className={`${styles.choice} rounded-2xl`}
         >
-          <span className="text-3xl">{creating === t.id ? <Loader2 className="h-8 w-8 animate-spin" /> : t.emoji}</span>
-          <span className="text-sm font-medium">{t.name}</span>
-          <span className="text-xs text-white/50">{t.description}</span>
+          <span className="w-8 shrink-0 text-2xl">{creating === t.id ? <Loader2 className="h-6 w-6 animate-spin" /> : t.emoji}</span>
+          <span className="min-w-0">
+            <span className="block font-semibold">{t.name}</span>
+            <span className="block text-sm text-[var(--site-secondary)]">{t.description}</span>
+          </span>
         </button>
       ))}
     </div>
@@ -297,23 +282,18 @@ function TemplateGrid({ onPick, creating }: { onPick: (id: TemplateId) => void; 
 }
 
 function EmptyState({
-  onBlank,
   onTemplate,
   creating,
 }: {
-  onBlank: () => void;
   onTemplate: (id: TemplateId) => void;
   creating: string | null;
 }) {
   return (
-    <div className="space-y-6">
-      <button type="button" onClick={onBlank} className="ei-card flex w-full flex-col items-center justify-center gap-3 py-16 text-center">
-        <PenLine className="h-8 w-8 text-orange-300" />
-        <span className="text-lg font-medium">เริ่มบอร์ดแรกของคุณ</span>
-        <span className="text-sm text-white/50">แล้วส่งลิงก์ให้เพื่อนมาวาดด้วยกัน</span>
-      </button>
-      <div>
-        <p className="mb-3 text-sm text-white/60">หรือเริ่มจากเทมเพลต</p>
+    <div>
+      <p className={styles.subtitle}>เริ่มบอร์ดแรกของคุณ</p>
+      <p className={styles.lead}>แล้วส่งลิงก์ให้เพื่อนมาวาดด้วยกัน</p>
+      <div className={styles.section}>
+        <p className={`${styles.quiet} mb-3`}>หรือเริ่มจากเทมเพลต</p>
         <TemplateGrid onPick={onTemplate} creating={creating} />
       </div>
     </div>

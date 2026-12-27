@@ -38,6 +38,9 @@ export const PUBLIC_ROUTES: PublicRoute[] = [
   { name: "terms", path: "/terms", file: "app/terms/page.tsx" },
   { name: "cookies", path: "/cookies", file: "app/cookies/page.tsx" },
   { name: "login", path: "/login", file: "app/login/page.tsx" },
+  { name: "forgot-password", path: "/forgot-password", file: "app/forgot-password/page.tsx" },
+  { name: "reset-password", path: "/reset-password", file: "app/reset-password/page.tsx" },
+  { name: "auth-code-error", path: "/auth/auth-code-error", file: "app/auth/auth-code-error/page.tsx" },
   { name: "not-found", path: "/about/no-such-page", file: "app/not-found.tsx" },
 ];
 
