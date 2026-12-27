@@ -1,22 +1,20 @@
 import { Check } from "lucide-react";
 
-import styles from "./shiftSchool.module.css";
-
 interface SchoolListProps {
   title: string;
   items: readonly string[];
 }
 
-/** A titled checklist column, the building block of the data and school sections. */
+/** A titled checklist column. Lives inside `versus` (shiftSub.module.css). */
 export function SchoolList({ title, items }: SchoolListProps) {
   return (
     <div>
-      <h3 className={`${styles.columnTitle} font-kodchasan`}>{title}</h3>
-      <ul className={styles.list}>
+      <h3>{title}</h3>
+      <ul>
         {items.map((item) => (
           <li key={item}>
-            <Check size={16} aria-hidden="true" />
-            <span>{item}</span>
+            <Check aria-hidden="true" />
+            {item}
           </li>
         ))}
       </ul>

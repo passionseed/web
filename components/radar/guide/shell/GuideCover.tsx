@@ -34,7 +34,7 @@ export interface GuideCoverProps {
  * so the title screen opens on the world the run starts in. PixelScene draws a
  * CSS night scene if the file is missing.
  */
-export function coverSceneSrc(index: GuideIndexEntry): string | null {
+function coverSceneSrc(index: GuideIndexEntry): string | null {
   const first = firstLevelKey(index);
   if (!first) return null;
   return index.pages.find((p) => p.key === first)?.scene ?? levelSceneSrc(index.slug, first);

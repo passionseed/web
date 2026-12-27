@@ -2,9 +2,9 @@
  * @jest-environment node
  */
 import { WORKSHOPS } from "@/lib/hackathon/elemental/guidebook";
-import { LESSON_GROUPS, LESSONS, type Lesson } from "@/lib/elemental/web/lessons";
+import { LESSON_GROUPS, LESSONS, type Lesson, YOUTUBE_PLAYLIST_PATTERN } from "@/lib/elemental/web/lessons";
 
-import { clipUrl, learnCallbackUrl, lessonPath, lessonSections, lessonStatus, savedParts, stopCount, withEdition } from "../model";
+import { clipUrl, driveClipUrl, learnCallbackUrl, lessonThumbnail, lessonPath, lessonSections, lessonStatus, savedParts, stopCount, withEdition } from "../model";
 
 const LESSON: Lesson = {
   id: "fixture",
@@ -78,6 +78,12 @@ describe("lesson sections", () => {
     expect(sections.flatMap((s) => s.lessons.map((l) => l.id))).toEqual(LESSONS.map((l) => l.id));
   });
 
+  it("links a Shorts playlist only as a YouTube playlist URL", () => {
+    for (const group of LESSON_GROUPS) {
+      if (group.shortsPlaylist !== undefined) expect(group.shortsPlaylist).toMatch(YOUTUBE_PLAYLIST_PATTERN);
+    }
+  });
+
   it("names each workshop as the guidebook does", () => {
     for (const group of LESSON_GROUPS) {
       expect(WORKSHOPS.items.some((w) => w.when === group.when && w.title === group.title)).toBe(true);
@@ -93,5 +99,25 @@ describe("lesson sections", () => {
       ["two", ["b", "c"]],
       [null, ["fixture"]],
     ]);
+  });
+});
+
+describe("driveClipUrl", () => {
+  it("embeds Drive's preview player for a Drive file id, and nothing for a bad one", () => {
+    expect(driveClipUrl("1AbCdEfGhIjKlMnOpQrStUvWxYz0123")).toBe("https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123/preview");
+    expect(driveClipUrl(undefined)).toBeNull();
+    expect(driveClipUrl("short")).toBeNull();
+    expect(driveClipUrl("1AbCdEfGhIjKlMnOpQrStUvWxYz0123/view")).toBeNull();
+  });
+});
+
+describe("lessonThumbnail", () => {
+  const part = (extra: Partial<Lesson["parts"][number]>): Lesson["parts"][number] => ({ title: "p", stop: null, ...extra });
+  it("uses the lesson's own thumbnail, else the first part's YouTube picture, else none", () => {
+    const yt: Lesson = { id: "a", title: "A", parts: [part({ youtubeId: "dQw4w9WgXcQ" })] };
+    expect(lessonThumbnail({ ...yt, thumbnail: "/elemental/lessons/a.jpg" })).toBe("/elemental/lessons/a.jpg");
+    expect(lessonThumbnail(yt)).toBe("https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg");
+    expect(lessonThumbnail({ id: "b", title: "B", parts: [part({ driveId: "1AbCdEfGhIjKlMnOpQrStUvWxYz0123" })] })).toBeNull();
+    expect(lessonThumbnail({ id: "c", title: "C", parts: [part({ youtubeId: null })] })).toBeNull();
   });
 });

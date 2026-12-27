@@ -12,7 +12,7 @@
 const BANGKOK_OFFSET_MS = 7 * 60 * 60 * 1000;
 const HALF_HOUR_MS = 30 * 60 * 1000;
 /** A slot must start at least this far ahead to be bookable. */
-export const BOOKING_LEAD_MS = 30 * 60 * 1000;
+const BOOKING_LEAD_MS = 30 * 60 * 1000;
 
 export type WeeklyAvailability = { day_of_week: number; hour: number; minute?: number | null };
 

@@ -12,7 +12,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 export const PARENT_PAGE_PATH = "/hackathon/elemental/parent";
 export const PARENT_COOKIE = "el_parent";
 /** Long enough to read the notice and sign; then they open the email link again. */
-export const PARENT_COOKIE_MAX_AGE_SECONDS = 60 * 60;
+const PARENT_COOKIE_MAX_AGE_SECONDS = 60 * 60;
 
 const TOKEN_SHAPE = /^[A-Za-z0-9_-]{32,100}$/;
 
@@ -55,7 +55,7 @@ export function parentFormId(token: string): string {
  * for the same child). Neutral on purpose: it names nobody.
  */
 export const OTHER_LINK_OPENED =
-  "ยังไม่ได้บันทึกค่ะ มีการเปิดลิงก์อื่นหลังจากเปิดหน้านี้ กดลิงก์ในอีเมลที่ใช้เปิดหน้านี้อีกครั้ง แล้วลองใหม่นะคะ";
+  "ยังไม่ได้บันทึกค่ะ มีการเปิดลิงก์อื่นหลังจากเปิดหน้านี้ กดลิงก์ที่ใช้เปิดหน้านี้อีกครั้ง แล้วลองใหม่นะคะ";
 
 /** The page's id was made from this token. */
 export function parentFormMatches(token: string, formId: unknown): boolean {

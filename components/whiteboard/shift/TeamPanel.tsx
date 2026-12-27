@@ -21,6 +21,34 @@ type Props = {
   onInvite?: () => void;
 };
 
+/** Kept clear of the screen's edges. */
+const MARGIN = 12;
+/** The canvas's tag: 28px tall, 6px above the frame's corner (CanvasTeamLayer). */
+const CHIP_ABOVE = 34;
+/** Less room than this under the tag, and the panel opens above it instead. */
+const MIN_BELOW = 260;
+
+/**
+ * Where the panel opens: under the canvas's tag, or above it when the tag sits
+ * near the bottom of the screen; always 12px inside the screen's edges.
+ */
+export function panelPlacement(
+  at: { x: number; y: number },
+  screen = typeof window !== "undefined" ? { w: window.innerWidth, h: window.innerHeight } : { w: 1200, h: 800 },
+) {
+  const width = Math.min(300, screen.w - MARGIN * 2);
+  const left = Math.min(Math.max(at.x - width, MARGIN), screen.w - width - MARGIN);
+  const top = Math.min(Math.max(at.y + 8, MARGIN), screen.h - MARGIN);
+  const chipTop = at.y - CHIP_ABOVE;
+  const below = screen.h - MARGIN - top;
+  const above = chipTop - 8 - MARGIN;
+  if (below < MIN_BELOW && above > below) {
+    const bottom = screen.h - Math.min(chipTop - 8, screen.h - MARGIN);
+    return { left, width, place: { bottom, maxHeight: Math.max(above, 120) } };
+  }
+  return { left, width, place: { top, maxHeight: Math.max(below, 120) } };
+}
+
 /**
  * Who is on a SHIFT canvas's team. Its owner (and moderators) pick teammates
  * from the people on the board who can edit it, and can hand the canvas to one
@@ -44,10 +72,7 @@ export function TeamPanel({ access, at, canManage, people, nameOf, onChange, onT
   const others = people.filter((p) => p.userId !== access.owner && p.role !== "owner");
   const candidates = others.filter((p) => p.role === "editor");
   const watchers = others.filter((p) => p.role === "viewer");
-  const viewport = typeof window !== "undefined" ? window.innerWidth : 1200;
-  const width = Math.min(300, viewport - 24);
-  const left = Math.min(Math.max(at.x - width, 12), viewport - width - 12);
-  const top = Math.max(at.y + 8, 12);
+  const { left, width, place } = panelPlacement(at);
 
   return (
     <div
@@ -55,7 +80,7 @@ export function TeamPanel({ access, at, canManage, people, nameOf, onChange, onT
       role="dialog"
       aria-label="ทีมของแคนวาสนี้"
       className="wb-window wb-version-panel pointer-events-auto absolute flex flex-col"
-      style={{ left, top, width, maxHeight: `calc(100vh - ${top + 12}px)` }}
+      style={{ left, width, ...place }}
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
     >

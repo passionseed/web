@@ -70,6 +70,51 @@ describe("LessonList", () => {
     expect(within(sections[2]).getAllByRole("link").map((c) => c.getAttribute("href"))).toEqual(["/l/three"]);
   });
 
+  it("links a workshop's Shorts playlist under its heading, in a new tab", () => {
+    const playlist = "https://www.youtube.com/playlist?list=PLabc";
+    render(
+      <LessonList
+        lessons={LESSONS}
+        groups={[
+          { when: "Sun 10:30", title: "Talk", lessonIds: ["one"], shortsPlaylist: playlist },
+          { when: "Sat 10:00", title: "Morning", lessonIds: ["two"] },
+        ]}
+        viewer={{ mode: "watch", reason: "signed_out", progress: {} }}
+        lessonHref={(id) => `/l/${id}`}
+        islandHref="/hackathon/island"
+      />,
+    );
+    const [talk, morning] = screen.getAllByTestId("lesson-section");
+    const link = within(talk).getByRole("link", { name: LEARN_COPY.shortsLink });
+    expect(link).toHaveAttribute("href", playlist);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(within(morning).queryByRole("link", { name: LEARN_COPY.shortsLink })).toBeNull();
+  });
+
+  it("shows a 16:9 picture on every card: the lesson's own, else YouTube's, else a plain box", () => {
+    render(
+      <LessonList
+        lessons={[
+          { id: "own", title: "บทเรียนมีรูป", thumbnail: "/elemental/lessons/own.jpg", parts: [{ title: "a", driveId: "1AbCdEfGhIjKlMnOpQrStUvWxYz0123", stop: null }] },
+          { id: "yt", title: "บทเรียนยูทูบ", parts: [{ title: "a", youtubeId: "dQw4w9WgXcQ", stop: null }] },
+          { id: "none", title: "บทเรียนไม่มีรูป", parts: [{ title: "a", youtubeId: null, stop: null }] },
+        ]}
+        viewer={{ mode: "watch", reason: "signed_out", progress: {} }}
+        lessonHref={(id) => `/l/${id}`}
+        islandHref="/hackathon/island"
+      />,
+    );
+    const thumbs = screen.getAllByTestId("lesson-thumb");
+    expect(thumbs).toHaveLength(3);
+    const own = within(thumbs[0]).getByRole("img", { name: "บทเรียนมีรูป" });
+    expect(own).toHaveAttribute("src", "/elemental/lessons/own.jpg");
+    expect(own).toHaveAttribute("loading", "lazy");
+    expect(within(thumbs[1]).getByRole("img", { name: "บทเรียนยูทูบ" })).toHaveAttribute("src", "https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg");
+    expect(thumbs[2].querySelector("img")).toBeNull();
+    // The picture adds no text: each card still reads from its number.
+    expect(screen.getAllByRole("link", { name: /บทเรียน/ })[0]).toHaveTextContent(/^01/);
+  });
+
   it("links back to the island", () => {
     renderList({ mode: "watch", reason: "signed_out", progress: {} });
     expect(screen.getByRole("link", { name: LEARN_COPY.toIsland })).toHaveAttribute("href", "/hackathon/island");

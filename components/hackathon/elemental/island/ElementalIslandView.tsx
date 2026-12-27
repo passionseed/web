@@ -2,19 +2,29 @@ import type { CSSProperties } from "react";
 
 import { ELEMENT_COLOURS } from "@/bot/assets/elemental/sprites";
 import { ELEMENT_LABELS, type ElementKey } from "@/lib/elemental/core/elements";
+import type { IslandRanking as Ranking } from "@/lib/hackathon/elemental/island-rank";
 import { ELEMENTAL_EVENT_EDITION, type ElementalPublicIsland } from "@/lib/supabase/elemental";
 
 import { ISLAND_COPY } from "./copy";
+import { EventBoard, IslandLearn, type EventBoardProps, type IslandLearnProps } from "./IslandPanels";
 import styles from "./island.module.css";
 import { ElementalIslandMap } from "./live/ElementalIslandMap";
 import { elementLevels, pictureVersion, plotLabel, type IslandViewer } from "./model";
+import { IslandRanking } from "./ranking/IslandRanking";
 import { ScreenRefresh } from "./ScreenRefresh";
 
 /**
- * The island page: the living island (ElementalIslandMap, a client
- * component: the PNG first, the canvas over it, a sheet per plot), five
- * element level bars and the plot legend (plot number, project, element).
- * The rest is server-rendered.
+ * The island page, full screen: the living island edge to edge
+ * (ElementalIslandMap, a client component: the PNG first, the canvas over
+ * it, the title card and floating controls over that, a sheet per plot).
+ * The five element level bars, the plot legend (plot number, project,
+ * element) and the ranking (HAC-118) are server-rendered here and open in
+ * sheets from the controls; on the shared screen the ranking stands beside
+ * the island.
+ * Two more sheets reach past the island itself: the lessons (`learn`, only
+ * while /hackathon/island/learn is open) and the event board (`board`: the
+ * schedule and the speaker sessions; the plaza opens it too). Neither shows
+ * on the shared screen.
  *
  * `island` null means the island cannot be read right now. An island with no
  * plots is the plaza alone. Nothing here names a person: plots carry a
@@ -28,6 +38,12 @@ export interface ElementalIslandViewProps {
   pngPath?: string;
   /** The signed-in student's own plot (island-viewer.ts); null or absent is the public view. Ignored on the screen. */
   viewer?: IslandViewer | null;
+  /** Rank and the onsite cut (HAC-118); null or absent hides the ranking. */
+  ranking?: Ranking | null;
+  /** The lessons sheet (lessonsOpen()); null or absent hides its button. Ignored on the screen. */
+  learn?: IslandLearnProps | null;
+  /** The event board sheet; null or absent hides its button and the plaza's. Ignored on the screen. */
+  board?: EventBoardProps | null;
 }
 
 type ElementStyle = CSSProperties & { "--el": string };
@@ -40,22 +56,6 @@ function pngUrl(pngPath: string, island: ElementalPublicIsland, layout: "landsca
   const params = new URLSearchParams({ layout, v: pictureVersion(island.plots, island.health) });
   if (island.edition !== ELEMENTAL_EVENT_EDITION) params.set("edition", island.edition);
   return `${pngPath}?${params.toString()}`;
-}
-
-function IslandPicture({ island, screen, pngPath, viewer }: { island: ElementalPublicIsland; screen: boolean; pngPath: string; viewer: IslandViewer | null }) {
-  const landscape = pngUrl(pngPath, island, "landscape");
-  const portrait = pngUrl(pngPath, island, "portrait");
-  const alt = island.plots.length > 0 ? ISLAND_COPY.pictureAlt(island.plots.length) : ISLAND_COPY.plazaAlt;
-  return (
-    <figure className={styles.figure}>
-      <ElementalIslandMap island={island} screen={screen} viewer={viewer} src={{ landscape, portrait }} alt={alt} />
-      {screen ? null : (
-        <a className={styles.openLink} href={landscape} target="_blank" rel="noopener">
-          {ISLAND_COPY.openPicture}
-        </a>
-      )}
-    </figure>
-  );
 }
 
 function LevelBars({ island }: { island: ElementalPublicIsland }) {
@@ -121,32 +121,39 @@ function Legend({ island }: { island: ElementalPublicIsland }) {
   );
 }
 
-export function ElementalIslandView({ island, screen = false, pngPath = "/hackathon/island/png", viewer = null }: ElementalIslandViewProps) {
+export function ElementalIslandView({
+  island,
+  screen = false,
+  pngPath = "/hackathon/island/png",
+  viewer = null,
+  ranking = null,
+  learn = null,
+  board = null,
+}: ElementalIslandViewProps) {
   return (
     <main className={`${styles.page}${screen ? ` ${styles.screen}` : ""}`}>
       {screen ? <ScreenRefresh seconds={60} /> : null}
-      <div className={styles.inner}>
-        {screen ? null : (
-          <header className={styles.header}>
-            <h1>{ISLAND_COPY.title}</h1>
-            <p>{ISLAND_COPY.lede}</p>
-          </header>
-        )}
-        {island ? (
-          <>
-            <IslandPicture island={island} screen={screen} pngPath={pngPath} viewer={screen ? null : viewer} />
-            <div className={styles.columns}>
-              <LevelBars island={island} />
-              <Legend island={island} />
-            </div>
-            {screen ? <span className={styles.screenNote}>{ISLAND_COPY.screenNote}</span> : null}
-          </>
-        ) : (
+      {island ? (
+        <ElementalIslandMap
+          island={island}
+          screen={screen}
+          viewer={screen ? null : viewer}
+          src={{ landscape: pngUrl(pngPath, island, "landscape"), portrait: pngUrl(pngPath, island, "portrait") }}
+          alt={island.plots.length > 0 ? ISLAND_COPY.pictureAlt(island.plots.length) : ISLAND_COPY.plazaAlt}
+          levels={<LevelBars island={island} />}
+          legend={<Legend island={island} />}
+          learn={!screen && learn ? <IslandLearn {...learn} /> : null}
+          board={!screen && board ? <EventBoard {...board} /> : null}
+          ranking={ranking ? <IslandRanking ranking={ranking} plots={island.plots} mySlot={screen ? null : (viewer?.slot ?? null)} screen={screen} /> : null}
+        />
+      ) : (
+        <div className={styles.unavailableBox}>
+          {screen ? null : <h1 className={styles.title}>{ISLAND_COPY.title}</h1>}
           <p className={styles.unavailable} role="status">
             {ISLAND_COPY.unavailable}
           </p>
-        )}
-      </div>
+        </div>
+      )}
     </main>
   );
 }

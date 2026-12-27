@@ -8,7 +8,11 @@ import {
   isTeamId,
   NOTE_MAX,
   onsiteSummary,
+  parseNoteKind,
   parseOnsiteScore,
+  QUICK_SCALE,
+  stepForScore,
+  unreadCount,
   staffDisplayName,
   TEAM_NOTES_COPY,
 } from "../team-notes";
@@ -110,5 +114,46 @@ describe("copy", () => {
       .map((v) => (typeof v === "function" ? (v as (...a: number[]) => string)(1, 2) : v))
       .join("\n");
     expect(text).not.toMatch(/—/);
+  });
+});
+
+describe("note kinds (HAC-118)", () => {
+  it("accepts exactly memo or team, nothing else", () => {
+    expect(parseNoteKind("memo")).toBe("memo");
+    expect(parseNoteKind("team")).toBe("team");
+    for (const bad of [null, undefined, "", "Team", "public", 1, ["team"]]) expect(parseNoteKind(bad)).toBeNull();
+  });
+
+});
+
+describe("quick scale", () => {
+  it("has five steps stored as 0-100 scores", () => {
+    expect(QUICK_SCALE.map((s) => s.score)).toEqual([10, 30, 50, 70, 90]);
+    for (const s of QUICK_SCALE) expect(parseOnsiteScore(s.score)).toBe(s.score);
+  });
+
+  it("each step's score maps back to the same step", () => {
+    for (const s of QUICK_SCALE) expect(stepForScore(s.score)).toBe(s.step);
+  });
+
+  it("puts any v1 score in a band", () => {
+    expect(stepForScore(0)).toBe(1);
+    expect(stepForScore(20)).toBe(1);
+    expect(stepForScore(21)).toBe(2);
+    expect(stepForScore(65)).toBe(4);
+    expect(stepForScore(100)).toBe(5);
+    expect(stepForScore(null)).toBeNull();
+    expect(stepForScore(101)).toBeNull();
+  });
+});
+
+describe("unreadCount", () => {
+  const times = ["2026-12-07T10:00:00Z", "2026-12-07T09:00:00Z"];
+  it("counts notes newer than the last read", () => {
+    expect(unreadCount(times, "2026-12-07T09:30:00Z")).toBe(1);
+    expect(unreadCount(times, "2026-12-07T11:00:00Z")).toBe(0);
+  });
+  it("counts everything for someone who never opened the page", () => {
+    expect(unreadCount(times, null)).toBe(2);
   });
 });

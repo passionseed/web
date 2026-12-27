@@ -47,6 +47,10 @@ export const TimerWidget = memo(function TimerWidget({
   const [timer, setTimer] = useState(initial);
   const [left, setLeft] = useState(() => secondsLeft(initial.endsAt));
   const [custom, setCustom] = useState("");
+  // Checked in whole seconds, as they are sent: 0.001 minutes rounds to 0 and is not a timer.
+  const customSeconds = Math.round(Number(custom) * 60);
+  const customValid = custom !== "" && customSeconds >= 1 && customSeconds <= 86400;
+  const customInvalid = custom !== "" && !customValid;
   const rang = useRef<string | null>(left === 0 ? initial.endsAt : null);
   const { send, on } = channel;
 
@@ -124,8 +128,8 @@ export const TimerWidget = memo(function TimerWidget({
             className="mt-2 flex gap-1.5"
             onSubmit={(e) => {
               e.preventDefault();
-              const minutes = Number(custom);
-              if (minutes > 0 && minutes <= 1440) void set(Math.round(minutes * 60));
+              if (!customValid) return;
+              void set(customSeconds);
               setCustom("");
             }}
           >
@@ -133,13 +137,16 @@ export const TimerWidget = memo(function TimerWidget({
               value={custom}
               onChange={(e) => setCustom(e.target.value.replace(/[^\d.]/g, ""))}
               placeholder="นาที · minutes"
+              aria-label="เวลาเป็นนาที · Minutes"
+              aria-invalid={customInvalid}
               inputMode="decimal"
               className="wb-input wb-num min-w-0 flex-1 px-2 py-1.5 text-sm"
             />
-            <button type="submit" className="wb-btn min-h-9 shrink-0 px-3 text-sm font-medium">
+            <button type="submit" disabled={!customValid} className="wb-btn min-h-9 shrink-0 px-3 text-sm font-medium disabled:opacity-45">
               เริ่ม · Start
             </button>
           </form>
+          {customInvalid && <p className="wb-danger mt-1.5 text-xs">ใส่เวลามากกว่า 0 และไม่เกิน 1,440 นาที</p>}
           {running && (
             <button
               type="button"

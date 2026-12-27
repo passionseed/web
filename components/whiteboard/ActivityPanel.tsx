@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import type { BoardActivity } from "@/lib/supabase/whiteboards";
 import { describeCounts, type ChangeAction, type ChangeItem } from "@/lib/whiteboard/activity";
 
+import { prefersReducedMotion } from "./browser";
 import { boardApi } from "./useWhiteboardSync";
 
 type Props = {
@@ -87,7 +88,7 @@ export function ActivityPanel({ api, boardId, showAuthors, onShowAuthors, onPeop
   const reveal = (item: ChangeItem) => {
     const target = api.getSceneElements().find((el) => el.id === (item.container ?? item.id));
     if (!target) return toast("ชิ้นนี้ถูกลบไปแล้ว · Already deleted");
-    api.scrollToContent(target, { animate: true });
+    api.scrollToContent(target, { animate: !prefersReducedMotion() });
     api.updateScene({ appState: { selectedElementIds: { [target.id]: true } } });
   };
 

@@ -26,7 +26,7 @@ export type Orientation = "landscape" | "portrait";
 export const ORIENTATIONS: readonly Orientation[] = ["landscape", "portrait"];
 
 /** A rectangle in tiles. */
-export interface TileBox {
+interface TileBox {
   x: number;
   y: number;
   w: number;
@@ -34,7 +34,7 @@ export interface TileBox {
 }
 
 /** A rectangle in native pixels (scale 1). */
-export interface PixelBox {
+interface PixelBox {
   x: number;
   y: number;
   w: number;
@@ -102,7 +102,7 @@ function finish(base: Omit<ElementalLayout, "landBox" | "landBoxPx" | "width" | 
 }
 
 /** Elemental terrain codes: one character per country terrain drawn over the SHIFT tile. */
-export const TERRAIN_CODES = {
+const TERRAIN_CODES = {
   highland: "h",
   marsh: "m",
   forest: "f",

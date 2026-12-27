@@ -27,7 +27,7 @@ export function cohortFacts(cohort: ShiftCohort, today: string): AdminShiftSnaps
 }
 
 /** Head counts per funnel stage for one cohort. Any failure makes the funnel null. */
-export async function loadShiftFunnel(db: ServiceDb, cohortName: string): Promise<Funnel | null> {
+async function loadShiftFunnel(db: ServiceDb, cohortName: string): Promise<Funnel | null> {
   const base = () => headCount(db, "shift_applications").eq("cohort", cohortName);
   const status = (value: string) => readCount(base().eq("status", value).abortSignal(timeoutSignal()));
   try {
@@ -46,7 +46,7 @@ export async function loadShiftFunnel(db: ServiceDb, cohortName: string): Promis
   }
 }
 
-export function liveRoundFacts(
+function liveRoundFacts(
   rounds: readonly OverviewRound[],
   cohortName: string,
 ): AdminShiftSnapshot["liveRound"] {

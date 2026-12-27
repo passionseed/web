@@ -1,7 +1,4 @@
-/** Shared offer copy for the alumni page and feedback signup. */
-export const AFTERSHIFT_PROMISE =
-  "ช่วยพาโปรเจกต์ไปให้คนลองใช้ หาผู้ใช้จริงเพิ่ม และปั้นต่อจนพร้อมใช้งานจริง";
-
+/** What SHIFT High helps with, for the alumni page. */
 export const AFTERSHIFT_SUPPORT = [
   {
     title: "พาโปรเจกต์ไปให้คนลองใช้",

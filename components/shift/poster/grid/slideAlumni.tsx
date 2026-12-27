@@ -22,7 +22,7 @@ import { DeckCard, GridSlideFrame, MUTED, Plate, notch } from "./GridSlideFrame"
 
 const COHORT = SHIFT_COHORT;
 const ALUMNI_PRICE_BAHT = 550;
-export const ALUMNI_URL = `https://www.passionseed.org/shift/${COHORT.round}?utm_source=line_alumni`;
+const ALUMNI_URL = `https://www.passionseed.org/shift/${COHORT.round}?utm_source=line_alumni`;
 
 const baht = (n: number) => `฿${n.toLocaleString("en-US")}`;
 

@@ -398,7 +398,8 @@ describe("registration", () => {
     const log = jest.spyOn(console, "log").mockImplementation(() => undefined);
     const posts = await registerElementalCommands("token", [GUILD], rest);
     log.mockRestore();
-    expect(posts).toBe(buildRegistry(FEATURES).commands.length);
+    const built = buildRegistry(FEATURES);
+    expect(posts).toBe(built.commands.length + built.contextMenus.length);
     expect(rest.put).not.toHaveBeenCalled();
   });
 
@@ -446,6 +447,16 @@ describe("registration", () => {
       "teamroom",
       "ticket",
       "vcboard",
+      "teamnotes",
+      "learn",
+      "voicelog",
+      "voiceconsent",
+      "voicedm",
+      "teamlookup",
+      "mentordm",
+      "judgerooms",
+      "demoday",
+      "shifthigh",
     ]);
     const dir = path.join(__dirname, "..", "features");
     for (const f of FEATURES) expect(fs.existsSync(path.join(dir, `${f.name}.ts`))).toBe(true);
@@ -858,7 +869,21 @@ describe("no direct messages", () => {
 
   // The one exception (Big, 2026-12-06, "dm is ok"): features/vcboard.ts DMs a Host, Helper or Mentor
   // who joins a team voice room, never a student. vcboard.test.ts holds its role check.
-  const STAFF_DM_ONLY = new Set([path.join("features", "vcboard.ts")]);
+  // The second (Big, 2026-12-07, "when they join voice just let bot dm them"): features/voicedm.ts
+  // DMs the voice-log notice once per person per edition, one-way (buttons only, nobody replies
+  // through it). voicedm.test.ts and voice_notice_dm.test.sql hold its once-only rule.
+  // The third (founder, 2026-12-07): features/mentordm.ts DMs a booking's own mentor (an adult, by
+  // mentor_profiles.discord_user_id, never a student's id: SQL drops those), behind ELEMENTAL_MENTOR_DM=on.
+  // mentordm.test.ts and mentor_dm.test.sql hold the recipient rule.
+  // The fourth (Angpao, co-founder, 2026-12-09: "send to their discord", choosing a DM over the
+  // team channel): features/demoday.ts DMs a student their own Demo Day invitation letter (a PDF),
+  // one-way, nobody replies through it. demoday.test.ts holds it.
+  const STAFF_DM_ONLY = new Set([
+    path.join("features", "vcboard.ts"),
+    path.join("features", "voicedm.ts"),
+    path.join("features", "mentordm.ts"),
+    path.join("features", "demoday.ts"),
+  ]);
 
   test("no createDM, user.send or DM channel anywhere in bot/src/elemental but the staff DM", () => {
     const root = path.join(__dirname, "..");

@@ -91,8 +91,9 @@ again afterwards.
   backoff and full jitter (2 s base, doubling, 60 s cap, reset on success; `lib/whiteboard/save-retry.ts`),
   so boards don't all retry in step after an outage. The save route gives up after 6 s, well inside
   Vercel's 10 s limit, and answers 503 with `Retry-After` (also for statement timeouts, 57014, and
-  PostgREST pool timeouts, PGRST003); the browser waits at least that long, plus jitter. Ctrl+S
-  still saves at once.
+  PostgREST pool timeouts, PGRST003); the browser waits at least that long, plus jitter. New edits
+  wait out the same pause, so drawing on does not retry early. Ctrl+S, leaving the tab and coming
+  back online still save at once.
 - **Keeping it smooth:** every Excalidraw update re-renders the whole editor, and its
   `onChange` fires on every one (each cursor, each frame of a drag). So incoming cursors and
   edits are applied at most once per animation frame, the localStorage backup runs at most
@@ -253,6 +254,12 @@ they make until they end it counts as their work for that quest. Code: `lib/whit
   `backfill-<userId>`.
 - **Reading the work:** `pnpm whiteboard:read <id>` ends with **Quest work**: per quest, per person,
   the words they wrote and how many drawings. A tag whose label was deleted is still listed.
+
+## SHIFT High team answers (lasso submit)
+
+On a SHIFT High team's own board, its members get a bar at the top: the team's station, its
+question, and **ส่งคำตอบ**, which opens a lasso to send part of the board as the team's answer for
+a mentor to approve. See [`shift-high-teams.md`](shift-high-teams.md).
 
 ## SHIFT project canvas and note versions
 
@@ -475,6 +482,22 @@ copies the two typefaces over.
   runs, and taken back after. The image dialog copies the app state as it opens, so it is
   closed and reopened once with the colour in place. Thumbnails pass it in themselves
   (`boardThumbnail`). The same hook puts the canvas back after "Reset the canvas".
+- **Opening view** (`fitOnOpen` in `focusElement.ts`): without `?focus` or a template, a board
+  that still reads at 25% or more opens fitted and centred (an Elemental team board on a laptop
+  opens at about 29% with all six columns). Phones and huge boards keep Excalidraw's opening.
+  It sets `zoom` and `scroll` itself, because `scrollToContent({ fitToViewport })` rounds the
+  zoom down to a 10% step (29% became 20%).
+- **Main menu:** Excalidraw's own items are English only, so ours open the same dialogs under
+  bilingual labels (`openDialog` with `imageExport`, `jsonExport`, `help`; search is the
+  default sidebar's `search` tab). "Reset the canvas" shows only to the owner and moderators.
+- **Save status** (`SaveStatus` in `BoardChrome.tsx`): offline, then a failing save, then
+  connecting, then saving or saved. Offline and a failing save show their words beside the icon
+  (`.wb-status--text`), since phones have no hover; connecting has its own icon.
+- **Share vs people:** only the owner gets the bloom **แชร์** (it opens link settings). Everyone
+  else gets a plain **คนในบอร์ด** button for the member list. The title card on the left takes
+  whatever width the right card leaves: `PeopleCorner` measures itself into `--wb-right-w`.
+- Panels that fetch (version history, comments) keep loading, failed (with a retry) and empty
+  apart; a failed fetch never reads as "nothing yet".
 - A person's avatar ring (indigo, vermilion or ultramarine) comes from their id
   (`chrome/ring.ts`), so it is the same in the people card and in games.
 - Hover styles sit inside `@media (hover: hover)`; touch gets `:active`. Controls are 44px
@@ -501,6 +524,11 @@ copies the two typefaces over.
   `components/whiteboard/wheelBridge.ts` passes wheels over anything marked `WHEEL_THROUGH`
   (and frame names) to the canvas, and stops a pinch over our panels from zooming the page.
   Mark new chips with it; leave it off anything that scrolls.
+- `scrollToContent(..., { fitToViewport: true })` floors the zoom to 10% steps. When the exact
+  fit matters, compute it and set `appState.zoom` and `scrollX`/`scrollY` with `updateScene`
+  (a scene point is drawn at `(x + scrollX) * zoom`).
+- Excalidraw's hint line (`.HintViewer`) and the empty board's menu arrow hint are English only.
+  The hint is hidden on touch, where it also ran under the title card; the arrow is hidden.
 - Excalidraw's Library button is hidden (`.default-sidebar-trigger` in `whiteboard.css`): it
   opened a second right-hand panel next to the board kit. The kit's **สร้าง** tab opens the
   Library instead (`toggleSidebar({ name: "default", tab: "library" })`).
@@ -611,6 +639,17 @@ for parked ideas), ให้เขาลองใช้ (test, where /tester not
 evidence codes are shown to students. Each column starts with fill-in notes ("…" blanks, tagged
 `customData.template`); a note still reading as its template counts for nothing.
 
+Every column has an **อ่านก่อนทำ** chip on its title row, for everyone who can see the board
+(`components/whiteboard/shift/ColumnGuideLayer.tsx`, from 2026-12-06). It opens that step's guide on
+one flat panel: why it matters, three or four steps (the Mom Test rules for interviews, system
+mapping for the problem map), and one prompt. **เปิดใน ChatGPT** opens `chatgpt.com/?q=…` with it
+(copied too, in case ChatGPT opens empty). The prompt makes ChatGPT a coach: it teaches the idea in
+about five minutes, asks about the student's own team, has them try it and only points out
+mistakes, never writes their questions, summaries or picks, and ends with one thing to do today
+(Big: "dont put food in their mouth"). Nothing from the board goes out. A vermilion dot marks
+guides this browser has not opened. Copy lives in `lib/elemental/board/guides.ts` and is a draft
+until the Thai review.
+
 Generic pieces the columns use, for any project canvas:
 
 - A zone may carry its own note (`customData.note`: text and colour) and title. **+ เพิ่ม**
@@ -623,3 +662,20 @@ Generic pieces the columns use, for any project canvas:
 
 Boards are group spaces. Every member sees the full member list, comments are visible to
 everyone on the board, and admins can open any board read-only. There is no private chat.
+
+## Screenshots without signing in (for design reviews)
+
+Every board page needs a PassionSeed account, so agents can't open a real one with a fresh
+browser. What worked for HAC-119 (2026-12-07), kept out of the repo:
+
+- A throwaway page under a public prefix, such as `app/hackathon/zz-wb-preview/page.tsx`
+  (`/hackathon` is public in `utils/supabase/public-routes.ts`; a folder starting with `_` is
+  private in the App Router and 404s). It renders `<WhiteboardRoom>` with a fake
+  `WhiteboardDetail` built from `buildTeamFrame` (`lib/elemental/board/frame.ts`) and returns
+  `notFound()` in production.
+- A small client component that replaces `window.fetch` for the fake board id only
+  (`/versions`, `/comments`, `/people`, `PATCH` save), so panels show content, and
+  `?net=fail` answers 503 to show the failing-save state. Nothing reaches Supabase.
+- Realtime never connects there, so the save icon stays on "connecting"; judge it from code.
+- `agent-browser set viewport 390 844 3` for phones; Excalidraw's main menu stays open on
+  phones after Escape, so close it with its trigger before the next shot.

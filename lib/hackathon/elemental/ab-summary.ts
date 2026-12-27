@@ -29,16 +29,16 @@ import { FUNNEL_STEPS, type FunnelRow } from "./funnel";
 export const AB_PLANNED_PER_VARIANT = 350;
 
 /** The one row the plan was sized for, and the only one that gets a call. */
-export const AB_PRIMARY_STEP = "join";
+const AB_PRIMARY_STEP = "join";
 
 /** The primary row's difference counts when its two-sided p-value is under this. */
-export const AB_SIGNIFICANCE = 0.05;
+const AB_SIGNIFICANCE = 0.05;
 
 /** The split between A and B is flagged when its p-value is under this. */
-export const AB_SPLIT_ALERT = 0.01;
+const AB_SPLIT_ALERT = 0.01;
 
 /** The steps compared, in funnel order. The first one is the cohort itself. */
-export const AB_STEPS = [
+const AB_STEPS = [
   { key: "landing", label: "Saw the page" },
   { key: "join", label: "Opened sign-up" },
   { key: "submitted", label: "Signed up" },
@@ -51,9 +51,9 @@ export type AbStepKey = (typeof AB_STEPS)[number]["key"];
  * The primary row's call. "running, no call yet" until each version reaches
  * the plan or sign-up closes; the other rows are always "for reference only".
  */
-export type AbVerdict = "B ahead" | "A ahead" | "no clear difference" | "running, no call yet" | "for reference only";
+type AbVerdict = "B ahead" | "A ahead" | "no clear difference" | "running, no call yet" | "for reference only";
 
-export type AbArmCount = {
+type AbArmCount = {
   /** Browsers in this cohort that reached the step. */
   people: number;
   /** people / the cohort's landing count (0..1), or null when the cohort is empty. */
@@ -125,7 +125,7 @@ function erfc(x: number): number {
 }
 
 /** Two-sided p-value for a standard normal z. */
-export function twoSidedP(z: number): number {
+function twoSidedP(z: number): number {
   return Math.min(1, erfc(Math.abs(z) / Math.SQRT2));
 }
 

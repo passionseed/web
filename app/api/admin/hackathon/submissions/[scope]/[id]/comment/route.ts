@@ -105,7 +105,13 @@ export async function POST(
     return NextResponse.json({ error: "No participants found for submission" }, { status: 400 });
   }
 
-  const commentPayload =
+  const commentPayload: {
+    submission_scope: string;
+    individual_submission_id: string | null;
+    team_submission_id: string | null;
+    content: string;
+    commented_by_user_id: string;
+  } =
     scope === "individual"
       ? {
           submission_scope: scope,

@@ -49,7 +49,7 @@ function dbError(table: string, error: { code?: string }): Error {
 }
 
 /** What the team itself sees of its request: never the shipping fields. */
-export type TeamKitRequest = {
+type TeamKitRequest = {
   kitType: KitType;
   status: KitStatus;
   createdAt: string;

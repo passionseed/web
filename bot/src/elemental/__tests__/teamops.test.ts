@@ -28,7 +28,7 @@ import { createKeyedQueue } from "../queue";
 import { buildRegistry, registry } from "../registry";
 import type { ElementKey } from "../roles";
 import { setMemberRolesPortFactory } from "../staffcheck";
-import { channelSlug } from "../teamRoom";
+import { ELEMENT_EMOJI, channelSlug } from "../teamRoom";
 import {
   ARCHIVE_ACTION,
   LOCKED_STAFF_ALLOW,
@@ -1121,7 +1121,8 @@ describe("team voice rooms", () => {
     const voice = guild.voiceFor(db, t);
     await el(rt, SUB.setElement, { slot: t.slot, element: "water" });
     expect(t.voiceId).toBe(voice.id);
-    expect(voice.name).toBe(t.name);
+    // A room from before the element emoji (2026-12-07) is renamed to carry the new element's.
+    expect(voice.name).toBe(`${ELEMENT_EMOJI.water} ${t.name}`);
     expect(voice.parentId).toBe(CATS.water[0]);
     expect(people(voice)).toEqual([user(1), user(2)]);
     expect(guild.channels.filter(isVoice)).toHaveLength(1);

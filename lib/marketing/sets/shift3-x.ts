@@ -293,7 +293,3 @@ export const SHIFT3_X_POSTS: XPost[] = [
     ].join("\n"),
   },
 ];
-
-export function getShift3XPost(slug: string): XPost | undefined {
-  return SHIFT3_X_POSTS.find((post) => post.slug === slug);
-}

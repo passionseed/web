@@ -1,11 +1,11 @@
 import { z } from "zod";
 import type { AIChatAssessmentMetadata } from "@/types/map";
 
-export const DEFAULT_AI_CHAT_OPENING =
+const DEFAULT_AI_CHAT_OPENING =
   "Hi! I’ll help you work through this assessment. What are your first thoughts?";
-export const DEFAULT_AI_CHAT_FEEDBACK_INSTRUCTIONS =
+const DEFAULT_AI_CHAT_FEEDBACK_INSTRUCTIONS =
   "Name one strength, one area to improve, and one practical next step. Keep the feedback supportive and specific.";
-export const AI_CHAT_ENGLISH_RESPONSE_RULE =
+const AI_CHAT_ENGLISH_RESPONSE_RULE =
   "Write every student-facing response in English. Do not switch to Chinese or another language.";
 
 export function containsChineseCharacters(text: string) {
@@ -16,7 +16,7 @@ export const aiChatRequestSchema = z.object({
   message: z.string().trim().min(1).max(2000),
 });
 
-export const aiChatTurnSchema = z.object({
+const aiChatTurnSchema = z.object({
   reply: z.string().trim().min(1).max(6000),
   completionPercentage: z.number().int().min(0).max(100),
   isComplete: z.boolean(),
@@ -32,7 +32,7 @@ export const aiChatProviderTurnSchema = z.object({
   evidence: z.string().trim().max(2000).optional().default(""),
 });
 
-export const AI_CHAT_RESPONSE_INSTRUCTIONS = `Return only one JSON object with all five keys below. Do not wrap it in Markdown.
+const AI_CHAT_RESPONSE_INSTRUCTIONS = `Return only one JSON object with all five keys below. Do not wrap it in Markdown.
 {
   "reply": "your concise response to the student",
   "completionPercentage": 0,

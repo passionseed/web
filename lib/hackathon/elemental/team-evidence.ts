@@ -52,7 +52,7 @@ import type { LinkRole } from "./owner-qa-link";
  * evidence the teams present on Fri 11 Dec). Q&A-only and Demo Day-only orgs
  * don't.
  */
-export const EVIDENCE_LINK_ROLES: readonly LinkRole[] = ["owner", "judge"];
+const EVIDENCE_LINK_ROLES: readonly LinkRole[] = ["owner", "judge"];
 
 /** The element whose teams the org's page shows, or null when it shows none (wrong role, or no element to scope to). */
 export function evidenceElementFor(page: { roles: readonly LinkRole[]; element: unknown }): ElementKey | null {
@@ -77,14 +77,14 @@ export type EvidenceAudience = keyof typeof EVIDENCE_POLICY;
 /** Longest note text shown; longer notes are cut with an ellipsis. */
 export const NOTE_MAX_CHARS = 400;
 /** Notes shown per block, newest first. */
-export const NOTES_PER_BLOCK = 12;
+const NOTES_PER_BLOCK = 12;
 /** /tester entries shown per team, newest first. */
-export const TESTERS_SHOWN = 10;
+const TESTERS_SHOWN = 10;
 
 /** The column /tester entries land in (the shared rule's constant). */
 export { TESTER_ZONE };
 
-export type EvidenceNote = { text: string; updated: number | null };
+type EvidenceNote = { text: string; updated: number | null };
 
 export type EvidenceBlock = {
   zone: EvidenceZone;
@@ -100,7 +100,7 @@ export type EvidenceBlock = {
   updated: number | null;
 };
 
-export type EvidenceTester = { at: string; tried: string | null; changed: string | null };
+type EvidenceTester = { at: string; tried: string | null; changed: string | null };
 
 export type TeamEvidence = {
   /** "water-03": unique per edition, also the React key. */
@@ -140,7 +140,7 @@ export type TeamEvidenceInput = {
 /** Edit times from 2020 to 2100; anything else (a corrupt or hand-edited element) reads as unknown. */
 const TIME_MIN = Date.UTC(2020, 0, 1);
 const TIME_MAX = Date.UTC(2100, 0, 1);
-export function safeTime(ms: number | null | undefined): number | null {
+function safeTime(ms: number | null | undefined): number | null {
   return typeof ms === "number" && Number.isFinite(ms) && ms >= TIME_MIN && ms < TIME_MAX ? ms : null;
 }
 
@@ -167,11 +167,6 @@ function newestFirst(a: { updated: number | null }, b: { updated: number | null 
 function latest(times: readonly (number | null)[]): number | null {
   const known = times.filter((t): t is number => t !== null);
   return known.length > 0 ? Math.max(...known) : null;
-}
-
-/** True when the block holds any written note, shown or not. */
-export function blockHasNotes(block: EvidenceBlock): boolean {
-  return block.count > 0;
 }
 
 /** True when the column has evidence: a note, or for the test column a /tester entry. */

@@ -4,7 +4,7 @@ import { ELEMENT_KEYS, type ElementKey } from "@/lib/elemental/core/elements";
 import { buildTeamEvidence, type EvidenceAudience, type TeamEvidence, type TesterRowInput } from "@/lib/hackathon/elemental/team-evidence";
 import { createAdminClient } from "@/utils/supabase/admin";
 
-import { chunk, isMissingSchema, loadLiveTeams, loadTeamBoardsMap, loadWhiteboardElements, type Db } from "./elemental-boards";
+import { chunk, isMissingSchema, loadLiveTeams, loadTeamBoardsMap, loadWhiteboardElements, type Db, type LiveTeam } from "./elemental-boards";
 import { loadBoardNames } from "./elemental-owner-feed";
 
 /**
@@ -53,8 +53,6 @@ async function loadTesterRows(db: Db, teamIds: readonly string[]): Promise<Map<s
   }
   return out;
 }
-
-type LiveTeam = Awaited<ReturnType<typeof loadLiveTeams>>[number];
 
 /** The evidence view of these teams: their boards' notes and tester entries, redacted for the audience. */
 async function evidenceFor(db: Db, edition: string, teams: readonly LiveTeam[], audience: EvidenceAudience, nowMs: number): Promise<TeamEvidence[]> {
@@ -135,4 +133,19 @@ export async function loadOneTeamEvidence(opts: { edition: string; teamId: strin
     console.error("[elemental team evidence] one team load failed", { code });
     return { status: "failed" };
   }
+}
+
+/** Every live team (all elements) with its evidence view, for the staff standings page. Throws on failure. */
+export async function loadAllTeamEvidence(opts: {
+  edition: string;
+  audience: EvidenceAudience;
+  now?: Date;
+  /** The live teams, when the caller already read them (saves a round trip). */
+  teams?: readonly LiveTeam[];
+}): Promise<{ team: LiveTeam; evidence: TeamEvidence }[]> {
+  const db = createAdminClient();
+  const teams = opts.teams ?? (await loadLiveTeams(db, opts.edition));
+  if (teams.length === 0) return [];
+  const evidence = await evidenceFor(db, opts.edition, teams, opts.audience, (opts.now ?? new Date()).getTime());
+  return teams.map((team, i) => ({ team, evidence: evidence[i] }));
 }

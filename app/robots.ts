@@ -41,7 +41,6 @@ export default function robots(): MetadataRoute.Robots {
           "/shift",
           "/port",
           "/tips",
-          "/techseed",
           "/hackathon",
           "/hackathon/gallery",
           "/docs/",

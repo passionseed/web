@@ -16,21 +16,21 @@ import { getModel } from "./modelRegistry";
 /**
  * Extract domains from Zone of Genius (high interest + high capability)
  */
-export function extractZoneOfGenius(items: ZoneGridItem[]): string[] {
+function extractZoneOfGenius(items: ZoneGridItem[]): string[] {
   return extractByQuadrant(items, 'genius');
 }
 
 /**
  * Extract domains from Growth Edge (high interest + low capability)
  */
-export function extractGrowthEdge(items: ZoneGridItem[]): string[] {
+function extractGrowthEdge(items: ZoneGridItem[]): string[] {
   return extractByQuadrant(items, 'growth');
 }
 
 /**
  * Extract domains from Capability Trap (low interest + high capability) - AVOID these
  */
-export function extractCapabilityTraps(items: ZoneGridItem[]): string[] {
+function extractCapabilityTraps(items: ZoneGridItem[]): string[] {
   return extractByQuadrant(items, 'trap');
 }
 
@@ -333,7 +333,7 @@ Include an "evidence_used" object in each vector showing you used data from Q1-Q
  * @param history - Full conversation history
  * @returns Compressed conversation history
  */
-export function compressConversationHistory(
+function compressConversationHistory(
   history: { role: 'user' | 'assistant'; content: string }[]
 ): { role: 'user' | 'assistant'; content: string }[] {
   if (history.length <= 8) {

@@ -79,6 +79,37 @@ export interface ElementalEnv {
    * the database first. Absent when off everywhere.
    */
   interviewButton?: string[];
+  /**
+   * The owner Q&A student reminder (features/ownerqa.ts): the servers where
+   * the Meet link goes out 5 minutes before each session, with the speaker's
+   * poster, instead of the plain 10-minute link post. From
+   * ELEMENTAL_QA_STUDENT_REMINDER, read like ELEMENTAL_INTERVIEW_BUTTON
+   * (edition keys, "on", or unset/"off" for none). The Q&A posts still only
+   * go to the event server and need ELEMENTAL_QA_URL and ELEMENTAL_QA_SECRET.
+   * Absent when off everywhere: today's 10-minute post, unchanged.
+   */
+  qaStudentReminder?: string[];
+  /**
+   * The learning channel (features/learn.ts): the servers it posts in, by id.
+   * From ELEMENTAL_LEARN_CHANNEL (parseLearnChannel): edition keys from
+   * ELEMENTAL_GUILD_IDS, "on" for every server, unset, empty or "off" for
+   * none. Absent when off everywhere.
+   */
+  learnChannel?: string[];
+  /**
+   * The web's speaker sessions feed (/api/hackathon/elemental/sessions/feed):
+   * ELEMENTAL_LEARN_URL, else derived from ELEMENTAL_QA_URL's site. Sent the
+   * same ELEMENTAL_QA_SECRET. Absent when neither is set.
+   */
+  learnUrl?: string;
+  /**
+   * The news digest (HAC-120, features/schedule.ts and bell.ts): the servers
+   * where the nightly card becomes ONE digest post (where teams stand, the new
+   * first testers, one next step) and the per-team bell stops posting in news.
+   * From ELEMENTAL_NEWS_DIGEST (parseGuildSwitch), the same values as
+   * ELEMENTAL_INTERVIEW_BUTTON. Absent when off everywhere: today's posts.
+   */
+  newsDigest?: string[];
 }
 
 /**
@@ -267,7 +298,46 @@ export function parseElementalEnv(source: Source = process.env): ElementalEnv {
     ...(optional(source, "ELEMENTAL_EVIDENCE_SYNC")?.toLowerCase() === "off" ? { evidenceSync: false } : {}),
     ...parseUsageReportUntil(optional(source, "ELEMENTAL_USAGE_REPORT_UNTIL")),
     ...parseInterviewButton(optional(source, "ELEMENTAL_INTERVIEW_BUTTON"), required(source, "ELEMENTAL_GUILD_IDS")),
+    ...parseQaStudentReminder(optional(source, "ELEMENTAL_QA_STUDENT_REMINDER"), required(source, "ELEMENTAL_GUILD_IDS")),
+    ...parseLearnChannel(optional(source, "ELEMENTAL_LEARN_CHANNEL"), required(source, "ELEMENTAL_GUILD_IDS")),
+    ...parseLearnUrl(optional(source, "ELEMENTAL_LEARN_URL"), qa.qaUrl),
+    ...parseNewsDigest(optional(source, "ELEMENTAL_NEWS_DIGEST"), required(source, "ELEMENTAL_GUILD_IDS")),
   };
+}
+
+/** The web feed path the learning channel reads (app/api/hackathon/elemental/sessions/feed). */
+export const LEARN_FEED_PATH = "/api/hackathon/elemental/sessions/feed";
+
+/**
+ * ELEMENTAL_LEARN_CHANNEL → the servers the learning channel posts in. Same
+ * rules as ELEMENTAL_INTERVIEW_BUTTON: edition keys or guild ids, "on" for
+ * every server, unset/empty/"off" for none.
+ */
+export function parseLearnChannel(raw: string | undefined, guildIdsRaw: string): { learnChannel?: string[] } {
+  const value = (raw ?? "").trim().toLowerCase();
+  if (!value || value === "off") return {};
+  const entries = parseGuildEntries(guildIdsRaw);
+  if (value === "on") return { learnChannel: [...new Set(entries.map((e) => e.id))] };
+  const ids = new Set<string>();
+  let unknown = 0;
+  for (const key of value.split(",").map((k) => k.trim()).filter(Boolean)) {
+    const hits = entries.filter((e) => e.edition === key || e.id === key);
+    if (!hits.length) unknown += 1;
+    for (const e of hits) ids.add(e.id);
+  }
+  if (unknown) console.error(`[elemental] ELEMENTAL_LEARN_CHANNEL: ${unknown} key(s) not in ELEMENTAL_GUILD_IDS, skipped`);
+  return ids.size ? { learnChannel: [...ids] } : {};
+}
+
+/** ELEMENTAL_LEARN_URL, else the Q&A feed's site + LEARN_FEED_PATH. A bad value turns off only the learning channel. */
+export function parseLearnUrl(raw: string | undefined, qaUrl: string | undefined): { learnUrl?: string } {
+  try {
+    if (raw) return { learnUrl: checkWebUrl(raw, "ELEMENTAL_LEARN_URL") };
+    if (qaUrl) return { learnUrl: new URL(LEARN_FEED_PATH, qaUrl).toString() };
+  } catch (error) {
+    console.error(`[elemental] learn channel is off: ${(error as Error).message}`);
+  }
+  return {};
 }
 
 /**
@@ -294,10 +364,22 @@ export function parseUsageReportUntil(raw: string | undefined): { usageReportUnt
  * never turns elemental off.
  */
 export function parseInterviewButton(raw: string | undefined, guildIdsRaw: string): { interviewButton?: string[] } {
+  const ids = parseServerSwitch(raw, guildIdsRaw, "ELEMENTAL_INTERVIEW_BUTTON");
+  return ids ? { interviewButton: ids } : {};
+}
+
+/** ELEMENTAL_QA_STUDENT_REMINDER → the server ids where the 5-minute Q&A reminder replaces the 10-minute link post. Read like the interview button. */
+export function parseQaStudentReminder(raw: string | undefined, guildIdsRaw: string): { qaStudentReminder?: string[] } {
+  const ids = parseServerSwitch(raw, guildIdsRaw, "ELEMENTAL_QA_STUDENT_REMINDER");
+  return ids ? { qaStudentReminder: ids } : {};
+}
+
+/** A per-server switch: "on" = every server, unset/empty/"off" = none (null), else edition keys or server ids from ELEMENTAL_GUILD_IDS. */
+function parseServerSwitch(raw: string | undefined, guildIdsRaw: string, name: string): string[] | null {
   const value = (raw ?? "").trim().toLowerCase();
-  if (!value || value === "off") return {};
+  if (!value || value === "off") return null;
   const entries = parseGuildEntries(guildIdsRaw);
-  if (value === "on") return { interviewButton: [...new Set(entries.map((e) => e.id))] };
+  if (value === "on") return [...new Set(entries.map((e) => e.id))];
   const ids = new Set<string>();
   let unknown = 0;
   for (const key of value.split(",").map((k) => k.trim()).filter(Boolean)) {
@@ -305,11 +387,49 @@ export function parseInterviewButton(raw: string | undefined, guildIdsRaw: strin
     if (!hits.length) unknown += 1;
     for (const e of hits) ids.add(e.id);
   }
-  if (unknown) console.error(`[elemental] ELEMENTAL_INTERVIEW_BUTTON: ${unknown} key(s) not in ELEMENTAL_GUILD_IDS, skipped`);
-  return ids.size ? { interviewButton: [...ids] } : {};
+  if (unknown) console.error(`[elemental] ${name}: ${unknown} key(s) not in ELEMENTAL_GUILD_IDS, skipped`);
+  return ids.size ? [...ids] : null;
 }
 
 /** Whether the interview button is on in this server. */
 export function interviewButtonOn(env: { interviewButton?: readonly string[] } | null | undefined, guildId: string): boolean {
   return Boolean(env?.interviewButton?.includes(guildId));
+}
+
+/** Whether the 5-minute owner Q&A reminder (with the poster) replaces the 10-minute link post in this server. */
+export function qaStudentReminderOn(env: { qaStudentReminder?: readonly string[] } | null | undefined, guildId: string): boolean {
+  return Boolean(env?.qaStudentReminder?.includes(guildId));
+}
+
+/**
+ * A per-server switch: "on" is every server in ELEMENTAL_GUILD_IDS; unset,
+ * empty or "off" is none; otherwise comma-separated edition keys (or server
+ * ids) from ELEMENTAL_GUILD_IDS. An unknown key is skipped with one log line
+ * (never the value) and never turns elemental off.
+ */
+export function parseGuildSwitch(name: string, raw: string | undefined, guildIdsRaw: string): string[] {
+  const value = (raw ?? "").trim().toLowerCase();
+  if (!value || value === "off") return [];
+  const entries = parseGuildEntries(guildIdsRaw);
+  if (value === "on") return [...new Set(entries.map((e) => e.id))];
+  const ids = new Set<string>();
+  let unknown = 0;
+  for (const key of value.split(",").map((k) => k.trim()).filter(Boolean)) {
+    const hits = entries.filter((e) => e.edition === key || e.id === key);
+    if (!hits.length) unknown += 1;
+    for (const e of hits) ids.add(e.id);
+  }
+  if (unknown) console.error(`[elemental] ${name}: ${unknown} key(s) not in ELEMENTAL_GUILD_IDS, skipped`);
+  return [...ids];
+}
+
+/** ELEMENTAL_NEWS_DIGEST → the server ids where news gets the nightly digest instead of the card caption and bells. */
+export function parseNewsDigest(raw: string | undefined, guildIdsRaw: string): { newsDigest?: string[] } {
+  const ids = parseGuildSwitch("ELEMENTAL_NEWS_DIGEST", raw, guildIdsRaw);
+  return ids.length ? { newsDigest: ids } : {};
+}
+
+/** Whether this server gets the news digest (else today's caption and bells). */
+export function newsDigestOn(env: { newsDigest?: readonly string[] } | null | undefined, guildId: string): boolean {
+  return Boolean(env?.newsDigest?.includes(guildId));
 }

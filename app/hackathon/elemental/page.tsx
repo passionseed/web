@@ -1,26 +1,25 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 
-import { ElementalLandingClassic } from "@/components/hackathon/elemental/classic/ElementalLandingClassic";
-import { ElementalLanding } from "@/components/hackathon/elemental/ElementalLanding";
-import { TeamsHackingProvider } from "@/components/hackathon/elemental/ParticipantEntry";
+import { ElementalAfterHero } from "@/components/hackathon/elemental/ElementalAfterHero";
 import { TrackLinkView } from "@/components/hackathon/elemental/TrackLinkView";
 import { TrackStep } from "@/components/hackathon/elemental/TrackStep";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
-import { AB_COOKIE, abVariantToShow } from "@/lib/hackathon/elemental/ab";
+import { SiteChrome } from "@/components/site/SiteChrome";
 import { elementalRegistrationOpen, normalizeSource } from "@/lib/hackathon/elemental/registration";
 import posterBase from "@/lib/hackathon/elemental/share/poster-base.json";
 import {
   demoPagesOn,
   elementalShareDescription,
   SHARE_DEMO_CODE,
-  shareOpen,
   TEACHER_DEMO_CODE,
   type ShareKind,
 } from "@/lib/hackathon/elemental/share";
 import { CANONICAL_ORIGIN } from "@/lib/seo/canonical-origin";
-import { countTeamsHacking } from "@/lib/supabase/elemental-teams-hacking";
 import { findLinkKind } from "@/lib/supabase/hackathon-share-links";
+
+
+// The nav button follows what is open today, not at build time.
+export const dynamic = "force-dynamic";
 
 const TITLE = `${ELEMENTAL.edition} Hackathon | ${ELEMENTAL.series}`;
 const DESCRIPTION = elementalShareDescription();
@@ -78,7 +77,9 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
 }
 
 /**
- * Event data for Google (schema.org Event), all from facts.ts. Mixed: online
+ * Event data for Google (schema.org Event), all from facts.ts. The event is
+ * over: EventScheduled is still right (it ran as planned), and the past
+ * dates say it has happened. Mixed: online
  * on Discord until Demo Day, which is onsite. The Discord link isn't public,
  * so the online location is this page. No street address is on record for
  * the Demo Day venue, so it gives only the city.
@@ -120,32 +121,19 @@ function eventSchema(open: boolean) {
   };
 }
 
-/**
- * ELEMENTAL's permanent home. /hackathon redirects here while it is the current hackathon (next.config.mjs).
- * During the landing A/B test (lib/hackathon/elemental/ab.ts) the el_ab cookie, set by proxy.ts,
- * picks the page body: A is the classic page, B the remake. Metadata, event data and tracking are shared.
- */
 export default async function ElementalPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  // Keep the tracked link (?src=ig, or utm_source) through to the sign-up form.
   const src = normalizeSource(first(params.src) ?? first(params.utm_source));
-  const joinHref = src ? `/hackathon/join?src=${src}` : "/hackathon/join";
-  const open = elementalRegistrationOpen();
-  const variant = abVariantToShow((await cookies()).get(AB_COOKIE)?.value);
-  // Sign-up closed: the page becomes the participants' way in, with a live team count.
-  const teamsHacking = open ? null : await countTeamsHacking(ELEMENTAL.slug);
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(eventSchema(open)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(eventSchema(elementalRegistrationOpen())) }} />
       <TrackStep step="landing" source={src} />
       <TrackLinkView source={src} />
-      <TeamsHackingProvider teams={teamsHacking}>
-        {variant === "a" ? (
-          <ElementalLandingClassic joinHref={joinHref} open={open} shareLive={shareOpen()} />
-        ) : (
-          <ElementalLanding joinHref={joinHref} open={open} shareLive={shareOpen()} />
-        )}
-      </TeamsHackingProvider>
+      <SiteChrome src="elemental" underNav>
+        <main>
+          <ElementalAfterHero />
+        </main>
+      </SiteChrome>
     </>
   );
 }
