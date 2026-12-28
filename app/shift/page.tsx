@@ -11,7 +11,7 @@ import { ShiftJourneyLink } from "@/components/shift/next/ShiftGlobeScene";
 import { SiteAnswers } from "@/components/site/SiteAnswers";
 import { SiteChrome } from "@/components/site/SiteChrome";
 import { HOME_SHIFT_NEXT } from "@/lib/content/home";
-import { SHIFT_COHORTS, bangkokToday, cohortPath, cohortStatus } from "@/lib/content/shift-cohort";
+import { SHIFT_COHORTS, bangkokToday, cohortDayCount, cohortPath, cohortStatus } from "@/lib/content/shift-cohort";
 import { SHIFT_GETS, shortShiftFaqs } from "@/lib/content/shift-pitch";
 import { NEXT_ROUND_NAME } from "@/lib/content/shift-next";
 
@@ -24,14 +24,18 @@ import styles from "@/components/shift/shiftPage.module.css";
  * form live. Open rounds come first, then newest first.
  */
 
+/** The newest round sets how long SHIFT runs: 7 days up to SHIFT[3], 4 days since SHIFT[4]. */
+const NEWEST = SHIFT_COHORTS.reduce((a, b) => (b.round > a.round ? b : a));
+const DAYS = cohortDayCount(NEWEST);
+
 export const metadata: Metadata = {
-  title: "SHIFT | 7 วัน ปั้น 1 โปรเจกต์จริง · ทุกรุ่น",
+  title: `SHIFT | ${DAYS} วัน ปั้น 1 โปรเจกต์จริง · ทุกรุ่น`,
   description:
-    "SHIFT ทุกรุ่นจาก PassionSeed: 7 วัน สร้างโปรเจกต์จริงที่คนนอกได้ลองใช้ พร้อมพอร์ต 1 หน้าสำหรับ TCAS 1 เลือกรุ่นที่ว่างแล้วสมัครได้เลย",
+    `SHIFT ทุกรุ่นจาก PassionSeed: ${DAYS} วัน สร้างโปรเจกต์จริงที่คนนอกได้ลองใช้ พร้อมพอร์ต 1 หน้าสำหรับ TCAS 1 เลือกรุ่นที่ว่างแล้วสมัครได้เลย`,
   alternates: { canonical: "/shift" },
   openGraph: {
-    title: "SHIFT | 7 วัน ปั้น 1 โปรเจกต์จริง",
-    description: "เลือกรุ่น SHIFT ที่ใช่ สร้างโปรเจกต์จริงที่คนนอกได้ลองใช้ใน 7 วัน",
+    title: `SHIFT | ${DAYS} วัน ปั้น 1 โปรเจกต์จริง`,
+    description: `เลือกรุ่น SHIFT ที่ใช่ สร้างโปรเจกต์จริงที่คนนอกได้ลองใช้ใน ${DAYS} วัน`,
     url: "https://www.passionseed.org/shift",
     type: "website",
   },
@@ -55,9 +59,9 @@ function buildGalleryJsonLd(faqs: ReturnType<typeof shortShiftFaqs>) {
       {
         "@type": "Course",
         "@id": `${url}#course`,
-        name: "SHIFT: 7 วัน ปั้น 1 โปรเจกต์จริง",
+        name: `SHIFT: ${DAYS} วัน ปั้น 1 โปรเจกต์จริง`,
         description:
-          "A 7-day online program where Thai high school students (M.4 to M.6) build one real project, test it with outside users, record what broke and what they changed, and turn it into a 1-page case study for their TCAS round 1 portfolio.",
+          `A ${DAYS}-day online program where Thai high school students (M.4 to M.6) build one real project, test it with outside users, record what broke and what they changed, and turn it into a 1-page case study for their TCAS round 1 portfolio.`,
         url,
         inLanguage: "th",
         educationalLevel: "High School (M.4 to M.6)",
@@ -90,7 +94,7 @@ export default function ShiftGalleryPage() {
   const open = cohorts.filter((cohort) => cohortStatus(cohort, today) === "open");
   const past = cohorts.filter((cohort) => cohortStatus(cohort, today) !== "open");
   // The FAQ's tester answer quotes a round's target; the newest round's is current.
-  const faqs = shortShiftFaqs(cohorts[0]);
+  const faqs = shortShiftFaqs(NEWEST);
   const jsonLd = buildGalleryJsonLd(faqs);
 
   const signUp = (
@@ -130,7 +134,7 @@ export default function ShiftGalleryPage() {
             <ShiftReel />
             <div className={`site-first-copy ${styles.copy}`}>
               <h1 className="site-first-title">
-                <span className="sr-only">SHIFT: </span>7 วัน
+                <span className="sr-only">SHIFT: </span>{DAYS} วัน
                 <br />
                 <span className="whitespace-nowrap">ปั้น 1 โปรเจกต์จริง</span>
               </h1>
@@ -152,7 +156,7 @@ export default function ShiftGalleryPage() {
           )}
 
           <section aria-labelledby="what-you-get" className={styles.section}>
-            <h2 id="what-you-get" className="site-h2">จบ 7 วัน ได้อะไรกลับไป</h2>
+            <h2 id="what-you-get" className="site-h2">จบ {DAYS} วัน ได้อะไรกลับไป</h2>
             <ol className={styles.gets}>
               {SHIFT_GETS.map((item, i) => (
                 <li key={item}>

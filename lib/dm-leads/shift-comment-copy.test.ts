@@ -39,6 +39,7 @@ function openCommentDays(cohort: ShiftCohort): string[] {
 /** The rounds as they stood before SHIFT[3] was announced, so the
  *  closed-while-running note can be checked against SHIFT[2] alone. */
 const BEFORE_SHIFT_3: readonly ShiftCohort[] = [SHIFT_COHORT_0, SHIFT_COHORT, SHIFT_COHORT_2];
+const BEFORE_SHIFT_4: readonly ShiftCohort[] = [...BEFORE_SHIFT_3, SHIFT_COHORT_3];
 
 function expectClosedRunningNote(today: string, cohorts: readonly ShiftCohort[] = BEFORE_SHIFT_3) {
   expect(today > SHIFT_COHORT_2.applyDeadline).toBe(true);
@@ -116,16 +117,23 @@ describe("SHIFT comment copy", () => {
     }
   );
 
-  it("after the SHIFT[3] deadline the live list sends no apply link", () => {
+  it("after the SHIFT[3] deadline, with no later round, there is no apply link", () => {
     // Applications run through Day 1, so the day after the deadline the round is running.
     const running = addDays(SHIFT_COHORT_3.applyDeadline, 1);
     expect(cohortStatus(SHIFT_COHORT_3, running)).toBe("running");
-    expect(openShiftCommentCohort(running)).toBeUndefined();
-    expect(shiftCommentDm(running)).toBe(closedShiftCommentLines(running).join("\n"));
-    expect(shiftCommentDm(running)).not.toContain("/shift/apply");
-    expect(shiftCommentDm(running)).toBe(
+    expect(openShiftCommentCohort(running, BEFORE_SHIFT_4)).toBeUndefined();
+    const dm = shiftCommentDm(running, BEFORE_SHIFT_4);
+    expect(dm).toBe(closedShiftCommentLines(running, BEFORE_SHIFT_4).join("\n"));
+    expect(dm).not.toContain("/shift/apply");
+    expect(dm).toBe(
       [`${SHIFT_COHORT_3.name} ปิดรับสมัครไปแล้วน้า 🌱`, "รุ่นนี้เริ่มไปแล้ว สงสัยอะไรพิมพ์ถามในนี้ได้เลย"].join("\n")
     );
+  });
+
+  it("sends the SHIFT[4] link up to its last day, then stops", () => {
+    expect(openShiftCommentCohort("2027-01-10")?.name).toBe("SHIFT[4]");
+    expect(shiftCommentDm("2027-01-10")).toContain("ปิดรับ อา. 10 ม.ค. รับแค่ 50 คน");
+    expect(shiftCommentDm("2027-01-11")).not.toContain("/shift/apply");
   });
 
   it("describes an earlier open round from that round's own fields", () => {

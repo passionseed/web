@@ -22,12 +22,10 @@ describe("getHomeLead", () => {
     expect(lead.kind === "shift" && lead.cohort.round).toBe(3);
   });
 
-  it("never sells SHIFT[3] after its deadline: the free sign-up leads", () => {
-    expect(getHomeLead(new Date("2026-11-26T12:00:00+07:00"))).toEqual({ kind: "shift-next" });
-  });
-
-  it("leads with SHIFT High from its first day of applications", () => {
-    expect(getHomeLead(new Date("2026-12-17T12:00:00+07:00"))).toEqual({ kind: "shift-high" });
+  it("sells SHIFT[4] through Sunday 10 Jan, then stops the moment sign-ups close", () => {
+    const lead = getHomeLead(new Date("2027-01-10T23:58:00+07:00"));
+    expect(lead.kind === "shift" && lead.cohort.round).toBe(4);
+    expect(getHomeLead(new Date("2027-01-11T00:01:00+07:00")).kind).not.toBe("shift");
   });
 });
 

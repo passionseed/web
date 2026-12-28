@@ -4,13 +4,14 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import { ShiftAttributedLink } from "@/components/shift/ShiftAttributedLink";
 import { T, tint } from "@/components/shift/theme/tokens";
 import styles from "@/components/shift/shiftSub.module.css";
-import { REFUND_HOW, REFUND_STEPS } from "@/lib/content/shift-refund";
+import { REFUND_HOW, refundSteps } from "@/lib/content/shift-refund";
 import {
+  cohortDayCount,
   cohortPath,
   formatThaiDate,
   formatThaiDateRange,
-  PAIR_TOTAL_DISCOUNT_BAHT,
   pairPriceBaht,
+  pairTotalDiscountBaht,
   priceLabel,
   teamSizeLabel,
   type ShiftCohort,
@@ -63,15 +64,15 @@ export function CohortQuickFacts({ cohort }: { cohort: ShiftCohort }) {
           {priceLabel(cohort)} ต่อคน
           {pair !== null && (
             <span className="block font-normal" style={{ color: tint("cc") }}>
-              {`มากับเพื่อนเป็นคู่ ลดรวม ฿${PAIR_TOTAL_DISCOUNT_BAHT.toLocaleString("en-US")} เหลือคนละ ฿${pair.toLocaleString("en-US")}`}
+              {`มากับเพื่อนเป็นคู่ ลดรวม ฿${pairTotalDiscountBaht(cohort).toLocaleString("en-US")} เหลือคนละ ฿${pair.toLocaleString("en-US")}`}
             </span>
           )}
         </Fact>
         {cohort.priceBaht > 0 && (
           <Fact label="คืนเงิน">
-            ถ้าทำครบทุกขั้นตอนทั้ง 7 วันแล้วยังรู้สึกว่าไม่คุ้ม คืนเต็มจำนวน
+            ถ้าทำครบทุกขั้นตอนทั้ง {cohortDayCount(cohort)} วันแล้วยังรู้สึกว่าไม่คุ้ม คืนเต็มจำนวน
             <ol className="mt-1 list-decimal space-y-0.5 pl-5 font-normal" style={{ color: tint("cc") }}>
-              {REFUND_STEPS.map((step) => (
+              {refundSteps(cohortDayCount(cohort)).map((step) => (
                 <li key={step}>{step}</li>
               ))}
             </ol>
@@ -87,7 +88,7 @@ export function CohortQuickFacts({ cohort }: { cohort: ShiftCohort }) {
           className="flex cursor-pointer list-none items-center justify-between min-h-11 font-semibold [&::-webkit-details-marker]:hidden"
           style={{ color: T.accent3 }}
         >
-          ดู 7 วันทีละวัน
+          ดู {cohortDayCount(cohort)} วันทีละวัน
           <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
         </summary>
         <ol className="mt-3 space-y-2.5">

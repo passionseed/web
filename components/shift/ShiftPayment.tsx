@@ -5,13 +5,14 @@ import { useState, type ReactNode } from "react";
 import { Check, Copy, Download, ExternalLink } from "lucide-react";
 
 import {
-  PAIR_DISCOUNT_BAHT,
-  PAIR_TOTAL_DISCOUNT_BAHT,
   SHIFT_PAYMENT,
+  cohortDayCount,
+  pairDiscountBaht,
   pairPriceBaht,
+  pairTotalDiscountBaht,
   type ShiftCohort,
 } from "@/lib/content/shift-cohort";
-import { REFUND_HOW, REFUND_STEPS } from "@/lib/content/shift-refund";
+import { REFUND_HOW, refundSteps } from "@/lib/content/shift-refund";
 
 import {
   paymentLineMessage,
@@ -141,7 +142,7 @@ export function ShiftPayment({
           </span>
         </p>
         <p className="mt-1 text-sm font-semibold" style={{ color: T.accent2 }}>
-          มากับเพื่อนเป็นคู่ ลดรวม {baht(PAIR_TOTAL_DISCOUNT_BAHT)} (คนละ {baht(PAIR_DISCOUNT_BAHT)}) เหลือคนละ{" "}
+          มากับเพื่อนเป็นคู่ ลดรวม {baht(pairTotalDiscountBaht(cohort))} (คนละ {baht(pairDiscountBaht(cohort))}) เหลือคนละ{" "}
           {baht(pair)}
         </p>
         <ol className="mt-6 space-y-3 text-sm" style={{ color: tint("d9") }}>
@@ -171,9 +172,9 @@ export function ShiftPayment({
           className="mt-4 text-xs leading-relaxed"
           style={{ color: tint("80") }}
         >
-          <p>ถ้าทำครบทุกขั้นตอนทั้ง 7 วันแล้วยังรู้สึกว่าไม่คุ้ม คืนเงินเต็มจำนวน</p>
+          <p>ถ้าทำครบทุกขั้นตอนทั้ง {cohortDayCount(cohort)} วันแล้วยังรู้สึกว่าไม่คุ้ม คืนเงินเต็มจำนวน</p>
           <ol className="mt-2 list-decimal space-y-0.5 pl-5">
-            {REFUND_STEPS.map((step) => (
+            {refundSteps(cohortDayCount(cohort)).map((step) => (
               <li key={step}>{step}</li>
             ))}
           </ol>

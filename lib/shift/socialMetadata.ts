@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { ShiftCohort } from "@/lib/content/shift-cohort";
+import { cohortDayCount, type ShiftCohort } from "@/lib/content/shift-cohort";
 
 /** Explicit page metadata prevents social crawlers from choosing payment images. */
 export function shiftSocialMetadata(
@@ -20,7 +20,7 @@ export function shiftSocialMetadata(
       description,
       url: `https://www.passionseed.org${path}`,
       type: "website",
-      images: [{ url: image, width: 1200, height: 630, alt: `${cohort.name} | 7 วัน ปั้น 1 โปรเจกต์จริง` }],
+      images: [{ url: image, width: 1200, height: 630, alt: `${cohort.name} | ${cohortDayCount(cohort)} วัน ปั้น 1 โปรเจกต์จริง` }],
     },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };

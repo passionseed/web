@@ -6,6 +6,7 @@ import {
   cohortStatus,
   getShiftCohort,
   pairPriceBaht,
+  pairTotalDiscountBaht,
   priceLabel,
   formatThaiDate,
   formatThaiDateRange,
@@ -14,6 +15,8 @@ import {
   getOpenCohorts,
   getAvailableCohorts,
 } from "../shift-cohort";
+import { buildShiftFaqs } from "../shift-pitch";
+import { refundSteps } from "../shift-refund";
 
 describe("shift cohort", () => {
   it("runs a seven day sprint in date order", () => {
@@ -39,6 +42,23 @@ describe("shift cohort", () => {
     expect(pairPriceBaht(SHIFT_COHORT)).toBe(570);
     expect(pairPriceBaht(getShiftCohort(2)!)).toBe(590);
     expect(pairPriceBaht(getShiftCohort(0)!)).toBeNull();
+  });
+
+  it("runs SHIFT[4] for four days with its own pair price", () => {
+    const round = getShiftCohort(4)!;
+    expect(cohortDayCount(round)).toBe(4);
+    expect(round.schedule.map((d) => d.day)).toEqual([1, 2, 3, 4]);
+    expect(round.schedule[0].date).toBe(round.startDate);
+    expect(round.schedule.at(-1)!.date).toBe(round.endDate);
+    expect(priceLabel(round)).toBe("฿199");
+    expect(pairPriceBaht(round)).toBe(149);
+    expect(pairTotalDiscountBaht(round)).toBe(100);
+    // Sign-ups run through Sunday 10 Jan, then close before Day 1.
+    expect(cohortStatus(round, "2027-01-10")).toBe("open");
+    expect(cohortStatus(round, "2027-01-11")).toBe("running");
+    // Monday to Thursday, so no weekend in the FAQ and Demo Day is day 4.
+    expect(JSON.stringify(buildShiftFaqs(round))).not.toMatch(/เสาร์|7 วัน/);
+    expect(refundSteps(4)).toContain("นำเสนองานในวันที่ 4");
   });
 
   it("prices below its anchor", () => {
