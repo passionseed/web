@@ -10,6 +10,7 @@ import ThemeToggle from "@/components/hackathon/gallery/ThemeToggle";
 import { useLang } from "@/lib/hackathon/gallery-lang";
 import { scoreProducts, type VisitorAnswers, type ScoredProduct } from "@/lib/hackathon/gallery-match";
 import type { GalleryProductSummary } from "@/lib/hackathon/gallery";
+import { staticFile } from "@/lib/media/static-file";
 
 interface MatchFlowProps {
   products: GalleryProductSummary[];
@@ -102,7 +103,7 @@ export default function MatchFlow({ products }: MatchFlowProps) {
             }}
           >
             <img
-              src="/hackathon/HackLogo-header.png"
+              src={staticFile("/hackathon/HackLogo-header.png")}
               alt="The Next Decade Hackathon"
               style={{
                 height: "36px",

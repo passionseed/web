@@ -13,13 +13,13 @@ import {
   generateMentorSessionToken,
   hashMentorPassword,
   MENTOR_SESSION_COOKIE,
+  mentorSessionCookieOptions,
 } from "@/lib/hackathon/mentor-db";
 import { checkMentorSignup, MENTOR_APPROVE_PATH, mentorSignedUpMessage } from "@/lib/hackathon/mentor-signup";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
 import { safeServerError } from "@/lib/security/route-guards";
 import { ensureElementalMentor } from "@/lib/supabase/elemental-mentor-door";
 
-const SESSION_EXPIRY_DAYS = 7;
 /** Sign-ups from one network in an hour. */
 const PER_IP_PER_HOUR = 5;
 
@@ -63,13 +63,7 @@ export async function POST(req: NextRequest) {
     await createMentorSession(mentor.id, token);
 
     const res = NextResponse.json({ ok: true });
-    res.cookies.set(MENTOR_SESSION_COOKIE, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: SESSION_EXPIRY_DAYS * 24 * 60 * 60,
-      path: "/",
-    });
+    res.cookies.set(MENTOR_SESSION_COOKIE, token, mentorSessionCookieOptions());
     return res;
   } catch (err) {
     return safeServerError("Registration failed", err);

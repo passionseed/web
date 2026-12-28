@@ -1,7 +1,7 @@
 import "./site.css";
 
-import Link from "next/link";
 
+import { IntentLink } from "@/components/site/IntentLink";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { SITE_FOOTER_COLUMNS, SITE_LEGAL_LINKS, type HomeLink } from "@/lib/content/site";
@@ -9,14 +9,14 @@ import { SITE_FOOTER_COLUMNS, SITE_LEGAL_LINKS, type HomeLink } from "@/lib/cont
 function FooterLink({ link }: { link: HomeLink }) {
   const external = link.href.startsWith("http");
   return (
-    <Link
+    <IntentLink
       href={link.href}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className="inline-flex min-h-[44px] items-center text-[15px] transition-colors hover:text-[color:var(--site-amber)]"
       style={{ color: "var(--site-muted)" }}
     >
       {link.label}
-    </Link>
+    </IntentLink>
   );
 }
 
@@ -31,10 +31,10 @@ export function SiteFooter() {
       <div className="site-wrap py-14 sm:px-8">
         <div className="grid gap-10 sm:grid-cols-[1.4fr_1fr_1fr]">
           <div className="max-w-xs">
-            <Link href="/" className="inline-flex min-h-[44px] items-center gap-2.5">
+            <IntentLink href="/" className="inline-flex min-h-[44px] items-center gap-2.5">
               <LogoMark size={32} />
               <Wordmark className="text-xl" style={{ color: "var(--site-paper)" }} />
-            </Link>
+            </IntentLink>
             <p className="mt-3 text-[15px] leading-relaxed" style={{ color: "var(--site-muted)" }}>
               โปรแกรมสั้นๆ ให้นักเรียน ม.ปลาย ลงมือสร้างของจริงด้วยตัวเอง
             </p>
