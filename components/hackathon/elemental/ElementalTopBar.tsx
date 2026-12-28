@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import { staticFile } from "@/lib/media/static-file";
 
 import styles from "./elemental-cinema.module.css";
 import { Arrow } from "./share/Arrow";
@@ -66,7 +67,7 @@ export function ElementalTopBar({
   const t = TONE[tone];
   const logo = (
     <Image
-      src="/hackathon/HackLogo-header.png"
+      src={staticFile("/hackathon/HackLogo-header.png")}
       alt={ELEMENTAL.series}
       width={70}
       height={28}
