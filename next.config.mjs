@@ -1,4 +1,5 @@
 import bundleAnalyzer from "@next/bundle-analyzer";
+import { packStaticFiles } from "./lib/media/static-bundle.mjs";
 import { buildContentSecurityPolicy } from "./lib/security/csp.mjs";
 
 const withBundleAnalyzer = bundleAnalyzer({
@@ -18,8 +19,20 @@ try {
   }
 }
 
+// Set only by a production release (ops/csii-web/vercel-release.sh): the Cloudflare address that
+// already holds this build's code, fonts and pictures. Unset, the site serves them itself.
+const staticHost = process.env.STATIC_HOST || undefined;
+const staticBundle = process.env.STATIC_BUNDLE;
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  assetPrefix: staticHost,
+  // Without this, errors in scripts from another address reach us with no details.
+  crossOrigin: staticHost ? "anonymous" : undefined,
+  env: { NEXT_PUBLIC_STATIC_HOST: staticHost ?? "" },
+  compiler: staticBundle
+    ? { runAfterProductionCompile: async (build) => packStaticFiles({ ...build, name: staticBundle }) }
+    : undefined,
   // CSII staging and previews only (ops/csii-web/sync.py sets it): a trimmed
   // server in .next/standalone, so CSII copies ~200 MB to its slow disk instead
   // of all of node_modules. Vercel and GitHub CI never set it and build as before.
@@ -103,6 +116,10 @@ const nextConfig = {
       {
         protocol: "https",
         hostname: "cdn.passionseed.org",
+      },
+      {
+        protocol: "https",
+        hostname: "static.passionseed.org",
       },
     ],
   },
