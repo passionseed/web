@@ -22,7 +22,7 @@ import {
 } from "./events";
 import type { GuideTracker, RadarAttribution } from "./types";
 
-export const RADAR_HUB_PAGE_KEY = "hub";
+const RADAR_HUB_PAGE_KEY = "hub";
 
 /** Visit ids already sent in this document (React StrictMode runs effects twice). */
 const recordedVisits = new Set<string>();

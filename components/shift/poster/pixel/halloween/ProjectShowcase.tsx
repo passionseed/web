@@ -172,7 +172,7 @@ function TaxStage() {
  * TAX's line is taken from its own start screen, so it describes the
  * product, not a result nobody measured.
  */
-export const TAX_POINT: StudioPoint = {
+const TAX_POINT: StudioPoint = {
   title: "**TAX** คำนวณภาษีให้ง่ายกว่าเดิม",
   body: "กรอกรายได้ เลือกค่าลดหย่อน แล้วดูภาษีที่ต้องจ่ายหรือขอคืน ภ.ง.ด. 91",
 };

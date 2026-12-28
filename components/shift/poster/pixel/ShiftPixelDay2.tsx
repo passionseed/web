@@ -19,7 +19,7 @@ import { CELL, PX, sprite } from "./pixelKit";
  * posted in #shift-chat. Prompts are also posted as text so students can copy.
  */
 
-export const INSTALL_PROMPT =
+const INSTALL_PROMPT =
   "I'm a high school student on [Windows/Mac]. I've never used a terminal. Help me install OpenCode, then gstack for OpenCode (https://github.com/garrytan/gstack). Give me one step at a time, and wait for me to tell you what I see before the next step.";
 
 export const MONO = { fontFamily: "ui-monospace, Menlo, monospace" };

@@ -13,7 +13,7 @@
 import { completeQwenChat } from "@/lib/dm-leads/qwen-client";
 import type { FieldCoverage } from "@/lib/dm-leads/playbook";
 
-export interface ThreadMessage {
+interface ThreadMessage {
   direction: "inbound" | "outbound";
   body: string;
   sent_at: string;

@@ -57,7 +57,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 /** A reason the card knows, or null. */
-export function awayReasonOf(value: unknown): AwayReason | null {
+function awayReasonOf(value: unknown): AwayReason | null {
   return typeof value === "string" && REASONS.has(value) ? (value as AwayReason) : null;
 }
 

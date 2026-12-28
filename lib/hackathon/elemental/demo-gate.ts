@@ -10,7 +10,7 @@
  * NODE_ENV=production and no VERCEL_ENV. Both count. Staging is served from
  * the same tailnet host on a port below 20000 (STAGING_PORT), so it stays shut.
  */
-export const CSII_PREVIEW_BASE_PORT = 20000;
+const CSII_PREVIEW_BASE_PORT = 20000;
 
 function csiiTailnetPreview(raw: string): boolean {
   let url: URL;

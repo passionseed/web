@@ -9,7 +9,7 @@ import { Handle, Position, useStore } from "@xyflow/react";
 import { Star, ChevronRight, Edit, BookOpen } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { JourneyProject } from "@/types/journey";
+import { JourneyProject, type NorthStar } from "@/types/journey";
 import {
   SDG_GOALS,
   CAREER_PATHS,
@@ -19,7 +19,8 @@ import {
 
 interface NorthStarProjectNodeProps {
   data: {
-    project: JourneyProject;
+    project: JourneyProject &
+      Partial<Pick<NorthStar, "sdg_goals" | "career_path" | "north_star_shape" | "north_star_color">>;
     icon: string;
     linkedProjectCount: number;
     hasRecentActivity: boolean;

@@ -1,6 +1,11 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import styles from "@/components/faculty/faculty.module.css";
+import { UniversityLogo } from "@/components/faculty/UniversityLogo";
+import { BackLink } from "@/components/site/BackLink";
+import { SiteChrome } from "@/components/site/SiteChrome";
+import reading from "@/components/site/reading.module.css";
 import { getComputerScienceTcasPrograms } from "@/lib/tcas/faculty-gallery";
 
 const studyBlocks = [
@@ -48,18 +53,16 @@ const assessmentBlocks = [
 const studentProjects = [
   {
     title: "Mining Better Jupyter Notebooks",
-    eyebrow: "DATA SCIENCE + SOFTWARE QUALITY",
     image: "/faculty-radar/cs-projects/jupyter-quality.jpg",
     imageAlt: "ICT Mahidol student project about measuring the quality of Jupyter notebooks",
     body: "นักศึกษาเก็บและวิเคราะห์ notebook จาก Kaggle เพื่อหาว่า code, คำอธิบาย และ visualization แบบไหนทำให้ notebook คุณภาพดีพอจะใช้เป็นตัวอย่างฝึก AI ได้",
-    reality: "ของจริงไม่ได้มีแค่ train model — ต้องนิยามคำว่า ‘คุณภาพ’, เก็บข้อมูลจำนวนมาก และตรวจว่าข้อมูลไม่ได้สุ่มหรือคัดลอกมา",
+    reality: "ของจริงไม่ได้มีแค่ train model แต่ต้องนิยามคำว่า ‘คุณภาพ’, เก็บข้อมูลจำนวนมาก และตรวจว่าข้อมูลไม่ได้สุ่มหรือคัดลอกมา",
     skills: ["Python", "Data analysis", "Code quality", "Research"],
     source: "ICT Mahidol · Senior Project",
     href: "https://news.ict.mahidol.ac.th/rom-mining-the-characteristics-of-jupyter-notebooks-in-data-science-projects/",
   },
   {
     title: "86 Senior Projects in One Room",
-    eyebrow: "FINAL YEAR · BUILD + TEST + PRESENT",
     image: "/faculty-radar/cs-projects/senior-showcase.jpg",
     imageAlt: "Fourth-year ICT Mahidol students presenting senior projects at the 2026 exhibition",
     body: "งาน ICT SP-APEC 2026 รวมโครงงานนักศึกษาปี 4 ถึง 86 โครงงาน ตั้งแต่งานวิจัย ซอฟต์แวร์ ไปจนถึงเทคโนโลยีที่แก้ปัญหาจริง พร้อมนำเสนอให้กรรมการและรุ่นน้องทดลองดู",
@@ -133,231 +136,128 @@ export default async function ComputerScienceFacultyPage() {
   const tcasPrograms = await getComputerScienceTcasPrograms();
 
   return (
-    <main className="faculty-detail-page min-h-screen">
-      <section className="faculty-detail-hero">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <Link href="/faculty-radar" className="faculty-detail-back">
-            <ArrowLeft className="h-4 w-4" /> Faculty Gallery
-          </Link>
-          <div className="faculty-detail-hero-grid">
-            <div>
-              <p className="faculty-detail-kicker">Faculty Preview</p>
-              <h1>Computer Science</h1>
-              <h2>วิทยาการคอมพิวเตอร์</h2>
-              <p className="faculty-detail-lede">
-                ถ้าจะเลือก CS อย่าดูแค่ว่า “จบไปเป็นโปรแกรมเมอร์ไหม”
-                ให้ดูว่าชอบสภาพแวดล้อมแบบนี้หรือเปล่า: งานที่ต้องคิดเป็นขั้นตอน
-                เรียนรู้จาก error เยอะ ทำ project จริง และค่อยๆ สร้างความเข้าใจจากความงง
-              </p>
-            </div>
-            <div className="faculty-detail-terminal" aria-label="CS faculty snapshot">
-              <div className="faculty-detail-terminal-bar">
-                <span />
-                <span />
-                <span />
-              </div>
-              <pre>{`semester.load({
-  math: "logic + probability",
-  code: "daily practice",
-  lab: "test cases fail first",
-  project: "team + git + demo",
-  feeling: "confused -> shipped"
-})`}</pre>
-            </div>
-          </div>
-        </div>
-      </section>
+    <SiteChrome src="faculty-radar" stars>
+      <div className={`${reading.page} ${reading.wide}`}>
+        <BackLink href="/faculty-radar">Faculty Gallery</BackLink>
+        <h1 className={reading.title}>Computer Science</h1>
+        <p className={reading.meta}>วิทยาการคอมพิวเตอร์</p>
+        <p className={reading.lede}>
+          ถ้าจะเลือก CS อย่าดูแค่ว่า “จบไปเป็นโปรแกรมเมอร์ไหม”
+          ให้ดูว่าชอบสภาพแวดล้อมแบบนี้หรือเปล่า: งานที่ต้องคิดเป็นขั้นตอน
+          เรียนรู้จาก error เยอะ ทำ project จริง และค่อยๆ สร้างความเข้าใจจากความงง
+        </p>
 
-      <section className="faculty-detail-section faculty-tcas-section">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="faculty-detail-section-head faculty-tcas-heading">
-            <div>
-              <p>TCAS / Programs in Thailand</p>
-              <h2>หลักสูตร CS เด่นจากมหาวิทยาลัยใหญ่</h2>
-            </div>
-            <p className="faculty-tcas-intro">
-              คัดหนึ่งหลักสูตรต่อมหาวิทยาลัยจากสถาบันขนาดใหญ่และเป็นที่รู้จัก
-              พร้อมจำนวนรับที่ประกาศใน TCAS69 รอบ 3
-            </p>
-          </div>
-
+        <section className={reading.section}>
+          <h2 className={reading.h2}>หลักสูตร CS เด่นจากมหาวิทยาลัยใหญ่</h2>
+          <p className={reading.text}>
+            คัดหนึ่งหลักสูตรต่อมหาวิทยาลัย พร้อมจำนวนรับที่ประกาศใน TCAS69 รอบ 3
+          </p>
           {tcasPrograms.length > 0 ? (
-            <div className="faculty-tcas-grid">
+            <ul className={`${reading.rows} ${reading.two}`}>
               {tcasPrograms.map((program) => (
-                <Link
-                  key={program.programId}
-                  href={`/faculty-radar/cs/${program.programId}`}
-                  className="faculty-tcas-card"
-                >
-                  <div className="faculty-tcas-card__identity">
-                    <div className="faculty-tcas-card__logo">
-                      {program.logoUrl ? (
-                        <Image
-                          src={program.logoUrl}
-                          alt={`ตรา${program.universityName ?? "มหาวิทยาลัย"}`}
-                          fill
-                          sizes="64px"
-                        />
-                      ) : (
-                        <span>{program.universityName?.replace("มหาวิทยาลัย", "").trim().slice(0, 2) ?? "CS"}</span>
-                      )}
-                    </div>
-                    <div>
-                      <p>{program.universityName ?? `มหาวิทยาลัย ${program.universityId}`}</p>
-                      {program.facultyName && <span>{program.facultyName}</span>}
-                    </div>
-                  </div>
-                  <div className="faculty-tcas-card__footer">
-                    {program.totalSeats != null && <strong>รับ {program.totalSeats.toLocaleString("th-TH")} คน</strong>}
-                    <span>ดูรายละเอียด <ArrowUpRight className="h-4 w-4" /></span>
-                  </div>
-                </Link>
+                <li key={program.programId}>
+                  <Link href={`/faculty-radar/cs/${program.programId}`} className={reading.row}>
+                    <UniversityLogo logoUrl={program.logoUrl} name={program.universityName} />
+                    <span className={reading.rowBody}>
+                      <span className={reading.rowTitle}>
+                        {program.universityName ?? `มหาวิทยาลัย ${program.universityId}`}
+                      </span>
+                      <span className={reading.rowMeta}>
+                        {[
+                          program.facultyName,
+                          program.totalSeats != null && `รับ ${program.totalSeats.toLocaleString("th-TH")} คน`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </span>
+                    <ArrowRight className={reading.arrow} aria-hidden="true" />
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
-            <div className="faculty-tcas-empty">
-              <strong>ยังไม่พบข้อมูล TCAS ในฐานข้อมูลที่เชื่อมต่ออยู่</strong>
-              <p>
-                ส่วนนี้พร้อมแสดงผลแล้ว เมื่อ import ข้อมูลลงตาราง <code>tcas_programs</code>
-                รายการหลักสูตร Computer Science จะปรากฏที่นี่อัตโนมัติ
-              </p>
-            </div>
+            <p className={reading.text}>ยังไม่พบข้อมูล TCAS ในฐานข้อมูลที่เชื่อมต่ออยู่</p>
           )}
-        </div>
-      </section>
+        </section>
 
-      <section className="faculty-detail-section faculty-project-section">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="faculty-detail-section-head faculty-project-heading">
-            <div>
-              <p>3 / What Students Actually Build</p>
-              <h2>เรียนแล้วสร้างอะไรได้จริง</h2>
-            </div>
-            <p className="faculty-project-intro">
-              ตัวอย่างจริงจากนักศึกษาสาย ICT/Computer Science ในไทย — ดูทั้งผลงานที่น่าตื่นเต้น
-              และงานยากที่ซ่อนอยู่ข้างหลัง
-            </p>
-          </div>
-          <div className="faculty-project-grid">
+        <section className={reading.section}>
+          <h2 className={reading.h2}>เรียนแล้วสร้างอะไรได้จริง</h2>
+          <div className={styles.projects}>
             {studentProjects.map((project) => (
-              <article key={project.title} className="faculty-project-card">
-                <div className="faculty-project-image">
-                  <Image
-                    src={project.image}
-                    alt={project.imageAlt}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 50vw"
-                  />
-                  <span>{project.eyebrow}</span>
+              <article key={project.title}>
+                <div className={styles.photo}>
+                  <Image src={project.image} alt={project.imageAlt} fill sizes="(max-width: 1023px) 100vw, 520px" />
                 </div>
-                <div className="faculty-project-content">
-                  <h3>{project.title}</h3>
-                  <p>{project.body}</p>
-                  <div className="faculty-project-reality">
-                    <strong>งานยากที่อยู่ข้างหลัง</strong>
-                    <p>{project.reality}</p>
-                  </div>
-                  <div className="faculty-project-footer">
-                    <div className="faculty-project-skills">
-                      {project.skills.map((skill) => <span key={skill}>{skill}</span>)}
-                    </div>
-                    <a href={project.href} target="_blank" rel="noreferrer">
-                      {project.source} <ArrowUpRight className="h-4 w-4" />
-                    </a>
-                  </div>
-                </div>
+                <h3 className={styles.projectTitle}>{project.title}</h3>
+                <p className={reading.rowText}>{project.body}</p>
+                <p className={reading.rowText}>
+                  <strong className="font-semibold text-[var(--site-paper)]">งานยากที่อยู่ข้างหลัง</strong>{" "}
+                  {project.reality}
+                </p>
+                <p className={`${reading.rowMeta} mt-2`}>{project.skills.join(" · ")}</p>
+                <a href={project.href} target="_blank" rel="noreferrer" className="site-link">
+                  {project.source} <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </a>
               </article>
             ))}
           </div>
-          <div className="faculty-project-question">
-            <span>ลองถามตัวเอง</span>
-            <p>งานไหนทำให้คุณอยากเปิดคอมแล้วลองสร้างเวอร์ชันเล็กๆ ของตัวเอง?</p>
-          </div>
-        </div>
-      </section>
+          <p className={styles.ask}>
+            ลองถามตัวเอง งานไหนทำให้คุณอยากเปิดคอมแล้วลองสร้างเวอร์ชันเล็กๆ ของตัวเอง?
+          </p>
+        </section>
 
-      <section className="faculty-detail-section">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="faculty-detail-section-head">
-            <p>1 / What You Actually Study</p>
-            <h2>เรียนอะไรจริงในคณะนี้</h2>
-          </div>
-          <div className="faculty-subject-grid">
-            {studyBlocks.map((item) => (
-              <article key={item.title} className="faculty-subject-card">
-                <h3>{item.title}</h3>
-                <p>{item.body}</p>
-                <div>
-                  {item.chips.map((chip) => (
-                    <span key={chip}>{chip}</span>
-                  ))}
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+        <section className={reading.section}>
+          <h2 className={reading.h2}>เรียนอะไรจริงในคณะนี้</h2>
+          <TextRows rows={studyBlocks.map((item) => ({ ...item, meta: item.chips.join(" · ") }))} />
+        </section>
 
-      <section className="faculty-detail-section">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="faculty-detail-section-head">
-            <p>2 / Assessment Style</p>
-            <h2>เขาวัดผลยังไง</h2>
-          </div>
-          <div className="faculty-assessment-grid">
-            {assessmentBlocks.map((item) => (
-              <article key={item.title} className="faculty-assessment-card">
-                <span>{item.title}</span>
-                <p>{item.body}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+        <section className={reading.section}>
+          <h2 className={reading.h2}>เขาวัดผลยังไง</h2>
+          <TextRows rows={assessmentBlocks} />
+        </section>
 
-      <section className="faculty-detail-section">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="faculty-detail-section-head">
-            <p>4 / Difference From Similar Faculty</p>
-            <h2>ต่างจากคณะใกล้เคียงยังไง</h2>
-          </div>
-          <div className="faculty-compare-list">
-            {comparisonRows.map((item) => (
-              <article key={item.name} className="faculty-compare-row">
-                <h3>{item.name}</h3>
-                <p>{item.body}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+        <section className={reading.section}>
+          <h2 className={reading.h2}>ต่างจากคณะใกล้เคียงยังไง</h2>
+          <TextRows rows={comparisonRows.map((item) => ({ title: item.name, body: item.body }))} />
+        </section>
 
-      <section className="faculty-detail-section pb-16">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="faculty-detail-section-head">
-            <p>5 / Career Doors After This Faculty</p>
-            <h2>จบแล้วประตูอาชีพเปิดไปทางไหนบ้าง</h2>
-          </div>
-          <p className="faculty-career-note">
+        <section className={reading.section}>
+          <h2 className={reading.h2}>จบแล้วประตูอาชีพเปิดไปทางไหนบ้าง</h2>
+          <p className={reading.text}>
             สัดส่วนนี้เป็นภาพประมาณเพื่อช่วยตัดสินใจ ไม่ใช่สถิติของมหาวิทยาลัยใดมหาวิทยาลัยหนึ่ง
             เพราะผลจริงขึ้นกับ portfolio, internship, ภาษา, เมืองที่สมัคร และเศรษฐกิจปีนั้น
           </p>
-          <div className="faculty-career-list">
+          <ul className={`${reading.rows} ${reading.two}`}>
             {careerDoors.map((career) => (
-              <article key={career.title} className="faculty-career-row">
-                <div>
-                  <h3>{career.title}</h3>
-                  <p>{career.body}</p>
+              <li key={career.title} className={styles.career}>
+                <div className={styles.careerHead}>
+                  <h3 className={reading.rowTitle}>{career.title}</h3>
+                  <span className={styles.percent}>{career.percent}%</span>
                 </div>
-                <div className="faculty-career-meter" aria-label={`${career.title} ${career.percent}%`}>
+                <p className={reading.rowText}>{career.body}</p>
+                <div className={styles.meter} aria-hidden="true">
                   <span style={{ width: `${career.percent}%` }} />
                 </div>
-                <strong className="faculty-career-percent">{career.percent}%</strong>
-              </article>
+              </li>
             ))}
-          </div>
-        </div>
-      </section>
-    </main>
+          </ul>
+        </section>
+      </div>
+    </SiteChrome>
+  );
+}
+
+function TextRows({ rows }: { rows: { title: string; body: string; meta?: string }[] }) {
+  return (
+    <ul className={`${reading.rows} ${reading.two}`}>
+      {rows.map((row) => (
+        <li key={row.title} className="py-[18px]">
+          <h3 className={reading.rowTitle}>{row.title}</h3>
+          <p className={reading.rowText}>{row.body}</p>
+          {row.meta && <p className={`${reading.rowMeta} mt-1`}>{row.meta}</p>}
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -79,38 +79,6 @@ export function selectModelForUser(userId: string): string {
 }
 
 /**
- * Get the model bucket assignment for a user (for debugging/analytics)
- * Returns the bucket configuration for transparency
- *
- * @param userId - The user's UUID
- * @returns The bucket configuration and hash value
- */
-export function getUserModelBucket(userId: string): {
-  model: string;
-  hashValue: number;
-  percentage: number;
-} {
-  const hashValue = hashUserIdToRange(userId);
-  const bucket = MODEL_BUCKETS.find(
-    (b) => hashValue >= b.minHash && hashValue < b.maxHash
-  );
-
-  if (!bucket) {
-    return {
-      model: 'gemini-3-flash-preview',
-      hashValue,
-      percentage: 0,
-    };
-  }
-
-  return {
-    model: bucket.model,
-    hashValue,
-    percentage: bucket.percentage,
-  };
-}
-
-/**
  * Get all model buckets for documentation/testing
  * Useful for verifying the distribution configuration
  *
@@ -126,7 +94,7 @@ export function getAllModelBuckets(): ModelBucket[] {
  *
  * @returns True if valid, throws error if invalid
  */
-export function validateModelBuckets(): boolean {
+function validateModelBuckets(): boolean {
   // Sort buckets by minHash
   const sorted = [...MODEL_BUCKETS].sort((a, b) => a.minHash - b.minHash);
 

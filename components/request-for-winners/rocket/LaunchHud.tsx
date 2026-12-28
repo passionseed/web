@@ -30,8 +30,8 @@ const CYAN = EL.toxicCyan;
 const GOLD = EL.flameCore;
 
 /** Mission elapsed seconds against scroll progress. */
-export const MET_AT = [0.2, 0.56, 0.87, 1];
-export const MET_S = [0, 161, 548, 699];
+const MET_AT = [0.2, 0.56, 0.87, 1];
+const MET_S = [0, 161, 548, 699];
 /** The last seconds of the countdown, before lift-off at p 0.2. */
 const COUNT_AT = [0.17, 0.2];
 const COUNT_S = [9, 0];

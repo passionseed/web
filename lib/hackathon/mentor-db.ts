@@ -1,17 +1,32 @@
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
-import type {
-  MentorProfile,
-  MentorAvailabilitySlot,
-  MentorBooking,
-  MentorTeamAssignment,
-  MentorSessionType,
-} from "@/types/mentor";
+import type { MentorProfile, MentorAvailabilitySlot, MentorBooking } from "@/types/mentor";
 import { bookingTeamLabel } from "@/lib/hackathon/elemental/mentor-door";
 import { loadBookingTeams } from "@/lib/supabase/elemental-mentor-door";
 
-const SESSION_EXPIRY_DAYS = 7;
+/**
+ * Mentors stay signed in while they keep using the dashboard: each visit pushes
+ * the session (and its cookie) out to a fresh 90 days. 90 idle days, pressing
+ * log out, or reaching the hard cap of 180 days after login signs them out, so a
+ * leaked token can't be kept alive forever.
+ */
+const SESSION_EXPIRY_DAYS = 90;
+const SESSION_MAX_AGE_DAYS = 180;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Renew at most once a day, so busy dashboards don't write on every request. */
+const RENEW_AFTER_MS = DAY_MS;
 export const MENTOR_SESSION_COOKIE = "hackathon_mentor_token";
+
+/** Cookie options for the mentor session; login, register and /me all set it the same way. */
+export function mentorSessionCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    maxAge: SESSION_EXPIRY_DAYS * 24 * 60 * 60,
+    path: "/",
+  };
+}
 
 function getClient() {
   return createClient(
@@ -75,71 +90,6 @@ export async function findMentorById(id: string): Promise<MentorProfile | null> 
   return data as MentorProfile | null;
 }
 
-export async function createMentorProfile(params: {
-  full_name: string;
-  email: string;
-  password_hash: string;
-  profession?: string;
-  institution?: string;
-  bio?: string;
-  session_type?: MentorSessionType;
-}): Promise<MentorProfile> {
-  // Create a Supabase auth user (or reuse existing if already created)
-  let authUserId: string;
-  const { data: authData, error: authError } = await getClient().auth.admin.createUser({
-    email: params.email.toLowerCase(),
-    // Random password — auth is handled by our own session tokens
-    password: crypto.randomBytes(16).toString("hex"),
-    email_confirm: true,
-  });
-  if (authError) {
-    if (authError.code === "email_exists") {
-      // Auth user was created in a prior failed attempt — look it up by email
-      const { data: userData, error: userError } = await getClient()
-        .auth.admin.listUsers({ page: 1, perPage: 1000 });
-      const existingUser = userData?.users?.find(
-        (u) => u.email === params.email.toLowerCase()
-      );
-      if (userError || !existingUser) throw authError;
-      authUserId = existingUser.id;
-    } else {
-      throw authError;
-    }
-  } else {
-    authUserId = authData.user.id;
-  }
-
-  const { data, error } = await getClient()
-    .from("mentor_profiles")
-    .upsert(
-      {
-        user_id: authUserId,
-        full_name: params.full_name,
-        email: params.email.toLowerCase(),
-        password_hash: params.password_hash,
-        profession: params.profession ?? "",
-        institution: params.institution ?? "",
-        bio: params.bio ?? "",
-        session_type: params.session_type ?? "healthcare",
-      },
-      { onConflict: "user_id" }
-    )
-    .select(
-      "id, user_id, full_name, nickname, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at"
-    )
-    .single();
-  if (error) {
-    console.error("mentor_profiles upsert error:", {
-      message: error.message,
-      code: error.code,
-      details: error.details,
-      hint: error.hint,
-    });
-    throw error;
-  }
-  return data as MentorProfile;
-}
-
 export async function updateMentorProfile(
   id: string,
   updates: Partial<
@@ -176,13 +126,29 @@ export async function getMentorBySessionToken(token: string): Promise<MentorProf
   const { data } = await getClient()
     .from("mentor_auth_sessions")
     .select(
-      "expires_at, mentor_profiles(id, user_id, full_name, nickname, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at)"
+      "expires_at, created_at, mentor_profiles(id, user_id, full_name, nickname, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at)"
     )
     .eq("token", token)
     .gt("expires_at", now)
     .single();
   if (!data) return null;
+  await renewMentorSession(token, data.expires_at as string, data.created_at as string);
   return data.mentor_profiles as unknown as MentorProfile;
+}
+
+/**
+ * Slide the session forward once it has aged a day, so active mentors don't hit
+ * the idle expiry. Never past SESSION_MAX_AGE_DAYS after login.
+ */
+async function renewMentorSession(token: string, expiresAt: string, createdAt: string): Promise<void> {
+  const hardCap = new Date(createdAt).getTime() + SESSION_MAX_AGE_DAYS * DAY_MS;
+  const fullExpiry = Math.min(Date.now() + SESSION_EXPIRY_DAYS * DAY_MS, hardCap);
+  if (fullExpiry - new Date(expiresAt).getTime() < RENEW_AFTER_MS) return;
+  const { error } = await getClient()
+    .from("mentor_auth_sessions")
+    .update({ expires_at: new Date(fullExpiry).toISOString() })
+    .eq("token", token);
+  if (error) console.error("Mentor session renew failed:", error.message);
 }
 
 export async function getMentorByLineUserId(lineUserId: string): Promise<MentorProfile | null> {
@@ -436,14 +402,6 @@ export async function assignDiscordRooms(bookings: MentorBooking[]): Promise<Men
 }
 
 // --- Team assignments ---
-
-export async function getMentorTeamAssignments(mentorId: string): Promise<MentorTeamAssignment[]> {
-  const { data } = await getClient()
-    .from("mentor_team_assignments")
-    .select("*")
-    .eq("mentor_id", mentorId);
-  return (data ?? []) as MentorTeamAssignment[];
-}
 
 // --- Elemental problem owners as mentors (owner page, 2026-11-30) ---
 

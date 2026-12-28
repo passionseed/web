@@ -49,7 +49,7 @@ const FOUNDER = {
   note: "my purpose is to help next generation student to design their own life to live fully",
 };
 
-export interface MissionFirstAction {
+interface MissionFirstAction {
   href: string;
   title: string;
   seedId: string;

@@ -43,7 +43,7 @@ export type TeamNotesDeps = {
 
 const DISCORD_ID = /^\d{5,25}$/;
 
-export const defaultTeamNotesDeps: TeamNotesDeps = {
+const defaultTeamNotesDeps: TeamNotesDeps = {
   async teamName(teamId) {
     const { data, error } = await createAdminClient()
       .from("hackathon_event_teams")

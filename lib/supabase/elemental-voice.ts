@@ -9,7 +9,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
  * voice state only (bot/src/elemental/features/voicelog.ts).
  */
 
-export type VoiceTeamRow = {
+type VoiceTeamRow = {
   teamId: string;
   slot: number | null;
   projectName: string;

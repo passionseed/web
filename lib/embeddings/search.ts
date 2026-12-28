@@ -93,7 +93,7 @@ export async function findSimilarTeams(
 
   if (!teamSnapshot) return [];
 
-  const vectorLiteral = teamSnapshot[embeddingColumn] as string;
+  const vectorLiteral = (teamSnapshot as Record<string, unknown>)[embeddingColumn] as string;
 
   const { data, error } = await admin
     .from("hackathon_team_direction_snapshots")

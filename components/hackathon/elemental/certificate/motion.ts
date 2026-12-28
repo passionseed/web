@@ -113,5 +113,5 @@ export async function makeStoryGif(sprite: ImageBitmap, onProgress: Progress): P
     if (i % 3 === 2) await breathe();
   }
   gif.finish();
-  return new Blob([gif.bytes()], { type: "image/gif" });
+  return new Blob([gif.bytes() as Uint8Array<ArrayBuffer>], { type: "image/gif" });
 }

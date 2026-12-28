@@ -8,8 +8,8 @@
 
 import { createHash, randomBytes } from "node:crypto";
 
-export const SEEDSTACK_TOKEN_PREFIX = "psss_";
-export const SEEDSTACK_TOKEN_TTL_DAYS = 120;
+const SEEDSTACK_TOKEN_PREFIX = "psss_";
+const SEEDSTACK_TOKEN_TTL_DAYS = 120;
 const TOKEN_BYTES = 32;
 
 export function generateSeedstackToken(): string {

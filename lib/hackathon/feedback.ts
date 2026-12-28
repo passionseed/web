@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-export const feedbackVersions = ["future_path", "project_growth"] as const;
-export const takeawayIds = [
+const feedbackVersions = ["future_path", "project_growth"] as const;
+const takeawayIds = [
   "new_skills",
   "project_experience",
   "social_understanding",
@@ -11,13 +11,13 @@ export const takeawayIds = [
   "future_direction",
   "other",
 ] as const;
-export const socialChangeIds = [
+const socialChangeIds = [
   "much_more",
   "more",
   "same",
   "less",
 ] as const;
-export const mentorHelpIds = [
+const mentorHelpIds = [
   "technical",
   "project_development",
   "social_impact",
@@ -26,16 +26,16 @@ export const mentorHelpIds = [
   "career",
   "other",
 ] as const;
-export const projectStageIds = [
+const projectStageIds = [
   "idea",
   "prototype",
   "mvp",
   "real_world_test",
   "continuing",
 ] as const;
-export const interestIds = ["yes", "maybe", "no"] as const;
-export const futureEventInterestIds = ["definitely", "maybe", "no"] as const;
-export const learningIssueIds = [
+const interestIds = ["yes", "maybe", "no"] as const;
+const futureEventInterestIds = ["definitely", "maybe", "no"] as const;
+const learningIssueIds = [
   "hard_to_understand",
   "too_long",
   "more_examples",
@@ -43,7 +43,7 @@ export const learningIssueIds = [
   "app_difficult",
   "already_good",
 ] as const;
-export const productPriorityIds = [
+const productPriorityIds = [
   "career_classes",
   "student_reviews",
   "interest_squad",
@@ -51,7 +51,7 @@ export const productPriorityIds = [
   "job_intelligence",
   "parent_summary",
 ] as const;
-export const followUpInterestIds = [
+const followUpInterestIds = [
   "future_path",
   "mentor_future",
   "youth_opportunities",
@@ -59,7 +59,7 @@ export const followUpInterestIds = [
   "mentor_match",
   "future_opportunities",
 ] as const;
-export const contactTopicIds = [
+const contactTopicIds = [
   "continue_project",
   "mentorship",
   "future_direction",

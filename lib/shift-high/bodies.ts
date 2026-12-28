@@ -39,7 +39,7 @@ export function bodyOf(station: number): Body | undefined {
 
 /** The smallest body still takes a thumb: 52 units across. */
 export const BODY_MIN_R = 26;
-export const BODY_MAX_R = 58;
+const BODY_MAX_R = 58;
 
 /**
  * How big a body is drawn. Real sizes span four orders of magnitude, so the scale is logarithmic

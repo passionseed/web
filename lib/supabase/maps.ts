@@ -2254,22 +2254,6 @@ export const batchUpdateMap = async (
   }
 };
 
-// --- User Map Enrollment Functions moved to enrollment.ts ---
-
-// --- Progress Calculation and Enrollment Functions moved to enrollment.ts ---
-// Import from '@/lib/supabase/enrollment' for:
-// - enrollUserInMap
-// - isUserEnrolledInMap
-// - getUserMapEnrollment
-// - updateMapEnrollmentProgress
-// - getUserEnrolledMapsWithProgress
-// - getUserEnrolledMaps
-//
-//
-// Import from '@/lib/supabase/progress' for:
-// - loadMapProgress
-// - calculateMapProgress
-
 /**
  * Check if a map is a team map and get classroom information
  * Also checks if the current user is a member of a team that has access to this map

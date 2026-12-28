@@ -23,14 +23,14 @@ const ROUNDS = "f.tcas70-rounds" as const;
 const FOLIO = "f.tcasfolio" as const;
 
 /** TCASfolio categories from the PPTV report (f.tcasfolio), as sort bins. */
-export const ROUND_ONE_BINS = [
+const ROUND_ONE_BINS = [
   { id: "project", labelTh: "โครงงาน" },
   { id: "activity", labelTh: "กิจกรรม" },
   { id: "award", labelTh: "เกียรติบัตร รางวัล" },
 ] as const;
-export type RoundOneBin = (typeof ROUND_ONE_BINS)[number]["id"];
+type RoundOneBin = (typeof ROUND_ONE_BINS)[number]["id"];
 
-export interface RoundOneItem extends Omit<SortItem, "answer"> {
+interface RoundOneItem extends Omit<SortItem, "answer"> {
   answer: RoundOneBin;
 }
 

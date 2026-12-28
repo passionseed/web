@@ -63,13 +63,13 @@ export function BadgeDetailModal({
             // Check if certificate exists
             let existingCert = await getIssuedCertificate(
                 userId,
-                badge.seed_id,
-                badge.room_id || ""
+                badge!.seed_id,
+                badge!.room_id || ""
             );
 
             if (!existingCert) {
                 // Check if certificates are enabled for this seed
-                const certConfig = await getCertificateConfig(badge.seed_id);
+                const certConfig = await getCertificateConfig(badge!.seed_id);
                 if (!certConfig || !certConfig.enabled) {
                     toast.error("Certificates are not enabled for this seed");
                     return;
@@ -80,15 +80,15 @@ export function BadgeDetailModal({
                 const certData = buildCertificateData(
                     certConfig,
                     userName,
-                    badge.badge_data.seed_title,
-                    badge.badge_data.completion_date
+                    badge!.badge_data.seed_title,
+                    badge!.badge_data.completion_date
                 );
 
                 existingCert = await createIssuedCertificate(
                     userId,
-                    badge.seed_id,
-                    badge.room_id || "",
-                    badge.completion_id || "",
+                    badge!.seed_id,
+                    badge!.room_id || "",
+                    badge!.completion_id || "",
                     certData
                 );
 
@@ -100,7 +100,7 @@ export function BadgeDetailModal({
                 setCertificateId(existingCert.id);
 
                 // Fetch and set config to ensure custom template is used
-                const config = await getCertificateConfig(badge.seed_id);
+                const config = await getCertificateConfig(badge!.seed_id);
                 if (config) setCertificateConfig(config);
             }
 
