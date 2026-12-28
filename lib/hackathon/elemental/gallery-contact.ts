@@ -27,7 +27,7 @@ export type ContactInput = {
 export type ContactValidation = { ok: true; input: ContactInput } | { ok: false; errors: Partial<Record<ContactField, string>> };
 
 // [TH-REVIEW] Draft copy: plain, polite Thai for adults, English beside it.
-export const CONTACT_ERRORS = {
+const CONTACT_ERRORS = {
   nameRequired: "กรุณาใส่ชื่อของคุณ · Please enter your name",
   tooLong: (max: number) => `ยาวเกิน ${max} ตัวอักษร · Longer than ${max} characters`,
   contactRequired: "กรุณาใส่อีเมล เบอร์โทร หรือ LINE ID อย่างน้อยหนึ่งอย่าง · Please enter an email, a phone number or a LINE ID",

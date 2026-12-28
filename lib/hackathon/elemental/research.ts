@@ -66,7 +66,7 @@ const KICKOFF = kickoffSlot();
 export const KICKOFF_AT = new Date(`${KICKOFF.date}T${KICKOFF.time}:00+07:00`);
 
 /** For copy, e.g. "ศ. 4 ธ.ค. 19:00 น." */
-export const KICKOFF_TH = `${formatThaiDate(KICKOFF.date)} ${KICKOFF.time} น.`;
+const KICKOFF_TH = `${formatThaiDate(KICKOFF.date)} ${KICKOFF.time} น.`;
 
 /** Before kickoff, on the hand-in page and from its action. */
 export const HAND_IN_NOT_YET_TH = `เริ่มส่งผลงานได้ตั้งแต่เปิดงาน ${KICKOFF_TH}`;
@@ -140,7 +140,7 @@ export type ParentState =
   | "withdrawn";
 
 /** The parent step is done: no parent needed, or the parent said yes (on the link, or recorded by staff). */
-export function parentStateDone(s: ParentState): boolean {
+function parentStateDone(s: ParentState): boolean {
   return s === "not_needed" || s === "agreed" || s === "agreed_offline";
 }
 
@@ -347,7 +347,6 @@ export const handInSchema = z.object({
   cover: z.string().trim().max(500).optional().default(""),
   screenshots: z.array(z.string().trim().min(1).max(500)).min(1, "ใส่ภาพหน้าจออย่างน้อย 1 รูป").max(4, "ภาพหน้าจอได้สูงสุด 4 รูป"),
 });
-export type HandInInput = z.input<typeof handInSchema>;
 
 /** The team a hand-in belongs to: the team id, or the sign-up itself when alone. */
 export function teamKey(teamId: string | null, registrationId: string): string {

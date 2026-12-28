@@ -59,7 +59,7 @@ export function screenClip(rect: ScreenRect, t = 1): string {
 }
 
 /** The rect's edges in percent of the stage: left, top, width, height. */
-export function rectBox(rect: ScreenRect) {
+function rectBox(rect: ScreenRect) {
   return {
     left: (rect.cx - rect.scale / 2) * 100,
     top: (rect.cy - rect.scale / 2) * 100,

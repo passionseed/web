@@ -8,9 +8,9 @@ import { buildMissionPlan, type MissionGoal } from "./mission-plan";
 import { getRegistryItem } from "./registry";
 import type { PersistedMyPathState } from "./server-read";
 
-export type MyPathDashboardState = "empty" | "planned" | "active" | "completed";
-export type MyPathEnrollmentStatus = "active" | "paused" | "quit" | "explored";
-export type MyPathTrialStatus = "active" | "pending" | "paid" | "expired";
+type MyPathDashboardState = "empty" | "planned" | "active" | "completed";
+type MyPathEnrollmentStatus = "active" | "paused" | "quit" | "explored";
+type MyPathTrialStatus = "active" | "pending" | "paid" | "expired";
 
 export interface MyPathDashboardEnrollment {
   id: string;

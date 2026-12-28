@@ -33,7 +33,7 @@ export interface DmLeadFilterValues {
   followup: string;
 }
 
-export interface DmLeadChipCounts {
+interface DmLeadChipCounts {
   needsReply: number;
   pathlabSent: number;
   starred: number;

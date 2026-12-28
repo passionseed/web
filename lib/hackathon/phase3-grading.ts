@@ -14,14 +14,14 @@
  *   'daily_checkin' — from hackathon_phase3_daily_checkins (future)
  */
 
-export type Phase3ScoreCategory =
+type Phase3ScoreCategory =
   | "cycle"
   | "midphase"
   | "video"
   | "module_quiz"
   | "daily_checkin";
 
-export type Phase3ScoredBy = "ai" | "mentor" | "judge" | "system";
+type Phase3ScoredBy = "ai" | "mentor" | "judge" | "system";
 
 export type CycleScorecard = {
   hypothesis_quality: number;
@@ -82,37 +82,6 @@ export function parseCycleScorecard(raw: Record<string, unknown> | null): CycleS
 }
 
 /**
- * Build a structured scorecard JSONB for a cycle.
- * Used when AI grading or mentor review produces a cycle score.
- */
-export function buildCycleScorecard(input: {
-  hypothesis_quality?: number;
-  variable_isolation?: number;
-  behavioral_evidence?: number;
-  tester_freshness?: number;
-  synthesis_honesty?: number;
-}): CycleScorecard & Record<string, number> {
-  const card = parseCycleScorecard(input as Record<string, unknown>);
-  return {
-    ...card,
-    ...input,
-  };
-}
-
-/**
- * Normalize a Phase 3 score into 0..100 range.
- */
-export function normalizePhase3Score(
-  value: unknown,
-  pointsPossible = 100
-): number {
-  if (value === null || value === undefined) return 0;
-  const parsed = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(parsed)) return 0;
-  return Math.max(0, Math.min(Math.round(parsed), pointsPossible));
-}
-
-/**
  * Format cycle data for an AI grading prompt.
  */
 export function formatCycleForPrompt(cycle: {
@@ -170,7 +139,7 @@ export function formatCycleForPrompt(cycle: {
 /**
  * Format test session data for an AI grading prompt.
  */
-export function formatTestSessionForPrompt(session: {
+function formatTestSessionForPrompt(session: {
   tester_name: string;
   tester_role: string | null;
   tester_channel: string | null;
@@ -212,7 +181,7 @@ export function formatTestSessionForPrompt(session: {
 /**
  * Format mid-phase synthesis for an AI grading prompt.
  */
-export function formatMidphaseForPrompt(synthesis: {
+function formatMidphaseForPrompt(synthesis: {
   what_learned: string | null;
   what_changed: string | null;
   what_wrong: string | null;

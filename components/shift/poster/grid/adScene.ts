@@ -29,7 +29,7 @@ export const AD_CARDS = 5;
 export const AD_PANO_W = AD_W * AD_CARDS;
 
 /** Waterline, top of the dark deck the content sits on, and the footer. */
-export const AD_WATER = 88;
+const AD_WATER = 88;
 export const AD_DECK = AD_WATER + 14;
 export const AD_FOOT = AD_H - 14;
 

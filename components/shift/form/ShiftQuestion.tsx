@@ -2,17 +2,16 @@
 
 import type { ReactNode } from "react";
 
-import { INK } from "@/components/shift/poster/riso";
+import { T, tint } from "@/components/shift/theme/tokens";
 
 /**
  * Building blocks for the public SHIFT forms (apply, feedback): numbered
- * questions on riso paper, thumb-sized choice chips.
+ * questions and thumb-sized choice chips. Colours come from the page through
+ * the --shift-* variables; without them they are the riso inks.
  */
 
-const paper = (alpha: string) => `${INK.paper}${alpha}`;
-
 export const INPUT =
-  "w-full border-0 border-b bg-transparent px-0 py-3 text-base outline-none transition-colors placeholder:text-[rgba(242,234,217,0.3)] focus:border-[#ff6c2f] focus:ring-0";
+  "w-full border-0 border-b bg-transparent px-0 py-3 text-base outline-none transition-colors placeholder:text-[color:var(--shift-placeholder,rgba(242,234,217,0.3))] focus:border-[color:var(--shift-accent1,#ff6c2f)] focus:ring-0";
 
 export function Question({
   num,
@@ -29,13 +28,13 @@ export function Question({
   children: ReactNode;
 }) {
   return (
-    <fieldset className="border-t py-7" style={{ borderColor: paper("1f") }}>
+    <fieldset className="border-t py-7" style={{ borderColor: tint("1f") }}>
       <legend className="sr-only">{label}</legend>
       <div className="flex items-baseline gap-4">
         {num !== undefined && (
           <span
             className="font-kodchasan text-2xl font-bold"
-            style={{ color: INK.orange }}
+            style={{ color: T.accent1 }}
           >
             {num}
           </span>
@@ -47,7 +46,7 @@ export function Question({
           {hint && (
             <p
               className="mt-1 text-sm leading-relaxed"
-              style={{ color: paper("80") }}
+              style={{ color: tint("80") }}
             >
               {hint}
             </p>
@@ -56,7 +55,7 @@ export function Question({
           {error && (
             <p
               className="mt-2 text-sm font-semibold"
-              style={{ color: INK.pink }}
+              style={{ color: T.accent2 }}
               role="alert"
             >
               {error}
@@ -97,17 +96,17 @@ export function ChoiceChips<T extends string>({
             role="radio"
             aria-checked={selected}
             onClick={() => onChange(option.value)}
-            className={`rounded-[4px] py-2.5 text-base font-semibold transition-[background-color,box-shadow,color] duration-150 ${
-              stacked ? "px-4 text-left" : "min-w-[4rem] flex-1 px-3 sm:flex-none sm:px-5"
+            className={`min-h-11 rounded-[var(--shift-chip-radius,4px)] py-2.5 text-base font-semibold transition-[background-color,box-shadow,color,scale] duration-150 active:scale-95 ${
+              stacked ? "px-4 text-left" : "min-w-fit flex-1 px-3 sm:flex-none sm:px-5"
             }`}
             style={
               selected
                 ? {
-                    backgroundColor: INK.paper,
-                    color: INK.black,
-                    boxShadow: `3px 3px 2px 0 rgba(255,72,176,0.75)`,
+                    backgroundColor: T.text,
+                    color: T.bg,
+                    boxShadow: "var(--shift-chip-shadow, 3px 3px 2px 0 rgba(255,72,176,0.75))",
                   }
-                : { backgroundColor: paper("0f"), color: paper("cc") }
+                : { backgroundColor: tint("0f"), color: tint("cc") }
             }
           >
             {option.label}

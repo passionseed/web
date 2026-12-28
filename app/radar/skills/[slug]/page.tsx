@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
-import {
-  RadarSkillExperience,
-  type RadarSkillSummary,
-} from "@/components/radar/RadarSkillExperience";
+import { ArrowRight } from "lucide-react";
+import type { RadarStartOption } from "@/components/radar/RadarSkillExperience";
+import { SkillStartOptions } from "@/components/radar/SkillStartOptions";
+import { BackLink } from "@/components/site/BackLink";
+import { SiteChrome } from "@/components/site/SiteChrome";
+import styles from "@/components/site/reading.module.css";
 import { createClient } from "@/utils/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -56,61 +57,38 @@ export default async function RadarSkillPage({
             !!field && (field as Record<string, unknown>).is_published === true
         )
     : [];
-  const summary: RadarSkillSummary = {
-    id: String(skill.id),
-    slug: String(skill.slug),
-    name_th: String(skill.name_th),
-    name_en: String(skill.name_en),
-    description_th:
-      typeof skill.description_th === "string" ? skill.description_th : null,
-    is_primary: true,
-    start_options: startOptions as RadarSkillSummary["start_options"],
-  };
 
   return (
-    <main className="min-h-screen bg-neutral-950 px-5 py-10 text-white">
-      <div className="mx-auto max-w-2xl">
-        <Link
-          href="/radar"
-          className="inline-flex min-h-12 items-center gap-2 text-sm text-neutral-400 hover:text-white"
-        >
-          <ArrowLeft className="h-4 w-4" /> กลับไป Career Radar
-        </Link>
-        <header className="mt-8">
-          <p className="text-sm font-semibold text-sky-300">Skill focus</p>
-          <h1 className="mt-2 text-4xl font-bold">{String(skill.name_th)}</h1>
-          <p className="mt-1 text-neutral-500">{String(skill.name_en)}</p>
-          {typeof skill.description_th === "string" && (
-            <p className="mt-5 max-w-prose text-lg leading-relaxed text-neutral-300">
-              {skill.description_th}
-            </p>
-          )}
-        </header>
+    <SiteChrome src="radar" stars>
+      <div className={styles.page}>
+        <BackLink href="/radar">กลับไป Career Radar</BackLink>
+        <h1 className={styles.title}>{String(skill.name_th)}</h1>
+        <p className={styles.meta}>{String(skill.name_en)}</p>
+        {typeof skill.description_th === "string" && (
+          <p className={styles.lede}>{skill.description_th}</p>
+        )}
+
         {relatedFields.length > 0 && (
-          <section className="mt-10">
-            <h2 className="text-xl font-bold">งานที่ใช้ทักษะนี้</h2>
-            <div className="mt-3 divide-y divide-white/10 rounded-xl border border-white/10 px-4">
+          <section className={styles.section}>
+            <h2 className={styles.h2}>งานที่ใช้ทักษะนี้</h2>
+            <ul className={styles.rows}>
               {relatedFields.map((field) => (
-                <Link
-                  key={String(field.id)}
-                  href={`/radar/${String(field.slug)}`}
-                  className="flex min-h-16 items-center justify-between py-3"
-                >
-                  <span className="font-semibold">
-                    {String(field.emoji ?? "◌")} {String(field.name_th)}
-                  </span>
-                  <span className="text-sm text-sky-300">ดูอาชีพ</span>
-                </Link>
+                <li key={String(field.id)}>
+                  <Link href={`/radar/${String(field.slug)}`} className={styles.row}>
+                    <span className={styles.rowBody}>
+                      <span className={styles.rowTitle}>{String(field.name_th)}</span>
+                    </span>
+                    <ArrowRight className={styles.arrow} aria-hidden="true" />
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         )}
-        {startOptions.length > 0 && (
-          <div className="mt-10">
-            <RadarSkillExperience skills={[summary]} accent="#7dd3fc" />
-          </div>
-        )}
+
+        {/* At most six, as on the career pages. */}
+        <SkillStartOptions options={(startOptions as RadarStartOption[]).slice(0, 6)} />
       </div>
-    </main>
+    </SiteChrome>
   );
 }

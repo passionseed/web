@@ -52,7 +52,7 @@ import { updateNode } from "@/lib/supabase/nodes";
 import { useToast } from "@/components/ui/use-toast";
 
 interface NodeEditorPanelProps {
-  selectedNode: Node<MapNode> | null;
+  selectedNode: Node<MapNode & Record<string, unknown>> | null;
   onNodeDataChange: (nodeId: string, data: Partial<MapNode>) => void;
   onNodeDelete?: (nodeId: string) => void;
   onEditingStateChange?: (isEditing: boolean) => void;

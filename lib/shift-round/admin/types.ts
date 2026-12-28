@@ -9,7 +9,7 @@
 export type Track = "high_school" | "university";
 export type RoundStatus = "draft" | "published" | "archived";
 export type RoundPhase = "upcoming" | "active" | "review" | "finished";
-export type JoinMode = "open" | "invite";
+type JoinMode = "open" | "invite";
 export type BetaGroup = "alumni" | "new";
 export type EntryOutcome = "in_progress" | "certified" | "not_eligible";
 export type RoundRole = "staff" | "mentor";
@@ -44,7 +44,7 @@ export type MissionKey = string;
 export type { KnownMissionKey } from "@/lib/shift-round/certificate/missions";
 
 /** One part of a mission in the round config (v2 spec 2.1 `valid_missions`). */
-export interface MissionPartConfig {
+interface MissionPartConfig {
   type: EvidenceType;
   need: number;
   /** Count distinct people (`who_key`); only for interview and tester. */
@@ -162,7 +162,7 @@ export interface MissionProgress {
 }
 
 /** Step 8: days with at least one counted log (v2 spec 2.3). */
-export interface DailyHabit {
+interface DailyHabit {
   days: number;
   /** = duration_days */
   need: number;
@@ -170,7 +170,7 @@ export interface DailyHabit {
 }
 
 /** Step 9: session attendance (v2 spec 2.3). */
-export interface SessionHabit {
+interface SessionHabit {
   /** Present or make-up on session days. */
   attended: number;
   /** Session days whose session_end (Bangkok) has passed. */
@@ -262,7 +262,7 @@ export interface EvidenceMedia {
   purged?: boolean;
 }
 
-export interface EvidenceSource {
+interface EvidenceSource {
   id: string;
   type: EvidenceType;
   status: EvidenceStatus;
@@ -421,7 +421,7 @@ export interface AdminDashboard {
  * Where a role comes from: a shift_round_roles grant (revocable here), or the web admin
  * role (user_roles admin = global SHIFT staff, decision 2026-10-13; managed on Users).
  */
-export type RoleSource = "shift_round_roles" | "web_admin";
+type RoleSource = "shift_round_roles" | "web_admin";
 
 export interface RoleGrant {
   id?: string;

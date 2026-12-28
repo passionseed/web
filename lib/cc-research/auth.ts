@@ -3,7 +3,7 @@ import { createClient } from "@/utils/supabase/server";
 
 export interface CcAuthResult {
   authorized: boolean;
-  status: 200 | 401 | 403;
+  status: 200 | 401 | 403 | 500;
   error: string | null;
   supabase?: SupabaseClient;
   userId?: string;

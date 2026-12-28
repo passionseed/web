@@ -47,6 +47,23 @@ const nextConfig = {
         destination: "/hackathon/elemental",
         permanent: false,
       },
+      // Programs that ended or never opened (27 Dec 2026): TechSeed stopped after
+      // #5, ProjectSeed never went on sale, and PathLab camps and Talent have had
+      // no sign-up since August. The pages are still in app/. To bring one back,
+      // delete its line. Sub-pages people still use (/projectseed/hub,
+      // /projectseed/safeguarding, /pathlab/poster) are not redirected.
+      ...[
+        ["/techseed", "/shift"],
+        ["/curriculum/:program(techseed|pathlab)/:page", "/shift"],
+        ["/pathlab", "/shift"],
+        ["/pathlab/for-parents", "/shift"],
+        ["/projectseed", "/shift-high"],
+        ["/projectseed/parents", "/shift-high"],
+        ["/talent", "/hackathon/elemental/gallery"],
+        // One contact page. /support had a form that sent nothing, and /link's main button was dead.
+        ["/support", "/contact"],
+        ["/link", "/contact"],
+      ].map(([source, destination]) => ({ source, destination, permanent: false })),
       {
         source: "/hackathon/sponsor",
         destination: "/hackathon/elemental/sponsor",
@@ -92,6 +109,10 @@ const nextConfig = {
   // Bundle licensed fonts for dynamic social-image handlers.
   outputFileTracingIncludes: {
     "/*": ["./lib/og/fonts/*.ttf"],
+    // Home, /about and /shift share images (lib/og/film).
+    "/opengraph-image": ["./lib/og/film/*.png"],
+    "/about/opengraph-image": ["./lib/og/film/*.png"],
+    "/shift/opengraph-image": ["./lib/og/film/*.png"],
     // SHIFT certificate images (@napi-rs/canvas reads these at runtime).
     "/c/**": ["./lib/shift-round/certificate/fonts/*.ttf"],
     "/api/shift/cert-health": ["./lib/shift-round/certificate/fonts/*.ttf"],
@@ -186,6 +207,25 @@ const nextConfig = {
           },
         ],
       },
+      // Site pictures: a browser keeps them for a day, then refreshes in the background. Without
+      // this, every visit asks the server about every picture again. Folders of files only, never
+      // a path a route answers (some routes serve private images). To replace a picture sooner
+      // than a day, give the new file a new name.
+      ...[
+        "/:file(passion-seed-logo-96.webp)",
+        "/about/:file(.+\\.webp)",
+        "/hackathon/:file(HackLogo-header.png)",
+        "/hackathon/:dir(healthcare|sponsors)/:path*",
+        "/hackathon/elemental/press/:file(.+\\.(?:png|webp|svg))",
+        "/hackathon/gallery/mascot-frames/:path*",
+        "/images/:path*",
+        "/request-for-winners/:file(.+\\.webp)",
+        "/shift/:dir(banners|globe|testimonial)/:path*",
+        "/shift-high/scene/:path*",
+      ].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      })),
       {
         source: "/hackathon/elemental/media/:path*",
         headers: [
@@ -224,7 +264,7 @@ const nextConfig = {
             value: "origin-when-cross-origin",
           },
           {
-            // Report-only: blocks nothing, sends reports to /api/csp-report.
+            // Report-only: blocks nothing (lib/security/csp.mjs).
             key: "Content-Security-Policy-Report-Only",
             value: buildContentSecurityPolicy(),
           },

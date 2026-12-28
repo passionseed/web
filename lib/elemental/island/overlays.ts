@@ -25,7 +25,7 @@ import type { SectorElement } from "./sectors";
 import { bitmap, spriteBox } from "./surface";
 
 /** A sprite to draw: its key and top-left corner. */
-export interface PlacedSprite {
+interface PlacedSprite {
   sprite: string;
   x: number;
   y: number;
@@ -127,7 +127,7 @@ export function placePlot(layout: ElementalLayout, plot: PlotPlacement, name: Fi
 }
 
 /** Every plot's drawing, in slot order. */
-export function placePlots(scene: Pick<ElementalScene, "plots">, layout: ElementalLayout): PlotDrawing[] {
+function placePlots(scene: Pick<ElementalScene, "plots">, layout: ElementalLayout): PlotDrawing[] {
   return [...scene.plots].sort((a, b) => a.slot - b.slot).map((plot) => placePlot(layout, plot));
 }
 

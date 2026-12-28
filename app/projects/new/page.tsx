@@ -31,7 +31,7 @@ export default function NewProjectPage() {
     description: "",
     link: "",
     image_url: "",
-    tagIds: [],
+    tagIds: [] as string[],
   });
 
   useEffect(() => {

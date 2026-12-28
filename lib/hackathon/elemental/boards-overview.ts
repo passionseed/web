@@ -97,7 +97,7 @@ export function activityFor(lastEdited: number | null, nowMs: number): BoardActi
   return { tone: "red", label, stuck: true };
 }
 
-export function isStuckBoard(lastEdited: number | null, nowMs: number): boolean {
+function isStuckBoard(lastEdited: number | null, nowMs: number): boolean {
   return activityFor(lastEdited, nowMs).stuck;
 }
 

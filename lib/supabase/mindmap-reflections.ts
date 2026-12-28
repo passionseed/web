@@ -1,6 +1,6 @@
 import { createClient } from "@/utils/supabase/client";
 
-export interface MindmapTopic {
+interface MindmapTopic {
   id: string;
   text: string;
   x: number;

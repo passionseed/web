@@ -66,7 +66,7 @@ export default function ReflectionHome() {
         const data = await getMindmapReflections();
 
         // Deduplicate: keep only the latest reflection per day
-        const deduplicatedReflections = (data || []).reduce((acc, reflection) => {
+        const deduplicatedReflections: Map<string, MindmapReflection> = (data || []).reduce((acc, reflection) => {
           const date = new Date(reflection.created_at).toDateString();
           const existing = acc.get(date);
 

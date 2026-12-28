@@ -67,7 +67,7 @@ type DbRow = {
   created_at: string;
 };
 
-export function toGuestRow(row: DbRow): GuestRow {
+function toGuestRow(row: DbRow): GuestRow {
   return {
     id: row.id,
     name: row.full_name,

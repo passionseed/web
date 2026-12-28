@@ -25,7 +25,7 @@ interface ProblemData {
   color: string;
   hook: { en: string; th: string };
   tags: string[];
-  statistics: Array<{ stat: string; source: string; year: string }>;
+  statistics: Array<{ stat: string; source?: string; sources?: Array<{ label: string; url: string }>; year: string }>;
 }
 
 interface ProblemExplorerProps {

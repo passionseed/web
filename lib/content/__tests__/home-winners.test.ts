@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { DEMO_DAY_PHOTOS } from "@/components/hackathon/elemental/gallery/demo-day-photos";
-import { HOME_PHOTO_IDS, HOME_WINNERS, pickHomeGallery, winnerImage } from "../home-winners";
+import { HOME_FILM, HOME_WINNERS, pickHomeGallery, winnerImage } from "../home-winners";
 
 describe("pickHomeGallery", () => {
   it("drops a winner whose gallery entry was taken down", () => {
@@ -27,6 +27,6 @@ describe("HOME_WINNERS", () => {
 
   it("only uses Demo Day photos that are on the gallery page", () => {
     const published = DEMO_DAY_PHOTOS.map((p) => p.id);
-    expect(published).toEqual(expect.arrayContaining([...HOME_PHOTO_IDS]));
+    expect(published).toEqual(expect.arrayContaining(HOME_FILM.map((f) => f.id)));
   });
 });

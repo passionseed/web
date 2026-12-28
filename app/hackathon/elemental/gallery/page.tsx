@@ -23,7 +23,7 @@ export default async function ElementalGalleryPage() {
     return null;
   });
   return (
-    <GalleryShell underNav>
+    <GalleryShell scene>
       <GalleryHero count={entries?.length ?? 0} />
       <DemoDayPhotos />
       {entries === null ? (

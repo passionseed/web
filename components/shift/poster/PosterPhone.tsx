@@ -36,7 +36,7 @@ const APP = {
 };
 
 export const PHONE_W = 320;
-export const PHONE_H = 640;
+const PHONE_H = 640;
 
 function StatusIcons() {
   return (

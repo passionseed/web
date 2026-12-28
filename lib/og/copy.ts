@@ -50,7 +50,6 @@ const PAGES: Record<string, PosterCopy> = {
   "/communities": { title: "FIND YOUR PEOPLE", subtitle: "เติบโตไปกับคนที่ชอบลงมือทำเหมือนกัน", label: "COMMUNITIES" },
   "/about": { title: "WHY WE BUILD", subtitle: "เราเชื่อว่าคนรุ่นใหม่ควรได้เลือกทางของตัวเอง", label: "ABOUT PASSIONSEED" },
   "/contact": { title: "LET’S TALK", subtitle: "คุยกับเราเรื่องก้าวต่อไปของคุณ", label: "CONTACT" },
-  "/link": { title: "START HERE", subtitle: "ทุกทางไปต่อของ PassionSeed อยู่ที่นี่", label: "LINKS / PASSIONSEED" },
   "/tips/[slug]": { title: "YOUR NEXT MOVE", subtitle: "ทิปส์เล็ก ๆ สำหรับก้าวต่อไปของคุณ", label: "TIPS / PASSIONSEED" },
   ...shiftPosterPages(),
   ...ADMIN_PAGES,

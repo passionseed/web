@@ -13,7 +13,7 @@ export interface WriteupInput {
   proof: readonly string[];
 }
 
-export const EMPTY_FIELD_TH = "(ยังไม่ได้เขียน)";
+const EMPTY_FIELD_TH = "(ยังไม่ได้เขียน)";
 
 /** Thai + English Markdown, ready for Notion, Google Docs or a GitHub README. */
 export function buildWriteupMarkdown(input: WriteupInput): string {
