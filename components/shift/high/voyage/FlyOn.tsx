@@ -13,7 +13,8 @@ import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 import { goalOf, stretchOf } from "@/lib/shift-high/voyageScene";
 
 import { Flight, type Stop } from "./Flight";
-import { AboutIt, AboutLoop, AfterIt, BeforeIt } from "./Stops";
+import { AfterIt, BeforeIt } from "./Stops";
+import { AboutIt, AboutLoop } from "./Story";
 import { planKey, useVoyage } from "./VoyageProvider";
 
 const NOTHING = {};

@@ -133,7 +133,10 @@ Big, 27 Dec: "a bit far away, more cinematic, like Denis Villeneuve"; "use reali
   drawing is in `flightPaint.ts`.
 - **อ่านเพิ่ม** (Big, 28 Dec: "Have a button to read more detail"): `ReadMore.tsx` opens the whole story over a stop and
   closes back to it with its button, Back or Esc. What a skill is, why, and what a mentor asks come from the live skills
-  page (`voyage-about.ts`). "กลับไปหาคนเดิม" has none of the three until Big writes them.
+  page (`voyage-about.ts`). "กลับไปหาคนเดิม" has none of the three until Big writes them. It is a picture first (Big, 28
+  Dec: "not just wall of text, do infographic"): each skill has its own (`SkillPicture.tsx`, words in
+  `voyage-pictures.ts`), then the planet comes nearer from level to level (`Story.tsx`), people are counted as people, and
+  a mentor's question is in a bubble. The full sentences and the steps are folded.
 - **One line** (Big, 28 Dec: "the rocket trajectory line is still bad"): the map draws and the ship flies the same curve
   (`voyageRoute.ts`): a string pulled round every planet of the loop, then rounded off and pushed away from planets and
   names. The rocket points exactly along it, and the camera stands off and turns slowly by itself. The dots end beside the

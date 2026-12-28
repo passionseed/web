@@ -8,6 +8,7 @@ import { VOYAGE_SAFETY } from "@/lib/content/shift-high/safety";
 import { FIRST_LOOP, NOT_YET, OK_COPY, OPENERS, PLANETS, PROMPTS } from "@/lib/content/shift-high/voyage";
 import { aboutSkills } from "@/lib/content/shift-high/voyage-about";
 import { SKILLS as LIVE } from "@/lib/content/shift-high/skills";
+import { PICTURE_WORDS, type PicturedSkill } from "@/lib/content/shift-high/voyage-pictures";
 import { skillAt } from "@/lib/content/shift-high/voyage-skills";
 import { wayOf } from "@/lib/shift-high/voyageMap";
 import { SAMPLE_VOYAGES } from "@/lib/shift-high/voyageSample";
@@ -25,6 +26,7 @@ import { MentorBrief } from "../MentorBrief";
 import { MentorTeams } from "../MentorTeams";
 import { PlanetPage } from "../PlanetPage";
 import { PlanLoop } from "../PlanLoop";
+import { AboutIt } from "../Story";
 import { VoyageHome } from "../VoyageHome";
 import { VoyageLog } from "../VoyageLog";
 import { VOYAGE_KEY, VoyageProvider } from "../VoyageProvider";
@@ -239,6 +241,19 @@ describe("the student side", () => {
       }
       expect(await at(PLANETS[0].name)).toBeInTheDocument();
       expect(replace).not.toHaveBeenCalled();
+    });
+
+    it("shows each skill as a picture in few words, with the full sentences folded away", () => {
+      const about = aboutSkills();
+      for (const { n } of PLANETS) {
+        const { id, tasks } = skillAt(n);
+        const view = show(<AboutIt team={SAMPLE_VOYAGES[0]} planet={n} about={about[id]} />);
+        const words = Object.values(PICTURE_WORDS[id as PicturedSkill]).flatMap((one) => (typeof one === "string" ? [one] : Object.values(one)));
+        for (const line of [...words, ...tasks]) expect(view.getAllByText(line).length).toBeGreaterThan(0);
+        const full = about[id] && view.getByText(about[id].why).closest("details");
+        expect(full?.open ?? false).toBe(false);
+        view.unmount();
+      }
     });
 
     it("can be skipped at a stop", async () => {

@@ -78,11 +78,11 @@ export const STOP_COPY = {
   /** Opens the whole story over the flight, and leads back to the stop. */
   more: "อ่านเพิ่ม",
   close: "กลับไปที่ยาน",
-  what: "คืออะไร",
-  why: "ทำไมต้องฝึก",
   levels: ["เลเวล 1", "เลเวล 2"],
   know: "รู้เรื่องนี้ดีเมื่อ",
   asks: "พี่จะถามว่า",
+  /** The full sentences under the picture, folded. */
+  inWords: "อ่านแบบเต็ม",
   lessons: "บทเรียนสั้นๆ",
   go: "บินต่อ",
   /** Ends in the next loop's question. */
