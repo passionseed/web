@@ -110,17 +110,22 @@ Big, 27 Dec: "a bit far away, more cinematic, like Denis Villeneuve"; "use reali
 - Near planets and the giant can be tapped. All seven are in "ดาวทั้งหมด".
 - **The whole map** ("ดาวทั้งหมด"; Big, 27 Dec: "i want to view map with all stars too"): `StarMap.tsx`, places in
   `lib/shift-high/voyageMap.ts`. Every planet keeps its place and size for every team, with no order and no number. The map
-  shows one way only: where the team came from, where it is, and dashes to where this loop goes next, with the same in
+  shows one way only: where the team came from, where it is, and dots to where this loop goes next, with the same in
   words above. Every older line at once was a tangle (Big: "so messy lol", "show the trajectory so we know how we are
   gonna move from what planet to what planet"); older loops are in the log. How often a planet was used is in the list.
 - **Flying in depth** (Big: "when moving follow the rocket so the stars should change size like we are going in depth"):
-  each planet has a `depth`, so the map is one view of a real space. `voyageFlight.ts` works out every frame before a
-  flight; `Flight.tsx` draws them on a canvas. It flies when a loop begins and when it ends (with stops, above), from
-  "บินดูเส้นทาง" on the map (with the same stops), and the camera pulls back through it from the home sky to the map.
-  The way is one smooth curve (`voyagePath.ts`) that swings round each planet and ends flying straight at the last one.
-  **The rocket always points along that curve** (Big: "it facing weirdly"), and the dashes are drawn on it. Keeping the
-  planet and its name in the picture is the camera's job alone: it sits above the rocket's back, so the way ahead is up the
-  screen. Every flight can be skipped. With reduced motion nothing flies.
+  the flight looks at the same flat map from behind and above the rocket, so the next planet grows from far off.
+  `voyageFlight.ts` works out every frame before a flight; `Flight.tsx` draws them on a canvas. It flies when a loop begins
+  and when it ends (with stops, above), from "บินดูเส้นทาง" on the map (with the same stops), and the camera pulls back
+  through it from the home sky to the map. Every flight can be skipped. With reduced motion nothing flies.
+- **One line** (Big, 28 Dec: "the rocket trajectory line is still bad"): the map draws and the ship flies the same curve
+  (`voyageRoute.ts`): a string pulled round every planet of the loop, then rounded off and pushed away from planets and
+  names. The rocket points exactly along it, and the camera stands off and turns slowly by itself. The dots end beside the
+  next planet; dots and tail are never drawn on a planet, on the name in sight or on the words at the foot.
+- On which side to pass each planet is worked out beforehand for all 456 ways a loop can go, in `voyageChoices.ts`. After
+  changing a planet's place or size, or anything in `voyageRoute.ts`, run `scripts/shift-high/voyage-ways.ts` (about
+  3 minutes). On the map a name stands under its planet, or on another side when the line needs that room
+  (`voyageNames.ts`).
 - `near-*.webp` are the planets at twice the size, loaded only for a flight (`render-voyage.py near`).
 - To check after a colour change: text contrast on the map and the landing screen (8:1 or better on 27 Dec, at 390 px).
 

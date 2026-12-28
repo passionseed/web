@@ -28,6 +28,8 @@ export const SHARE_FROM = 4;
 /** What a captain does, and who comes along. */
 export const CAPTAIN = {
   does: "กัปตันเลือกคำถาม และเป็นคนคุยกับคนจริง",
+  /** Who picks the captain. DRAFT */
+  who: "ทีมตกลงกันเอง ให้คนที่ยังไม่เคยนำได้ก่อน",
   with: {
     work: "เพื่อนในทีมไปด้วยอย่างน้อย 1 คน",
     post: "ให้เพื่อนอ่านโพสต์ก่อน แล้วช่วยกันอ่านคำตอบ",

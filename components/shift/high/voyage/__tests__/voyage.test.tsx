@@ -28,7 +28,7 @@ import { VoyageShell } from "../VoyageShell";
 const push = jest.fn();
 const replace = jest.fn();
 const back = jest.fn();
-const mockRouter = { push, replace, back };
+const mockRouter = { prefetch: jest.fn(), push, replace, back };
 let mockPath = "/shift-high/voyage";
 jest.mock("next/navigation", () => ({ useRouter: () => mockRouter, usePathname: () => mockPath }));
 

@@ -178,6 +178,7 @@ function PickCaptains({ team, chosen, onChange }: { team: Voyage; chosen: readon
   const toggle = (person: string) => onChange(chosen.includes(person) ? chosen.filter((item) => item !== person) : [...chosen, person].slice(-max));
   return (
     <>
+      <p className={v.who}>{CAPTAIN.who}</p>
       <div className={`${w.picks} ${v.twoLines}`}>
         {people.map((person) => {
           const led = ledBy(team, person);

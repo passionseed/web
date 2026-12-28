@@ -5,20 +5,20 @@
 
 .way { inset: 0; width: 100%; height: 100%; overflow: visible; }
 .way path { fill: none; stroke: #fff; stroke-width: 1.5px; stroke-linecap: round; opacity: 0.45; vector-effect: non-scaling-stroke; }
-/* Still ahead: dashes that run the way we will fly. */
-.way path[data-ahead] { stroke-width: 2px; stroke-dasharray: 5 8; opacity: 0.95; }
+/* Still ahead: the same dots as in flight. They run the way we will fly. */
+.way path[data-ahead] { stroke-width: 3.6px; stroke-dasharray: 0 12; opacity: 0.95; }
 .stop { left: calc(var(--x) * 1cqw); top: calc(var(--y) * 1cqw); width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #fff; }
 .stop[data-ahead] { width: 9px; height: 9px; margin: -4.5px; border: 2px solid #fff; background: var(--bg); }
 
-/* A finger's width at least, name included. The globe's middle is the planet's place. */
-.star { left: calc(var(--x) * 1cqw); top: calc((var(--y) - var(--r)) * 1cqw); display: grid; justify-items: center; align-content: start; gap: 5px; min-width: 64px; min-height: 48px; color: #fff; text-align: center; text-decoration: none; transform: translateX(-50%); }
-.star[data-side="right"] { left: calc((var(--x) - var(--r)) * 1cqw); grid-auto-flow: column; align-items: center; gap: 8px; text-align: left; transform: none; }
+/* A finger's width at least, and the name as well. The globe's middle is the planet's place. */
+.star { left: calc(var(--x) * 1cqw); top: calc(var(--y) * 1cqw); display: grid; place-items: center; min-width: 64px; min-height: 48px; color: #fff; text-decoration: none; transform: translate(-50%, -50%); }
 .globe { position: relative; width: calc(var(--r) * 2cqw); height: calc(var(--r) * 2cqw); }
 .globe img { position: absolute; left: 50%; top: 50%; width: 100%; max-width: none; height: auto; transform: translate(-50%, -50%); filter: brightness(1.18); }
 /* Saturn's ring reaches past its globe. */
 .globe img[data-ringed] { width: 215%; }
 .globe .hole { width: 195%; }
-.name { color: var(--soft); font-size: 14px; line-height: 1.45; white-space: nowrap; }
+/* On the side of its globe that voyageNames.ts found free. */
+.name { position: absolute; left: calc(50% + var(--x) * 1cqw); top: calc(50% + var(--y) * 1cqw); color: var(--soft); font-size: 14px; line-height: 1.45; white-space: nowrap; transform: translate(calc(var(--across) * -100%), calc(var(--down) * -100%)); }
 .star[data-way] .name { color: #fff; font-weight: 600; }
 /* Never used: far from any light. Its name stays easy to read. */
 .star[data-dim] img { filter: brightness(0.7); }
@@ -41,6 +41,6 @@
 .play svg { width: 16px; height: 16px; fill: currentColor; }
 
 @media (prefers-reduced-motion: no-preference) { .way path[data-ahead] { animation: ahead 1.6s linear infinite; } }
-@keyframes ahead { to { stroke-dashoffset: -26; } }
+@keyframes ahead { to { stroke-dashoffset: -24; } }
 /* With less motion nothing flies. The stops are still there to read, one after the other. */
 @media (prefers-reduced-motion: reduce) { .play:not([data-stops]) { display: none; } }

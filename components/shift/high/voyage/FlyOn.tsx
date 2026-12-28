@@ -36,6 +36,7 @@ export function FlyOn() {
   const fromMap = cameFrom === VOYAGE_ROUTES.planets;
   const home = useCallback(() => router.replace(VOYAGE_ROUTES.sky), [router]);
 
+  useEffect(() => router.prefetch(VOYAGE_ROUTES.sky), [router]);
   useEffect(() => {
     if (!ready || plan) return;
     const next = flightFor(team, fromMap);
