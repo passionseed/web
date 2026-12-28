@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ArrowDown, ArrowRight } from "lucide-react";
 
+import { IntentLink } from "@/components/site/IntentLink";
 import { ShiftOpenRound, ShiftPastRound } from "@/components/shift/ShiftCohortCard";
 import { ShiftGalleryMotion } from "@/components/shift/ShiftGalleryMotion";
 import { MetaPixel } from "@/components/shift/MetaPixel";
@@ -186,8 +186,8 @@ export default function ShiftGalleryPage() {
           <section className={`${styles.section} flex flex-col items-start`}>
             {signUp}
             <p className="mt-6 flex flex-wrap gap-x-6">
-              <Link href="/shift/alumni" className="site-link">ดูตาราง session ศิษย์เก่า</Link>
-              <Link href="/port" className="site-link">อ่านคู่มือทำพอร์ต</Link>
+              <IntentLink href="/shift/alumni" className="site-link">ดูตาราง session ศิษย์เก่า</IntentLink>
+              <IntentLink href="/port" className="site-link">อ่านคู่มือทำพอร์ต</IntentLink>
             </p>
           </section>
         </div>

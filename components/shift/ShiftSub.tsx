@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
+import { IntentLink } from "@/components/site/IntentLink";
 import { DEMO_DAY_PHOTOS, demoDayPhotoSources } from "@/components/hackathon/elemental/gallery/demo-day-photos";
 import { GALLERY_PATH } from "@/lib/content/home-winners";
 
@@ -99,7 +99,7 @@ export function ShiftPhoto({ id }: { id: string }) {
         fetchPriority="high"
       />
       <figcaption>
-        <Link href={GALLERY_PATH}>Demo Day · Elemental Hackathon</Link>
+        <IntentLink href={GALLERY_PATH}>Demo Day · Elemental Hackathon</IntentLink>
       </figcaption>
     </figure>
   );

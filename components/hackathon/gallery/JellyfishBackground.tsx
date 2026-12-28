@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { staticFile } from "@/lib/media/static-file";
 
 interface JellyfishConfig {
-  src: string;
+  src: `/${string}`;
   size: number;
   opacity: number;
   flip?: boolean;
@@ -65,7 +66,7 @@ export default function JellyfishBackground() {
     const jellies: JellyState[] = JELLIES.map((cfg) => {
       const el = document.createElement("div");
       el.style.cssText = `position:absolute;pointer-events:none;will-change:transform;`;
-      el.innerHTML = `<img src="${cfg.src}" alt="" style="
+      el.innerHTML = `<img src="${staticFile(cfg.src)}" alt="" style="
         width:${cfg.size}px;height:${cfg.size}px;object-fit:contain;opacity:${cfg.opacity};
         filter:drop-shadow(0 0 16px rgba(145,196,227,0.3));
         ${cfg.flip ? "transform:scaleX(-1);" : ""}
