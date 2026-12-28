@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { LOG_LINES } from "@/lib/content/shift-high/voyage";
+import { LOG_LINES, planetOf } from "@/lib/content/shift-high/voyage";
 import { skillAt, STOP_COPY } from "@/lib/content/shift-high/voyage-skills";
 import { finished, lastTimeAt, type Voyage } from "@/lib/shift-high/voyage";
 
@@ -18,7 +18,7 @@ export function BeforeIt({ team, planet }: { team: Voyage; planet: number }) {
   return (
     <>
       <h1>
-        <small>{STOP_COPY.skill}</small>
+        <small>{`${planetOf(planet).name} · ${STOP_COPY.skill}`}</small>
         {name}
       </h1>
       <Line label={last ? STOP_COPY.deeper : STOP_COPY.first} strong>
@@ -33,7 +33,7 @@ export function AfterIt({ team }: { team: Voyage }) {
   const loop = finished(team).at(-1)!;
   return (
     <>
-      <Line label={LOG_LINES.guess}>{loop.guess}</Line>
+      <Line label={`${planetOf(loop.planets.at(-1)!).name} · ${LOG_LINES.guess}`}>{loop.guess}</Line>
       <h1>
         <small>{LOG_LINES.did[loop.way]}</small>
         {loop.landing!.did}

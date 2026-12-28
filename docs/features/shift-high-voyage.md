@@ -126,7 +126,11 @@ Big, 27 Dec: "a bit far away, more cinematic, like Denis Villeneuve"; "use reali
 - **It has to move** (Big, 28 Dec: "Too little movement"): the next planet is a far light as the ship leaves, nine
   times further off than when it is there, and rushes up in the last third ("More distance, but more speed"); most legs
   take 3 to 4.5 seconds. The last planet slides past close to us, stars stream by at three depths, and the ship pushes
-  off, cruises and brakes. A
+  off, cruises and brakes.
+- **At a planet the camera goes close** (Big, 28 Dec: "When at the planet go closer"): it is as wide as the screen when the
+  ship arrives, and over 8 seconds the camera pushes in until its edge runs across the picture (`pushIn` in `Flight.tsx`,
+  `stopOn` for the sizes). A globe that large would cover the ship, so `globesOf` in `voyageFlight.ts` keeps its edge off
+  the ship: leaving, the ship follows a huge curve that then falls behind. The planet's name is in the words. A
   stop is never a still picture: the ship floats, the stars drift and the planet's ground turns under a light that stays
   (`voyageGlobe.ts`, from the unrolled grounds `spin-*.webp`, drawn by `render-voyage.py spin`). It is drawn at half rate
   there, and not at all in a hidden tab or under อ่านเพิ่ม. The numbers to turn are at the top of `voyageFlight.ts`; the

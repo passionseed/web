@@ -1,12 +1,12 @@
 import type { Voyage } from "../voyage";
-import { BODIES, comeBack, eyeOf, flightOf, type Frame, FRAMES_A_SECOND, type Hop, isHidden, MAP_VIEW, type Room, takeOff } from "../voyageFlight";
+import { BODIES, comeBack, eyeOf, flightOf, type Frame, FRAMES_A_SECOND, type Globe, globesOf, type Hop, MAP_VIEW, type Room, takeOff } from "../voyageFlight";
 import { MAP_HEIGHT, MAP_PLANETS, type Way, wayOf, wayThrough } from "../voyageMap";
 import { SAMPLE_VOYAGES } from "../voyageSample";
 
 const DEGREES = 180 / Math.PI;
 const team = (id: string) => SAMPLE_VOYAGES.find((one) => one.id === id)!;
 /** A phone of 390 by 844, as Flight.tsx measures it. */
-const PHONE: Room = { flying: { left: -37, right: 37, top: -99, bottom: 67.7 }, waiting: { left: -37, right: 37, top: -99, bottom: -6.4 }, globe: 23.2, tail: 20.5 };
+const PHONE: Room = { flying: { left: -37, right: 37, top: -99, bottom: 67.7 }, waiting: { left: -37, right: 37, top: -99, bottom: 8 }, globe: 23.2, tail: 20.5, stop: { aside: 22, y: 8.7, radius: 52.5, nearest: 89.3, gap: 10.3 } };
 const HALF = { wide: 50, high: 108 };
 const turnBetween = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
@@ -75,26 +75,28 @@ it("keeps the rocket in the picture, over the words at the foot", () => {
   }
 });
 
-it.each(samples.map(({ id, ...flight }) => [id, flight] as const))("never has the rocket of team %s over or behind a planet", (_, flight) => {
-  for (const { view, ship, sizes } of following(flight)) {
-    const see = eyeOf(view);
-    const at = see(ship);
-    expect(isHidden(see, ship, sizes)).toBe(false);
-    BODIES.forEach((body, i) => {
-      const seen = see(body);
-      const radius = body.radius * sizes[i];
-      if (seen.depth > radius) expect(Math.hypot(seen.x - at.x, seen.y - at.y)).toBeGreaterThan(radius * seen.scale + 1);
-    });
+/** What of a flight's planets can be seen: those in front of the camera. */
+const inSight = (frame: Frame, closer: number): Globe[] => globesOf(frame, PHONE.stop, { goal: closer, past: closer }).filter(({ n, depth }) => depth > BODIES[n - 1].radius * 0.5);
+
+it("never has the rocket over a planet, on any way, however near the camera has come", () => {
+  let least = Infinity;
+  for (const flight of [...flown, ...samples]) {
+    for (const frame of following(flight)) {
+      const rocket = eyeOf(frame.view)(frame.ship);
+      for (const closer of [0, 1]) for (const { x, y, radius } of inSight(frame, closer)) least = Math.min(least, Math.hypot(x - rocket.x, y - rocket.y) - radius);
+    }
   }
+  // About the length of the rocket.
+  expect(least).toBeGreaterThan(8);
 });
 
 it("flies in depth: the next planet grows from far off, the ship pushes off, cruises and brakes, and the sky never stands still", () => {
   const { way, frames, holds } = samples[0];
-  const seenAt = (n: number, i: number) => BODIES[n - 1].radius * frames[i].sizes[n - 1] * eyeOf(frames[i].view)(BODIES[n - 1]).scale;
+  const seenAt = (n: number, i: number) => globesOf(frames[i], PHONE.stop)[n - 1].radius;
   const first = way.places[1].at as number;
   // A far light as the ship leaves, still small halfway, and then it rushes up.
-  expect(seenAt(first, holds[0]) / seenAt(first, FRAMES_A_SECOND / 2)).toBeGreaterThan(7);
-  expect(seenAt(first, holds[0]) / seenAt(first, Math.round(holds[0] / 2))).toBeGreaterThan(3);
+  expect(seenAt(first, holds[0]) / seenAt(first, FRAMES_A_SECOND / 2)).toBeGreaterThan(12);
+  expect(seenAt(first, holds[0]) / seenAt(first, Math.round(holds[0] / 2))).toBeGreaterThan(4);
   const speeds = frames.slice(0, holds[0]).map(({ speed }) => speed);
   const fastest = speeds.indexOf(Math.max(...speeds)) / speeds.length;
   expect(fastest).toBeGreaterThan(0.2);
@@ -119,27 +121,42 @@ it("begins with a world in the picture, not with an empty sky", () => {
 });
 
 describe("the stops", () => {
-  it("waits once at every planet, still, with the planet whole over the words and the rocket below it", () => {
+  it("waits once at every planet, still, with the planet as wide as the screen and the rocket under it, over the words", () => {
     for (const { way, halts, frames, holds } of flown) {
       expect(holds).toHaveLength(halts.length);
       expect(holds.at(-1)).toBe(frames.length - 1);
       holds.forEach((hold, k) => {
         const { view, ship, stop } = frames[hold];
-        const see = eyeOf(view);
-        const body = BODIES[(way.places[halts[k]].at as number) - 1];
-        const [planet, rocket] = [see(body), see(ship)];
-        const globe = body.radius * planet.scale;
+        const rocket = eyeOf(view)(ship);
+        const n = way.places[halts[k]].at as number;
+        const [planet, closest] = [0, 1].map((closer) => globesOf(frames[hold], PHONE.stop, { goal: closer, past: 0 })[n - 1]);
         expect(stop).toBeCloseTo(1);
-        expect(globe).toBeLessThan(PHONE.globe + 0.1);
-        expect(Math.abs(planet.x) + globe).toBeLessThan(HALF.wide);
-        expect(planet.y - globe).toBeGreaterThan(-HALF.high);
-        expect(Math.max(planet.y + globe, rocket.y)).toBeLessThan(PHONE.waiting.bottom + 1);
-        expect(rocket.y).toBeGreaterThan(planet.y);
+        expect(planet.radius).toBeCloseTo(PHONE.stop.radius, 0);
+        expect(closest.radius).toBeCloseTo(PHONE.stop.nearest, 0);
+        // Its lit side, up and to the left, is in the picture, also from closest by.
+        for (const { x, y, radius } of [planet, closest]) {
+          expect(Math.abs(x - radius * 0.4)).toBeLessThan(HALF.wide);
+          expect(y).toBeGreaterThan(-HALF.high);
+          expect(y + radius).toBeLessThan(rocket.y + 4);
+        }
+        expect(rocket.y).toBeCloseTo(PHONE.stop.y, 0);
         expect(Math.abs(rocket.x)).toBeLessThan(HALF.wide - 12);
         // Nearly still on the frame before, so stopping is no jolt.
         const before = eyeOf(frames[hold - 1].view)(frames[hold - 1].ship);
         expect(Math.hypot(before.x - rocket.x, before.y - rocket.y)).toBeLessThan(0.4);
       });
+    }
+  });
+
+  it("leaves without a jump, whether someone taps at once or after a long look", () => {
+    for (const { frames, holds } of flown) {
+      for (const hold of holds.slice(0, -1)) {
+        for (const closer of [0, 0.5, 1]) {
+          const seen = [0, 1, 2, 3, 4, 5].map((i) => globesOf(frames[hold + i], PHONE.stop, { goal: closer, past: closer })[(i === 0 ? frames[hold].goal.n : frames[hold + i].past.n) - 1]);
+          // The first frames after the tap, in the map's units: 1 is 4 pixels.
+          seen.slice(1).forEach(({ x, y, radius }, i) => expect(Math.hypot(x - seen[i].x, y - seen[i].y) + Math.abs(radius - seen[i].radius)).toBeLessThan(0.8));
+        }
+      }
     }
   });
 

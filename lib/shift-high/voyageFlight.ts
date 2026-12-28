@@ -44,9 +44,13 @@ export function eyeOf({ x, y, turn, lean, far }: View): (point: Point, below?: n
 /** The picture's edges from its middle, in the map's units, without the words at its foot. */
 export type Screen = { left: number; right: number; top: number; bottom: number };
 /** What a flight has of the screen: all of it, and only the part over the words at a stop. `globe`: the largest a planet gets there. */
-export type Room = { flying: Screen; waiting: Screen; globe: number; /** How much of the tail has to be in the picture. */ tail: number };
-const ROOM: Room = { flying: { left: -38, right: 38, top: -95, bottom: 70 }, waiting: { left: -38, right: 38, top: -95, bottom: -20 }, globe: 17, tail: 20 };
+export type Room = { flying: Screen; waiting: Screen; globe: number; /** How much of the tail has to be in the picture. */ tail: number; stop: StopRoom };
+/** At a stop: the ship is `aside` of the middle and at `y`, and the planet `radius` large, `nearest` once the camera has pushed in, always `gap` off the ship. */
+export type StopRoom = { aside: number; y: number; radius: number; nearest: number; gap: number };
+const ROOM: Room = { flying: { left: -38, right: 38, top: -95, bottom: 70 }, waiting: { left: -38, right: 38, top: -95, bottom: -20 }, globe: 17, tail: 20, stop: { aside: 30, y: 10, radius: 52, nearest: 90, gap: 10 } };
 
+/** A planet the ship stops at. `n`: 0 for none. `hand`: which side of the ship it is on, -1 is left. `share`: 1 at the stop, less on the way there and on the way out. */
+export type Berth = { n: number; hand: number; share: number };
 export type Frame = {
   view: View;
   ship: Point;
@@ -62,14 +66,15 @@ export type Frame = {
   until: number;
   /** 1: the still picture of a stop. */
   stop: number;
-  /** The same, but only of the stop the ship is leaving. */
-  left: number;
   /** Against its fastest on this stretch, 0 to 1. */
   speed: number;
   /** How far the stars have streamed by, along the ship's own way. */
   travel: Point;
   /** How large each planet is drawn against its true size, 1 to 7: a far one is small and grows as the ship comes near. */
   sizes: readonly number[];
+  /** The planet it flies to, and the one it comes from. */
+  goal: Berth;
+  past: Berth;
 };
 export type Flight = { frames: Frame[]; route: Route; /** The frame each stop waits at, in order. */ holds: number[] };
 /** From one place on the way to another. `halts`: the places where the ship waits until someone taps, `to` the last of them. */
@@ -110,8 +115,7 @@ function holding(point: Point, spot: Point, turn: number, lean: number, far: num
 /** Where a view has a point, or the edge of the picture on that side when it is outside it or behind the camera. */
 function placeIn(view: View, point: Point): Point {
   const { x, y, depth } = eyeOf(view)(point);
-  if (depth < 2) return { x: 0, y: EDGE.below };
-  return { x: Math.min(EDGE.aside, Math.max(-EDGE.aside, x)), y: Math.min(EDGE.below, Math.max(-EDGE.above, y)) };
+  return { x: Math.min(EDGE.aside, Math.max(-EDGE.aside, x)), y: depth < 2 ? EDGE.below : Math.min(EDGE.below, Math.max(-EDGE.above, y)) };
 }
 const EDGE = { aside: 40, above: 95, below: 66 };
 /** From one view to another. What is `kept` moves straight across the picture meanwhile, so it cannot leave it. */
@@ -140,22 +144,21 @@ const facing = (disc: Disc, { radius, ...spot }: Disc, turn: number): View => ho
 const HOVER: Disc = { x: 0, y: 38, radius: 60 };
 
 /** How far from a planet's middle the ship waits, against its room. */
-const WAITS = 1.3;
+const WAITS = 1.6;
 /** At a stop the rocket is this far off from straight under its planet, in radians. */
 const ASIDE = 0.62;
 /** Half of the turning a stop asks for is left to the rocket, so the camera swings less. */
 const CALM = 0.25;
 
 /** The next planet is this many times further off when the ship leaves than when it is there, and so this many times smaller: a far light for most of the way, and then it rushes up (Big, 28 Dec: "more distance, but more speed"). */
-const GROWS = 9;
+const GROWS = 20;
 /** Planets nobody flies to yet are smaller the further off they are. None gets smaller than this. */
 const FARTHEST = 0.12;
 const FAR_OFF = 9;
-/** One left behind is this much larger than at its stop once it has slid past. No planet but the next one comes closer to the ship than `CLEAR`, in the picture. */
+/** One left behind is this much larger than at its stop once it has slid past. */
 const PASSING = 0.7;
-const CLEAR = 7.5;
-/** At a stop the rocket is drawn larger. */
-const CLEAR_AT_STOP = 12;
+/** One it only flies past gets this large, against one it stops at. */
+const FLOWN_BY = 0.5;
 /** As a flight begins the camera is this much further off, and pushes in. After a stop it comes from close by. */
 const PUSH = 0.32;
 /** It leans into a turn, at most this far, in radians. */
@@ -213,12 +216,17 @@ export function flightOf(way: Way, trip: Trip, room: Room = ROOM): Flight {
     const from = ends[i - 1] ?? begin;
     const turning = turningTimes(route, from, Math.round(ends[i] - from)).reduce((sum, time) => sum + time, 0);
     // A tangled way takes longer: it turns no faster than any other.
-    return Math.max(turning * 1.35, Math.min(LONGEST * past[i], Math.max(SHORTEST, GOING + long / SPEED)));
+    return Math.max(turning * 1.5, Math.min(LONGEST * past[i], Math.max(SHORTEST, GOING + long / SPEED)));
   });
   const { pace, times, views } = flyIn(seconds);
   const legAt = (i: number) => { const k = times.findIndex((time) => i <= time); return k < 0 ? targets.length - 1 : k; };
 
-  const stops = targets.flatMap((i, k) => (halts.includes(i) ? [{ time: times[k], view: fit([pointAt(route, reach[k]), ...tailOf(route, reach[k], discs[k], room)], discs[k], turns[k + 1], room.waiting, room.globe) }] : []));
+  const stops = targets.flatMap((i, k) => {
+    if (!halts.includes(i)) return [];
+    const ship = pointAt(route, reach[k]);
+    const { far, turn } = fit([ship, ...tailOf(route, reach[k], discs[k], room)], discs[k], turns[k + 1], room.waiting, room.globe);
+    return [{ time: times[k], view: holding(ship, { x: -side(k) * room.stop.aside, y: room.stop.y }, turn, LEAN, far) }];
+  });
   const speeds = speedsOf(pace, ends);
   const banks = evened(pace.map((along, i) => wrap(noseAt(route, pace[Math.min(pace.length - 1, i + 9)]) - noseAt(route, pace[Math.max(0, i - 9)])) * 1.1), 14);
   const moves = pace.map((along, i) => {
@@ -229,39 +237,39 @@ export function flightOf(way: Way, trip: Trip, room: Room = ROOM): Flight {
     const ahead = Math.min(1, Math.max(0, (reach[k] - along) / Math.max(1, reach[k] - since)));
     const bank = Math.max(-BANK, Math.min(BANK, banks[i]));
     let view = holding(ship, eyeOf(views[i])(ship), views[i].turn + bank, LEAN, views[i].far * (1 + (k === 0 ? PUSH * ahead : 0)));
-    let [stop, left] = [0, 0];
+    let [coming, leaving] = [0, 0];
     for (const one of stops) {
       const t = (i - one.time) / FRAMES_A_SECOND;
       const share = ease(1 + (t < 0 ? t / TO_STOP : -t / FROM_STOP));
       if (share > 0) view = between(view, one.view, share, ship);
-      stop = Math.max(stop, share);
-      if (t > 0) left = Math.max(left, share);
+      if (t > 0) leaving = Math.max(leaving, share);
+      else coming = Math.max(coming, share);
     }
-    return { along, k, ship, ahead, view, stop, left };
+    return { along, k, ship, ahead, view, coming, leaving };
   });
   /** How large each of the flight's planets is in the picture once the ship is there. */
-  const there = targets.map((_, k) => { const { view } = moves[times[k]]; return eyeOf(view)(discs[k]).scale; });
+  const there = targets.map((i) => room.stop.radius * (halts.includes(i) ? 1 : FLOWN_BY));
   const sizes = BODIES.map((body) => {
     const own = targets.findIndex((i) => places[i].at === body.n);
     const flownPast = places.findIndex(({ at }) => at === body.n) >= 0 && own < 0;
     const beside = own >= 0 ? distanceTo(pointAt(route, reach[own]), body) : body.radius * 1.5 + 8;
-    const raw = moves.map(({ k, ship, ahead, view, stop }) => {
-      const see = eyeOf(view);
-      const [seen, rocket] = [see(body), see(ship)];
-      if (own === k) return Math.min(1, there[k] / (1 + (GROWS - 1) * ahead) / seen.scale);
+    const raw = moves.map(({ k, ship, ahead, view }) => {
+      const wide = body.radius * eyeOf(view)(body).scale;
+      if (own === k) return there[k] / (1 + (GROWS - 1) * ahead) / wide;
       const off = Math.max(0, distanceTo(ship, body) - beside);
-      const past = flownPast || (own >= 0 && own < k);
-      const wished = past ? Math.max(1, ((there[own] ?? seen.scale) * (1 + Math.min(PASSING, off / 30))) / seen.scale) : 1 / (1 + off / FAR_OFF);
-      const free = (distanceTo(seen, rocket) - mix(CLEAR, CLEAR_AT_STOP, stop)) / (body.radius * seen.scale);
-      return Math.max(FARTHEST, Math.min(wished, free));
+      if (flownPast || (own >= 0 && own < k)) return ((there[own] ?? wide) * (1 + Math.min(PASSING, off / 30))) / wide;
+      return Math.max(FARTHEST, 1 / (1 + off / FAR_OFF));
     });
-    return evened(raw, 12);
+    // From stop to stop, so nothing grows on while the ship waits.
+    const parts = [0, ...stops.map(({ time }) => time), raw.length - 1];
+    return [raw[0], ...parts.slice(1).flatMap((to, i) => evened(raw.slice(parts[i], to + 1), 12).slice(1))];
   });
   let travel: Point = { x: 0, y: 0 };
-  const chase = moves.map(({ along, k, ship, view, stop, left }, i): Frame => {
+  const planetAt = (i: number): number => { const one = places[i]?.at; return typeof one === "number" ? one : 0; };
+  const chase = moves.map(({ along, k, ship, view, coming, leaving }, i): Frame => {
     const nose = noseAt(route, along);
     travel = at(travel, nose, (speeds[i] * STREAM) / FRAMES_A_SECOND);
-    return { view, ship, nose, close: 1, leg: targets[k] - 1, along, until: passes[k], stop, left, speed: speeds[i], travel, sizes: sizes.map((size) => size[i]) };
+    return { view, ship, nose, close: 1, leg: targets[k] - 1, along, until: passes[k], stop: Math.max(coming, leaving), speed: speeds[i], travel, sizes: sizes.map((size) => size[i]), goal: { n: planetAt(targets[k]), hand: side(k), share: coming }, past: { n: planetAt(targets[k] - 1), hand: side(Math.max(0, k - 1)), share: leaving } };
   });
 
   const over = bodyAt(places[trip.from].at);
@@ -278,6 +286,7 @@ export function flightOf(way: Way, trip: Trip, room: Room = ROOM): Flight {
   return { frames, route, holds: stops.map(({ time }) => time + off) };
 }
 
+const NONE: Berth = { n: 0, hand: -1, share: 0 };
 const distanceTo = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const at = (from: Point, angle: number, far: number): Point => ({ x: from.x + Math.cos(angle) * far, y: from.y + Math.sin(angle) * far });
 /** Every value becomes the middle of those up to `reach` before and after it. */
@@ -300,7 +309,7 @@ function speedsOf(pace: readonly number[], ends: readonly number[]): number[] {
 /** On the way to a planet, where the ship has it ahead of it and to one side. */
 function waitAt({ points }: Route, disc: Disc, pass: number, since: number): number {
   const beside = Math.hypot(points[pass].x - disc.x, points[pass].y - disc.y);
-  for (let at = pass; at > since; at--) if (Math.hypot(points[at].x - disc.x, points[at].y - disc.y) >= beside * WAITS) return pass === points.length - 1 ? pass : at;
+  for (let at = pass; at > since; at--) if (Math.hypot(points[at].x - disc.x, points[at].y - disc.y) >= beside * WAITS) return at;
   return pass;
 }
 
@@ -310,6 +319,9 @@ const TURN = 1.5;
 const BESIDE = 3;
 /** How much slower it is close to a small planet, where everything is large in the picture. */
 const EVEN = 0.1;
+/** Over this share of the time it gets under way, so what fills the screen at a stop is not torn off. */
+const GENTLY = 0.14;
+const gently = (t: number) => (t < GENTLY ? (t * t) / (2 * GENTLY) : t - GENTLY / 2) / (1 - GENTLY / 2);
 /** It pushes off over this share of the way, cruises, and brakes over that share. */
 const PUSH_OFF = 0.24;
 const BRAKE = 0.3;
@@ -341,7 +353,7 @@ function paceOf(route: Route, begin: number, end: number, discs: readonly Disc[]
   const frames = Math.round(seconds * FRAMES_A_SECOND) + 1;
   let k = 0;
   return Array.from({ length: frames }, (_, i) => {
-    const want = (i / (frames - 1)) * until[count - 1];
+    const want = gently(i / (frames - 1)) * until[count - 1];
     while (k < count - 2 && until[k + 1] < want) k++;
     return begin + k + Math.min(1, (want - until[k]) / (until[k + 1] - until[k]));
   });
@@ -429,19 +441,42 @@ function pullBack(way: Way, over: Place["at"]): Flight {
   const body = bodyAt(over);
   const from = body ? facing(body, HOVER, 0) : MAP_VIEW;
   const { along } = way.places[way.here];
-  const still = { ship: { x: way.ship.x, y: way.ship.y }, nose: (way.ship.turn * Math.PI) / 180, close: 0, leg: way.here, along, until: way.places.at(-1)!.along, stop: 0, left: 0, speed: 0, travel: { x: 0, y: 0 }, sizes: BODIES.map(() => 1) };
+  const still = { ship: { x: way.ship.x, y: way.ship.y }, nose: (way.ship.turn * Math.PI) / 180, close: 0, leg: way.here, along, until: way.places.at(-1)!.along, stop: 0, speed: 0, travel: { x: 0, y: 0 }, sizes: BODIES.map(() => 1), goal: NONE, past: NONE };
   const count = Math.round(PULL_BACK * FRAMES_A_SECOND);
   return { route: way.route, holds: [], frames: Array.from({ length: count + 1 }, (_, i) => ({ ...still, view: between(from, MAP_VIEW, ease(i / count), still.ship) })) };
 }
 
-/** True while a planet stands between the camera and a point. */
-export function isHidden(see: ReturnType<typeof eyeOf>, point: Point, sizes: readonly number[], edge = 0): boolean {
-  const seen = see(point);
-  return BODIES.some((disc, i) => {
-    const body = see(disc);
-    return body.depth > disc.radius * 0.5 && body.depth < seen.depth && Math.hypot(body.x - seen.x, body.y - seen.y) < disc.radius * sizes[i] * body.scale + edge;
+/** A planet in the picture, in the map's units from its middle. `depth`: how far off the camera its true place is. */
+export type Globe = Disc & { n: number; depth: number; /** 1 at its stop. */ close: number };
+/**
+ * Where all seven planets are in the picture. One as large as the screen would lie over the ship, so it gives way: its
+ * edge stays `gap` off the ship, on the side where the planet truly is. So the ship leaves along a huge curve, which
+ * then falls behind. `closer`: how far the camera has pushed in, 0 to 1, on the planet it flies to and on the one it
+ * comes from.
+ */
+export function globesOf({ view, ship, sizes, close, goal, past }: Frame, { nearest, radius, gap }: StopRoom, closer = { goal: 0, past: 0 }): Globe[] {
+  const see = eyeOf(view);
+  const rocket = see(ship);
+  return BODIES.map((body, i) => {
+    const { x, y, scale, depth } = see(body);
+    let [berth, nearer] = [NONE, 0];
+    if (body.n === goal.n) [berth, nearer] = [goal, closer.goal];
+    else if (body.n === past.n) [berth, nearer] = [past, closer.past];
+    const { hand, share } = berth;
+    const large = body.radius * sizes[i] * scale + (nearest - radius) * nearer * share;
+    const [dx, dy] = [x - rocket.x, y - rocket.y];
+    const apart = Math.hypot(dx, dy);
+    const towards = Math.atan2(dy, dx);
+    const angle = towards + wrap((hand < 0 ? OVER.left : OVER.right) - towards) * share;
+    const least = (large + gap) * close;
+    // The larger of the two, without a corner where one takes over from the other.
+    const away = (apart + least + Math.hypot(apart - least, SOFT * close)) / 2;
+    return { n: body.n, x: rocket.x + Math.cos(angle) * away, y: rocket.y + Math.sin(angle) * away, radius: large, depth, close: share };
   });
 }
+const SOFT = 5;
+/** At a stop the planet hangs over the ship so that its lit side, up and to the left, stays in the picture: which way it is from the ship, in radians. */
+const OVER = { left: -Math.PI / 2 - 0.2, right: -Math.PI / 2 + 0.36 };
 
 /** Taking off: the way to this loop's planets, with a stop at each. Null: no loop to fly, or the ship is in the black hole. `first`: loop 1's planets, while a team still has to start it. */
 export function takeOff(team: Voyage, way: Way, first: readonly number[]): Hop | null {

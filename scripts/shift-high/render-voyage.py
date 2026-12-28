@@ -247,13 +247,14 @@ def planets(only=None, name="planet", size=320, quality=84):
 
 def near(only=None):
     """The same bodies twice as sharp, for flying past them."""
-    planets(only, "near", 640, 74)
+    for n in [only] if only else SMALL_TURN:
+        planets(n, "near", 1280 if n == 6 else 640, 74)  # Saturn's ring is seen from closest by
 
 
 def spin(only=None):
     """Each body's ground unrolled, so a flight can turn it under the light (lib/shift-high/voyageGlobe.ts). Grey: the
     app colours it. Upper half: how bright the ground is. Lower half: its slope towards the sun, 0.5 is level."""
-    w, h = 768, 384
+    w, h = 2048, 1024
     uu, vv = np.meshgrid((np.arange(w) + 0.5) / w * 2 * np.pi, ((np.arange(h) + 0.5) / h - 0.5) * np.pi)
     q = np.stack([np.cos(vv) * np.sin(uu), np.sin(vv), np.cos(vv) * np.cos(uu)], -1)
     for n, (_, _, f) in SMALL_TURN.items():
@@ -267,11 +268,11 @@ def spin(only=None):
         slope = (gx * SUN[0] + gy * SUN[1]) * (h / np.pi) * relief * 0.34
         sheet = np.concatenate([np.clip(bright, 0.02, 1), np.clip(slope * 0.5 + 0.5, 0, 1)])
         path = os.path.join(OUT, f"spin-{n}.webp")
-        subprocess.run(["magick", "-size", f"{w}x{h * 2}", "-depth", "8", "gray:-", "-quality", "68", "-define", "webp:method=6", path], input=(sheet * 255).astype(np.uint8).tobytes(), check=True)
+        subprocess.run(["magick", "-size", f"{w}x{h * 2}", "-depth", "8", "gray:-", "-quality", "38" if n in (2, 4) else "60", "-define", "webp:method=6", path], input=(sheet * 255).astype(np.uint8).tobytes(), check=True)
     if only in (None, 6):  # the near half of the ring, to lie over the turning globe
-        size = 640
+        size = 1280
         xx, yy = grid(size * 2, size * 2)
-        L, A = ringed(xx, yy, size, size, 134 * 2, SUN, 0.26, -0.32, 1.28, 2.25, 11, 0.86, front=True, n=6)
+        L, A = ringed(xx, yy, size, size, 134 * 4, SUN, 0.26, -0.32, 1.28, 2.25, 11, 0.86, front=True, n=6)
         half = lambda a: a.reshape(size, 2, size, 2).mean((1, 3))
         a = half(A)
         for family in RAMPS:
