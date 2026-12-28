@@ -137,7 +137,7 @@
   .month > div { display: grid; grid-template-columns: 10em 1fr; }
 }
 @media (hover: hover) {
-  .pill a:hover, .back:hover { color: #fff; }
+  .pill a:not([aria-current]):hover, .back:hover { color: #fff; }
   .more summary:hover { background: rgba(255, 255, 255, 0.08); }
 }
 @media (prefers-reduced-motion: reduce) {
