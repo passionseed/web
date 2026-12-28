@@ -208,7 +208,7 @@ function settle<T extends El>(change: T, before: El | undefined, prior: CanvasAc
 }
 
 /** Whether two JSON values are equal, whatever order their keys are in (Postgres reorders them). */
-export function sameJson(a: unknown, b: unknown): boolean {
+function sameJson(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
   if (Array.isArray(a) !== Array.isArray(b)) return false;

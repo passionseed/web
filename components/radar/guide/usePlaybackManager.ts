@@ -24,12 +24,12 @@
 import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from "react";
 
 export const PLAYBACK_DWELL_MS = 700;
-export const PLAYBACK_PLAY_RATIO = 0.6;
-export const PLAYBACK_PAUSE_RATIO = 0.4;
+const PLAYBACK_PLAY_RATIO = 0.6;
+const PLAYBACK_PAUSE_RATIO = 0.4;
 export const SOUND_ON_STORAGE_KEY = "radar-guide:sound-on";
 
 /** The subset of HTMLVideoElement the manager touches. */
-export type ManagedMedia = Pick<HTMLMediaElement, "muted" | "paused" | "currentTime" | "play" | "pause">;
+type ManagedMedia = Pick<HTMLMediaElement, "muted" | "paused" | "currentTime" | "play" | "pause">;
 
 export interface PlaybackHandle {
   media: ManagedMedia;
@@ -273,7 +273,7 @@ function safeSessionStorage(): Storage | null {
 }
 
 /** False with prefers-reduced-motion or `navigator.connection.saveData`. */
-export function browserCanAutoplayMuted(): boolean {
+function browserCanAutoplayMuted(): boolean {
   if (typeof window === "undefined") return false;
   try {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
@@ -284,7 +284,7 @@ export function browserCanAutoplayMuted(): boolean {
   return connection?.saveData !== true;
 }
 
-export function createBrowserPlaybackManager(): PlaybackManager {
+function createBrowserPlaybackManager(): PlaybackManager {
   return new PlaybackManager({
     storage: safeSessionStorage(),
     canAutoplayMuted: browserCanAutoplayMuted,

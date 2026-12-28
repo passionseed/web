@@ -10,7 +10,7 @@ import { cleanIds, type PitchOrder } from "./pitch-order";
  * elements never overwrite each other. The files are public by URL, so they
  * hold team ids only: no names, no scores.
  */
-export const pitchOrderKey = (element: OwnerElement, edition: string = ELEMENTAL.slug) => `elemental-owners/_pitch-order-${edition}-${element}.json`;
+const pitchOrderKey = (element: OwnerElement, edition: string = ELEMENTAL.slug) => `elemental-owners/_pitch-order-${edition}-${element}.json`;
 
 /** Reads give up after this, so a slow bucket never holds up the judge page. */
 export const PITCH_ORDER_TIMEOUT_MS = 1500;

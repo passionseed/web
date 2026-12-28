@@ -83,8 +83,8 @@ export function CreateRoomButton({ seedId, userId, existingRoom, isCompleted = f
             window.location.href = `/seeds/room/${code}`;
         } catch (error) {
             console.error("Error creating room:", error);
-            const errorMessage = error?.message || 
-                                error?.hint || 
+            const errorMessage = (error as { message?: string })?.message || 
+                                (error as { hint?: string })?.hint || 
                                 JSON.stringify(error) || 
                                 "Failed to create room. Please try again.";
             toast.error(errorMessage);

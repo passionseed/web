@@ -52,7 +52,7 @@ export async function POST(
     }
 
     // Validate points if provided
-    const maxPoints = submission.node_assessments?.points_possible;
+    const maxPoints = (submission.node_assessments as unknown as { points_possible: number | null })?.points_possible;
     if (points_awarded !== null && maxPoints !== null) {
       if (points_awarded > maxPoints) {
         return NextResponse.json({

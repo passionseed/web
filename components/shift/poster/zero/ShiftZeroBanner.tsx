@@ -16,8 +16,8 @@ import { Wordmark } from "@/components/brand/Wordmark";
  * Titles only on the showcase, never names: the students are minors.
  */
 
-export const ZERO_BANNER_W = 1200;
-export const ZERO_BANNER_H = 630;
+const ZERO_BANNER_W = 1200;
+const ZERO_BANNER_H = 630;
 
 const COHORT = SHIFT_COHORT_0;
 

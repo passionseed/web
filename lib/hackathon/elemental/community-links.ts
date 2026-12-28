@@ -68,7 +68,7 @@ export function needsTeammates(
 }
 
 /** The public island page (app/hackathon/island): every team's plot, the element levels and the legend. */
-export const ELEMENTAL_ISLAND_PATH = "/hackathon/island";
+const ELEMENTAL_ISLAND_PATH = "/hackathon/island";
 
 /**
  * The Elemental island on the home: the public island page, live since the
@@ -81,7 +81,7 @@ export function elementalIslandUrl(env: NodeJS.ProcessEnv = process.env): string
 }
 
 /** Where teams book a talk with their problem owner or a mentor (#474). */
-export const ELEMENTAL_MENTORS_PATH = "/hackathon/elemental/mentors";
+const ELEMENTAL_MENTORS_PATH = "/hackathon/elemental/mentors";
 
 /**
  * The mentors page, once it is live: ELEMENTAL_MENTORS_LIVE=1 (or "true").

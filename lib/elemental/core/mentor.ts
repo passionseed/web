@@ -15,13 +15,13 @@ import { isElementKey, type ElementKey } from "./elements";
 export const MENTOR_DAYS = ["2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"] as const;
 
 /** Accepted talks per team the event aims for. */
-export const TALK_GOAL = 2;
+const TALK_GOAL = 2;
 
 /** The 18:00 Bangkok nudge to teams under TALK_GOAL, on these days. */
-export const NUDGE_DAYS = ["2026-12-07", "2026-12-08"] as const;
-export const NUDGE_FROM = "18:00";
+const NUDGE_DAYS = ["2026-12-07", "2026-12-08"] as const;
+const NUDGE_FROM = "18:00";
 /** After this the day's nudge is skipped (a bot that was down all evening doesn't post at night). */
-export const NUDGE_UNTIL = "21:00";
+const NUDGE_UNTIL = "21:00";
 
 /** The web page with the same slots. */
 export const MENTOR_DOOR_PATH = "/hackathon/elemental/mentors";
@@ -203,7 +203,7 @@ export function parseSlotKey(value: unknown): { mentorId: string; slot: string }
  * The SQL codes a booking can fail with, for both the bot and the web.
  * Anything else is a plain failure.
  */
-export const MENTOR_BOOK_ERRORS = [
+const MENTOR_BOOK_ERRORS = [
   "slot_taken",
   "mentor_limit",
   "team_limit",

@@ -48,10 +48,10 @@ const noSleep = async () => undefined;
 
 describe("mentor DM flag", () => {
   test("off unless ELEMENTAL_MENTOR_DM=on", () => {
-    expect(mentorDmOn({})).toBe(false);
-    expect(mentorDmOn({ ELEMENTAL_MENTOR_DM: "off" })).toBe(false);
-    expect(mentorDmOn({ ELEMENTAL_MENTOR_DM: "1" })).toBe(false);
-    expect(mentorDmOn({ ELEMENTAL_MENTOR_DM: " on " })).toBe(true);
+    expect(mentorDmOn({} as unknown as NodeJS.ProcessEnv)).toBe(false);
+    expect(mentorDmOn({ ELEMENTAL_MENTOR_DM: "off" } as unknown as NodeJS.ProcessEnv)).toBe(false);
+    expect(mentorDmOn({ ELEMENTAL_MENTOR_DM: "1" } as unknown as NodeJS.ProcessEnv)).toBe(false);
+    expect(mentorDmOn({ ELEMENTAL_MENTOR_DM: " on " } as unknown as NodeJS.ProcessEnv)).toBe(true);
   });
 
   test("feature does not start while the flag is off", () => {

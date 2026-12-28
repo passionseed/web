@@ -1,0 +1,707 @@
+/* The Next Decade: Healthcare (2026) in its own underwater look: black water, light coming down
+   from the surface at the top, and the event's sea animals. This hackathon's look only; the header
+   and footer stay the site's. */
+
+.sea.sea {
+  --site-ink: #03050a;
+  --site-ink-raised: #0c1620;
+  --site-accent: #91c4e3;
+  --site-accent-ink: #04121c;
+  --site-secondary: #bccbd8;
+  --site-muted: #8b9dad;
+  --site-hair: rgb(145 196 227 / 0.18);
+  --ice: #b5e4f4;
+  background: linear-gradient(to bottom, #0c2b42 0, #071a2a 420px, #03080f 1000px, #03050a 1500px) #03050a no-repeat;
+}
+.sea :global(.site-button) {
+  background: var(--ice);
+}
+@media (hover: hover) {
+  .sea :global(.site-button:hover) {
+    background: #d3f0fa;
+  }
+}
+
+/* Specks sinking through the water, in place of the site's stars. SiteStars moves each layer with
+   the scroll (transform); the sinking uses `translate`, so the two add up. */
+.sea :global(.site-stars-layer) {
+  --tile: 600px;
+  height: calc(100% + 2 * var(--tile)) !important;
+  opacity: 0.95;
+  animation: sink 46s linear infinite;
+}
+.sea :global(.site-stars-layer[data-layer="1"]) {
+  background:
+    radial-gradient(circle at 18% 22%, rgb(181 228 244 / 0.7) 0, transparent 2.6px) 0 0 / 520px 600px,
+    radial-gradient(circle at 76% 64%, rgb(145 196 227 / 0.6) 0, transparent 3.2px) 0 0 / 640px 300px;
+}
+.sea :global(.site-stars-layer[data-layer="2"]) {
+  --tile: 330px;
+  background:
+    radial-gradient(circle at 32% 70%, rgb(181 228 244 / 0.5) 0, transparent 1.8px) 0 0 / 290px 330px,
+    radial-gradient(circle at 84% 18%, rgb(185 166 208 / 0.5) 0, transparent 2px) 0 0 / 370px 165px;
+  animation-duration: 38s;
+}
+.sea :global(.site-stars-layer[data-layer="3"]) {
+  --tile: 170px;
+  background: radial-gradient(circle at 12% 40%, rgb(181 228 244 / 0.35) 0, transparent 1.3px) 0 0 / 130px 170px;
+  animation-duration: 30s;
+}
+@keyframes sink {
+  from {
+    translate: 0 calc(var(--tile) * -1);
+  }
+}
+
+.page {
+  overflow-x: clip;
+  color: var(--site-secondary);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+}
+.section {
+  position: relative;
+  max-width: var(--site-max);
+  margin-inline: auto;
+  padding: 56px 20px;
+}
+@media (min-width: 1024px) {
+  .section {
+    padding-block: 88px;
+  }
+}
+.h2 {
+  font-family: var(--site-font-display);
+  font-size: clamp(30px, 8vw, 48px);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--site-paper);
+  text-wrap: balance;
+}
+.h3 {
+  font-family: var(--site-font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--site-accent);
+}
+.lede {
+  margin-top: 8px;
+  max-width: 32rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* ---------- The animals ---------- */
+
+.creature {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.creature img {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: swim 7s ease-in-out infinite paused;
+}
+.creature[data-swim] img {
+  animation-play-state: running;
+}
+/* A bell squeezes, shoots up, then sinks back open. */
+@keyframes swim {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1, 1);
+  }
+  18% {
+    transform: translate3d(0, 4px, 0) scale(0.955, 1.03);
+  }
+  46% {
+    transform: translate3d(6px, -22px, 0) scale(1.02, 0.985);
+  }
+}
+.creature img[data-animal="moon-jelly"] {
+  animation-duration: 5.4s;
+}
+.creature img[data-animal="sea-angel"] {
+  animation-name: flap;
+  animation-duration: 3.2s;
+}
+@keyframes flap {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(3deg) scaleX(1);
+  }
+  50% {
+    transform: translate3d(0, -16px, 0) rotate(-2deg) scaleX(0.86);
+  }
+}
+.creature img[data-animal="whale"] {
+  animation-name: bob;
+  animation-duration: 5s;
+}
+@keyframes bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg);
+  }
+  50% {
+    transform: translate3d(0, -12px, 0) rotate(3deg);
+  }
+}
+
+/* ---------- First screen ---------- */
+
+.hero {
+  position: relative;
+  display: flex;
+  min-height: calc(100svh - var(--site-nav-h));
+  max-width: 1440px;
+  margin-inline: auto;
+  flex-direction: column;
+  padding: 8px 20px 40px;
+}
+.heroBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: calc(var(--site-max) - 40px);
+  margin-inline: auto;
+}
+.heroBar a {
+  color: var(--site-paper);
+}
+.langs {
+  display: flex;
+}
+.langs button {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--site-muted);
+  transition: color 0.18s, scale 0.18s var(--site-press);
+}
+.langs button[aria-pressed="true"] {
+  color: var(--ice);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+.langs button:active {
+  scale: 0.92;
+}
+.heroBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-block: 120px 24px;
+  text-align: center;
+}
+/* The name lights up like something alive down there, as it did on the original page. */
+.logo {
+  width: min(86vw, 640px);
+  height: auto;
+  filter: drop-shadow(0 0 34px rgb(145 196 227 / 0.42));
+  animation: lightUp 1s ease-out backwards;
+}
+@keyframes lightUp {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+.handwriting {
+  margin-top: 4px;
+  padding-inline: 8px;
+  font-family: var(--font-reenie-beanie), cursive;
+  font-size: clamp(34px, 9.6vw, 56px);
+  line-height: 1.05;
+  color: #fff;
+  text-wrap: balance;
+  animation: write 1.3s 0.5s cubic-bezier(0.6, 0, 0.3, 1) backwards;
+}
+@keyframes write {
+  from {
+    clip-path: inset(-20% 100% -20% 0);
+  }
+  to {
+    clip-path: inset(-20% 0 -20% 0);
+  }
+}
+.heroBody .actions {
+  margin-top: 32px;
+}
+.heroLeft {
+  top: 40px;
+  left: -70px;
+  width: 250px;
+}
+.heroRight {
+  top: 84px;
+  right: -104px;
+  width: 310px;
+  scale: -1 1;
+}
+.heroMoon {
+  bottom: 12px;
+  left: -34px;
+  width: 128px;
+  rotate: 24deg;
+  opacity: 0.6;
+}
+@media (min-width: 1024px) {
+  .heroBody {
+    padding-block: 24px 64px;
+  }
+  .heroLeft {
+    top: 60px;
+    left: 0;
+    width: 380px;
+  }
+  .heroRight {
+    top: 90px;
+    right: -40px;
+    width: 500px;
+  }
+  .heroMoon {
+    bottom: 40px;
+    left: 15%;
+    width: 210px;
+  }
+}
+
+/* ---------- The film ---------- */
+
+.video {
+  position: relative;
+  display: block;
+  width: 340px;
+  max-width: 100%;
+  height: 605px;
+  margin: 28px auto 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--site-ink-raised);
+}
+.video iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.storyMoon {
+  top: 60px;
+  right: -70px;
+  width: 210px;
+}
+@media (min-width: 1024px) {
+  .story {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    align-items: center;
+    gap: 80px;
+  }
+  .story > div {
+    position: relative;
+    align-self: stretch;
+    padding-top: 40px;
+  }
+  .video {
+    margin-top: 0;
+  }
+  .storyMoon {
+    top: 170px;
+    right: auto;
+    left: 90px;
+    width: 430px;
+  }
+}
+
+/* ---------- Tracks ---------- */
+
+.tracks {
+  margin-top: 24px;
+}
+.tracks details {
+  border-top: 1px solid var(--site-hair);
+}
+.tracks details:last-child {
+  border-bottom: 1px solid var(--site-hair);
+}
+.tracks.tracks summary {
+  min-height: 76px;
+  font-family: var(--site-font-display);
+  font-size: clamp(1.25rem, 5vw, 1.75rem);
+  line-height: 1.35;
+  color: var(--track);
+}
+.tracks.tracks summary > svg {
+  color: var(--track);
+}
+.tracks dl {
+  display: grid;
+  gap: 24px 40px;
+  padding: 4px 0 32px;
+}
+.tracks dt {
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--site-paper);
+}
+.tracks dd {
+  margin-top: 6px;
+  font-size: 1rem;
+}
+@media (min-width: 900px) {
+  .tracks dl {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* ---------- Support ---------- */
+
+.support {
+  display: grid;
+  gap: 36px;
+  margin-top: 32px;
+}
+.support li {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  align-items: center;
+  gap: 20px;
+}
+.support svg {
+  width: 100%;
+  height: auto;
+}
+.support p,
+.partners p,
+.afterRows p {
+  margin-top: 4px;
+  font-size: 1rem;
+}
+.supportJelly {
+  top: -190px;
+  right: -150px;
+  width: 280px;
+  opacity: 0.8;
+}
+.joining {
+  display: grid;
+  gap: 32px 64px;
+  margin-top: 56px;
+}
+.joining ul {
+  margin-top: 6px;
+}
+.joining li + li {
+  margin-top: 6px;
+}
+@media (min-width: 900px) {
+  .support {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 48px;
+    margin-top: 48px;
+  }
+  .support li {
+    grid-template-columns: 1fr;
+    align-content: start;
+  }
+  .support svg {
+    width: 210px;
+  }
+  .supportJelly {
+    top: -190px;
+    right: -100px;
+    width: 460px;
+  }
+  .joining {
+    grid-template-columns: 1.4fr 1fr;
+    margin-top: 72px;
+  }
+}
+
+/* ---------- The ring ---------- */
+
+.dialSection {
+  position: relative;
+  height: calc(100svh + var(--steps) * 170px);
+}
+.dialScreen {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  max-width: var(--site-max);
+  margin-inline: auto;
+  overflow: clip;
+  overflow-clip-margin: 200px;
+  padding: calc(var(--site-nav-h) + 20px) 20px 0;
+}
+.dial {
+  --ring: 230px;
+  position: absolute;
+  top: 54%;
+  left: calc(48px + var(--ring));
+}
+.ring {
+  position: absolute;
+  inset: calc(var(--ring) * -1);
+  border: 1px solid rgb(145 196 227 / 0.22);
+  border-radius: 50%;
+}
+.dialNumber {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  font-size: 88px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--ice);
+  text-shadow: 0 0 18px #03050a;
+  will-change: transform, opacity;
+}
+.dialText {
+  position: absolute;
+  left: calc(var(--ring) * -1 + 52px);
+  width: min(calc(100vw - 132px), 340px);
+  translate: 0 -50%;
+  line-height: 1.6;
+  animation: surface 0.35s var(--site-press);
+}
+@keyframes surface {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.dialDate {
+  display: block;
+  font-weight: 600;
+  color: var(--site-accent);
+}
+.dialTitle {
+  margin-block: 2px 6px;
+  font-size: clamp(1.5rem, 6.4vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--site-paper);
+}
+.dialAngel {
+  top: 100px;
+  left: -40px;
+  width: 150px;
+}
+.dialList {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (min-width: 1024px) {
+  .dial {
+    --ring: 420px;
+    left: calc(110px + var(--ring));
+  }
+  .dialNumber {
+    font-size: 150px;
+  }
+  .dialText {
+    left: calc(var(--ring) * -1 + 100px);
+    width: 380px;
+    font-size: 1.125rem;
+  }
+  .dialAngel {
+    top: -210px;
+    left: 130px;
+    width: 300px;
+  }
+}
+
+/* ---------- After, and the ticket ---------- */
+
+.after {
+  display: grid;
+  gap: 48px;
+}
+.afterRows {
+  display: grid;
+  gap: 24px;
+  margin-top: 24px;
+}
+.ticket {
+  --notch: 13px;
+  --tear: 62%;
+  display: grid;
+  grid-template-rows: var(--tear) 1fr;
+  width: 100%;
+  max-width: 420px;
+  min-height: 380px;
+  margin-inline: auto;
+  border-radius: 14px;
+  color: #06202f;
+  background: linear-gradient(160deg, #c9eefa, #91c4e3 60%, #a9a2d6);
+  -webkit-mask: radial-gradient(circle var(--notch) at 0 var(--tear), #0000 98%, #000) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% var(--tear), #0000 98%, #000) 100% 0 / 51% 100% no-repeat;
+  mask: radial-gradient(circle var(--notch) at 0 var(--tear), #0000 98%, #000) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% var(--tear), #0000 98%, #000) 100% 0 / 51% 100% no-repeat;
+  rotate: -3deg;
+  transition: rotate 0.5s var(--site-press);
+}
+@media (hover: hover) {
+  .ticket:hover {
+    rotate: 1deg;
+  }
+}
+.ticket > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+.ticketName {
+  font-size: clamp(2.6rem, 13vw, 4rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  margin-right: -0.06em;
+}
+.ticketFinale {
+  margin-top: 4px;
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+.ticket dl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-inline: 24px;
+  border-top: 2px dashed rgb(6 32 47 / 0.35);
+}
+.ticket dl > div:last-child {
+  text-align: right;
+}
+.ticket dt {
+  font-size: 0.9375rem;
+}
+.ticket dd {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+@media (min-width: 1024px) {
+  .after {
+    grid-template-columns: 1fr 420px;
+    align-items: center;
+    gap: 80px;
+  }
+}
+
+/* ---------- Partners and the way out ---------- */
+
+.partners {
+  display: grid;
+  gap: 28px 64px;
+  margin-top: 28px;
+}
+.partners li {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+}
+.partners img {
+  width: 72px;
+  height: 72px;
+  flex: none;
+  border-radius: 50%;
+}
+@media (min-width: 900px) {
+  .partners {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.sponsors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 32px;
+  margin-top: 18px;
+}
+.sponsors img {
+  width: auto;
+  height: 48px;
+}
+.ending {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 56px 20px 112px;
+  text-align: center;
+}
+.ending .lede {
+  max-width: 40rem;
+}
+
+.ending .actions {
+  margin-top: 28px;
+}
+.whale {
+  position: static;
+  width: 190px;
+  margin-bottom: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sea :global(.site-stars-layer),
+  .creature img,
+  .logo,
+  .handwriting,
+  .dialText {
+    animation: none;
+  }
+  .ticket {
+    transition: none;
+  }
+  .dialSection,
+  .dialScreen {
+    position: relative;
+    height: auto;
+  }
+  .dialScreen {
+    padding-block: 56px;
+  }
+  .dial {
+    display: none;
+  }
+  .dialList {
+    position: static;
+    display: grid;
+    width: auto;
+    height: auto;
+    gap: 20px;
+    margin-top: 24px;
+    clip-path: none;
+  }
+  .dialList strong,
+  .dialList span {
+    display: block;
+  }
+  .dialList strong {
+    color: var(--site-paper);
+  }
+}

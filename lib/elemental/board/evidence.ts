@@ -44,7 +44,7 @@ export function stripPersonLines(text: string): string {
 }
 
 /** Collapses spaces, keeps single line breaks, strips control characters. */
-export function tidyNote(text: string): string {
+function tidyNote(text: string): string {
   return text
     .replace(/\r\n?/g, "\n")
     .replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ")
@@ -84,7 +84,7 @@ export function readBoardEvidence(elements: readonly unknown[] | null | undefine
 }
 
 /** Counted notes per column. */
-export function evidenceNoteCounts(board: BoardEvidenceRead): Record<EvidenceZone, number> {
+function evidenceNoteCounts(board: BoardEvidenceRead): Record<EvidenceZone, number> {
   return Object.fromEntries(
     EVIDENCE_ZONES.map((zone) => [zone, board.read.zones[zone].filter((n) => isEvidenceNote(n, board.texts.get(n.id))).length]),
   ) as Record<EvidenceZone, number>;

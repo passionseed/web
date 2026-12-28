@@ -106,7 +106,7 @@ export async function setStation(
 
 export type TreeVisibility = "mentors" | "link";
 
-export const TREE_VISIBILITIES: readonly TreeVisibility[] = ["mentors", "link"];
+const TREE_VISIBILITIES: readonly TreeVisibility[] = ["mentors", "link"];
 
 export function isTreeVisibility(value: unknown): value is TreeVisibility {
   return typeof value === "string" && (TREE_VISIBILITIES as readonly string[]).includes(value);

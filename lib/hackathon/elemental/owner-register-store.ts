@@ -40,7 +40,7 @@ export async function loadPendingRegistration(id: string): Promise<PendingRegist
 }
 
 /** Whether anything at all is stored under this org's folder. */
-export async function orgFolderExists(org: string): Promise<boolean> {
+async function orgFolderExists(org: string): Promise<boolean> {
   return (await b2.listObjects(`elemental-owners/${org}/`)).length > 0;
 }
 

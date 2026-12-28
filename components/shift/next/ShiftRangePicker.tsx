@@ -13,7 +13,7 @@ import {
   type DateRange,
 } from "@/lib/shift/interest";
 
-import styles from "./shiftNext.module.css";
+import styles from "./nextForm.module.css";
 
 /**
  * Tap a first day, then a last day, to add a free range. Tap inside a range

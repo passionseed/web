@@ -13,7 +13,7 @@
  * S-IVB 18 m; 10.1 m and 6.6 m wide), scaled to the grid.
  */
 
-export const ROCKET_W = 100;
+const ROCKET_W = 100;
 export const ROCKET_H = 560;
 
 export const PART = {
@@ -197,61 +197,6 @@ export function StageOne() {
       <path d="M75.5 508 L98 546 V551 L75.5 546 Z" fill="url(#rk-s1-ink)" />
       {/* Thrust structure skirt. */}
       <rect x="25.5" y="542" width="49" height="4" fill="#2a2c31" />
-    </svg>
-  );
-}
-
-/**
- * Stage 1's F-1 exhaust: a short dark collar at the bells (the turbine
- * exhaust that shields the nozzle walls), then a white-hot core inside a long
- * orange plume with a ragged edge. Static shapes; the scene widens it with
- * altitude and gives it a cheap flicker.
- */
-export function F1Plume() {
-  return (
-    <svg viewBox="0 0 100 200" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="rk-f1-outer" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#ffd9a0" />
-          <stop offset="0.16" stopColor="#ffb24a" />
-          <stop offset="0.5" stopColor="#f2772c" />
-          <stop offset="0.8" stopColor="rgba(196,72,38,0.55)" />
-          <stop offset="1" stopColor="rgba(150,60,40,0)" />
-        </linearGradient>
-        <linearGradient id="rk-f1-core" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#fffef6" />
-          <stop offset="0.55" stopColor="#fff0c2" />
-          <stop offset="1" stopColor="rgba(255,240,194,0)" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M22 6 C17 30 12 52 13 74 C9 92 14 108 11 126 C14 146 20 160 24 176 C31 188 40 196 50 200 C60 196 69 188 76 176 C80 160 86 146 89 126 C86 108 91 92 87 74 C88 52 83 30 78 6 Z"
-        fill="url(#rk-f1-outer)"
-      />
-      <path d="M31 8 C29 34 33 62 40 96 C43 108 47 116 50 120 C53 116 57 108 60 96 C67 62 71 34 69 8 Z" fill="url(#rk-f1-core)" />
-      <path d="M22.5 0 H77.5 L76 8 C62 13 38 13 24 8 Z" fill="#2b2119" opacity="0.92" />
-    </svg>
-  );
-}
-
-/** A J-2's exhaust in thin air: almost colourless, a pale core inside a wide, faint skirt. */
-export function J2Plume() {
-  return (
-    <svg viewBox="0 0 100 200" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="rk-j2-skirt" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="rgba(224,236,255,0.6)" />
-          <stop offset="0.45" stopColor="rgba(176,206,255,0.26)" />
-          <stop offset="1" stopColor="rgba(150,190,255,0)" />
-        </linearGradient>
-        <linearGradient id="rk-j2-core" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="0.5" stopColor="rgba(220,236,255,0.75)" />
-          <stop offset="1" stopColor="rgba(220,236,255,0)" />
-        </linearGradient>
-      </defs>
-      <path d="M30 0 C20 46 9 104 2 200 L98 200 C91 104 80 46 70 0 Z" fill="url(#rk-j2-skirt)" />
-      <path d="M41 0 C39 30 43 62 47 96 L53 96 C57 62 61 30 59 0 Z" fill="url(#rk-j2-core)" />
     </svg>
   );
 }

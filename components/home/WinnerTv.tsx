@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { ArrowRight } from "lucide-react";
 
+import { IntentLink } from "@/components/site/IntentLink";
 import { HOME_GALLERY } from "@/lib/content/home";
 import { winnerColor, winnerHref, winnerImage, type HomeWinner } from "@/lib/content/home-winners";
 
@@ -71,11 +71,11 @@ export function WinnerTv({ winners }: { winners: readonly HomeWinner[] }) {
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-center lg:gap-12">
       <div className="home-tv">
-        <Link href={winnerHref(winner)} className="home-tv-screen" aria-label={`${HOME_GALLERY.open}: ${winner.project}`}>
+        <IntentLink href={winnerHref(winner)} className="home-tv-screen" aria-label={`${HOME_GALLERY.open}: ${winner.project}`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- already sized, and images are not optimized here */}
           <img src={winnerImage(winner)} width={880} height={495} alt="" loading="lazy" decoding="async" className="block h-full w-full object-cover" />
           {tuning && <span aria-hidden="true" className="home-tv-static" />}
-        </Link>
+        </IntentLink>
         <div role="radiogroup" aria-label={HOME_GALLERY.keys} className="home-tv-keys">
           <span aria-hidden="true" className="home-tv-drop" style={drop}>
             <span key={aim} className="home-tv-drop-glass" />
@@ -107,10 +107,10 @@ export function WinnerTv({ winners }: { winners: readonly HomeWinner[] }) {
       </div>
       <div className="mt-4 min-h-[104px] lg:mt-0" aria-live="polite">
         <h3>
-          <Link href={winnerHref(winner)} className="home-link home-tv-name">
+          <IntentLink href={winnerHref(winner)} className="home-link home-tv-name">
             {winner.project}
             <ArrowRight aria-hidden="true" />
-          </Link>
+          </IntentLink>
         </h3>
         <p className="home-soft text-base leading-relaxed">{winner.what}</p>
       </div>

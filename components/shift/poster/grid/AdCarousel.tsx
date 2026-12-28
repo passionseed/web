@@ -278,7 +278,7 @@ export function AdPanorama({ hook = "student", id }: { hook?: AdHook; id?: strin
 export const AD_CARD_COUNT = AD_CARDS;
 
 /** Screenshot id: shift-ad-1-student, shift-ad-1-parent, shift-ad-2 ... */
-export const adCardId = (index: number, hook: AdHook) =>
+const adCardId = (index: number, hook: AdHook) =>
   index === 0 ? `shift-ad-1-${hook}` : `shift-ad-${index + 1}`;
 
 /** One 1080x1350 card: the panorama seen through its window. */

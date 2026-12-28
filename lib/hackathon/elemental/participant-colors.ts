@@ -11,7 +11,7 @@ export const SERIES = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#
 /** "Other", "No tracked link", "Not paid yet". */
 export const NEUTRAL = "#64748b";
 /** "Not asked yet": people from before a question existed. */
-export const QUIET = "#334155";
+const QUIET = "#334155";
 /** Sequential (heatmap): one hue, transparent to full. */
 export const SEQUENTIAL_RGB = "51 140 237";
 

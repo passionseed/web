@@ -109,7 +109,7 @@ const DAY_MS = 24 * 3600 * 1000;
  * Whole days from today (Bangkok) to kickoff. Zero on kickoff day, negative
  * after it. Same Bangkok day as `islandSeasonPhase`.
  */
-export function daysUntilKickoff(now: Date = new Date()): number {
+function daysUntilKickoff(now: Date = new Date()): number {
   const today = new Date(now.getTime() + 7 * 3600 * 1000)
     .toISOString()
     .slice(0, 10);

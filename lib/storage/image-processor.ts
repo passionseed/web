@@ -37,7 +37,7 @@ export const SUPPORTED_IMAGE_TYPES = [
   'image/tiff'
 ] as const;
 
-export type SupportedImageType = typeof SUPPORTED_IMAGE_TYPES[number];
+type SupportedImageType = typeof SUPPORTED_IMAGE_TYPES[number];
 
 // Maximum file size (10MB)
 export const MAX_FILE_SIZE = 10 * 1024 * 1024;

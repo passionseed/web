@@ -31,7 +31,7 @@ export interface IslandConsent {
   parentSaidNo: boolean;
 }
 
-export interface WalletSummary {
+interface WalletSummary {
   /** Awards are live. */
   live: boolean;
   /** Redemption is live. */

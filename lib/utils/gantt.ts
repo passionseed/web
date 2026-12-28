@@ -1,20 +1,4 @@
-import {
-  addDays,
-  addMonths,
-  differenceInDays,
-  startOfDay,
-  endOfDay,
-  startOfWeek,
-  endOfWeek,
-  startOfMonth,
-  endOfMonth,
-  eachDayOfInterval,
-  eachWeekOfInterval,
-  eachMonthOfInterval,
-  format,
-  min,
-  max,
-} from "date-fns";
+import { addDays, addMonths, differenceInDays, startOfDay, endOfDay, startOfMonth, endOfMonth, eachDayOfInterval, eachWeekOfInterval, eachMonthOfInterval, format, min, max } from "date-fns";
 import { ProjectMilestone } from "@/types/journey";
 
 export type ZoomLevel = "day" | "week" | "month" | "quarter";
@@ -143,7 +127,7 @@ export function snapToGrid(date: Date, zoomLevel: ZoomLevel): Date {
  * Get the scale factor (pixels per day) for a given zoom level
  * This determines how much horizontal space each day takes up
  */
-export function getZoomScaleFactor(zoomLevel: ZoomLevel): number {
+function getZoomScaleFactor(zoomLevel: ZoomLevel): number {
   switch (zoomLevel) {
     case "day":
       return 40; // 40 pixels per day

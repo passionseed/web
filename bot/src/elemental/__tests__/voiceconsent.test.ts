@@ -80,9 +80,9 @@ describe("posting once per edition (ELEMENTAL_VOICE_NOTICE_POST)", () => {
   afterEach(() => jest.restoreAllMocks());
 
   it("is off unless the flag names an edition", () => {
-    expect(noticePostEdition({})).toBeNull();
-    expect(noticePostEdition({ ELEMENTAL_VOICE_NOTICE_POST: " " })).toBeNull();
-    expect(noticePostEdition({ ELEMENTAL_VOICE_NOTICE_POST: "elemental-2026" })).toBe("elemental-2026");
+    expect(noticePostEdition({} as unknown as NodeJS.ProcessEnv)).toBeNull();
+    expect(noticePostEdition({ ELEMENTAL_VOICE_NOTICE_POST: " " } as unknown as NodeJS.ProcessEnv)).toBeNull();
+    expect(noticePostEdition({ ELEMENTAL_VOICE_NOTICE_POST: "elemental-2026" } as unknown as NodeJS.ProcessEnv)).toBe("elemental-2026");
   });
 
   it("claims, sends, records; after a restart the claim says posted and nothing is sent again", async () => {

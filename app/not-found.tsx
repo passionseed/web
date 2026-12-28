@@ -12,8 +12,9 @@ export default function NotFound() {
     <SiteChrome src="not-found" underNav stars>
       <main className="site-lost site-wrap" lang="th">
         <div className="site-lost-rocket" aria-hidden="true">
+          {/* Lazy: every page carries this one, and an eager picture in it is preloaded everywhere. */}
           {/* eslint-disable-next-line @next/next/no-img-element -- already sized WebP */}
-          <img src="/shift-high/scene/rocket-body.webp" alt="" width={280} height={80} />
+          <img src="/shift-high/scene/rocket-body.webp" alt="" loading="lazy" width={280} height={80} />
         </div>
         <h1 className="site-first-title">ไม่พบหน้านี้</h1>
         <nav aria-label="ไปหน้าอื่น" className="mt-7 flex flex-col items-center gap-3">

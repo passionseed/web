@@ -2,19 +2,20 @@
 
 import "./site.css";
 
-import Image from "next/image";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 
+import { IntentLink } from "@/components/site/IntentLink";
 import { LeadButton } from "@/components/home/LeadButton";
 import { UserNav } from "@/components/user-nav";
 import { SITE_NAV_LINKS, type HomeLink as HomeLinkItem } from "@/lib/content/site";
 import type { LeadCta } from "@/lib/content/home-lead";
 import { createClient } from "@/utils/supabase/client";
 import { onSkyFrame } from "@/components/shift/high/map/frame";
+import { LogoMark } from "@/components/brand/LogoMark";
 import { Wordmark } from "@/components/brand/Wordmark";
+import { staticFile } from "@/lib/media/static-file";
 
 function useSignedInUser() {
   const [user, setUser] = useState<User | null>(null);
@@ -38,19 +39,19 @@ function isCurrent(pathname: string, href: string, links: HomeLinkItem[] = SITE_
 
 function HomeLink({ onClick }: { onClick?: () => void }) {
   return (
-    <Link href="/" onClick={onClick} className="site-glass site-glass-pill gap-2.5 pl-2 pr-4" aria-label="passionseed หน้าแรก">
-      <Image src="/passion-seed-logo.png" alt="" width={30} height={30} unoptimized />
+    <IntentLink href="/" onClick={onClick} className="site-glass site-glass-pill gap-2.5 pl-2 pr-4" aria-label="passionseed หน้าแรก">
+      <LogoMark />
       <Wordmark className="text-lg" style={{ color: "var(--site-paper)" }} />
-    </Link>
+    </IntentLink>
   );
 }
 
 function AccountLink({ user }: { user: User | null }) {
   if (user) return <UserNav user={user} />;
   return (
-    <Link href="/login" className="site-nav-link">
+    <IntentLink href="/login" className="site-nav-link">
       เข้าสู่ระบบ
-    </Link>
+    </IntentLink>
   );
 }
 
@@ -79,23 +80,23 @@ function MobileMenu({
       <ul className="flex flex-col">
         {SITE_NAV_LINKS.map((link) => (
           <li key={link.href} className="site-menu-item" style={step()}>
-            <Link
+            <IntentLink
               href={link.href}
               onClick={onClose}
               aria-current={isCurrent(pathname, link.href) ? "page" : undefined}
               className="site-menu-link font-kodchasan"
             >
               {link.label}
-            </Link>
+            </IntentLink>
           </li>
         ))}
         <li className={`site-menu-item ${user ? "pt-5" : ""}`} style={step()}>
           {user ? (
             <UserNav user={user} />
           ) : (
-            <Link href="/login" onClick={onClose} className="site-menu-link site-menu-link-quiet">
+            <IntentLink href="/login" onClick={onClose} className="site-menu-link site-menu-link-quiet">
               เข้าสู่ระบบ
-            </Link>
+            </IntentLink>
           )}
         </li>
       </ul>
@@ -157,7 +158,7 @@ function RocketLink({ href, label }: { href: string; label: string }) {
   };
 
   return (
-    <Link
+    <IntentLink
       href={href}
       onClick={onClick}
       aria-label={label}
@@ -168,13 +169,14 @@ function RocketLink({ href, label }: { href: string; label: string }) {
       <span aria-hidden="true" className="site-nav-rocket-art">
         <span className="site-nav-rocket-fly">
           <span className="site-nav-rocket-trail" />
+          {/* Lazy, because phones hide this button and should not download its art. */}
           {/* eslint-disable-next-line @next/next/no-img-element -- tiny fixed art, already sized WebP */}
-          <img src="/shift-high/scene/rocket-plume.webp" alt="" className="site-nav-rocket-plume" />
+          <img src={staticFile("/shift-high/scene/rocket-plume-nav.webp")} alt="" loading="lazy" className="site-nav-rocket-plume" />
           {/* eslint-disable-next-line @next/next/no-img-element -- tiny fixed art, already sized WebP */}
-          <img src="/shift-high/scene/rocket-body.webp" alt="" className="site-nav-rocket-hull" />
+          <img src={staticFile("/shift-high/scene/rocket-body-nav.webp")} alt="" loading="lazy" className="site-nav-rocket-hull" />
         </span>
       </span>
-    </Link>
+    </IntentLink>
   );
 }
 
@@ -238,13 +240,13 @@ export function SiteNav({ cta }: { cta: LeadCta }) {
           <ul className="site-glass site-glass-pill gap-6 px-6">
             {DESKTOP_LINKS.map((link) => (
               <li key={link.href}>
-                <Link
+                <IntentLink
                   href={link.href}
                   aria-current={isCurrent(pathname, link.href, DESKTOP_LINKS) ? "page" : undefined}
                   className="site-nav-link"
                 >
                   {link.label}
-                </Link>
+                </IntentLink>
               </li>
             ))}
             <li>

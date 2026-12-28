@@ -7,11 +7,11 @@ import type { User } from "@supabase/supabase-js";
  * lib/supabase/elemental-team-notes.ts.
  */
 
-export const TEAM_NOTES_PATH = "/hackathon/elemental/team-notes";
+const TEAM_NOTES_PATH = "/hackathon/elemental/team-notes";
 export const teamNotesHref = (teamId: string) => `${TEAM_NOTES_PATH}/${teamId}`;
 
 export const NOTE_MAX = 2000;
-export const AUTHOR_NAME_MAX = 80;
+const AUTHOR_NAME_MAX = 80;
 
 /**
  * The two kinds of note (HAC-118). A memo is for staff and mentors only and

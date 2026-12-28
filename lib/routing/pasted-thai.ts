@@ -34,7 +34,6 @@ export const SHARED_PAGES = [
   "/radar",
   "/radar/*",
   "/radar/skills/*",
-  "/support",
   "/talent",
   "/techseed",
   "/whiteboard",
