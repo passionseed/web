@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import styles from "./theme.module.css";
+import { staticFile } from "@/lib/media/static-file";
 
 /**
  * The planet, drawn once as an image (planet.webp) that scrolls with the page itself.
@@ -86,7 +87,7 @@ export function SceneBackdrop() {
       <picture>
         {/* wide screens draw a smaller planet (--planet in theme.module.css) */}
         <source media="(min-aspect-ratio: 5/4)" srcSet="/shift-high/scene/planet-wide.webp" />
-        <img ref={ref} className={styles.planet} src="/shift-high/scene/planet.webp" alt="" decoding="async" />
+        <img ref={ref} className={styles.planet} src={staticFile("/shift-high/scene/planet.webp")} alt="" decoding="async" />
       </picture>
     </div>
   );
