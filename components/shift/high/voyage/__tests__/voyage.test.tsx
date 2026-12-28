@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 
 import { VOYAGE_SAFETY } from "@/lib/content/shift-high/safety";
 import { FIRST_LOOP, NOT_YET, OK_COPY, OPENERS, PLANETS, PROMPTS } from "@/lib/content/shift-high/voyage";
+import { skillAt } from "@/lib/content/shift-high/voyage-skills";
 import { wayOf } from "@/lib/shift-high/voyageMap";
 import { SAMPLE_VOYAGES } from "@/lib/shift-high/voyageSample";
 import { stretchOf } from "@/lib/shift-high/voyageScene";
@@ -98,6 +99,7 @@ describe("the student side", () => {
     const canvas = jest.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(nothing as never);
     const decode = HTMLImageElement.prototype.decode;
     HTMLImageElement.prototype.decode = () => Promise.resolve();
+    window.matchMedia = (() => ({ matches: false })) as never;
     let first: FrameRequestCallback | null = null;
     const frames = jest.spyOn(window, "requestAnimationFrame").mockImplementation((call) => {
       first ??= call;
@@ -111,13 +113,85 @@ describe("the student side", () => {
     view.unmount();
     canvas.mockRestore();
     frames.mockRestore();
+    delete (window as Partial<Window>).matchMedia;
     HTMLImageElement.prototype.decode = decode;
   });
 
-  it("goes straight home when nothing can fly: less motion, or the ship is already there", () => {
+  describe("the stops of a flight", () => {
+    // With less motion (jsdom has no media queries) nothing flies: each stop is a still picture, one tap apart.
+    const { decode } = HTMLImageElement.prototype;
+    let canvas: jest.SpyInstance;
+    beforeEach(() => {
+      const nothing = new Proxy({ canvas: document.createElement("canvas"), measureText: () => ({ width: 80 }) } as Record<string, unknown>, { get: (own, key) => (key in own ? own[key as string] : jest.fn()), set: () => true });
+      canvas = jest.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(nothing as never);
+      HTMLImageElement.prototype.decode = () => Promise.resolve();
+    });
+    afterEach(() => {
+      canvas.mockRestore();
+      HTMLImageElement.prototype.decode = decode;
+    });
+    const at = (name: string) => screen.findByRole("region", { name });
+
+    it("taking off, shows a skill, its goal and one thing to try at each planet, then goes home", async () => {
+      show(<FlyOn />);
+      for (const n of FIRST_LOOP.planets) {
+        const card = await at(PLANETS[n - 1].name);
+        const { name, goal, tasks } = skillAt(n);
+        expect(card).toHaveTextContent(name);
+        expect(card).toHaveTextContent(goal);
+        expect(card).toHaveTextContent(tasks[0]);
+        expect(card).not.toHaveTextContent(/เลเวล|ครั้งที่แล้ว/);
+        expect(letters(card)).toBeLessThan(190);
+        expect(screen.getByRole("button", { name: "บินต่อ" })).toHaveFocus();
+        tap("บินต่อ");
+      }
+      await waitFor(() => expect(replace).toHaveBeenCalledWith("/shift-high/voyage"));
+    });
+
+    it("at a planet it has been to, shows what the mentor saw, a harder thing and how it went last time", async () => {
+      as("three");
+      show(<FlyOn />);
+      const card = await at(PLANETS[4].name);
+      expect(card).toHaveTextContent("เอช ได้เลเวล 1 · พี่สมมติ 2 เห็นว่า");
+      expect(card).toHaveTextContent("นั่งดูเงียบๆ จนจบ ไม่บอกใบ้เลย");
+      expect(card).toHaveTextContent(PLANETS[4].deeper);
+      expect(card).toHaveTextContent("พิมพ์เอง 9 ใบ");
+      expect(card).not.toHaveTextContent(skillAt(5).goal);
+      tap("บินต่อ");
+      expect(await at(PLANETS[5].name)).toHaveTextContent(PLANETS[5].first);
+    });
+
+    it("coming back, stops once with the guess next to what happened, and leads to the next question", async () => {
+      as("one");
+      show(<FlyOn />);
+      const card = await at(PLANETS[4].name);
+      for (const line of ["คนย้ายมาใหม่อยากได้แผนที่โรงเรียนในมือถือ", "ลองใช้ภาพแผนที่แล้วยังไปผิดตึก", "ที่ขาดคือชื่อตึกในตาราง", "เจอคนจริงมาแล้ว 1 ครั้ง"]) expect(card).toHaveTextContent(line);
+      tap("เรายังไม่รู้อะไรอีก");
+      expect(replace).toHaveBeenCalledWith("/shift-high/voyage/plan");
+      cleanup();
+      show(<PlanLoop />);
+      expect(asked()).toContain("ข้อไหนที่เรายังเดาอยู่");
+    });
+
+    it("can be skipped at a stop", async () => {
+      show(<FlyOn />);
+      await at(PLANETS[0].name);
+      tap("ข้าม");
+      expect(replace).toHaveBeenCalledWith("/shift-high/voyage");
+    });
+
+    it("goes straight home when there is no loop to fly", () => {
+      as("stuck");
+      show(<FlyOn />);
+      expect(replace).toHaveBeenCalledWith("/shift-high/voyage");
+    });
+  });
+
+  it("flies the way with its stops from the map, on a page of its own", () => {
     as("three");
-    show(<FlyOn />);
-    expect(replace).toHaveBeenCalledWith("/shift-high/voyage");
+    show(<AllPlanets />);
+    tap("บินดูเส้นทาง");
+    expect(push).toHaveBeenCalledWith("/shift-high/voyage/fly");
   });
 
   it("puts the black hole on the map only for a team that is in it", () => {
@@ -236,12 +310,14 @@ describe("the student side", () => {
     expect(screen.getByRole("link", { name: "เปลี่ยนคน วัน หรือวิธี" })).toHaveAttribute("href", "/shift-high/voyage/plan");
     expect(saved("three").loops[3].landing).toBeNull();
     tap("เราเห็นเขาทำ");
+    expect(asked()).toBe("ได้เจอกี่คน");
+    tap("2");
     // What the team guessed sits right above what happened.
     expect(screen.getByText("ครูจะเปิดใช้เองวันจันทร์")).toBeInTheDocument();
     say("เปิดใช้เองตอนเช้า");
     say("เขาใช้เองได้แล้ว");
     tap("ปิดรอบที่ 4");
-    expect(saved("three").loops[3].landing).toMatchObject({ did: "เปิดใช้เองตอนเช้า", think: "เขาใช้เองได้แล้ว" });
+    expect(saved("three").loops[3].landing).toMatchObject({ people: 2, did: "เปิดใช้เองตอนเช้า", think: "เขาใช้เองได้แล้ว" });
   });
 
   it("does not let a team rewrite its guess once it has been there, here or through the plan", () => {
@@ -252,6 +328,7 @@ describe("the student side", () => {
     loop.unmount();
     const land = show(<LandLoop />);
     tap("เราเห็นเขาทำ");
+    tap("1");
     say("เปิดใช้เองตอนเช้า");
     say("เขาใช้เองได้แล้ว");
     expect(screen.queryByRole("button", { name: /เราเดาว่า/ })).toBeNull();
@@ -368,5 +445,40 @@ describe("the mentor side", () => {
     window.sessionStorage.setItem(VOYAGE_KEY, JSON.stringify({ ...JSON.parse(window.sessionStorage.getItem(VOYAGE_KEY)!), mineId: "one" }));
     show(<VoyageLog />);
     expect(screen.getByText("เขาไปผิดตึกตอนไหน")).toBeInTheDocument();
+  });
+
+  it("gives a level to several students at once, only with what the mentor saw, and the team reads it", () => {
+    const view = show(<MentorBrief id="one" />);
+    // Nothing more to fill in until a student is picked, and nothing has to be.
+    expect(screen.getAllByRole("textbox")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "ส่งให้ทั้งทีม" })).toBeDisabled();
+    tap("ซี");
+    tap("ดี");
+    // The skills of this loop's planets and the two of every loop.
+    for (const name of ["หาคนที่ใช่มาคุย", "ทดสอบก่อนสร้าง", "ให้คนจริงลองใช้", "จับสมมติฐาน", "ช่วยทีมอื่น"]) expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "สร้างด้วย AI" })).toBeNull();
+    tap("ให้คนจริงลองใช้");
+    tap(/^เลเวล 1/);
+    tap("ส่งให้ทั้งทีม");
+    expect(screen.getByRole("alert")).toHaveTextContent("เห็นน้องทำอะไร");
+    expect(screen.getByRole("button", { name: "ส่งให้ทั้งทีม" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("พี่เห็นน้องทำอะไร"), { target: { value: "ยืนดูเฉยๆ จนเขาหาห้องเจอเอง" } });
+    tap("ส่งให้ทั้งทีม");
+    expect(saved("one").loops[0].replies[0]).toMatchObject({ text: "", level: { who: ["ซี", "ดี"], skill: "user-test", level: 1, saw: "ยืนดูเฉยๆ จนเขาหาห้องเจอเอง" } });
+    view.unmount();
+    window.sessionStorage.setItem(VOYAGE_KEY, JSON.stringify({ ...JSON.parse(window.sessionStorage.getItem(VOYAGE_KEY)!), mineId: "one" }));
+    show(<VoyageLog />);
+    expect(screen.getByText("ซี ดี ได้เลเวล 1 ให้คนจริงลองใช้")).toBeInTheDocument();
+  });
+
+  it("uses none of our own words for things", () => {
+    const list = show(<MentorTeams />);
+    expect(list.container).not.toHaveTextContent(/หลุมดำ|กัปตัน|บิน|ดาว/);
+    list.unmount();
+    for (const { id } of SAMPLE_VOYAGES) {
+      const brief = show(<MentorBrief id={id} />);
+      expect(brief.container).not.toHaveTextContent(/หลุมดำ|กัปตัน|กำลังบิน/);
+      brief.unmount();
+    }
   });
 });

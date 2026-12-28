@@ -17,7 +17,7 @@ export type Path = {
 
 /** How many of a planet's radii from its middle the ship goes round it, and stops before it. */
 const ROUND = 2.2;
-const BEFORE = 2.4;
+export const BEFORE = 2.4;
 /** Other planets are given this much room. */
 const ROOM = 1.5;
 /** Points between two stops while the curve is shaped. */
@@ -83,6 +83,7 @@ function leave(from: Vec, to: Vec, bodies: readonly Body[]): Knot[] {
     { at: turn, way: unit(across(unit(less(to, turn)), unit(less(turn, home.at)))), reach },
   ];
 }
+
 export const nearest = (to: Vec, bodies: readonly Body[]): Body => bodies.reduce((best, one) => (size(less(one.at, to)) - one.radius < size(less(best.at, to)) - best.radius ? one : best));
 
 const bezier = (a: Vec, b: Vec, c: Vec, d: Vec, t: number): Vec => {
@@ -141,22 +142,26 @@ const pointOf = (points: readonly Vec[], at: number): Vec => {
   return mix(points[i], points[i + 1], k - i);
 };
 export const pointAt = ({ points }: Path, at: number): Vec => pointOf(points, at);
-/** The way the ship flies there. A few points to both sides, so it turns as smoothly as it flies. */
-export function headingAt({ points }: Path, at: number): Vec {
-  const reach = 2;
+/** The way the ship flies there, from `reach` points before to as many after. */
+export function headingAt({ points }: Path, at: number, reach = 2): Vec {
   const [a, b] = [Math.max(0, at - reach), Math.min(points.length - 1, at + reach)];
   return unit(less(pointOf(points, b), pointOf(points, a)));
 }
 
 /** The most the ship turns in a second, in radians. */
 const TURN = 1.7;
-/** How far along the ship is at every frame, in points: slower round a planet, never still on the way, gentle at both ends. */
-export function paceOf(path: Path, bodies: readonly Body[], seconds: number, framesASecond: number): number[] {
+/** It brakes for a stop over this many points, and is this slow, against full speed, right at it. */
+const BRAKE = 70;
+const CRAWL = 0.03;
+/** How far along the ship is at every frame, in points: slower round a planet, gentle at both ends, and nearly still at each of `halts`. */
+export function paceOf(path: Path, bodies: readonly Body[], halts: readonly number[], seconds: number, framesASecond: number): number[] {
   const { points } = path;
   const frames = Math.round(seconds * framesASecond) + 1;
   const steps = points.map((at, i) => {
     const near = Math.min(...bodies.map(({ at: middle, radius }) => size(less(at, middle)) / radius));
-    const gentle = 0.1 + 0.9 * ease(0.2 + Math.min(i, points.length - 1 - i) / 80);
+    const ends = 0.1 + 0.9 * ease(0.2 + Math.min(i, points.length - 1 - i) / 80);
+    // The same braking all the way, as a real ship does it.
+    const gentle = Math.min(ends, ...halts.map((halt) => Math.max(CRAWL, Math.sqrt(Math.abs(i - halt) / BRAKE))));
     return { slow: 1 / ((0.35 + 0.65 * ease((near - 2) / 9)) * gentle), turn: apart(headingAt(path, i - 1), headingAt(path, i + 1)) / 2 / TURN };
   });
   // As fast as it can be everywhere for the whole way to take this long, but no faster than it can turn.

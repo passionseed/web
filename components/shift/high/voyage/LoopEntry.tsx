@@ -1,5 +1,6 @@
 import { Fold } from "@/components/shift/high/loop/Fold";
 import { BEFORE, LOG_LINES, planetOf, PROMPTS, PROMPTS_COPY } from "@/lib/content/shift-high/voyage";
+import { skillOf } from "@/lib/content/shift-high/voyage-skills";
 import type { Before, Loop } from "@/lib/shift-high/voyage";
 
 import { Planet } from "./Planet";
@@ -54,11 +55,17 @@ export function PlanetRow({ planets }: { planets: readonly number[] }) {
 }
 
 export function Replies({ loop }: { loop: Loop }) {
-  return loop.replies.map(({ mentor, text, at }) => (
-    <p key={at} className={v.reply}>
+  return loop.replies.map(({ mentor, text, level }, i) => (
+    <div key={i} className={v.reply}>
       <small>{mentor}</small>
-      {text}
-    </p>
+      {text && <p>{text}</p>}
+      {level && (
+        <p>
+          <b>{`${level.who.join(" ")} ได้เลเวล ${level.level} ${skillOf(level.skill).name}`}</b>
+          {level.saw}
+        </p>
+      )}
+    </div>
   ));
 }
 

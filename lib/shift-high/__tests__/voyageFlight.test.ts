@@ -1,14 +1,15 @@
 import { apart, less, size, type Vec } from "../space";
 import type { Voyage } from "../voyage";
-import { BODIES, type Camera, eyeOf, flightOf, type Frame, FRAMES_A_SECOND, hopOf, MAP_VIEW, type Trip } from "../voyageFlight";
+import { BODIES, type Camera, comeBack, eyeOf, flightOf, type Frame, FRAMES_A_SECOND, MAP_VIEW, takeOff, type Trip } from "../voyageFlight";
 import { BERTHS, MAP_HEIGHT, MAP_PLANETS, STOPS, type Way, wayOf } from "../voyageMap";
 import { SAMPLE_VOYAGES } from "../voyageSample";
 
 const DEGREES = 180 / Math.PI;
 const team = (id: string) => SAMPLE_VOYAGES.find((one) => one.id === id)!;
+const tripOf = (kind: "tour" | "hop", to: number): Trip => (kind === "tour" ? { kind, from: 0, to } : { kind, from: 0, to, halts: [to] });
 const fly = (voyage: Voyage, kind: "tour" | "hop") => {
   const way = wayOf(voyage, [1, 3, 5]);
-  const trip: Trip = { kind, from: 0, to: kind === "tour" ? way.legs.length : Math.max(1, way.here) };
+  const trip = tripOf(kind, kind === "tour" ? way.legs.length : Math.max(1, way.here));
   return { way, trip, ...flightOf(way, trip) };
 };
 /** How large a planet looks, in map units. */
@@ -56,7 +57,7 @@ it("looks exactly like the map from the map's own view", () => {
 it.each(["tour", "hop"] as const)("flies the way it points, on a %s from any planet to any loop", (kind) => {
   const worst = { travel: 0, dashes: 0, turn: 0, camera: 0, near: 9 };
   for (const route of ROUTES) {
-    const { frames, path } = flightOf(route, { kind, from: 0, to: kind === "tour" ? route.places.length - 1 : 1 });
+    const { frames, path } = flightOf(route, tripOf(kind, kind === "tour" ? route.places.length - 1 : 1));
     for (let i = 2; i < frames.length - 2; i += 2) {
       const frame = frames[i];
       const moved = less(frames[i + 2].ship, frames[i - 2].ship);
@@ -114,9 +115,81 @@ it("goes in depth: the next planet grows from far off", () => {
   });
 });
 
-it("flies to the first planet when a loop begins, through the rest when it ends, and nowhere when the ship is already there", () => {
-  const hop = (id: string) => hopOf(team(id), wayOf(team(id), []));
-  expect(hop("real")).toEqual({ kind: "hop", from: 0, to: 1 });
-  expect(hop("one")).toEqual({ kind: "hop", from: 1, to: 3 });
-  expect(hop("three")).toBeNull();
+describe("the stops", () => {
+  const POSE = { radius: 12, y: -50 };
+  /** Taking off to all of a route's planets but the one it starts from. */
+  const flown = ROUTES.map((route) => {
+    const to = route.places.length - 1;
+    const halts = route.places.map((_, i) => i).slice(1);
+    return { route, halts, ...flightOf(route, { kind: "hop", from: 0, to, halts }, POSE) };
+  });
+
+  it("waits once at every planet, still, with the planet where the screen has room and the rocket right below it", () => {
+    for (const { route, halts, frames, holds } of flown) {
+      expect(holds).toHaveLength(halts.length);
+      expect(holds.at(-1)).toBe(frames.length - 1);
+      holds.forEach((hold, k) => {
+        const frame = frames[hold];
+        const see = eyeOf(frame.camera);
+        const { at, radius } = BODIES[(route.places[halts[k]].at as number) - 1];
+        const [planet, ship] = [see(at), see(frame.ship)];
+        expect(planet.x).toBeCloseTo(0);
+        expect(planet.y).toBeCloseTo(POSE.y);
+        expect(radius * planet.scale).toBeCloseTo(POSE.radius);
+        expect(Math.abs(ship.x)).toBeLessThan(4);
+        expect(ship.y - planet.y).toBeGreaterThan(POSE.radius * 2.2);
+        expect(ship.y - planet.y).toBeLessThan(POSE.radius * 2.7);
+        // Nearly still on the frame before, so stopping is no jolt.
+        expect(size(less(frame.ship, frames[hold - 1].ship))).toBeLessThan(0.15);
+        // Seen exactly from the side, nose up at the planet or past it.
+        const nose = see({ x: frame.ship.x + frame.nose.x, y: frame.ship.y + frame.nose.y, z: frame.ship.z + frame.nose.z });
+        expect(Math.hypot(nose.x - ship.x, nose.y - ship.y) / ship.scale).toBeGreaterThan(0.95);
+        expect(nose.y).toBeLessThan(ship.y);
+      });
+    }
+  });
+
+  it("points along its path while it slows down, waits and leaves, and never turns on the spot", () => {
+    const worst = { travel: 0, dashes: 0, turn: 0, camera: 0, onTheSpot: 0 };
+    for (const { frames, path, holds } of flown) {
+      for (let i = 2; i < frames.length - 2; i += 1) {
+        const [frame, before] = [frames[i], frames[i - 1]];
+        const turned = apart(before.nose, frame.nose) * DEGREES;
+        worst.turn = Math.max(worst.turn, turned * FRAMES_A_SECOND);
+        const [a, b] = [before.camera, frame.camera].map(({ at, aim }) => less(aim, at));
+        worst.camera = Math.max(worst.camera, apart(a, b) * DEGREES * FRAMES_A_SECOND);
+        if (holds.some((hold) => Math.abs(hold - i) < 20)) {
+          const moved = less(frames[i + 2].ship, frames[i - 2].ship);
+          if (size(moved) > 0.02) worst.travel = Math.max(worst.travel, angleSeen(frame, frame.nose, moved));
+          const ahead = path.points[Math.min(path.points.length - 1, Math.ceil(frame.along) + 2)];
+          if (size(less(ahead, frame.ship)) > 0.5) worst.dashes = Math.max(worst.dashes, angleSeen(frame, frame.nose, less(ahead, frame.ship)));
+          worst.onTheSpot = Math.max(worst.onTheSpot, turned / Math.max(0.01, size(less(frame.ship, before.ship))));
+        }
+      }
+    }
+    expect(worst.travel).toBeLessThan(4);
+    expect(worst.dashes).toBeLessThan(10);
+    expect(worst.turn).toBeLessThan(170);
+    expect(worst.camera).toBeLessThan(155);
+    // Degrees for each unit of way: it turns only as it flies.
+    expect(worst.onTheSpot).toBeLessThan(20);
+  });
+
+  it("taking off, stops at every planet of the loop, also when the ship is at the first one already", () => {
+    const off = (id: string, first: number[] = []) => takeOff(team(id), wayOf(team(id), first), first);
+    expect(off("new", [1, 3, 5])).toEqual({ kind: "hop", from: 0, to: 3, halts: [1, 2, 3] });
+    expect(off("real")).toEqual({ kind: "hop", from: 0, to: 2, halts: [1, 2] });
+    expect(off("three")).toEqual({ kind: "hop", from: 0, to: 1, halts: [0, 1] });
+    expect([off("stuck"), off("one")]).toEqual([null, null]);
+  });
+
+  it("coming back, stops once at the last planet, and is in the air first even after a loop of one", () => {
+    const back = (voyage: Voyage) => comeBack(voyage, wayOf(voyage, []));
+    expect(back(team("one"))).toEqual({ kind: "hop", from: 1, to: 3, halts: [3] });
+    expect(back(team("new"))).toBeNull();
+    const single: Voyage = { ...team("one"), loops: [{ ...team("one").loops[0], planets: [4] }] };
+    const { frames, holds } = flightOf(wayOf(single, []), back(single)!, POSE);
+    expect(holds).toEqual([frames.length - 1]);
+    expect(size(less(frames[0].ship, frames.at(-1)!.ship))).toBeGreaterThan(10);
+  });
 });

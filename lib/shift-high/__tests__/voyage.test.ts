@@ -1,11 +1,13 @@
+import { SKILLS as LIVE_SKILLS } from "@/lib/content/shift-high/skills";
 import { CIRCLES, FIRST_LOOP, HOLE, NO_RESULTS, PLANETS, PLANETS_A_LOOP, PROMPTS } from "@/lib/content/shift-high/voyage";
+import { LEVEL_COPY, PEOPLE_COPY, skillAt, SKILLS, skillsOf, STOP_COPY } from "@/lib/content/shift-high/voyage-skills";
 
-import { beforeClass, captainsMax, closeLoop, dayName, finished, flyLoop, giveOk, haveMet, isGuided, isQuiet, type LandingDraft, leaveHole, loopNumber, mentorList, openLoop, parkShip, peopleMet, type Plan, planGap, replyTo, startAhead, stillToLead, usedIn, type Voyage, waitsForOk, waitsForReply, weekFrom } from "../voyage";
+import { beforeClass, captainsMax, closeLoop, dayName, finished, flyLoop, giveOk, haveMet, isGuided, isQuiet, type LandingDraft, lastTimeAt, leaveHole, type LevelDraft, levelIn, loopNumber, mentorList, openLoop, parkShip, peopleMet, type Plan, planGap, replyTo, startAhead, stillToLead, timesMet, usedIn, type Voyage, waitsForOk, waitsForReply, weekFrom } from "../voyage";
 import { SAMPLE_VOYAGES } from "../voyageSample";
 
 const teamOf = (id: string) => SAMPLE_VOYAGES.find((team) => team.id === id)!;
 const plan = (part: Partial<Plan> = {}): Plan => ({ captains: ["เอ"], question: "มีใครเจอจริงไหม", why: "ไม่มีใครเจอก็จบ", way: "ask", planets: [1, 3], guess: "ทุกคนลืม", circle: "near", role: "คนดูแลแปลง", day: "2027-01-06", ...part });
-const landing = (part: Partial<LandingDraft> = {}): LandingDraft => ({ proof: "result", did: "รดน้ำแค่แปลงใกล้ก๊อก", think: "ที่ยากคือน้ำไปไม่ถึง", ...part });
+const landing = (part: Partial<LandingDraft> = {}): LandingDraft => ({ proof: "result", people: 1, did: "รดน้ำแค่แปลงใกล้ก๊อก", think: "ที่ยากคือน้ำไปไม่ถึง", ...part });
 const flown = (team: Voyage, planets: number[]) => closeLoop(flyLoop(team, plan({ planets })), landing());
 
 describe("planning a loop", () => {
@@ -78,7 +80,7 @@ describe("closing a loop", () => {
   const flying = flyLoop(teamOf("new"), plan());
 
   it("takes only the result of what the team chose to do, never an older story or praise", () => {
-    for (const part of [{ proof: null }, ...NO_RESULTS.map(({ value }) => ({ proof: value })), { did: "  " }, { think: "" }]) {
+    for (const part of [{ proof: null }, ...NO_RESULTS.map(({ value }) => ({ proof: value })), { people: 0 }, { people: 1.5 }, { did: "  " }, { think: "" }]) {
       expect(closeLoop(flying, landing(part))).toBe(flying);
     }
     const team = closeLoop(flying, landing());
@@ -207,7 +209,48 @@ describe("the mentor side", () => {
   });
 });
 
+describe("levels and people met", () => {
+  const given: LevelDraft = { who: ["ซี", "ดี"], skill: "user-test", level: 1, saw: "นั่งดูจนจบ" };
+
+  it("takes a level only for this team's students, a skill of that loop, and with what the mentor saw", () => {
+    const team = teamOf("one");
+    for (const part of [{ who: [] }, { who: ["ใครไม่รู้"] }, { skill: null }, { skill: "ai-build" as const }, { level: null }, { saw: "  " }]) expect(replyTo(team, "พี่", "ดีมาก", { ...given, ...part })).toBe(team);
+    expect(replyTo(team, "พี่", "", { ...given, skill: "help-a-team" }).loops[0].replies[0]).toMatchObject({ text: "", level: { skill: "help-a-team" } });
+    expect(waitsForReply(replyTo(team, "พี่", "", given))).toBe(false);
+    // Nothing has been done yet in a loop that is still being flown.
+    expect(replyTo(teamOf("quiet"), "พี่", "", { ...given, who: ["เค"] })).toBe(teamOf("quiet"));
+  });
+
+  it("shows the highest level, the latest first, and never holds a loop back", () => {
+    let team = replyTo(teamOf("one"), "พี่", "", given);
+    expect(levelIn(team, "user-test")).toMatchObject({ level: 1, who: ["ซี", "ดี"], mentor: "พี่" });
+    team = replyTo(team, "พี่", "", { ...given, who: ["อี"], level: 2 });
+    team = replyTo(team, "พี่", "", { ...given, who: ["โอ"] });
+    expect(levelIn(team, "user-test")).toMatchObject({ level: 2, who: ["อี"] });
+    expect(levelIn(teamOf("one"), "user-test")).toBeNull();
+    expect(flyLoop(teamOf("one"), plan({ captains: ["อี"], day: "2027-01-12" })).loops).toHaveLength(2);
+  });
+
+  it("counts every person met, someone met again too, and says how the last visit went", () => {
+    expect([timesMet(teamOf("new")), timesMet(teamOf("real")), timesMet(teamOf("three")), timesMet(teamOf("eight"))]).toEqual([0, 1, 3, 11]);
+    expect(lastTimeAt(teamOf("three"), 5)?.did).toContain("9 ใบ");
+    expect(lastTimeAt(teamOf("three"), 6)).toBeNull();
+  });
+});
+
+describe("the nine skills", () => {
+  it("has one on every planet and two for every loop, each with two levels", () => {
+    expect(SKILLS).toHaveLength(9);
+    expect(PLANETS.map(({ n }) => skillAt(n).tasks)).toEqual(PLANETS.map(({ first, deeper }) => [first, deeper]));
+    expect(skillsOf([5, 6]).map(({ id }) => id)).toEqual(["user-test", "go-back", "assumptions", "help-a-team"]);
+  });
+
+  it("never asks for a nickname, here or on the live skills", () => {
+    expect(JSON.stringify([SKILLS, LIVE_SKILLS])).not.toContain("ชื่อเล่น");
+  });
+});
+
 it("uses no em or en dashes and never says pilot", () => {
-  const words = JSON.stringify([PROMPTS, PLANETS, HOLE, FIRST_LOOP, SAMPLE_VOYAGES]);
+  const words = JSON.stringify([SKILLS, STOP_COPY, PEOPLE_COPY, LEVEL_COPY, PROMPTS, PLANETS, HOLE, FIRST_LOOP, SAMPLE_VOYAGES]);
   expect(words).not.toMatch(/[—–]|pilot/i);
 });

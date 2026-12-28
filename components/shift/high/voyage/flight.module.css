@@ -2,7 +2,7 @@
 .flight { position: fixed; inset: 0; z-index: 50; overflow: hidden; background: var(--bg); touch-action: none; isolation: isolate; transition: opacity 0.3s; }
 .flight[data-state="leaving"] { transition-duration: 0.7s; }
 /* From the map it starts once the pictures are there; until then the map stays in view. */
-.flight[data-state="waiting"]:not([data-over]), .flight[data-state="leaving"]:not([data-over]) { opacity: 0; }
+.flight[data-state="waiting"][data-kind="tour"], .flight[data-state="leaving"]:not([data-kind="out"]) { opacity: 0; }
 .canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ship { position: absolute; top: 0; left: 0; will-change: transform; transition: opacity 0.15s; }
 .ship svg { display: block; width: 100%; height: auto; overflow: visible; filter: saturate(0.75) brightness(1.12); }
@@ -11,4 +11,21 @@
 .foot { position: absolute; inset: auto 0 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; max-width: 520px; margin: 0 auto; padding: 60px 20px max(24px, env(safe-area-inset-bottom)); }
 .foot p { margin: 0; font-size: 26px; font-weight: 600; line-height: 1.35; }
 .foot small { display: block; color: var(--soft); font-size: 15px; font-weight: 400; }
-.foot button { flex: none; min-width: 64px; min-height: 48px; padding: 0 4px; border: 0; background: none; color: #fff; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; cursor: pointer; }
+.skip { flex: none; min-width: 64px; min-height: 48px; padding: 0 4px; border: 0; background: none; color: #fff; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; cursor: pointer; }
+
+/* Where the ship waits: planet and rocket above, one short text on the night below them, one button. */
+.stop { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; max-width: 520px; margin: 0 auto; padding: 0 20px max(20px, env(safe-area-inset-bottom)); isolation: isolate; animation: words 0.35s ease-out backwards; }
+.stop::before { content: ""; position: absolute; inset: -30px 50% 0; z-index: -1; width: 100vw; background: linear-gradient(to bottom, transparent, var(--bg) 60px); transform: translateX(-50%); }
+/* As high as the room under the rocket. Longer words, or a larger letter size, scroll. */
+.words { min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding-top: 4px; font-size: 17px; line-height: 1.55; overflow-wrap: anywhere; text-wrap: pretty; }
+.words h1, .words p, .words blockquote { margin: 0 0 12px; }
+.words h1 { font-size: 25px; font-weight: 600; line-height: 1.4; }
+.words [data-strong] { font-size: 19px; font-weight: 600; line-height: 1.5; }
+.words small { display: block; color: var(--soft); font-size: 14px; font-weight: 400; line-height: 1.55; }
+.go { display: flex; align-items: center; gap: 14px; padding-top: 6px; }
+.go > button:first-child { flex: 1; min-height: 56px; border: 0; border-radius: 999px; background: #fff; color: var(--navy); font: inherit; font-size: 18px; font-weight: 600; cursor: pointer; transition: transform 0.1s; }
+.go > button:first-child:active { transform: scale(0.97); }
+.flight button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 999px; }
+.flight[data-state="leaving"] .stop { opacity: 0; }
+@keyframes words { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .stop { animation: none; } .flight, .ship, .go > button:first-child { transition: none; } }

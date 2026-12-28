@@ -7,7 +7,7 @@ import { loopNumber, openLoop, type Voyage } from "@/lib/shift-high/voyage";
 import { SAMPLE_VOYAGES } from "@/lib/shift-high/voyageSample";
 
 /** Kept for the browser tab only, so the student and mentor sides show the same made-up story. Sent nowhere. */
-export const VOYAGE_KEY = "shift-high:voyage-preview:7";
+export const VOYAGE_KEY = "shift-high:voyage-preview:8";
 
 type VoyageState = {
   teams: readonly Voyage[];

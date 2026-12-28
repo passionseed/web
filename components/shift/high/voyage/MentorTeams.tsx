@@ -14,7 +14,7 @@ import { useVoyage } from "./VoyageProvider";
 
 /** DRAFT */
 function why(team: Voyage): string {
-  if (team.stuck) return "อยู่ในหลุมดำ";
+  if (team.stuck) return "ทีมบอกว่าติดอยู่";
   const open = openLoop(team);
   if (open && waitsForOk(open)) return `${OK_COPY.ask}: ${open.role} · ${dayName(open.day)}`;
   if (isQuiet(team)) return `นัดไว้ ${dayName(open!.day)} แล้วเงียบไป`;
@@ -28,10 +28,10 @@ export function MentorTeams() {
   const { waiting, flying } = mentorList(teams);
   return (
     <div className={s.form}>
-      <h1 className={m.title}>{waiting.length > 0 ? `คุยกับ ${waiting.length} ทีมนี้ก่อน` : "ทุกทีมกำลังบิน"}</h1>
+      <h1 className={m.title}>{waiting.length > 0 ? `คุยกับ ${waiting.length} ทีมนี้ก่อน` : "ตอนนี้ไม่มีทีมรอพี่"}</h1>
       <Rows teams={waiting} />
       {flying.length > 0 && (
-        <Fold label="กำลังบินอยู่" hint={`${flying.length} ทีม`}>
+        <Fold label="กำลังทำอยู่ ไม่ได้รออะไร" hint={`${flying.length} ทีม`}>
           <Rows teams={flying} />
         </Fold>
       )}
@@ -45,7 +45,7 @@ function Rows({ teams }: { teams: Voyage[] }) {
       {teams.map((team) => (
         <li key={team.id}>
           <Link href={VOYAGE_ROUTES.brief(team.id)}>
-            <i className={v.loops} aria-label={`บินครบ ${finished(team).length} รอบ`} role="img">
+            <i className={v.loops} aria-label={`ทำครบ ${finished(team).length} รอบ`} role="img">
               {finished(team).length}
               <small>รอบ</small>
             </i>

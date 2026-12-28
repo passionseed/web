@@ -29,6 +29,10 @@
 .ship svg { display: block; width: 100%; height: auto; overflow: visible; transform: rotate(var(--turn)); filter: saturate(0.75) brightness(1.12); }
 
 .listed { margin: 28px 0 0; font-size: 21px; font-weight: 600; }
+.always { margin: 4px 0 0; padding: 0; list-style: none; }
+.always li { padding: 12px 0; color: var(--soft); font-size: 16px; line-height: 1.55; }
+.always li + li { border-top: 1px solid var(--line); }
+.always b { display: block; color: #fff; font-size: 19px; font-weight: 600; }
 
 .route { margin: 2px 0 0; color: #fff; font-size: min(16px, 3.9vw); line-height: 1.5; }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; }
@@ -38,5 +42,5 @@
 
 @media (prefers-reduced-motion: no-preference) { .way path[data-ahead] { animation: ahead 1.6s linear infinite; } }
 @keyframes ahead { to { stroke-dashoffset: -26; } }
-/* With less motion there is nothing to fly: the way is drawn, and that is enough. */
-@media (prefers-reduced-motion: reduce) { .play { display: none; } }
+/* With less motion nothing flies. The stops are still there to read, one after the other. */
+@media (prefers-reduced-motion: reduce) { .play:not([data-stops]) { display: none; } }

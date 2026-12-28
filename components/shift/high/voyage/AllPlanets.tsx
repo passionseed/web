@@ -5,6 +5,7 @@ import Link from "next/link";
 import s from "@/components/shift/high/loop/loop.module.css";
 import { Back } from "@/components/shift/high/loop/LoopShell";
 import { PLANETS } from "@/lib/content/shift-high/voyage";
+import { EVERY_LOOP } from "@/lib/content/shift-high/voyage-skills";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
 import w from "./map.module.css";
@@ -36,6 +37,16 @@ export function AllPlanets() {
             </li>
           );
         })}
+      </ul>
+      {/* DRAFT */}
+      <h2 className={w.listed}>ฝึกได้ทุกรอบ</h2>
+      <ul className={w.always}>
+        {EVERY_LOOP.map(({ id, name, tasks }) => (
+          <li key={id}>
+            <b>{name}</b>
+            {tasks[0]}
+          </li>
+        ))}
       </ul>
     </div>
   );

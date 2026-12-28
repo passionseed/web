@@ -7,12 +7,16 @@
  */
 import { type Circle, type FindOut, NO_DAY, PLANETS, PLANETS_A_LOOP, type Proof, SHARE_FROM } from "@/lib/content/shift-high/voyage";
 
+import { type SkillId, type SkillLevel, skillsOf } from "@/lib/content/shift-high/voyage-skills";
+
 import { BREAKS } from "./loop";
 import { cleanLine } from "./teams";
 
 export const QUESTION_MAX = 60;
 export const LINE_MAX = 160;
 export const ROLE_MAX = 40;
+/** The most people one loop can count: a post in a large group. */
+export const PEOPLE_MAX = 99;
 
 /** What a team decides before it flies. */
 export type Plan = {
@@ -35,8 +39,11 @@ export type Plan = {
 };
 
 /** What came of it: what they did or told, and what the team thinks now. */
-export type Landing = { did: string; think: string; at: string };
-export type Reply = { mentor: string; text: string; at: string };
+export type Landing = { did: string; think: string; /** How many people it met or heard from. Never who. */ people: number; at: string };
+/** Only a mentor gives one, to students it saw do it, and always writes what it saw. */
+export type Level = { who: string[]; skill: SkillId; level: SkillLevel; saw: string };
+/** A line to the team, a level, or both. */
+export type Reply = { mentor: string; text: string; level?: Level; at: string };
 export type Loop = Plan & {
   /** Null while the loop is being flown. */
   landing: Landing | null;
@@ -165,10 +172,11 @@ export function flyLoop(team: Voyage, plan: Plan): Voyage {
 /** The team has been there. From now on its guess stays as it was written. */
 export const haveMet = (team: Voyage): Voyage => ({ ...team, loops: team.loops.map((loop) => (loop.landing === null ? { ...loop, met: true } : loop)) });
 
-export type LandingDraft = { proof: Proof | null; did: string; think: string };
+export type LandingDraft = { proof: Proof | null; people: number; did: string; think: string };
+export const isCount = (people: number): boolean => Number.isInteger(people) && people >= 1 && people <= PEOPLE_MAX;
 /** A loop may close once the team has the result of what it chose to do, and has said what it thinks now. */
 const landingReady = (draft: LandingDraft): boolean =>
-  draft.proof === "result" && cleanLine(draft.did, LINE_MAX) !== null && cleanLine(draft.think, LINE_MAX) !== null;
+  draft.proof === "result" && isCount(draft.people) && cleanLine(draft.did, LINE_MAX) !== null && cleanLine(draft.think, LINE_MAX) !== null;
 
 /** Closes the loop being flown. Without the result of what the team chose to do, it stays open. */
 export function closeLoop(team: Voyage, draft: LandingDraft): Voyage {
@@ -177,7 +185,7 @@ export function closeLoop(team: Voyage, draft: LandingDraft): Voyage {
   // It is written after the test, so the team's clock is at least that evening.
   const evening = open.day && `${open.day}T20:00:00+07:00`;
   const now = evening && new Date(evening) > new Date(team.now) ? evening : team.now;
-  const landing: Landing = { did: cleanLine(draft.did, LINE_MAX)!, think: cleanLine(draft.think, LINE_MAX)!, at: now };
+  const landing: Landing = { did: cleanLine(draft.did, LINE_MAX)!, think: cleanLine(draft.think, LINE_MAX)!, people: draft.people, at: now };
   return { ...team, now, stuck: null, loops: [...finished(team), { ...open, met: true, landing }] };
 }
 
@@ -193,12 +201,39 @@ export function waitsForReply(team: Voyage): boolean {
 /** The loop a mentor writes about: one that waits for a reply, or else the latest. -1: the team has not flown yet. */
 export const loopToAnswer = (team: Voyage): number => (waitsForReply(team) ? finished(team).length : team.loops.length) - 1;
 
-export function replyTo(team: Voyage, mentor: string, text: string): Voyage {
-  const line = cleanLine(text, LINE_MAX);
-  const at = loopToAnswer(team);
-  if (!line || at < 0) return team;
-  return { ...team, loops: team.loops.map((loop, i) => (i === at ? { ...loop, replies: [...loop.replies, { mentor, text: line, at: team.now }] } : loop)) };
+export type LevelDraft = Omit<Level, "skill" | "level"> & { skill: SkillId | null; level: SkillLevel | null };
+/** What is missing from a level for something done in this loop. Null: it can be given. */
+export function levelGap(team: Voyage, loop: Loop, { who, skill, level, saw }: LevelDraft): "who" | "skill" | "level" | "saw" | null {
+  if (!loop.landing || who.length === 0 || !who.every((person) => team.people.includes(person))) return "who";
+  if (!skillsOf(loop.planets).some(({ id }) => id === skill)) return "skill";
+  if (level === null) return "level";
+  return cleanLine(saw, LINE_MAX) ? null : "saw";
 }
+
+/** A line to the whole team, a level for something it did, or both. The team flies on either way. */
+export function replyTo(team: Voyage, mentor: string, text: string, draft?: LevelDraft): Voyage {
+  const line = cleanLine(text, LINE_MAX) ?? "";
+  const at = loopToAnswer(team);
+  if (at < 0 || (!line && !draft) || (draft && levelGap(team, team.loops[at], draft) !== null)) return team;
+  const level = draft && ({ ...draft, who: [...new Set(draft.who)], saw: cleanLine(draft.saw, LINE_MAX)! } as Level);
+  const reply: Reply = { mentor, text: line, ...(level && { level }), at: team.now };
+  return { ...team, loops: team.loops.map((loop, i) => (i === at ? { ...loop, replies: [...loop.replies, reply] } : loop)) };
+}
+
+/** The highest level anyone in the team has in a skill, the latest first, with the mentor who saw it. */
+export function levelIn(team: Voyage, skill: SkillId): (Level & { mentor: string }) | null {
+  const given = team.loops.flatMap(({ replies }) => replies.flatMap(({ level, mentor }) => (level?.skill === skill ? [{ ...level, mentor }] : [])));
+  return given.reduce<(Level & { mentor: string }) | null>((best, one) => (best && best.level > one.level ? best : one), null);
+}
+
+/** The last time a planet was used: who the team went to, and what came of it. */
+export function lastTimeAt(team: Voyage, planet: number): { role: string; did: string } | null {
+  const loop = last(finished(team).filter(({ planets }) => planets.includes(planet)));
+  return loop ? { role: loop.role, did: loop.landing!.did } : null;
+}
+
+/** Real people met so far, going back to someone counted again. For the team only: teams are never compared. */
+export const timesMet = (team: Voyage): number => finished(team).reduce((sum, loop) => sum + loop.landing!.people, team.before ? 1 : 0);
 
 /** The day has passed and nothing came back. */
 export const isQuiet = (team: Voyage): boolean => {

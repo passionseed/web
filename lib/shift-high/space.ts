@@ -13,6 +13,12 @@ export const mix = (a: Vec, b: Vec, k: number): Vec => add(a, less(b, a), k);
 export const across = (a: Vec, along: Vec): Vec => add(a, along, -dot(a, along));
 /** The angle between two directions, in radians. */
 export const apart = (a: Vec, b: Vec): number => Math.atan2(size(cross(a, b)), dot(a, b));
+/** From one direction to another, the same angle for the same `k`. */
+export function turn(a: Vec, b: Vec, k: number): Vec {
+  const all = apart(a, b);
+  if (all < 0.001 || all > Math.PI - 0.001) return unit(mix(a, b, k));
+  return unit(add(times(a, Math.sin((1 - k) * all)), b, Math.sin(k * all)));
+}
 /** From 0 to 1, slow at both ends. */
 export const ease = (t: number): number => {
   const k = Math.min(1, Math.max(0, t));

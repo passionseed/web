@@ -70,6 +70,28 @@ after a few days (it needs the time the loop was opened).
 **Teams that are ahead.** A team that met real people before it came to us writes what the one who taught it most
 showed it, skips our loop 1 and picks its own. That entry sits above loop 1 in the log and counts as no loop.
 
+## The stops (PS-365, agreed by Big and Angpao on 27 and 28 Dec)
+
+"Each one should stop and show data" (Big). All the words and the 9 skills are in `lib/content/shift-high/voyage-skills.ts`.
+
+- **Taking off** ("ออกบิน", and "บินดูเส้นทาง" while a loop is open or loop 1 is waiting): the ship stops at each planet
+  of the loop and waits for a tap. First visit: the skill, what it is for, one thing to try. Been there: what a mentor
+  saw, the harder thing, how it went last time. After the last stop, the home sky.
+- **Coming back** ("บินต่อ" after a loop closes): one stop, at the last planet. What we guessed, what they did, what we
+  think now, and how many real people the team has met. The button opens the next loop's question.
+- Both are one page, `/fly`, so Back and a reload work. "ข้าม" goes home from anywhere. With reduced motion only the
+  still pictures are shown, one tap apart. A keyboard goes on with Enter.
+- **Levels:** two a skill, done on a first visit (`first`) and when coming back (`deeper`). Only a mentor gives one, in the
+  reply to a finished loop: to one or more students, for a skill of that loop, with a line on what they saw. No points.
+  A flight shows the highest level in the team and never waits for one.
+- **People met:** one number when a loop closes, never who. Going back to someone counts again. For the team alone, never
+  compared. A person met before it came to us counts as one.
+- Two skills belong to every loop (`EVERY_LOOP`). A mentor can give them after any loop; students see them under the list
+  of all planets.
+- **At a stop the camera sees the rocket exactly from the side,** nose up, right below its planet (`stopView`). The ship
+  brakes on its path and goes on along it (`haltAt`, `paceOf`), so it never turns on the spot.
+- The mentor side says "ติดอยู่", "นำทีม" and "กำลังทำอยู่" instead of our black hole, captain and flying.
+
 ## How it looks
 
 Big, 27 Dec: "a bit far away, more cinematic, like Denis Villeneuve"; "use realistics"; "B+A is nice, i like a more";
@@ -92,8 +114,8 @@ Big, 27 Dec: "a bit far away, more cinematic, like Denis Villeneuve"; "use reali
   gonna move from what planet to what planet"); older loops are in the log. How often a planet was used is in the list.
 - **Flying in depth** (Big: "when moving follow the rocket so the stars should change size like we are going in depth"):
   each planet has a `depth`, so the map is one view of a real space. `voyageFlight.ts` works out every frame before a
-  flight; `Flight.tsx` draws them on a canvas. It flies when a loop begins (to its first planet), when it ends (on to its
-  last), from "บินดูเส้นทาง" on the map (the whole way), and the camera pulls back through it from the home sky to the map.
+  flight; `Flight.tsx` draws them on a canvas. It flies when a loop begins and when it ends (with stops, above), from
+  "บินดูเส้นทาง" on the map (with the same stops, or the whole way back once no loop is open), and the camera pulls back through it from the home sky to the map.
   The way is one smooth curve (`voyagePath.ts`) that swings round each planet and ends flying straight at the last one.
   **The rocket always points along that curve** (Big: "it facing weirdly"), and the dashes are drawn on it. Keeping the
   planet and its name in the picture is the camera's job alone: it sits above the rocket's back, so the way ahead is up the
@@ -109,7 +131,15 @@ New tables, all with RLS on and service role only. Nothing existing changes: `st
    what they did, what the team thinks now, opened and closed times. At most one open loop a team.
 2. `shift_high_loop_captains`: loop and student account.
    Also on a loop: which mentor said yes to a first meeting, and when. On a team: what it knew before loop 1.
-3. `shift_high_loop_replies`: loop, mentor account, text, time.
+   And how many people it met, a number from 1 to 99.
+3. `shift_high_loop_replies`: loop, mentor account, text (may be empty when a level comes with it), time.
+   Levels need no new table: `shift_high_skill_grants` already keeps student, skill id, level, what the mentor saw and who
+   gave it. It needs one new column, the reply it came with (may be empty), and two new skill ids in code (`go-back`,
+   `help-a-team`). Its rule of one live grant a student, skill and level stays: a second sighting at the same level is
+   only a reply. The server checks that the student is in the team and that the skill belongs to the loop.
+   Two things to decide first: today only the student and mentors see a level (`tree_visibility`), and a stop shows it to
+   the whole team; and what becomes of levels 3 to 5 and of the 11 skills that are not in the nine. The live skills page
+   and mentor page still list all 20 and are not changed here.
 4. Two functions, to open and to close a loop. Closing is refused without a result, on the server.
 5. The black hole uses the columns teams already have (`danger_since`, `danger_note`).
 6. If wanted, from #814: which mentors look after a team, and the check of a place.
