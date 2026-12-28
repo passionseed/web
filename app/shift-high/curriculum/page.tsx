@@ -5,7 +5,7 @@ import { SiteChrome } from "@/components/site/SiteChrome";
 
 export const metadata: Metadata = {
   title: "หลักสูตร SHIFT High ทั้งหมด | PassionSeed",
-  description: "ทุกสถานี ทุกด่าน และทุกเลเวลของสกิลใน SHIFT High เปิดครบในหน้าเดียว",
+  description: "SHIFT High เรียนเป็นรอบ: ไปหาคนจริง ลองของ แล้วเลือกคำถามต่อไป 7 ดาว 9 ทักษะ และตารางถึง Demo Day ในหน้าเดียว",
   alternates: { canonical: "/shift-high/curriculum" },
 };
 
