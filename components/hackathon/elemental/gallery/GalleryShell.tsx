@@ -8,6 +8,7 @@ import type { ElementKey } from "@/components/hackathon/elemental/media";
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { SiteChrome } from "@/components/site/SiteChrome";
+import { staticFile } from "@/lib/media/static-file";
 
 /**
  * Every gallery page in Elemental's own look: the landing's dark earth ground and flame yellow
@@ -27,9 +28,9 @@ export function GalleryHero({ count }: { count: number }) {
   return (
     <div className="gallery-scene">
       <picture>
-        <source media="(min-width: 768px)" srcSet="/hackathon/elemental/media/gallery-valley.webp" />
+        <source media="(min-width: 768px)" srcSet={staticFile("/hackathon/elemental/media/gallery-valley.webp")} />
         <img
-          src="/hackathon/elemental/media/gallery-valley-small.webp"
+          src={staticFile("/hackathon/elemental/media/gallery-valley-small.webp")}
           alt=""
           width={900}
           height={1038}
