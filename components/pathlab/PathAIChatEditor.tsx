@@ -156,7 +156,7 @@ export function PathAIChatEditor({
       }
 
       const data = await response.json();
-      const updatedMessages = [
+      const updatedMessages: Message[] = [
         ...newMessages,
         {
           role: 'assistant',

@@ -33,7 +33,7 @@ const student = (devices: number, paid: number, opts: { phase?: SharePhase; stor
     storyProof: opts.storyProof,
   });
 
-export const STUDENT_DEMO_STATES = {
+const STUDENT_DEMO_STATES = {
   start: () => student(0, 0),
   early: () => student(6, 0),
   "colors-unlocked": () => student(9, 1),
@@ -66,13 +66,13 @@ export const STUDENT_DEMO_TEAM_DEVICES: Record<StudentDemoState, number> = {
 const teacher = (devices: number, paid: number, phase: SharePhase = "open"): ShareLinkView =>
   shareLinkView({ link: { kind: "teacher", code: TEACHER_DEMO_CODE, ...school }, counts: { devices, paid }, phase });
 
-export const TEACHER_DEMO_STATES = {
+const TEACHER_DEMO_STATES = {
   start: () => teacher(0, 0),
   sharing: () => teacher(23, 0),
   many: () => teacher(57, 1),
   "after-close": () => teacher(61, 1, "after-close"),
 } as const;
-export type TeacherDemoState = keyof typeof TEACHER_DEMO_STATES;
+type TeacherDemoState = keyof typeof TEACHER_DEMO_STATES;
 
 export function studentDemo(s: string | undefined): ShareLinkView | null {
   return s && s in STUDENT_DEMO_STATES ? STUDENT_DEMO_STATES[s as StudentDemoState]() : null;

@@ -24,7 +24,7 @@ import { Sky } from "./Sky";
 
 export const SATURN_URL = "/request-for-winners/saturn-v.glb";
 /** The pad: mobile launcher platform and the red launch umbilical tower (./pad.sculta). */
-export const PAD_URL = "/request-for-winners/pad.glb";
+const PAD_URL = "/request-for-winners/pad.glb";
 
 const ease = (t: number) => t * t * (3 - 2 * t);
 

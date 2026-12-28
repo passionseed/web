@@ -2,10 +2,11 @@
 
 import type { ReactNode } from "react";
 
+import styles from "@/components/site/tool.module.css";
+
 import { BackButton } from "./back-button";
 
 interface PhaseShellProps {
-  eyebrow: string;
   title: string;
   subtitle?: string;
   backLabel: string;
@@ -17,11 +18,10 @@ interface PhaseShellProps {
 }
 
 /**
- * Mobile-first phase frame: back alone on top, title stacked, optional sticky footer CTA.
- * Avoids the desktop 3-column header that crushes titles on small screens.
+ * Mobile-first phase frame: back alone on top, title stacked, optional sticky
+ * footer CTA. The footer is solid, so answers never show through it.
  */
 export function PhaseShell({
-  eyebrow,
   title,
   subtitle,
   backLabel,
@@ -32,37 +32,16 @@ export function PhaseShell({
 }: PhaseShellProps) {
   return (
     <section
-      className={[
-        "mx-auto flex w-full flex-col",
-        wide ? "max-w-3xl" : "max-w-lg",
-      ].join(" ")}
+      className={`mx-auto flex w-full flex-col ${wide ? "max-w-3xl" : "max-w-lg"}`}
     >
-      <div className="ei-card ei-card--static rounded-[22px] sm:rounded-[28px]">
-        <div className="space-y-4 px-4 pb-4 pt-4 sm:space-y-5 sm:px-8 sm:pb-5 sm:pt-7">
-          <BackButton label={backLabel} onClick={onBack} />
-          <div className="space-y-2">
-            <p className="dawn-eyebrow">{eyebrow}</p>
-            <h2 className="text-[1.35rem] font-semibold leading-snug tracking-tight text-white sm:text-2xl sm:leading-tight">
-              {title}
-            </h2>
-            {subtitle ? (
-              <p className="text-sm leading-6 text-white/55">{subtitle}</p>
-            ) : null}
-          </div>
-        </div>
+      <BackButton label={backLabel} onClick={onBack} />
+      <h1 className={`${styles.title} mt-2`}>{title}</h1>
+      {subtitle ? <p className={styles.lead}>{subtitle}</p> : null}
 
-        <div
-          className={[
-            "px-4 sm:px-8",
-            footer ? "pb-4 sm:pb-6" : "pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-8",
-          ].join(" ")}
-        >
-          {children}
-        </div>
-      </div>
+      <div className="mt-7">{children}</div>
 
       {footer ? (
-        <div className="sticky bottom-0 z-20 -mx-1 mt-3 border-t border-white/[0.06] bg-[#020617]/92 px-3 py-3 backdrop-blur-md pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mt-4 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:pb-0 sm:backdrop-blur-none">
+        <div className="sticky bottom-0 z-20 -mx-5 mt-6 border-t border-[var(--site-hair)] bg-[var(--site-ink)] px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:static sm:mx-0 sm:border-0 sm:p-0">
           {footer}
         </div>
       ) : null}

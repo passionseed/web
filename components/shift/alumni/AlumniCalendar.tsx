@@ -4,13 +4,10 @@ import { useEffect, useState, useTransition } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
-import space from "../next/shiftNext.module.css";
 import styles from "./alumni.module.css";
 
-import { NOTES } from "@/lib/content/pathlab-page";
-
 import { saveAlumniCalendar } from "@/app/shift/alumni/actions";
-import { INK } from "@/components/shift/poster/riso";
+import { T, tint } from "@/components/shift/theme/tokens";
 import {
   alumniCalendar,
   patchSession,
@@ -35,13 +32,11 @@ import { NextSessionFeature } from "./NextSessionFeature";
  * the whole calendar to shift_alumni_calendar.
  */
 
-const paper = (alpha: string) => `${INK.paper}${alpha}`;
 
 function SectionHeading({ children }: { children: string }) {
   return (
     <h2
-      className="mb-4 mt-12 font-kodchasan text-base font-semibold"
-      style={{ color: INK.yellow }}
+      className="mb-3 mt-10 text-xl font-semibold"
     >
       {children}
     </h2>
@@ -65,15 +60,15 @@ function EditBar({
   onCancel: () => void;
   onSave: () => void;
 }) {
-  const button = "rounded px-3 py-1 text-sm font-semibold disabled:opacity-50";
+  const button = "min-h-11 rounded-full px-4 text-sm font-semibold transition-transform active:scale-95 disabled:opacity-50";
   return (
     <div
-      className="sticky top-0 z-10 -mx-5 mb-6 flex flex-wrap items-center gap-3 px-5 py-3 backdrop-blur sm:-mx-8 sm:px-8"
-      style={{ backgroundColor: `${INK.black}e6`, borderBottom: `1px solid ${paper("1f")}` }}
+      className="sticky z-10 mb-6 flex flex-wrap items-center gap-3 py-3"
+      style={{ top: "var(--site-nav-h)", backgroundColor: T.bg, borderBottom: `1px solid ${tint("1f")}` }}
     >
       <span className="text-sm font-semibold">แอดมิน</span>
       {updatedAt && (
-        <span className="text-xs" style={{ color: paper("80") }}>
+        <span className="text-xs" style={{ color: tint("80") }}>
           แก้ล่าสุด {new Date(updatedAt).toLocaleString("th-TH", { timeZone: "Asia/Bangkok" })}
         </span>
       )}
@@ -93,7 +88,7 @@ function EditBar({
               onClick={onSave}
               disabled={pending || !dirty}
               className={button}
-              style={{ backgroundColor: INK.yellow, color: INK.black }}
+              style={{ backgroundColor: T.accent3, color: T.bg }}
             >
               {pending ? "กำลังบันทึก…" : "บันทึก"}
             </button>
@@ -112,19 +107,19 @@ function DefaultsEditor({
   onChange: (patch: Partial<AlumniDefaults>) => void;
 }) {
   return (
-    <section className="rounded-xl p-5" style={{ boxShadow: `inset 0 0 0 1px ${INK.yellow}66` }}>
+    <section className="rounded-xl p-5" style={{ boxShadow: `inset 0 0 0 1px ${tint("33")}` }}>
       <p className="font-kodchasan font-semibold">ค่าตั้งต้นของทุกครั้ง</p>
-      <p className="mt-1 text-xs" style={{ color: paper("80") }}>
+      <p className="mt-1 text-xs" style={{ color: tint("80") }}>
         นัดซ้ำทุกสัปดาห์ วันเดียวกับครั้งแรก เปลี่ยนวันครั้งแรกเพื่อย้ายวันนัดทั้งชุด เวลาใช้กับทุกครั้งที่ไม่ได้ตั้งเวลาเอง ว่างไว้ หน้าเว็บจะขึ้นว่า เวลาแจ้งในกลุ่ม
       </p>
-      <label className="mt-3 block text-xs" style={{ color: paper("80") }}>
+      <label className="mt-3 block text-xs" style={{ color: tint("80") }}>
         ครั้งแรก ({weekdayName(defaults.firstDate)})
         <input
           type="date"
           value={defaults.firstDate}
           onChange={(e) => e.target.value && onChange({ firstDate: e.target.value })}
           className="mt-1 block rounded border bg-transparent px-2 py-1.5 text-sm [color-scheme:dark]"
-          style={{ borderColor: paper("33"), color: INK.paper }}
+          style={{ borderColor: tint("33"), color: T.text }}
         />
       </label>
       <div className="mt-3 grid grid-cols-2 gap-3">
@@ -142,7 +137,7 @@ function AddEvent({ today, onAdd }: { today: string; onAdd: (date: string) => vo
   const [date, setDate] = useState("");
   return (
     <div className="mt-4 flex flex-wrap items-end gap-3">
-      <label className="text-xs" style={{ color: paper("80") }}>
+      <label className="text-xs" style={{ color: tint("80") }}>
         เพิ่มนัดพิเศษวันอื่น
         <input
           type="date"
@@ -150,7 +145,7 @@ function AddEvent({ today, onAdd }: { today: string; onAdd: (date: string) => vo
           value={date}
           onChange={(e) => setDate(e.target.value)}
           className="mt-1 block rounded border bg-transparent px-2 py-1.5 text-sm [color-scheme:dark]"
-          style={{ borderColor: paper("33"), color: INK.paper }}
+          style={{ borderColor: tint("33"), color: T.text }}
         />
       </label>
       <button
@@ -160,7 +155,7 @@ function AddEvent({ today, onAdd }: { today: string; onAdd: (date: string) => vo
           onAdd(date);
           setDate("");
         }}
-        className="inline-flex items-center gap-1 rounded bg-white/10 px-3 py-1.5 text-sm font-semibold hover:bg-white/20 disabled:opacity-50"
+        className="inline-flex items-center gap-1 min-h-11 rounded-full bg-white/10 px-4 text-sm font-semibold hover:bg-white/20 disabled:opacity-50"
       >
         <Plus className="h-4 w-4" aria-hidden="true" />
         เพิ่ม
@@ -234,13 +229,12 @@ export function AlumniCalendar({
       <section
         id={RSVP_ANCHOR}
         aria-labelledby="rsvp-heading"
-        className={`${space.glass} ${styles.rsvp}`}
-        data-glass
+        className={styles.rsvp}
       >
-        <h2 id="rsvp-heading" className="font-kodchasan text-2xl font-bold leading-snug sm:text-3xl">
+        <h2 id="rsvp-heading" className="site-h2">
           มาไหม? <span>{when}</span>
         </h2>
-        <p className="mt-1 text-sm" style={{ color: paper("99") }}>
+        <p className="mt-2 leading-relaxed" style={{ color: tint("cc") }}>
           {place ? `${place} · ` : ""}สำหรับทุกคนที่จบ SHIFT แล้ว ลิงก์เข้าห้องอยู่ในกลุ่มของรุ่น
         </p>
         <div className="mt-5">
@@ -305,12 +299,7 @@ export function AlumniCalendar({
             <CancelledNotice key={session.date} session={session} />
           ))}
           {next && (
-            <>
-              <NextSessionFeature session={next} defaults={doc.defaults} />
-              <p className="mt-5 text-right text-sm">
-                <span className="pathlab-note">{NOTES.shiftAlumni}</span>
-              </p>
-            </>
+            <NextSessionFeature session={next} defaults={doc.defaults} />
           )}
           {later.length > 0 && (
             <>

@@ -54,24 +54,6 @@ export const ENGINE_DEMO_PARTS: { readonly [E in EngineId]: readonly string[] } 
 };
 
 /**
- * Milestone names each engine may fire (map them to targets in
- * GameTrack.milestones; unmapped names fire nothing).
- */
-export const ENGINE_MILESTONES: { readonly [E in EngineId]: readonly string[] } = {
-  FindLine: [],
-  GuessReveal: [],
-  SortGame: ["item:<itemId>"],
-  FlipCards: ["flip"],
-  DateToggle: ["chip"],
-  LadderRebuild: ["ladder"],
-  BinaryChoice: [],
-  ProgrammeFilter: ["grade", "save"],
-  FakeTerminal: ["mission", "flag", "scopeTry", "poll"],
-  EvidenceMaker: ["checklist", "copied"],
-  RecapCard: [],
-};
-
-/**
  * Choice keys the engines write (P = page key, B = block id). RecapCard
  * templates read them as `{name}` for the same page, or `{c:<key>}`.
  * - GuessReveal: `P:B` = guess

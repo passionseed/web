@@ -39,7 +39,7 @@ export async function bookedTalk(mentorId: string, bookingId: string): Promise<B
 }
 
 /** The island team behind one of this mentor's live bookings, or null. */
-export async function bookedTeamId(mentorId: string, bookingId: string): Promise<string | null> {
+async function bookedTeamId(mentorId: string, bookingId: string): Promise<string | null> {
   return (await bookedTalk(mentorId, bookingId))?.teamId ?? null;
 }
 

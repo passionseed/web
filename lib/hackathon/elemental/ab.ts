@@ -5,8 +5,8 @@ import type { FunnelEventData } from "./funnel";
  * sign-up closes on Fri 4 Dec 2026.
  *
  * - A: the page as it was on main on 29 Nov 2026
- *   (components/hackathon/elemental/classic/ElementalLandingClassic.tsx).
- * - B: the remake (components/hackathon/elemental/ElementalLanding.tsx).
+ *   (the old classic landing component, since removed).
+ * - B: the remake (the ElementalLanding component, since removed).
  *
  * proxy.ts puts each new visitor of the page in A or B at random, 50/50, and
  * keeps them there for 30 days with the el_ab cookie. The page renders the

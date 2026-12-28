@@ -13,7 +13,7 @@ export type NodeProgressStatus =
  */
 export type LobbyAccessTier = "full" | "micro";
 
-export const LOBBY_ACCESS_TIERS: LobbyAccessTier[] = ["full", "micro"];
+const LOBBY_ACCESS_TIERS: LobbyAccessTier[] = ["full", "micro"];
 
 export const isLobbyAccessTier = (value: unknown): value is LobbyAccessTier =>
   typeof value === "string" &&
@@ -32,13 +32,6 @@ export interface MapLobby {
 
 export interface MapLobbyWithCount extends MapLobby {
   member_count: number;
-}
-
-export interface LobbyMember {
-  id: string;
-  lobby_id: string;
-  user_id: string;
-  joined_at: string;
 }
 
 /** A lobby member as shown in the admin roster. */

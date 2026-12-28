@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 
+import styles from "@/components/site/tool.module.css";
 import { BackButton } from "../components/back-button";
 import { TcasTargetPicker } from "../components/tcas-target-picker";
 import { deriveOutputs } from "@/lib/onboarding/derive";
@@ -58,13 +59,13 @@ const QUESTIONS: Record<
   stage: {
     en: "Where are you with your next step?",
     th: "ตอนนี้คุณอยู่ขั้นไหนของเส้นทางต่อ?",
-    subEn: "Study or career — pick the stage that fits most.",
-    subTh: "เรียนต่อหรืออาชีพ — เลือกขั้นที่ใกล้คุณที่สุด",
+    subEn: "Study or career: pick the stage that fits most.",
+    subTh: "เรียนต่อหรืออาชีพ เลือกขั้นที่ใกล้คุณที่สุด",
   },
   target_clarity: {
     en: "How clear is your direction?",
     th: "เป้าหมายของคุณชัดแค่ไหน?",
-    subEn: "No wrong answer — this just sets the pace.",
+    subEn: "No wrong answer. This just sets the pace.",
     subTh: "ไม่มีคำตอบผิด แค่ช่วยปรับจังหวะให้เหมาะกับคุณ",
   },
   tcas_target: {
@@ -80,8 +81,8 @@ const QUESTIONS: Record<
   confidence: {
     en: "How sure do you feel about your path?",
     th: "คุณมั่นใจกับทิศทางแค่ไหน?",
-    subEn: "Includes how clear the future feels — one answer covers both.",
-    subTh: "รวมถึงว่าภาพอนาคตในใจชัดแค่ไหน — ตอบครั้งเดียวพอ",
+    subEn: "Includes how clear the future feels: one answer covers both.",
+    subTh: "รวมถึงว่าภาพอนาคตในใจชัดแค่ไหน ตอบครั้งเดียวพอ",
   },
   commitment_signal: {
     en: "How far have you already acted?",
@@ -137,7 +138,7 @@ const OPTIONS: Record<WizardStep, Option[]> = {
       value: "field_only",
       en: "I know the field",
       th: "รู้แค่สายงาน",
-      hintEn: "Direction yes — school/program not yet.",
+      hintEn: "Direction yes, school/program not yet.",
       hintTh: "รู้สาย แต่ยังไม่ล็อกคณะ/มหาวิทยาลัย",
       icon: Map,
     },
@@ -196,7 +197,7 @@ const OPTIONS: Record<WizardStep, Option[]> = {
       value: "medium",
       en: "Some shape forming",
       th: "เริ่มเห็นเค้าโครง",
-      hintEn: "Ideas exist — not locked yet.",
+      hintEn: "Ideas exist, not locked yet.",
       hintTh: "มีแนวแล้ว แต่ยังไม่ล็อก",
       icon: Lightbulb,
     },
@@ -309,52 +310,46 @@ export function AssessmentWizardPhase({ data, advance, goBack }: Props) {
   return (
     <div
       className={`mx-auto w-full transition-[max-width] duration-300 ${
-        currentField === "tcas_target" ? "max-w-2xl sm:max-w-3xl" : "max-w-lg"
+        currentField === "tcas_target" ? "max-w-3xl" : "max-w-lg"
       }`}
     >
-      <div className="ei-card ei-card--static rounded-[22px] sm:rounded-[28px]">
-        <div className="space-y-4 px-4 pb-4 pt-4 sm:space-y-5 sm:px-8 sm:pb-5 sm:pt-7">
-          <div className="flex items-center justify-between gap-3">
-            <BackButton
-              label={isEnglish ? "Back" : "ย้อนกลับ"}
-              onClick={handleBack}
-            />
-            <p className="dawn-eyebrow shrink-0">
-              {stepIndex + 1}/{wizardSteps.length}
-            </p>
-          </div>
+      <div className="flex items-center justify-between gap-3">
+        <BackButton
+          label={isEnglish ? "Back" : "ย้อนกลับ"}
+          onClick={handleBack}
+        />
+        <p className={`${styles.quiet} tabular-nums`}>
+          {stepIndex + 1}/{wizardSteps.length}
+        </p>
+      </div>
 
-          <div
-            className="h-1 overflow-hidden rounded-full bg-white/10"
-            role="progressbar"
-            aria-valuenow={stepIndex + 1}
-            aria-valuemin={1}
-            aria-valuemax={wizardSteps.length}
-          >
-            <div
-              className="h-full rounded-full bg-blue-400/80 transition-[width] duration-300"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
+      <div
+        className="mt-2 h-1 overflow-hidden rounded-full bg-white/10"
+        role="progressbar"
+        aria-valuenow={stepIndex + 1}
+        aria-valuemin={1}
+        aria-valuemax={wizardSteps.length}
+      >
+        <div
+          className="h-full rounded-full bg-[var(--site-accent)] transition-[width] duration-300 motion-reduce:transition-none"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
 
-          <div className="space-y-2">
-            <h2 className="text-[1.35rem] font-semibold leading-snug tracking-tight text-white sm:text-[1.65rem]">
-              {isEnglish ? question.en : question.th}
-            </h2>
-            {question.subEn ? (
-              <p className="text-sm leading-6 text-white/50">
-                {isEnglish ? question.subEn : question.subTh}
-              </p>
-            ) : null}
-          </div>
-        </div>
+      <h1 className={`${styles.title} mt-6`}>
+        {isEnglish ? question.en : question.th}
+      </h1>
+      {question.subEn ? (
+        <p className={styles.lead}>
+          {isEnglish ? question.subEn : question.subTh}
+        </p>
+      ) : null}
 
-        <div className="px-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8 sm:pb-8">
+      <div className="mt-7">
           {currentField === "tcas_target" ? (
             <TcasTargetPicker
               data={{ ...data, ...answers }}
               language={language}
-              hideHeader
               onChange={(updates) => {
                 setAnswers((current) => ({ ...current, ...updates }));
               }}
@@ -376,36 +371,20 @@ export function AssessmentWizardPhase({ data, advance, goBack }: Props) {
             <div className="flex flex-col gap-2">
               {options.map((option) => {
                 const Icon = option.icon;
-                const isUrgent = option.value === "urgent";
                 return (
                   <button
                     key={option.value}
                     type="button"
                     onClick={() => handleSelect(option.value)}
-                    className={[
-                      "group flex min-h-[3.5rem] w-full items-start gap-3.5 rounded-2xl border p-3.5 text-left transition-colors active:scale-[0.99] sm:gap-4 sm:p-4",
-                      "border-white/10 bg-white/[0.03] hover:border-blue-400/35 hover:bg-blue-500/[0.08]",
-                      isUrgent
-                        ? "hover:border-amber-400/35 hover:bg-amber-500/[0.06]"
-                        : "",
-                    ].join(" ")}
+                    className={`${styles.choice} !min-h-16 rounded-2xl`}
                   >
-                    <span
-                      className={[
-                        "mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border sm:h-10 sm:w-10",
-                        isUrgent
-                          ? "border-amber-400/25 bg-amber-500/10 text-amber-200"
-                          : "border-white/10 bg-white/[0.04] text-blue-200/80",
-                      ].join(" ")}
-                    >
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 flex-1 space-y-0.5 pt-0.5">
-                      <span className="block text-[0.95rem] font-semibold leading-snug text-white">
+                    <Icon aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">
                         {isEnglish ? option.en : option.th}
                       </span>
                       {option.hintEn ? (
-                        <span className="block text-xs leading-5 text-white/45">
+                        <span className="block text-sm text-[var(--site-secondary)]">
                           {isEnglish ? option.hintEn : option.hintTh}
                         </span>
                       ) : null}
@@ -415,7 +394,6 @@ export function AssessmentWizardPhase({ data, advance, goBack }: Props) {
               })}
             </div>
           )}
-        </div>
       </div>
     </div>
   );

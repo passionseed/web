@@ -30,6 +30,10 @@ import { createRolePool } from "../../pg";
 
 jest.mock("../../pg", () => ({ createRolePool: jest.fn() }));
 
+// startLivePost renders the island picture; on a laptop under load a few cases
+// take longer than Jest's 5 s default (they pass, just slowly).
+jest.setTimeout(30_000);
+
 const GUILD = "100000000000000001";
 const LIVE_CH = "200000000000000010";
 const NEW_CH = "200000000000000011";

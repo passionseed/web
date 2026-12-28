@@ -54,36 +54,6 @@ export async function checkSeedRoomCompletion(
 }
 
 /**
- * Get all completions for a seed room (for mentors/admins)
- */
-export async function getSeedRoomCompletions(
-  roomId: string
-): Promise<SeedRoomCompletion[]> {
-  const supabase = createClient();
-
-  const { data, error } = await supabase
-    .from("seed_room_completions")
-    .select(`
-      *,
-      profiles:user_id (
-        id,
-        full_name,
-        username,
-        email
-      )
-    `)
-    .eq("room_id", roomId)
-    .order("completed_at", { ascending: false });
-
-  if (error) {
-    console.error("Error fetching seed room completions:", error.message || error);
-    return [];
-  }
-
-  return data || [];
-}
-
-/**
  * Check if a node is an end node
  */
 export function isEndNode(nodeType?: string): boolean {

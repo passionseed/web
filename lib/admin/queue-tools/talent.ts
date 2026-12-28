@@ -12,9 +12,9 @@ import {
  *   ?id=<uuid>          signup to scroll to and highlight
  */
 
-export const TALENT_PATH = "/admin/talent";
+const TALENT_PATH = "/admin/talent";
 
-export const TALENT_FILTERS = ["all", "unverified"] as const;
+const TALENT_FILTERS = ["all", "unverified"] as const;
 export type TalentFilter = (typeof TALENT_FILTERS)[number];
 
 export interface TalentView {

@@ -14,9 +14,9 @@ import {
  *   ?q=<text>           name search
  */
 
-export const LINE_INBOX_PATH = "/admin/line";
+const LINE_INBOX_PATH = "/admin/line";
 
-export const LINE_CONTACT_FILTERS = ["all", "unanswered"] as const;
+const LINE_CONTACT_FILTERS = ["all", "unanswered"] as const;
 export type LineContactFilter = (typeof LINE_CONTACT_FILTERS)[number];
 
 /** Newest chats the list shows; older ones are reached by searching a name. */

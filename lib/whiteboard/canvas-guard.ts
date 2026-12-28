@@ -49,7 +49,7 @@ const optional = (value: unknown, type: string) => value === undefined || value 
  * Whether the fields canvas access reads have the types browsers and Postgres agree on.
  * The server rejects anything else; a live edit from a tampered client gets the same treatment.
  */
-export const wellFormed = (el: Versioned): boolean =>
+const wellFormed = (el: Versioned): boolean =>
   typeof el.id === "string" &&
   typeof el.type === "string" &&
   Number.isSafeInteger(el.version) &&

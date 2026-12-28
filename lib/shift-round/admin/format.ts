@@ -196,7 +196,7 @@ export function isPolicyLocked(
 const DISCORD = /^https:\/\/(discord\.gg|discord\.com)\//;
 
 /** `shift_curriculum.round` keys: "2", "default", "shift3"... URL-safe, 1-64 chars (the column allows 64). */
-export const CURRICULUM_KEY = /^[A-Za-z0-9_.\-[\]]{1,64}$/;
+const CURRICULUM_KEY = /^[A-Za-z0-9_.\-[\]]{1,64}$/;
 
 export function isCurriculumKey(value: unknown): value is string {
   return typeof value === "string" && CURRICULUM_KEY.test(value);
@@ -352,7 +352,7 @@ const ERROR_MESSAGE: Record<string, string> = {
 };
 
 /** Staff message for an error, keeping the code visible for support. */
-export const NO_ROLE_MESSAGE =
+const NO_ROLE_MESSAGE =
   "You need a SHIFT round role; ask a global staff member to grant it in Settings.";
 
 export function isNoRoundRole(error: AdminError): boolean {

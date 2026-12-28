@@ -26,7 +26,7 @@ interface BlurhashCanvasProps {
   className?: string;
 }
 
-export function BlurhashCanvas({
+function BlurhashCanvas({
   hash,
   width,
   height,
@@ -259,62 +259,4 @@ export function OptimizedImage({
       )}
     </div>
   );
-}
-
-// Variant specifically for map cover images
-export function MapCoverImage({
-  src,
-  blurhash,
-  alt,
-  className = "",
-  ...props
-}: Omit<OptimizedImageProps, "width" | "height" | "fill">) {
-  return (
-    <OptimizedImage
-      src={src}
-      blurhash={blurhash}
-      alt={alt}
-      fill
-      className={className}
-      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-      {...props}
-    />
-  );
-}
-
-// Hook for preloading images
-export function useImagePreloader(srcs: string[]) {
-  const [preloadedImages, setPreloadedImages] = useState<Set<string>>(
-    new Set()
-  );
-
-  useEffect(() => {
-    const preloadImage = (src: string) => {
-      return new Promise((resolve, reject) => {
-        const img = new window.Image();
-        img.onload = () => {
-          setPreloadedImages((prev) => new Set([...prev, src]));
-          resolve(src);
-        };
-        img.onerror = reject;
-        img.src = src;
-      });
-    };
-
-    // Preload all images
-    const preloadPromises = srcs.map((src) =>
-      preloadImage(src).catch((error) => {
-        console.warn(`Failed to preload image: ${src}`, error);
-        return null;
-      })
-    );
-
-    Promise.allSettled(preloadPromises);
-  }, [srcs]);
-
-  return {
-    isPreloaded: (src: string) => preloadedImages.has(src),
-    preloadedCount: preloadedImages.size,
-    totalCount: srcs.length,
-  };
 }

@@ -52,7 +52,7 @@ const BUSY_SOURCE = "lib/content/shift-next.ts NOT_FOR_YOU (busy more than 2 eve
 const LESSONS_SOURCE =
   "company-brain shift.md + SHIFT[0]-[2] debriefs, public-safe lessons: topic choice hardest, AI replying in English, strangers, interview fear, school projects need teachers";
 
-export const SHIFT3_PARENTS: StudioSet = {
+const SHIFT3_PARENTS: StudioSet = {
   slug: "shift3-parents",
   title: "SHIFT[3] for parents: the practical FAQ",
   channel: "instagram",
@@ -165,7 +165,7 @@ export const SHIFT3_PARENTS: StudioSet = {
   ],
 };
 
-export const SHIFT3_OBJECTIONS: StudioSet = {
+const SHIFT3_OBJECTIONS: StudioSet = {
   slug: "shift3-objections",
   title: "SHIFT[3]: 5 reasons people don't start, answered",
   channel: "instagram",
@@ -278,7 +278,7 @@ export const SHIFT3_OBJECTIONS: StudioSet = {
   ],
 };
 
-export const SHIFT3_PAIR: StudioSet = {
+const SHIFT3_PAIR: StudioSet = {
   slug: "shift3-pair",
   title: "SHIFT[3]: bring a friend",
   channel: "instagram",

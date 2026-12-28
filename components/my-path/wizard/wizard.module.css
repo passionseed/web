@@ -1,0 +1,350 @@
+/* The /plan wizard in the site look (components/site/site.css). */
+
+.wizard {
+  display: flex;
+  min-height: calc(100svh - var(--site-nav-h));
+  flex-direction: column;
+}
+.column {
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+.step {
+  flex: 1;
+  padding-block: 36px 64px;
+}
+/* Each step rises in as it replaces the last. */
+.enter {
+  animation: enter 0.4s var(--site-press);
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.title {
+  font-family: var(--site-font-display);
+  font-size: clamp(28px, 7.4vw, 42px);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.lede {
+  margin-top: 10px;
+  max-width: 38rem;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--site-secondary);
+}
+.h2 {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.note {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--site-muted);
+}
+
+/* ---------- Progress ---------- */
+
+.progress {
+  display: flex;
+  gap: 8px;
+  padding-top: 20px;
+}
+.progress > div {
+  flex: 1;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--site-muted);
+}
+.progress > div::before {
+  content: "";
+  display: block;
+  height: 4px;
+  margin-bottom: 8px;
+  border-radius: 999px;
+  background: linear-gradient(var(--site-accent), var(--site-accent)) left / 0 100% no-repeat var(--site-raised);
+  transition: background-size 0.45s var(--site-press);
+}
+.progress > div[data-state="done"]::before,
+.progress > div[data-state="active"]::before {
+  background-size: 100% 100%;
+}
+.progress > div[data-state="active"] {
+  font-weight: 600;
+  color: var(--site-paper);
+}
+
+/* ---------- One choice from a list ---------- */
+
+.options {
+  margin-top: 28px;
+}
+.option {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 72px;
+  align-items: center;
+  gap: 16px;
+  border-radius: 14px;
+  padding: 16px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.18s,
+    scale 0.18s var(--site-press);
+}
+/* A hairline between rows. */
+.option + .option::before {
+  content: "";
+  position: absolute;
+  inset: 0 16px auto;
+  height: 1px;
+  background: var(--site-hair);
+}
+.option[aria-checked="true"] {
+  background: var(--site-raised);
+}
+.option:active {
+  scale: 0.985;
+}
+.option > svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  flex: none;
+  color: var(--site-accent);
+}
+.optionBody {
+  display: block;
+  min-width: 0;
+  flex: 1;
+}
+.optionTitle {
+  display: block;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.optionText {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--site-secondary);
+}
+.tick {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  color: transparent;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.35);
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+}
+.tick > svg {
+  width: 1rem;
+  height: 1rem;
+}
+.option[aria-checked="true"] .tick {
+  color: var(--site-accent-ink);
+  background: #fff;
+  box-shadow: none;
+}
+
+/* ---------- Pills ---------- */
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+.pill {
+  display: inline-flex;
+  min-height: 48px;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0.5rem 1.15rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  color: var(--site-secondary);
+  background: var(--site-ink-raised);
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    scale 0.18s var(--site-press);
+}
+.pill svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+button.pill:active {
+  scale: 0.96;
+}
+.pill[aria-pressed="true"],
+.pill[aria-checked="true"],
+.pillWritten {
+  color: var(--site-accent-ink);
+  background: #fff;
+}
+.pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.pillWritten {
+  gap: 0;
+  padding-block: 0;
+  padding-right: 2px;
+}
+.pillWritten > button {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+input.pill {
+  width: 16rem;
+  color: var(--site-paper);
+  background: var(--site-raised);
+}
+input.pill::placeholder {
+  color: var(--site-muted);
+}
+input.pill:focus {
+  outline: 2px solid var(--site-accent);
+}
+
+/* ---------- The summary ---------- */
+
+.facts {
+  display: grid;
+  gap: 14px 32px;
+  margin-top: 28px;
+  border-block: 1px solid var(--site-hair);
+  padding-block: 20px;
+}
+@media (min-width: 640px) {
+  .facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.facts dt {
+  font-size: 0.9375rem;
+  color: var(--site-muted);
+}
+.facts dd {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.offer {
+  margin-top: 44px;
+}
+.price {
+  margin-top: 14px;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.offer :global(.site-button) {
+  margin-top: 22px;
+  padding-block: 0.6rem;
+  line-height: 1.4;
+}
+@media (max-width: 639px) {
+  .offer :global(.site-button) {
+    width: 100%;
+    padding-inline: 1.1rem;
+  }
+}
+
+/* ---------- Back and next ----------
+   Sticks to the foot of the screen while the wizard is on it, solid so
+   nothing shows through, and lets go above the site footer. */
+
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  border-top: 1px solid var(--site-hair);
+  background: var(--site-ink);
+}
+/* The last step has its own main button, which the bar must not cover. */
+.barLast {
+  position: static;
+}
+.bar > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 12px max(12px, env(safe-area-inset-bottom));
+}
+.bar :global(.site-button) {
+  flex: 1;
+  padding-inline: 1rem;
+}
+.bar :global(.site-button):disabled {
+  color: var(--site-secondary);
+  background: var(--site-raised);
+  cursor: not-allowed;
+  transform: none;
+}
+
+.wait {
+  height: 2.6rem;
+  border-radius: 10px;
+  background: var(--site-ink-raised);
+}
+.wait + .wait {
+  width: 70%;
+  height: 1.4rem;
+  margin-top: 16px;
+}
+
+@media (hover: hover) {
+  .option:hover {
+    background: var(--site-ink-raised);
+  }
+  .option[aria-checked="true"]:hover {
+    background: var(--site-raised);
+  }
+  .pill[aria-pressed="false"]:not(:disabled):hover,
+  .pill[aria-checked="false"]:hover,
+  button.pill:not([aria-pressed]):not([aria-checked]):hover {
+    color: var(--site-paper);
+    background: var(--site-raised);
+  }
+}
+.option:focus-visible,
+.pill:focus-visible,
+.pillWritten > button:focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .enter {
+    animation: none;
+  }
+  .progress > div::before,
+  .option,
+  .pill {
+    transition: none;
+  }
+}

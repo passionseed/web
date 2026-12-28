@@ -10,6 +10,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getMonthlyInsights, getReflectionCalendar } from '@/lib/supabase/reflection';
 import { MonthlyInsight, CalendarDay } from '@/types/reflection';
 
+type MonthlyInsightWithList = MonthlyInsight & {
+  insights?: { title: string; description: string; suggestion?: string }[];
+};
+
 // Emotion color mapping
 const EMOTION_COLORS: Record<string, string> = {
   happy: 'bg-green-100 hover:bg-green-200',
@@ -62,7 +66,7 @@ export default function MonthlyReviewPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [calendarDays, setCalendarDays] = useState<CalendarDay[]>([]);
-  const [insights, setInsights] = useState<MonthlyInsight | null>(null);
+  const [insights, setInsights] = useState<MonthlyInsightWithList | null>(null);
   const [activeTab, setActiveTab] = useState('overview');
 
   // Get the first and last day of the current month view

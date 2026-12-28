@@ -1,13 +1,14 @@
 "use client";
 
 import { memo, useCallback, useMemo, useState } from "react";
-import Link from "next/link";
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { IntentLink } from "@/components/site/IntentLink";
 import { getRadarFields, getRadarCollections } from "@/lib/supabase/radar";
 import { normalizeRadarCollections } from "@/lib/radar/filters";
 import type { Database } from "@/lib/supabase/database.types";
 import { ArrowRight, Search } from "lucide-react";
+import { staticFile } from "@/lib/media/static-file";
 import { getCareerCardVisual } from "@/lib/radar/card-visuals";
 
 import "./radarLanding.css";
@@ -333,10 +334,10 @@ export function RadarPageClient({
         </div>
       )}
 
-      <Link href="/faculty-radar" className="site-link mt-10">
+      <IntentLink href="/faculty-radar" className="site-link mt-10">
         Faculty Gallery
         <ArrowRight className="h-4 w-4" aria-hidden="true" />
-      </Link>
+      </IntentLink>
     </div>
   );
 }
@@ -345,12 +346,12 @@ export function RadarPageClient({
 const FieldTile = memo(function FieldTile({ field, fromPlan }: { field: RadarField; fromPlan: boolean }) {
   const { primary, secondary } = getCareerLabels(field);
   return (
-    <Link href={`/radar/${field.slug}${fromPlan ? "?from=plan" : ""}`} className="radar-tile">
+    <IntentLink href={`/radar/${field.slug}${fromPlan ? "?from=plan" : ""}`} className="radar-tile">
       <span className="radar-tile-figure">
-        <Image src={getCareerCardVisual(field).figure} alt="" fill sizes="(min-width: 1024px) 270px, 50vw" draggable={false} />
+        <Image src={staticFile(getCareerCardVisual(field).figure as `/${string}`)} alt="" fill sizes="(min-width: 1024px) 270px, 50vw" draggable={false} />
       </span>
       <span className="radar-tile-name">{primary}</span>
       <span className="radar-tile-th">{secondary}</span>
-    </Link>
+    </IntentLink>
   );
 });

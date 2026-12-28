@@ -8,7 +8,7 @@
 import type { CareerGuide, ClipManifest, ClipSlot, GuideBlock, GuidePage } from "./guide-types";
 
 /** missing: not recorded; recorded: clips.json matches the script; stale: the script changed after recording. */
-export type TeleprompterClipStatus = "missing" | "recorded" | "stale";
+type TeleprompterClipStatus = "missing" | "recorded" | "stale";
 
 export interface TeleprompterPage {
   pageKey: string;

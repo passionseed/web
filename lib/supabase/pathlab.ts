@@ -1,5 +1,4 @@
 import { createClient } from "@/utils/supabase/server";
-import type { PathDay, PathEnrollment } from "@/types/pathlab";
 
 export async function getPathBySeedId(seedId: string) {
   const supabase = await createClient();
@@ -7,75 +6,6 @@ export async function getPathBySeedId(seedId: string) {
     .from("paths")
     .select("*")
     .eq("seed_id", seedId)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  return data;
-}
-
-export async function getPathDays(pathId: string): Promise<PathDay[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("path_days")
-    .select("*")
-    .eq("path_id", pathId)
-    .order("day_number", { ascending: true });
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  return (data || []) as PathDay[];
-}
-
-export async function getPathDay(pathId: string, dayNumber: number): Promise<PathDay | null> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("path_days")
-    .select("*")
-    .eq("path_id", pathId)
-    .eq("day_number", dayNumber)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  return (data as PathDay | null) || null;
-}
-
-export async function getEnrollmentById(enrollmentId: string): Promise<PathEnrollment | null> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("path_enrollments")
-    .select("*")
-    .eq("id", enrollmentId)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  return (data as PathEnrollment | null) || null;
-}
-
-export async function getEnrollmentWithPath(enrollmentId: string) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("path_enrollments")
-    .select(
-      `
-      *,
-      path:paths(
-        *,
-        seed:seeds(*)
-      )
-    `
-    )
-    .eq("id", enrollmentId)
     .maybeSingle();
 
   if (error) {
@@ -158,44 +88,4 @@ export async function createOrResumePathEnrollment(params: {
   }
 
   return data;
-}
-
-export async function upsertPathDays(pathId: string, days: Array<{
-  id?: string;
-  day_number: number;
-  context_text: string;
-  reflection_prompts: string[];
-  node_ids: string[];
-}>) {
-  const supabase = await createClient();
-
-  const payload = days.map((day) => ({
-    id: day.id,
-    path_id: pathId,
-    day_number: day.day_number,
-    context_text: day.context_text,
-    reflection_prompts: day.reflection_prompts || [],
-    node_ids: day.node_ids || [],
-  }));
-
-  const { error } = await supabase.from("path_days").upsert(payload, {
-    onConflict: "path_id,day_number",
-  });
-
-  if (error) {
-    throw new Error(error.message);
-  }
-}
-
-export async function deletePathDaysNotIn(pathId: string, dayNumbers: number[]) {
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("path_days")
-    .delete()
-    .eq("path_id", pathId)
-    .not("day_number", "in", `(${dayNumbers.join(",") || 0})`);
-
-  if (error) {
-    throw new Error(error.message);
-  }
 }

@@ -36,7 +36,7 @@ export type RfwPage = keyof typeof RFW_PAGES;
  * - qr_saved: saved the PromptPay QR on the pay page.
  * - slip_sent / slip_failed: uploaded a slip on the pay page.
  */
-export const RFW_STEPS = [
+const RFW_STEPS = [
   "view",
   "section_view",
   "cta_click",
@@ -56,7 +56,6 @@ export type RfwStep = (typeof RFW_STEPS)[number];
  * `winner` is a contest winner's free sign-up on /request-for-winners: nothing to pay.
  */
 export const RFW_FORMS = ["quick", "high", "talk", "winner"] as const;
-export type RfwForm = (typeof RFW_FORMS)[number];
 
 /** Apps whose in-app browser we can tell from the user agent. */
 export const RFW_APPS = ["line", "instagram", "facebook", "messenger", "tiktok", "discord"] as const;
@@ -217,9 +216,9 @@ export type RfwFunnelRow = { event_data: unknown; created_at: string };
 /** A sign-up as the summary needs it: where it came from and where it is now. */
 export type RfwSignup = { source: string; status: RfwStatus; form: string | null };
 
-export type RfwStage = { key: string; label: string; people: number; fromPrevious: number | null };
+type RfwStage = { key: string; label: string; people: number; fromPrevious: number | null };
 
-export type RfwSourceRow = {
+type RfwSourceRow = {
   source: string;
   visitors: number;
   formStarts: number;

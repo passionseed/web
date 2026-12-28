@@ -133,11 +133,10 @@ export async function POST(req: Request) {
                const localPath = path.join(os.tmpdir(), `generic_${Date.now()}_${Math.random().toString(36).slice(2)}${ext}`);
                const dest = fs.createWriteStream(localPath);
                
-               // @ts-expect-error - Readable.fromWeb expects web stream
                const readable = Readable.fromWeb(response.body as any);
                readable.pipe(dest);
                
-               await new Promise((resolve, reject) => {
+               await new Promise<void>((resolve, reject) => {
                  dest.on('finish', resolve);
                  dest.on('error', reject);
                });

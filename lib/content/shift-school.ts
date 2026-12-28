@@ -136,7 +136,7 @@ export const SCHOOL_ARC = {
 /* How students learn                                                  */
 /* ------------------------------------------------------------------ */
 
-export type SchoolLearningIcon = "ai" | "mentorBot" | "peers" | "circle";
+type SchoolLearningIcon = "ai" | "mentorBot" | "peers" | "circle";
 
 export interface SchoolLearningMode {
   icon: SchoolLearningIcon;
@@ -146,7 +146,7 @@ export interface SchoolLearningMode {
 
 export const SCHOOL_LEARNING = {
   eyebrow: "HOW STUDENTS LEARN",
-  heading: "เรียนแบบคนสร้างของ ไม่ใช่แบบนั่งฟัง",
+  heading: "เรียนแบบคนสร้าง\u2060ของ ไม่ใช่แบบนั่งฟัง",
   aside: "AI ช่วยลงมือ\nคนตัดสินใจคือนักเรียน",
   modes: [
     {
@@ -193,7 +193,7 @@ export const SCHOOL_PROMISE = {
 /* Data & consent (product R&D, not academic research)                 */
 /* ------------------------------------------------------------------ */
 
-export interface SchoolConsentLayer {
+interface SchoolConsentLayer {
   tag: string;
   required: boolean;
   title: string;
@@ -348,7 +348,7 @@ export interface SchoolFaq {
 
 export const SCHOOL_FAQ = {
   eyebrow: "FAQ",
-  heading: "คำถามที่ครูและผู้ปกครองถามบ่อย",
+  heading: "คำถามที่ครูและผู้\u2060ปกครองถามบ่อย",
   items: [
     {
       q: "ค่าใช้จ่ายเท่าไหร่ ใครเป็นคนจ่าย?",
