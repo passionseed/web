@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
+import { IntentLink } from "@/components/site/IntentLink";
 import { ShiftAttributedLink } from "@/components/shift/ShiftAttributedLink";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { Wordmark } from "@/components/brand/Wordmark";
@@ -32,17 +32,17 @@ export function ShiftTopBar({
    *  ink for pages where going back is the point (apply form to details). */
   back?: { href: string; label: string; solid?: boolean };
 }) {
-  const BackLink = back && staysInShift(back.href) ? ShiftAttributedLink : Link;
+  const BackLink = back && staysInShift(back.href) ? ShiftAttributedLink : IntentLink;
   return (
     <div className="absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 px-4 pt-4 sm:px-8 sm:pt-6">
-      <Link
+      <IntentLink
         href="/"
         aria-label="PassionSeed หน้าแรก"
         className={`${PILL} !pl-1.5`}
       >
         <LogoMark size={28} className="shrink-0" />
         <Wordmark />
-      </Link>
+      </IntentLink>
       {back && (
         <BackLink href={back.href} className={back.solid ? PILL_SOLID : PILL}>
           <ArrowLeft className="h-4 w-4" />
