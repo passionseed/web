@@ -1,12 +1,10 @@
-import { KNOWN_MISSION_TITLES } from "./missions";
-
 /**
  * Public certificate copy (spec 6.1 web keys, 5.9 track labels). Wording is a
  * factual record of completed activities and never implies an admissions
  * endorsement (DS16). The round is named SHIFT[N] (v2 D2); the mission count
  * comes from the snapshot (missions are per-round config).
  */
-export const WEB_COPY = {
+const WEB_COPY = {
   th: {
     "web.valid": "ใบรับรองนี้ใช้ได้",
     "web.statement":
@@ -73,9 +71,6 @@ export const WEB_COPY = {
 
 export type WebCopyKey = keyof (typeof WEB_COPY)["th"];
 export type Lang = keyof typeof WEB_COPY;
-
-/** Known-key mission titles (TH and EN); any other key uses the snapshot's own titles. */
-export const MISSION_LABELS = KNOWN_MISSION_TITLES;
 
 export const TRACK_LABELS = {
   high_school: { th: "ม.ปลาย", en: "High school" },

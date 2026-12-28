@@ -13,7 +13,7 @@ import {
  * Client-safe: no server imports.
  */
 
-export const SHIFT_APPLICATIONS_PATH = "/admin/shift/applications";
+const SHIFT_APPLICATIONS_PATH = "/admin/shift/applications";
 
 // ---------------------------------------------------------------------------
 // Row shape
@@ -82,25 +82,18 @@ export function toAdminShiftApplication(
 // URL state
 // ---------------------------------------------------------------------------
 
-export const APPLICATION_STATUS_FILTERS = ["all", "new", "accepted", "waitlist", "declined"] as const;
+const APPLICATION_STATUS_FILTERS = ["all", "new", "accepted", "waitlist", "declined"] as const;
 export type ApplicationStatusFilter = (typeof APPLICATION_STATUS_FILTERS)[number];
 
 /**
  * `not_in_discord` is paid seats that have not joined the round's Discord yet:
  * the overview's "Paid, not in Discord" queue opens this filter.
  */
-export const APPLICATION_PAID_FILTERS = ["all", "paid", "unpaid", "not_in_discord"] as const;
+const APPLICATION_PAID_FILTERS = ["all", "paid", "unpaid", "not_in_discord"] as const;
 export type ApplicationPaidFilter = (typeof APPLICATION_PAID_FILTERS)[number];
 
-export const APPLICATION_PAID_LABEL: Record<ApplicationPaidFilter, string> = {
-  all: "Paid or not",
-  paid: "Paid",
-  unpaid: "Unpaid",
-  not_in_discord: "Paid, not in Discord",
-};
-
 /** Whether an application matches a payment filter. */
-export function matchesPaidFilter(
+function matchesPaidFilter(
   app: Pick<AdminShiftApplication, "paid_at" | "discord_joined_at">,
   filter: ApplicationPaidFilter,
 ): boolean {
@@ -116,7 +109,7 @@ export function matchesPaidFilter(
   }
 }
 
-export const APPLICATION_SORTS = ["newest", "oldest", "name", "status"] as const;
+const APPLICATION_SORTS = ["newest", "oldest", "name", "status"] as const;
 export type ApplicationSort = (typeof APPLICATION_SORTS)[number];
 
 export interface ShiftApplicationsView {

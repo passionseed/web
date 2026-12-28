@@ -5,30 +5,26 @@ import type { LucideProps } from "lucide-react";
 import {
   Atom,
   Brain,
-  Briefcase,
   Building2,
   Camera,
   Clapperboard,
   Code2,
-  Cpu,
   Earth,
   FlaskConical,
   Gavel,
   Globe2,
   GraduationCap,
   HandHeart,
-  HeartPulse,
   Landmark,
   Leaf,
   LineChart,
-  Microscope,
   Music,
   Newspaper,
   Palette,
   PenLine,
   Plane,
+  Plus,
   Rocket,
-  Scale,
   Shield,
   Shirt,
   ShoppingBag,
@@ -39,8 +35,10 @@ import {
   Utensils,
   Wand2,
   Wrench,
+  X,
 } from "lucide-react";
 
+import styles from "@/components/site/tool.module.css";
 import { PhaseShell } from "../components/phase-shell";
 import type { CollectedData, OnboardingStep } from "@/types/onboarding";
 
@@ -63,7 +61,6 @@ type InterestCluster = {
   id: string;
   labelEn: string;
   labelTh: string;
-  icon: Icon;
   items: InterestItem[];
 };
 
@@ -72,7 +69,6 @@ const CLUSTERS: InterestCluster[] = [
     id: "tech",
     labelEn: "Tech & Digital",
     labelTh: "เทคและดิจิทัล",
-    icon: Cpu,
     items: [
       { id: "Software & Apps", labelEn: "Software & Apps", labelTh: "ซอฟต์แวร์และแอป", icon: Code2 },
       { id: "AI & Data", labelEn: "AI & Data", labelTh: "เอไอและข้อมูล", icon: Sparkles },
@@ -85,7 +81,6 @@ const CLUSTERS: InterestCluster[] = [
     id: "design",
     labelEn: "Design & Making",
     labelTh: "ออกแบบและสร้างสรรค์",
-    icon: Palette,
     items: [
       { id: "UX / UI Design", labelEn: "UX / UI Design", labelTh: "UX / UI", icon: Wand2 },
       { id: "Graphic & Brand", labelEn: "Graphic & Brand", labelTh: "กราฟิกและแบรนด์", icon: Palette },
@@ -98,7 +93,6 @@ const CLUSTERS: InterestCluster[] = [
     id: "business",
     labelEn: "Business & Money",
     labelTh: "ธุรกิจและการเงิน",
-    icon: Briefcase,
     items: [
       { id: "Entrepreneurship", labelEn: "Entrepreneurship", labelTh: "ผู้ประกอบการ", icon: Rocket },
       { id: "Marketing & Brands", labelEn: "Marketing & Brands", labelTh: "การตลาดและแบรนด์", icon: TrendingUp },
@@ -111,7 +105,6 @@ const CLUSTERS: InterestCluster[] = [
     id: "health",
     labelEn: "Health & Care",
     labelTh: "สุขภาพและการดูแล",
-    icon: HeartPulse,
     items: [
       { id: "Medicine & Clinical", labelEn: "Medicine & Clinical", labelTh: "แพทย์และคลินิก", icon: Stethoscope },
       { id: "Mental Health", labelEn: "Mental Health", labelTh: "สุขภาพจิต", icon: Brain },
@@ -124,7 +117,6 @@ const CLUSTERS: InterestCluster[] = [
     id: "science",
     labelEn: "Science & Engineering",
     labelTh: "วิทยาศาสตร์และวิศวกรรม",
-    icon: Microscope,
     items: [
       { id: "Engineering", labelEn: "Engineering", labelTh: "วิศวกรรม", icon: Wrench },
       { id: "Biology & Biotech", labelEn: "Biology & Biotech", labelTh: "ชีววิทยาและไบโอเทค", icon: FlaskConical },
@@ -137,7 +129,6 @@ const CLUSTERS: InterestCluster[] = [
     id: "media",
     labelEn: "Media & Story",
     labelTh: "สื่อและการเล่าเรื่อง",
-    icon: Clapperboard,
     items: [
       { id: "Film & Video", labelEn: "Film & Video", labelTh: "ภาพยนตร์และวิดีโอ", icon: Clapperboard },
       { id: "Content Creation", labelEn: "Content Creation", labelTh: "ครีเอเตอร์คอนเทนต์", icon: Camera },
@@ -150,7 +141,6 @@ const CLUSTERS: InterestCluster[] = [
     id: "society",
     labelEn: "People & Society",
     labelTh: "คนและสังคม",
-    icon: Scale,
     items: [
       { id: "Law & Justice", labelEn: "Law & Justice", labelTh: "กฎหมายและความยุติธรรม", icon: Gavel },
       { id: "Education & Teaching", labelEn: "Education & Teaching", labelTh: "การศึกษาและการสอน", icon: GraduationCap },
@@ -222,7 +212,6 @@ export function InterestPhase({ data, advance, goBack }: Props) {
   return (
     <PhaseShell
       wide
-      eyebrow={isEn ? "Interests" : "ความสนใจ"}
       title={isEn ? "What are you interested in?" : "คุณสนใจด้านไหน?"}
       subtitle={
         isEn
@@ -238,7 +227,7 @@ export function InterestPhase({ data, advance, goBack }: Props) {
           type="button"
           onClick={next}
           aria-disabled={selected.length === 0}
-          className="ei-button-dawn min-h-12 w-full justify-center py-3.5 text-base font-semibold aria-disabled:opacity-60 sm:min-h-0 sm:py-3 sm:text-sm"
+          className="site-button w-full aria-disabled:opacity-60"
         >
           {isEn
             ? selected.length > 0
@@ -250,16 +239,14 @@ export function InterestPhase({ data, advance, goBack }: Props) {
         </button>
       }
     >
-      <div ref={listRef} className="flex scroll-mt-4 flex-col gap-5">
+      <div ref={listRef} className="flex scroll-mt-20 flex-col gap-8">
         {CLUSTERS.map((cluster) => {
-          const ClusterIcon = cluster.icon;
           return (
             <div key={cluster.id} className="space-y-2.5">
-              <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/40">
-                <ClusterIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              <h2 className={styles.subtitle}>
                 {isEn ? cluster.labelEn : cluster.labelTh}
-              </p>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              </h2>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {cluster.items.map(({ id, labelEn, labelTh, icon: ItemIcon }) => {
                   const isSelected = selected.includes(id);
                   return (
@@ -267,25 +254,11 @@ export function InterestPhase({ data, advance, goBack }: Props) {
                       key={id}
                       type="button"
                       onClick={() => toggle(id)}
-                      className={[
-                        "inline-flex min-h-12 items-center gap-2.5 rounded-2xl border px-3.5 py-3 text-left text-sm transition-colors duration-300 active:scale-[0.99]",
-                        isSelected
-                          ? "border-blue-400/45 bg-blue-500/10 text-white"
-                          : nudging
-                            ? "border-blue-300/60 bg-blue-400/[0.08] text-white"
-                            : "border-white/10 bg-white/[0.03] text-white/80",
-                      ].join(" ")}
+                      aria-pressed={isSelected}
+                      className={`${styles.choice} rounded-2xl ${nudging ? "!border-blue-300/60" : ""}`}
                     >
-                      <ItemIcon
-                        className={[
-                          "h-4 w-4 shrink-0",
-                          isSelected ? "text-blue-200" : "text-white/45",
-                        ].join(" ")}
-                        aria-hidden="true"
-                      />
-                      <span className="leading-snug">
-                        {isEn ? labelEn : labelTh}
-                      </span>
+                      <ItemIcon aria-hidden="true" />
+                      {isEn ? labelEn : labelTh}
                     </button>
                   );
                 })}
@@ -308,15 +281,17 @@ export function InterestPhase({ data, advance, goBack }: Props) {
           placeholder={
             isEn ? "Type something else..." : "พิมพ์สิ่งที่สนใจเพิ่ม..."
           }
-          className="min-h-12 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-base text-white placeholder:text-white/30 focus:border-blue-400/50 focus:outline-none"
+          aria-label={isEn ? "Type something else..." : "พิมพ์สิ่งที่สนใจเพิ่ม..."}
+          className={`${styles.input} flex-1`}
         />
         <button
           type="button"
           onClick={addCustom}
           disabled={!customInput.trim()}
-          className="min-h-12 min-w-12 rounded-xl border border-white/10 text-lg font-medium text-white/80 disabled:cursor-not-allowed disabled:opacity-35"
+          aria-label={isEn ? "Add" : "เพิ่ม"}
+          className="site-button-ghost !px-4"
         >
-          +
+          <Plus className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
 
@@ -327,9 +302,10 @@ export function InterestPhase({ data, advance, goBack }: Props) {
               key={item}
               type="button"
               onClick={() => toggle(item)}
-              className="min-h-9 rounded-full border border-blue-400/35 bg-blue-500/10 px-3 text-xs font-medium text-white/85"
+              className="site-chip inline-flex items-center gap-2"
             >
-              {displayLabel(item)} ×
+              {displayLabel(item)}
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           ))}
         </div>

@@ -191,14 +191,10 @@ export function AdminLobbies({ isAdmin }: AdminLobbiesProps) {
 
     return (
         <>
-            <Button
-                onClick={() => setIsOpen(true)}
-                variant="outline"
-                className="gap-2 border-neutral-700"
-            >
-                <Eye className="w-4 h-4" />
+            <button type="button" onClick={() => setIsOpen(true)} className="site-button-ghost">
+                <Eye className="w-4 h-4" aria-hidden />
                 View All Lobbies
-            </Button>
+            </button>
 
             <Dialog open={isOpen} onOpenChange={setIsOpen}>
                 <DialogContent className="max-w-4xl bg-neutral-900 border-neutral-800 text-white max-h-[80vh] overflow-y-auto">

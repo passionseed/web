@@ -1,9 +1,9 @@
 import Image from "next/image";
 import { Download } from "lucide-react";
 
+import { ShiftSection } from "@/components/shift/ShiftSub";
 import { SCHOOL_POSTER_IMAGES } from "@/lib/content/shift-school";
 
-import { SchoolSection } from "./SchoolSection";
 import styles from "./shiftSchool.module.css";
 
 /**
@@ -13,33 +13,26 @@ import styles from "./shiftSchool.module.css";
  */
 export function SchoolPosters() {
   return (
-    <SchoolSection
-      id="posters"
-      eyebrow={SCHOOL_POSTER_IMAGES.eyebrow}
-      heading={SCHOOL_POSTER_IMAGES.heading}
-      aside={SCHOOL_POSTER_IMAGES.aside}
-    >
+    <ShiftSection id="posters" title={SCHOOL_POSTER_IMAGES.heading}>
       <ol className={styles.posters}>
         {SCHOOL_POSTER_IMAGES.images.map((image, index) => (
-          <li key={image.src} className={styles.poster}>
-            <a href={image.src} target="_blank" rel="noopener noreferrer" className={styles.posterLink}>
+          <li key={image.src}>
+            <a href={image.src} target="_blank" rel="noopener noreferrer">
               <Image
                 src={image.src}
                 alt={image.alt}
                 width={1080}
                 height={1350}
                 sizes="(min-width: 1100px) 300px, (min-width: 640px) 40vw, 78vw"
-                priority={index === 0}
-                className={styles.posterImage}
               />
             </a>
-            <a href={image.src} download={`shift-school-${index + 1}.png`} className={styles.posterSave}>
+            <a href={image.src} download={`shift-school-${index + 1}.png`} className="site-link">
               <Download size={16} aria-hidden="true" />
               {SCHOOL_POSTER_IMAGES.save} {index + 1}/{SCHOOL_POSTER_IMAGES.images.length}
             </a>
           </li>
         ))}
       </ol>
-    </SchoolSection>
+    </ShiftSection>
   );
 }

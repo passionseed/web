@@ -28,7 +28,7 @@ export function ShareButton({
   block: CalendarBlock;
   share: ShareSettings;
   prominent?: boolean;
-  /** "grain" on a whiteboard: ink outlines, no Instagram gradient. */
+  /** "grain" on a whiteboard: ink outlines. */
   tone?: CalendarTone;
 }) {
   const onShare = async () => {
@@ -58,9 +58,7 @@ export function ShareButton({
       className={
         tone === "grain"
           ? `wb-btn inline-flex min-h-8 items-center gap-1 px-2.5 text-xs ${prominent ? "font-semibold" : "wb-btn--quiet"}`
-          : prominent
-          ? "inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-fuchsia-500 via-pink-500 to-orange-400 px-3 py-1.5 text-xs font-semibold text-white"
-          : "cal-line inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs"
+          : "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/30 px-4 text-sm font-medium transition-transform active:scale-95"
       }
     >
       <Instagram className="h-3.5 w-3.5" /> แชร์ลงกลุ่ม IG

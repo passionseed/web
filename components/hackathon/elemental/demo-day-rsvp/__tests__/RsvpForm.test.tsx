@@ -14,9 +14,9 @@ const initial: RsvpInitial = {
 
 function actions(): jest.Mocked<RsvpActions> {
   return {
-    chooseAttendance: jest.fn(async () => ({ ok: true as const })),
-    saveDetails: jest.fn(async () => ({ ok: true as const, guestsAlreadyListed: 0 })),
-    signHere: jest.fn(async () => ({ ok: true as const })),
+    chooseAttendance: jest.fn<ReturnType<RsvpActions["chooseAttendance"]>, Parameters<RsvpActions["chooseAttendance"]>>(async () => ({ ok: true as const })),
+    saveDetails: jest.fn<ReturnType<RsvpActions["saveDetails"]>, Parameters<RsvpActions["saveDetails"]>>(async () => ({ ok: true as const, guestsAlreadyListed: 0 })),
+    signHere: jest.fn<ReturnType<RsvpActions["signHere"]>, Parameters<RsvpActions["signHere"]>>(async () => ({ ok: true as const })),
   };
 }
 

@@ -6,9 +6,9 @@ import { QUESTIONS, type Answers } from "./feedback";
  * answers, leave this function (Big, 2026-12-13: staff see totals only).
  */
 
-export type ScaleTotal = { kind: "scale"; id: string; th: string; answered: number; average: number | null; counts: { value: number; count: number }[] };
-export type ChoiceTotal = { kind: "choice" | "multi"; id: string; th: string; answered: number; counts: { value: string; th: string; count: number }[] };
-export type TextTotal = { kind: "text"; id: string; th: string; answered: number };
+type ScaleTotal = { kind: "scale"; id: string; th: string; answered: number; average: number | null; counts: { value: number; count: number }[] };
+type ChoiceTotal = { kind: "choice" | "multi"; id: string; th: string; answered: number; counts: { value: string; th: string; count: number }[] };
+type TextTotal = { kind: "text"; id: string; th: string; answered: number };
 export type QuestionTotal = ScaleTotal | ChoiceTotal | TextTotal;
 
 /** NPS from 0 to 10 answers: % 9 and 10 minus % 0 to 6. Null with no answers. */

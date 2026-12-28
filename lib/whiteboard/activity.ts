@@ -29,7 +29,7 @@ export type ActivitySession = {
 };
 
 /** Saves by the same person less than this far apart are one session. */
-export const SESSION_GAP_MS = 5 * 60 * 1000;
+const SESSION_GAP_MS = 5 * 60 * 1000;
 
 /** Combines two changes to one element within a session, or null when they cancel out. */
 function fold(first: ChangeItem, next: ChangeItem): ChangeItem | null {

@@ -21,8 +21,8 @@ export const INK = {
   yellow: "#ffe800",
 } as const;
 
-export const POSTER_W = 1080;
-export const POSTER_H = 1350;
+const POSTER_W = 1080;
+const POSTER_H = 1350;
 /** Riso can't print to the edge, so the ink sits inside a paper margin. */
 export const PAPER_MARGIN = 26;
 
@@ -65,38 +65,6 @@ export function Speckle({ opacity = 0.5 }: { opacity?: number }) {
       className="pointer-events-none absolute inset-0"
       style={{ backgroundImage: SPECKLE, opacity }}
       aria-hidden="true"
-    />
-  );
-}
-
-/**
- * Halftone dots in one ink, faded in and out by a mask so the dot field
- * thins out the way a real screen does.
- */
-export function Halftone({
-  color,
-  mask,
-  cell = 7,
-  dot = 1.7,
-  style,
-}: {
-  color: string;
-  mask: string;
-  cell?: number;
-  dot?: number;
-  style?: CSSProperties;
-}) {
-  return (
-    <div
-      className="pointer-events-none absolute"
-      aria-hidden="true"
-      style={{
-        backgroundImage: `radial-gradient(circle, ${color} ${dot}px, transparent ${dot + 0.6}px)`,
-        backgroundSize: `${cell}px ${cell}px`,
-        maskImage: mask,
-        WebkitMaskImage: mask,
-        ...style,
-      }}
     />
   );
 }

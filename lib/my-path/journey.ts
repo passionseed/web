@@ -175,7 +175,7 @@ const PAIR_PRIORITY: ContextualQuestion = {
   ],
 };
 
-export const ACTION_READINESS: ContextualQuestion = {
+const ACTION_READINESS: ContextualQuestion = {
   id: "action-readiness",
   prompt: "ตอนนี้อยากไปต่อแค่ไหน?",
   options: [

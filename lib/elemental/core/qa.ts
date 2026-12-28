@@ -131,7 +131,7 @@ function obj(v: unknown): Record<string, unknown> {
 const ORG = /^[a-z0-9][a-z0-9-]{1,47}$/;
 
 /** One session from the web's feed, or null when any part is off. */
-export function parseQaFeedSession(raw: unknown): QaFeedSession | null {
+function parseQaFeedSession(raw: unknown): QaFeedSession | null {
   const r = obj(raw);
   if (typeof r.org !== "string" || !ORG.test(r.org)) return null;
   if (typeof r.startsAt !== "string" || Number.isNaN(Date.parse(r.startsAt)) || !isQaMinutes(r.minutes)) return null;

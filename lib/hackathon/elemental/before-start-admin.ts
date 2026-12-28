@@ -8,7 +8,7 @@ import { offlineConsentAllowed, parentBlocksHandIn, teamKey, type OfflineConsent
  */
 
 /** A parent sign-off staff recorded from LINE or paper. */
-export type OfflineConsentRecord = {
+type OfflineConsentRecord = {
   at: string;
   via: OfflineConsentVia | null;
   note: string | null;

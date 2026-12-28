@@ -6,7 +6,7 @@ import type { LinkedInPost, StudioChannel, StudioSet, StudioSlide } from "./type
  * on; the reason is kept next to the pattern so the rule can be argued with.
  */
 
-export interface CopyRule {
+interface CopyRule {
   id: string;
   pattern: RegExp;
   why: string;
@@ -14,7 +14,7 @@ export interface CopyRule {
   channels?: StudioChannel[];
 }
 
-export const COPY_RULES: CopyRule[] = [
+const COPY_RULES: CopyRule[] = [
   { id: "em-dash", pattern: /—/, why: "No em dashes in user-facing copy: use a comma, a colon, or rewrite." },
   { id: "pivot", pattern: /pivot/i, why: "Never say pivot or Pivot Log; say what changed in plain Thai." },
   { id: "case-study", pattern: /case\s*study/i, why: "Say พอร์ต 1 หน้า / 1-Page Portfolio, not Case Study." },
@@ -53,7 +53,7 @@ export function lintText(text: string, where: string, channel: StudioChannel): C
 }
 
 /** Every human-readable string on a slide, with a path for error messages. */
-export function slideStrings(slide: StudioSlide): string[] {
+function slideStrings(slide: StudioSlide): string[] {
   switch (slide.kind) {
     case "cover":
       return [slide.kicker, ...slide.title, slide.sub, slide.note].filter(isText);

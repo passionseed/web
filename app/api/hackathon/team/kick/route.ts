@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
 
     if (!membership) return NextResponse.json({ error: "You are not in a team" }, { status: 400 });
 
-    const team = membership.hackathon_teams as { owner_id: string } | null;
+    const team = membership.hackathon_teams as unknown as { owner_id: string } | null;
     if (!team || team.owner_id !== participant.id) {
       return NextResponse.json({ error: "Only the team owner can kick members" }, { status: 403 });
     }

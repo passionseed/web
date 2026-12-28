@@ -8,6 +8,7 @@ import ThemeToggle from "@/components/hackathon/gallery/ThemeToggle";
 import LangToggle from "@/components/hackathon/gallery/LangToggle";
 import JellyfishBackground from "@/components/hackathon/gallery/JellyfishBackground";
 import { GalleryPageTracker } from "@/components/hackathon/gallery/GalleryTracker";
+import { staticFile } from "@/lib/media/static-file";
 
 export const metadata: Metadata = {
   title: "Product Gallery | PassionSeed Hackathon",
@@ -59,7 +60,7 @@ export default async function GalleryPage({
         >
           <Link href="/hackathon/past/healthcare" style={{ display: "inline-flex", alignItems: "center", lineHeight: 0 }}>
             <img
-              src="/hackathon/HackLogo.png"
+              src={staticFile("/hackathon/HackLogo-header.png")}
               alt="The Next Decade Hackathon"
               style={{ height: "36px", width: "auto", objectFit: "contain", filter: "drop-shadow(0 1px 8px rgba(20,40,80,0.30))" }}
             />

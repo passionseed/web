@@ -21,9 +21,9 @@ export type StudioTheme = "night" | "paper" | "cosmos";
 
 export type StudioChannel = "instagram" | "story" | "linkedin";
 
-export type StudioAudience = "student" | "parent" | "school" | "professional";
+type StudioAudience = "student" | "parent" | "school" | "professional";
 
-export type VoiceKey = keyof typeof SHIFT_VOICES;
+type VoiceKey = keyof typeof SHIFT_VOICES;
 
 export type InkName = "orange" | "pink" | "yellow" | "blue";
 
@@ -186,7 +186,7 @@ export interface XPost {
   created: string;
 }
 
-export type PublishPlatform = "linkedin" | "x";
+type PublishPlatform = "linkedin" | "x";
 
 /** One scheduled publication: what goes where, when (Bangkok time). */
 export interface PublishSlot {

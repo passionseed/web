@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
     };
 
     // Insert event record
-    let { error } = await supabase.from("hackathon_events").insert(user && !user.is_anonymous ? { ...row, user_id: user.id } : row);
+    let { error } = await supabase.from("hackathon_events").insert((user && !user.is_anonymous ? { ...row, user_id: user.id } : row) as typeof row & { user_id?: string });
     // Before 20261207130000_hackathon_events_user_id.sql is applied, keep tracking without the account.
     if (error && (error.code === "PGRST204" || error.code === "42703")) {
       ({ error } = await supabase.from("hackathon_events").insert(row));

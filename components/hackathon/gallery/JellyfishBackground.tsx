@@ -1,20 +1,21 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { staticFile } from "@/lib/media/static-file";
 
 interface JellyfishConfig {
-  src: string;
+  src: `/${string}`;
   size: number;
   opacity: number;
   flip?: boolean;
 }
 
 const JELLIES: JellyfishConfig[] = [
-  { src: "/hackathon/Creature/Small Jelly.svg", size: 120, opacity: 0.18 },
-  { src: "/hackathon/Creature/Small Jelly.svg", size: 90, opacity: 0.15, flip: true },
-  { src: "/hackathon/Creature/Small Jelly.svg", size: 65, opacity: 0.13 },
-  { src: "/hackathon/Creature/Small Jelly.svg", size: 45, opacity: 0.11, flip: true },
-  { src: "/hackathon/Creature/Small Jelly.svg", size: 35, opacity: 0.09 },
+  { src: "/hackathon/healthcare/moon-jelly-small.webp", size: 120, opacity: 0.18 },
+  { src: "/hackathon/healthcare/moon-jelly-small.webp", size: 90, opacity: 0.15, flip: true },
+  { src: "/hackathon/healthcare/moon-jelly-small.webp", size: 65, opacity: 0.13 },
+  { src: "/hackathon/healthcare/moon-jelly-small.webp", size: 45, opacity: 0.11, flip: true },
+  { src: "/hackathon/healthcare/moon-jelly-small.webp", size: 35, opacity: 0.09 },
 ];
 
 function easeInOutQuad(t: number) {
@@ -65,8 +66,8 @@ export default function JellyfishBackground() {
     const jellies: JellyState[] = JELLIES.map((cfg) => {
       const el = document.createElement("div");
       el.style.cssText = `position:absolute;pointer-events:none;will-change:transform;`;
-      el.innerHTML = `<img src="${cfg.src}" alt="" style="
-        width:${cfg.size}px;height:${cfg.size}px;opacity:${cfg.opacity};
+      el.innerHTML = `<img src="${staticFile(cfg.src)}" alt="" style="
+        width:${cfg.size}px;height:${cfg.size}px;object-fit:contain;opacity:${cfg.opacity};
         filter:drop-shadow(0 0 16px rgba(145,196,227,0.3));
         ${cfg.flip ? "transform:scaleX(-1);" : ""}
       " loading="lazy" decoding="async" />`;

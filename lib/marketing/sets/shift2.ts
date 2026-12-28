@@ -22,7 +22,7 @@ const COHORT_SOURCE = "lib/content/shift-cohort.ts (SHIFT_COHORT_2)";
 
 /** Slides 2-4 of the new-date carousel; slide 1 is the hand-made poster
  *  (/shift/poster/2/moved, #shift-moved-feed). */
-export const SHIFT2_NEW_DATE: StudioSet = {
+const SHIFT2_NEW_DATE: StudioSet = {
   slug: "shift2-new-date",
   title: "SHIFT[2] new start date (carousel slides 2-4)",
   channel: "instagram",
@@ -65,7 +65,7 @@ export const SHIFT2_NEW_DATE: StudioSet = {
   ],
 };
 
-export const SHIFT2_PARENTS: StudioSet = {
+const SHIFT2_PARENTS: StudioSet = {
   slug: "shift2-parents",
   title: "SHIFT[2] for parents",
   channel: "instagram",

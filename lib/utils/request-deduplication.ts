@@ -75,22 +75,3 @@ export function dedupeRequest<T>(
 ): Promise<T> {
   return globalRequestCache.dedupe(key, requestFn, ttl);
 }
-
-// Clear functions
-export function clearRequestCache(): void {
-  globalRequestCache.clear();
-}
-
-export function clearCacheKey(key: string): void {
-  globalRequestCache.clearKey(key);
-}
-
-// Hook for React components
-export function useRequestDeduplication() {
-  return {
-    dedupe: dedupeRequest,
-    createKey: createCacheKey,
-    clearCache: clearRequestCache,
-    clearKey: clearCacheKey,
-  };
-}

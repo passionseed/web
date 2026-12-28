@@ -120,7 +120,3 @@ export function buildGreetingMessage(): string {
     "What topic do you want students to test, and who is the audience?"
   ].join("\n");
 }
-
-export function buildConfirmationPrompt(summary: string): string {
-  return `Summary:\n${summary}\n\nConfirm? (yes/no)`;
-}

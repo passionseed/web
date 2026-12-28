@@ -1,15 +1,5 @@
 import { z } from "zod";
-import type {
-  CcCampaignState,
-  CcInterviewOutcome,
-  CcInterviewStatus,
-  CcLeadStatus,
-  CcPersona,
-  CcOutreachChannel,
-  CcScoreDimensionKey,
-  CcICPWeights,
-  CcLeadDiscoveryFilters,
-} from "@/lib/cc-research/types";
+import type { CcCampaignState, CcInterviewOutcome, CcInterviewStatus, CcOutreachChannel, CcScoreDimensionKey, CcICPWeights, CcLeadDiscoveryFilters } from "@/lib/cc-research/types";
 
 const personaSchema = z.enum([
   "student",
@@ -20,7 +10,7 @@ const personaSchema = z.enum([
   "employer",
 ]);
 
-export const leadStatusSchema = z.enum([
+const leadStatusSchema = z.enum([
   "seeded",
   "enriched",
   "scored",
@@ -34,9 +24,9 @@ export const leadStatusSchema = z.enum([
   "disqualified",
 ]);
 
-export const outreachChannelSchema: z.ZodType<CcOutreachChannel> = z.enum(["email", "linkedin"]);
+const outreachChannelSchema: z.ZodType<CcOutreachChannel> = z.enum(["email", "linkedin"]);
 
-export const campaignStateSchema: z.ZodType<CcCampaignState> = z.enum([
+const campaignStateSchema: z.ZodType<CcCampaignState> = z.enum([
   "draft",
   "active",
   "paused",
@@ -182,6 +172,4 @@ export type RunCampaignInput = z.infer<typeof runCampaignSchema>;
 export type SeedLeadsInput = z.infer<typeof ccSeedLeadsSchema>;
 export type LeadStatusTransitionInput = z.infer<typeof leadStatusTransitionSchema>;
 export type OutreachAttemptInput = z.infer<typeof outreachAttemptSchema>;
-export type InterviewInput = z.infer<typeof interviewSchema>;
 export type FeedbackEventInput = z.infer<typeof feedbackEventSchema>;
-export type CcSeedLeadSchema = z.infer<typeof seedLeadSchema>;

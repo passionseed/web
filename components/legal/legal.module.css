@@ -1,0 +1,70 @@
+/* Long English text: one column, dividers instead of cards. */
+.page {
+  max-width: 760px;
+  padding-block: 40px 96px;
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: var(--site-secondary);
+}
+.updated {
+  margin-top: 12px;
+  color: var(--site-muted);
+}
+.page section {
+  margin-top: 40px;
+  padding-top: 32px;
+  border-top: 1px solid var(--site-hair);
+}
+.page h1 {
+  color: var(--site-paper);
+}
+.page h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--site-paper);
+}
+.page h3 {
+  margin-top: 24px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--site-paper);
+}
+.page section p {
+  margin-top: 12px;
+}
+.page strong {
+  font-weight: 600;
+  color: var(--site-paper);
+}
+.page ul {
+  margin-top: 12px;
+  padding-left: 1.2em;
+  list-style: disc;
+}
+.page li {
+  margin-top: 6px;
+}
+.page li::marker {
+  color: var(--site-muted);
+}
+.rows {
+  margin-top: 12px;
+}
+.rows > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 24px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--site-hair);
+}
+.rows dt {
+  color: var(--site-paper);
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin-top: 8px;
+}

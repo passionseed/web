@@ -34,6 +34,22 @@ export const DEMO_DAY_PHOTOS: readonly DemoDayPhoto[] = [
   { id: "12", width: 1800, height: 1200, alt: "ทีมงาน Elemental Hackathon ถ่ายรูปรวมบนเวที" },
 ];
 
+/**
+ * What an `<img>` needs to pick the right file. `sizes` is how wide the photo shows. Phones get the
+ * small file of a landscape photo (about 900 px wide): a 3x screen would otherwise ask for the big
+ * one, four times the bytes, to gain a few pixels nobody sees. A portrait's small file is only
+ * 400 px wide, so those follow `sizes`.
+ */
+export function demoDayPhotoSources({ id, width }: DemoDayPhoto, sizes: string) {
+  const small = Math.round(width / 2);
+  const phone = small >= 700 ? `(max-width: 639px) ${Math.floor(small / 3)}px, ` : "";
+  return {
+    src: demoDayPhotoUrl(id),
+    srcSet: `${demoDayPhotoUrl(id, "small")} ${small}w, ${demoDayPhotoUrl(id)} ${width}w`,
+    sizes: phone + sizes,
+  };
+}
+
 export function demoDayPhotoUrl(id: string, size: "full" | "small" = "full"): string {
   return `${DEMO_DAY_PHOTO_CDN}/${id}${size === "small" ? "-s" : ""}.webp`;
 }
