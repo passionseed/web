@@ -1,5 +1,6 @@
-/* The camera on its way (Flight): over everything, until it is there. */
-.flight { position: fixed; inset: 0; z-index: 50; overflow: hidden; background: var(--bg); touch-action: none; isolation: isolate; transition: opacity 0.3s; }
+/* The camera on its way (Flight): over everything, until it is there. Clipped, not hidden: a hidden box can still be
+   scrolled by whatever brings a button into view, and the whole picture would move. */
+.flight { position: fixed; inset: 0; z-index: 50; overflow: hidden; overflow: clip; background: var(--bg); touch-action: none; isolation: isolate; transition: opacity 0.3s; }
 .flight[data-state="leaving"] { transition-duration: 0.7s; }
 /* From the map it starts once the pictures are there; until then the map stays in view. */
 .flight[data-state="waiting"][data-kind="tour"], .flight[data-state="leaving"]:not([data-kind="out"]) { opacity: 0; }

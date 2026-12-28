@@ -244,10 +244,14 @@ const placeOf = (map: HTMLElement | null | undefined): Frame2D => {
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 /** A globe as it stands on the screen, in pixels. */
 type Globe = { x: number; y: number; radius: number };
-/** A name as it stands there. */
+/** Where a name stands. */
 type Label = { left: number; right: number; top: number; bottom: number };
+/** The name over a planet. `room`: how clearly there is room for it, 0 to 1. */
+type Name = { name: string; x: number; box: Label; room: number };
 const isIn = (label: Label | null, x: number, y: number, edge: number) => label !== null && x > label.left - edge && x < label.right + edge && y > label.top - edge && y < label.bottom + edge;
 const distance = ({ left, right, top, bottom }: Label, x: number, y: number) => Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
+/** How far a planet's middle is from a name, in pixels. A ring reaches twice as far to the sides. */
+const besideName = (label: Label, { x, y }: Point, ringed: boolean) => Math.hypot(Math.max(label.left - x, 0, x - label.right) / (ringed ? 1.9 : 1), Math.max(label.top - y, 0, y - label.bottom));
 const isOn = (globes: readonly Globe[], x: number, y: number, edge: number) => globes.some((globe) => Math.hypot(globe.x - x, globe.y - y) < globe.radius + edge);
 
 function paint(draw: CanvasRenderingContext2D, ship: HTMLElement | null, place: Frame2D, frame: Frame, scene: Scene, onMap: boolean): void {
@@ -265,33 +269,51 @@ function paint(draw: CanvasRenderingContext2D, ship: HTMLElement | null, place: 
   const goal = scene.pictures.find((one) => one.n === scene.names[frame.leg + 1]?.n);
   const rocket = rocketOf(frame, spot, place.unit);
   const length = ROCKET * place.unit * rocket.large * rocket.short;
-  let label: Label | null = null;
   const worlds = scene.pictures.map((one) => ({ ...one, seen: spot(one) })).filter(({ seen, radius }) => seen.depth > radius * 0.5);
+  draw.font = `600 17px ${scene.font}`;
+  draw.textAlign = "center";
+  const nameOver = ({ x, y }: Point, globe: number, name: string): Name => {
+    const half = draw.measureText(name).width / 2;
+    const top = y - globe - 14;
+    const box = { left: x - half, right: x + half, top: top - 18, bottom: top + 5 };
+    // It gives way to the rocket.
+    const off = Math.min(...[-0.45, 0, 0.5].map((share) => distance(box, rocket.x + Math.cos(rocket.turn) * length * share, rocket.y + Math.sin(rocket.turn) * length * share)));
+    return { name, x, box, room: clamp((globe - 7) / 8) * clamp((Math.min(x, width - x) - half - 4) / 16) * clamp((top - 20) / 12) * clamp((off - 4) / 14) };
+  };
+  const next = worlds.find(({ n }) => n === goal?.n);
+  const nextName = next ? nameOver(next.seen, next.radius * next.seen.scale, scene.names[frame.leg + 1].name) : null;
+  const label = nextName?.box ?? null;
+  const labelShown = nextName ? frame.close * (1 - frame.left) * nextName.room : 0;
+  // The planet the ship leaves stops saying its name.
+  const past = worlds.find(({ n }) => n === scene.names[frame.leg]?.n && n !== goal?.n);
+  const pastName = past ? nameOver(past.seen, past.radius * past.seen.scale, scene.names[frame.leg].name) : null;
+  const write = ({ name, x, box }: Name, share: number) => {
+    draw.globalAlpha = share;
+    draw.fillStyle = "#fff";
+    draw.fillText(name, x, box.bottom - 5);
+  };
   for (const { n, image, share, radius, seen } of [...worlds].sort((a, b) => b.seen.depth - a.seen.depth)) {
     const globe = radius * seen.scale;
     const wide = (globe * 2) / share;
     const high = (wide * image.naturalHeight) / image.naturalWidth;
-    // Passing right by us it gives way, so it never fills the screen. At a stop there is one planet to look at.
-    // The one it just left stays as it is, until it would slide behind the words. A flight may begin right over it.
-    const kept = n === goal?.n || n === scene.names[frame.leg]?.n;
-    draw.globalAlpha = clamp((seen.depth / radius - 0.5) / 0.8) * (kept ? 1 : 1 - frame.stop * 0.8) * (n === goal?.n ? 1 : Math.max(kept ? 1 - frame.close : 0, clamp((foot - seen.y - globe) / 70)));
+    const isNext = n === next?.n;
+    const isPast = n === scene.names[frame.leg]?.n;
+    let there = clamp((seen.depth / radius - 0.5) / 0.8);
+    if (!isNext) {
+      // Passing right by us it gives way, so it never fills the screen. At a stop there is one planet to look at.
+      if (!isPast) there *= 1 - frame.stop * 0.8;
+      // The one it just left stays as it is, until it would slide behind the words. A flight may begin right over it.
+      there *= Math.max(isPast ? 1 - frame.close : 0, clamp((foot - seen.y - globe) / 70));
+    }
+    // Nothing shows behind the name to read.
+    const behind = (name: Label) => 1 - clamp((besideName(name, seen, n === RINGED) - globe) / 10);
+    if (label && !isNext) there *= 1 - labelShown * behind(label);
+    if (pastName && !isPast) there *= 1 - frame.left * behind(pastName.box);
+    draw.globalAlpha = there;
     draw.drawImage(image, seen.x - wide / 2, seen.y - high / 2, wide, high);
-    // The next planet says its name. The one the ship leaves stops saying it.
-    const { name } = scene.names[n === goal?.n ? frame.leg + 1 : Math.max(0, frame.leg)];
-    if (!kept || !name) continue;
-    draw.font = `600 17px ${scene.font}`;
-    const top = seen.y - globe - 14;
-    const half = draw.measureText(name).width / 2;
-    const room = Math.min(seen.x, width - seen.x) - half;
-    const box = { left: seen.x - half, right: seen.x + half, top: top - 18, bottom: top + 5 };
-    // It gives way to the rocket.
-    const off = Math.min(...[-0.45, 0, 0.5].map((share) => distance(box, rocket.x + Math.cos(rocket.turn) * length * share, rocket.y + Math.sin(rocket.turn) * length * share)));
-    draw.globalAlpha = (n === goal?.n ? frame.close * (1 - frame.left) : frame.left ** 3) * clamp((globe - 7) / 8) * clamp((room - 4) / 16) * clamp((top - 20) / 12) * clamp((off - 4) / 14);
-    if (n === goal?.n) label = box;
-    draw.textAlign = "center";
-    draw.fillStyle = "#fff";
-    draw.fillText(name, seen.x, top);
   }
+  if (pastName) write(pastName, frame.left ** 3 * pastName.room);
+  if (nextName) write(nextName, labelShown);
   draw.globalAlpha = 1;
 
   const globes = worlds.map(({ radius, seen }) => ({ x: seen.x, y: seen.y, radius: radius * seen.scale }));
@@ -309,13 +331,21 @@ type Spot = (point: Point) => { x: number; y: number; depth: number; scale: numb
 /** How long the rocket is on the map, in map units, and how much larger it gets where the camera is close. */
 const ROCKET = 10.5;
 const CLOSE_UP = 0.8;
+/** The shortest it is at a stop, in pixels. */
+const SHORTEST = 56;
 type RocketLook = { x: number; y: number; /** Radians, nose first. */ turn: number; large: number; /** Seen partly from behind it looks shorter. */ short: number };
 /** 0 to 1: how much of the rocket and its line there is while the camera comes to them. */
 const shown = ({ close }: Frame) => clamp((close - 0.93) / 0.06);
-function rocketOf({ ship, nose }: Frame, spot: Spot, unit: number): RocketLook {
+function rocketOf({ ship, nose, stop }: Frame, spot: Spot, unit: number): RocketLook {
   const [at, ahead] = [spot(ship), spot({ x: ship.x + Math.cos(nose) * 0.1, y: ship.y + Math.sin(nose) * 0.1 })];
   const flat = Math.hypot(ahead.x - at.x, ahead.y - at.y) / (at.scale * 0.1);
-  return { x: at.x, y: at.y, turn: Math.atan2(ahead.y - at.y, ahead.x - at.x), large: 1 + clamp((at.scale / unit - 0.8) / 1.2) * CLOSE_UP, short: Math.min(1, flat) };
+  const short = Math.min(1, flat);
+  const turn = Math.atan2(ahead.y - at.y, ahead.x - at.x);
+  const near = 1 + clamp((at.scale / unit - 0.8) / 1.2) * CLOSE_UP;
+  const more = Math.max(0, SHORTEST / (ROCKET * unit * short) - near) * stop;
+  // It grows backwards: its nose stays where it is, off the planet it waits at.
+  const back = (more * ROCKET * unit * short) / 2;
+  return { x: at.x - Math.cos(turn) * back, y: at.y - Math.sin(turn) * back, turn, large: near + more, short };
 }
 
 function fit(draw: CanvasRenderingContext2D): { width: number; height: number } {

@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 
@@ -117,6 +120,12 @@ describe("the student side", () => {
     frames.mockRestore();
     delete (window as Partial<Window>).matchMedia;
     HTMLImageElement.prototype.decode = decode;
+  });
+
+  it("cannot be scrolled out of its place while it flies", () => {
+    // A box with hidden overflow still scrolls when something in it is brought into view.
+    const css = readFileSync(join(__dirname, "../flight.module.css"), "utf8");
+    expect(css.match(/^\.flight \{(.*)\}$/m)![1].match(/overflow: \w+/g)!.at(-1)).toBe("overflow: clip");
   });
 
   describe("the stops of a flight", () => {
