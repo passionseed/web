@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
+import { IntentLink } from "@/components/site/IntentLink";
 import { HOME_HERO } from "@/lib/content/home";
 import type { HomeLead } from "@/lib/content/home-lead";
 import type { HomeWinner } from "@/lib/content/home-winners";
@@ -19,10 +19,10 @@ export function HomeCertificates({ lead, winners }: { lead: HomeLead; winners: r
       <h2 className="home-turn-title">{HOME_HERO.title[0]}</h2>
       <CertificatePile winner={winner} />
       {lead.kind === "shift-high" && (
-        <Link href={HOME_HERO.noProject.href} className="home-link">
+        <IntentLink href={HOME_HERO.noProject.href} className="home-link">
           {HOME_HERO.noProject.text}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
+        </IntentLink>
       )}
     </section>
   );

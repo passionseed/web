@@ -22,6 +22,7 @@ import {
   getOpenCohorts,
   type ShiftCohort,
 } from "@/lib/content/shift-cohort";
+import { staticFile } from "@/lib/media/static-file";
 
 interface ApplySearchParams {
   round?: string;
@@ -51,7 +52,7 @@ function ClosedRound({ cohort, open }: { cohort: ShiftCohort; open: ShiftCohort[
       {cohort.bannerSrc && (
         <div className={styles.picture}>
           <Image
-            src={bannerPicture(cohort.bannerSrc)}
+            src={staticFile(bannerPicture(cohort.bannerSrc))}
             alt={`โปสเตอร์ ${cohort.name}`}
             width={1200}
             height={630}

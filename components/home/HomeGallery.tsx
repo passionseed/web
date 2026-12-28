@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { ArrowRight, Trophy } from "lucide-react";
 
+import { IntentLink } from "@/components/site/IntentLink";
 import { Phrases } from "@/components/about/Phrases";
 import { HOME_GALLERY } from "@/lib/content/home";
 import { GALLERY_PATH, type HomeGallery as Gallery } from "@/lib/content/home-winners";
@@ -25,10 +25,10 @@ export function HomeGallery({ gallery }: { gallery: Gallery }) {
             </div>
           )}
         </div>
-        <Link href={GALLERY_PATH} className="home-link mt-3 px-1">
+        <IntentLink href={GALLERY_PATH} className="home-link mt-3 px-1">
           {gallery.total ? HOME_GALLERY.allCount.replace("{n}", String(gallery.total)) : HOME_GALLERY.all}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
+        </IntentLink>
       </div>
     </section>
   );
