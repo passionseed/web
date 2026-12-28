@@ -3,12 +3,18 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 check_only=false
-if [[ ${1:-} == --check ]]; then
-  check_only=true
+cloudflare=true
+while [[ ${1:-} == --* ]]; do
+  case "$1" in
+    --check) check_only=true ;;
+    # The way back if Cloudflare has a problem: Vercel serves every file itself.
+    --without-cloudflare) cloudflare=false ;;
+    *) break ;;
+  esac
   shift
-fi
+done
 if [[ $# != 1 || ! "$1" =~ ^[0-9a-f]{40}$ ]]; then
-  echo "Usage: $0 [--check] <full commit SHA reviewed on CSII staging>" >&2
+  echo "Usage: $0 [--check] [--without-cloudflare] <full commit SHA reviewed on CSII staging>" >&2
   exit 2
 fi
 sha=$1
@@ -48,4 +54,27 @@ trap 'rm -rf "$release_dir"' EXIT
 git archive "$sha" | tar -xf - -C "$release_dir"
 mkdir "$release_dir/.vercel"
 cp "$project_file" "$release_dir/.vercel/project.json"
-vercel deploy --cwd "$release_dir" --prod --yes
+
+if [[ "$cloudflare" == false ]]; then
+  vercel deploy --cwd "$release_dir" --prod --yes
+  exit 0
+fi
+
+# Code, fonts and pictures come from Cloudflare (ops/static-cdn/README.md). Build without going
+# live, publish that build's files, check that they all open, and only then switch the site over.
+bundle=$(openssl rand -hex 16)
+url=$(vercel deploy --cwd "$release_dir" --prod --skip-domain --yes \
+  --build-env STATIC_HOST=https://static.passionseed.org --build-env STATIC_BUNDLE="$bundle")
+echo "Built $url (not live yet)."
+
+kept="${PASSIONSEED_BUNDLES:-$HOME/.cache/passionseed-static}"
+mkdir -p "$kept"
+"$release_dir/ops/static-cdn/fetch-bundle.sh" "$url" "$bundle" "$kept/$(date -u +%Y%m%dT%H%M%SZ)-${sha:0:9}.tgz" "$release_dir"
+
+# This release and the one before it, so a page that is open during the switch keeps working.
+bundles=()
+while IFS= read -r file; do bundles+=("$file"); done < <(ls -1 "$kept"/*.tgz | sort -r | head -2)
+"$release_dir/ops/static-cdn/publish.sh" production "$release_dir/public" "${bundles[@]}"
+
+vercel promote "$url" --cwd "$release_dir" --yes --timeout 5m
+echo "Live: $url"
