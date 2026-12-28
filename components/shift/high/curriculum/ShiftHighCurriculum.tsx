@@ -3,9 +3,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { highAnuphan, highTrirong } from "@/components/shift/high/fonts";
-import { aboutSkill, END, EVERY_LOOP, FIRST_LOOP_PLANETS, HEAD, LOOP, MONTH, PLANETS, SECTIONS, SKY, TEAM, type Planet, type Skill } from "@/lib/content/shift-high/curriculum";
+import { aboutSkill, END, EVERY_LOOP, FIRST_LOOP_PLANETS, HEAD, LOOP, MONTH, PLANETS, SKY, TEAM, type Planet, type Skill } from "@/lib/content/shift-high/curriculum";
 
 import s from "./curriculum.module.css";
+import { JumpBar } from "./JumpBar";
 
 /**
  * The whole SHIFT High curriculum in one calm scroll: what a loop is, the month, the 7 planets with the skill each one
@@ -27,16 +28,6 @@ export function ShiftHighCurriculum({ inSite = false }: { inSite?: boolean }) {
         <h1 className={s.title}>{HEAD.title}</h1>
         <p className={s.lead}>{HEAD.lead}</p>
       </div>
-
-      <nav className={s.jump} aria-label="ไปที่">
-        <div className={s.jumpRow}>
-          {SECTIONS.map(({ id, tab }) => (
-            <a key={id} className={s.jumpLink} href={`#${id}`}>
-              {tab}
-            </a>
-          ))}
-        </div>
-      </nav>
 
       <div className={`${s.wrap} ${s.end}`}>
         <Section id={LOOP.id} title={LOOP.title}>
@@ -109,6 +100,8 @@ export function ShiftHighCurriculum({ inSite = false }: { inSite?: boolean }) {
           <p className={s.quiet}>{END.after}</p>
         </Section>
       </div>
+
+      <JumpBar />
     </main>
   );
 }

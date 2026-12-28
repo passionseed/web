@@ -6,6 +6,11 @@ import { ShiftHighCurriculum } from "../ShiftHighCurriculum";
 
 const { EVERY_LOOP, FIRST_LOOP_PLANETS, PLANETS, SECTIONS, SKILL_COUNT } = copy;
 
+beforeAll(() => {
+  // jsdom has none. The pill only uses it to underline the section being read.
+  window.IntersectionObserver ??= class { observe() {} disconnect() {} } as unknown as typeof IntersectionObserver;
+});
+
 describe("SHIFT High curriculum page", () => {
   it("shows 7 planets and 9 skills with two levels each", () => {
     expect(PLANETS.map(({ n }) => n)).toEqual([1, 2, 3, 4, 5, 6, 7]);

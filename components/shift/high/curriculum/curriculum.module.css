@@ -11,7 +11,6 @@
   --line: rgba(255, 255, 255, 0.16);
   /* A restrained warm white for numerals and level marks; no yellow highlights. */
   --gold: #d9cdb4;
-  --jump-h: 52px;
   position: relative;
   isolation: isolate;
   overflow: clip;
@@ -40,7 +39,7 @@
   background: radial-gradient(130% 100% at 78% 0%, #0a34f2 0, #0626e8 18%, #061fc8 36%, #04148c 58%, rgba(2, 11, 68, 0.6) 78%, rgba(1, 6, 43, 0) 100%); }
 
 .wrap { max-width: 640px; margin: 0 auto; padding: 0 18px; }
-.end { padding-bottom: 96px; }
+.end { padding-bottom: 56px; }
 
 /* ---- header */
 .top { display: flex; align-items: center; padding: 12px 0 18px; }
@@ -54,18 +53,20 @@
 .title { font-size: clamp(30px, 7.4vw, 44px); font-weight: 600; line-height: 1.3; margin: 0; }
 .lead { color: rgba(255, 255, 255, 0.88); margin: 10px 0 28px; max-width: 36em; font-size: 17px; line-height: 1.65; }
 
-/* ---- sticky jump bar, under the site nav when there is one */
-.jump { position: sticky; top: var(--site-nav-h, 0px); z-index: 5; background: rgba(1, 6, 43, 0.92); border-block: 1px solid var(--line);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.jumpRow { max-width: 640px; margin: 0 auto; padding: 0 8px; display: flex; align-items: center; justify-content: space-between; overflow-x: auto;
-  scrollbar-width: none; min-height: var(--jump-h); }
-.jumpRow::-webkit-scrollbar { display: none; }
-.jumpLink { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; flex: none; white-space: nowrap;
-  color: rgba(255, 255, 255, 0.86); text-decoration: none; font-size: 15px; transition: color 0.15s, transform 0.1s; }
-.jumpLink:active { transform: scale(0.96); }
+/* ---- the way to each section. Like the site nav: no bar, a glass pill (site.css) that floats, here within thumb's reach.
+   It sits last in the page and sticks to the bottom, so it stops above the footer. */
+.jump { position: sticky; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 5; display: flex; justify-content: center; padding: 0 12px 14px;
+  pointer-events: none; }
+/* Darker than the nav's glass: this one always has text behind it. */
+.jump .pill { padding: 0 6px; background: rgb(14 14 20 / 0.76); pointer-events: auto; }
+.pill a { position: relative; z-index: 1; display: grid; place-items: center; height: 48px; padding: 0 11px; color: rgba(255, 255, 255, 0.86);
+  font-size: 14px; font-weight: 600; white-space: nowrap; text-decoration: none; transition: color 0.15s, transform 0.1s; }
+.pill a:active { transform: scale(0.96); }
+.pill a[aria-current] { color: #fff; text-decoration: underline 2px var(--site-accent, #fff); text-underline-offset: 6px; }
+.pill a:focus-visible { outline: 2px solid var(--site-accent, #fff); outline-offset: -4px; border-radius: 999px; }
 
-/* ---- sections. Every anchor lands below the site nav and the sticky bar. */
-.section { padding-top: 56px; scroll-margin-top: calc(var(--site-nav-h, 0px) + var(--jump-h) - 24px); }
+/* ---- sections. Every anchor lands below the site nav. */
+.section { padding-top: 56px; scroll-margin-top: calc(var(--site-nav-h, 0px) - 24px); }
 .sectionTitle { font-size: clamp(26px, 6.4vw, 36px); font-weight: 600; line-height: 1.3; margin: 0; }
 .sectionLead { margin: 6px 0 0; max-width: 36em; font-size: 17px; line-height: 1.65; }
 .sub { margin: 32px 0 0; font-size: 20px; font-weight: 600; line-height: 1.4; }
@@ -133,11 +134,11 @@
   .month > div { display: grid; grid-template-columns: 10em 1fr; }
 }
 @media (hover: hover) {
-  .jumpLink:hover, .back:hover { color: #fff; }
+  .pill a:hover, .back:hover { color: #fff; }
   .more summary:hover { background: rgba(255, 255, 255, 0.08); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .back, .jumpLink, .more summary, .more summary::after { transition: none; }
+  .back, .pill a, .more summary, .more summary::after { transition: none; }
   .more dl { animation: none; }
 }
 /* ---- print: black on white, no sky, no jump bar */
