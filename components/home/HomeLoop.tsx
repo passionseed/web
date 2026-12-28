@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { ArrowRight, Repeat2 } from "lucide-react";
 
+import { IntentLink } from "@/components/site/IntentLink";
 import { Phrases } from "@/components/about/Phrases";
 import { HOME_LOOP } from "@/lib/content/home";
 import { shiftHighHref } from "@/lib/content/home-lead";
@@ -19,10 +19,10 @@ export function HomeLoop() {
                 <Phrases text={HOME_LOOP.heading} />
               </span>
             </h2>
-            <Link href={shiftHighHref("home", "loop")} className="home-link mt-1">
+            <IntentLink href={shiftHighHref("home", "loop")} className="home-link mt-1">
               {HOME_LOOP.link}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            </IntentLink>
           </div>
           <div className="mt-6 lg:mt-0">
             <LoopToy />

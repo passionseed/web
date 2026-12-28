@@ -1,4 +1,5 @@
 import { ELEMENT_CHAPTERS, type ElementKey } from "@/components/hackathon/elemental/media";
+import { staticFile } from "@/lib/media/static-file";
 
 /**
  * The 8 prize teams of the Elemental Hackathon, for the home page's TV.
@@ -112,7 +113,7 @@ export const HOME_WINNERS: readonly HomeWinner[] = [
 export const GALLERY_PATH = "/hackathon/elemental/gallery";
 
 export function winnerImage(winner: HomeWinner): string {
-  return `/home/winners/${winner.image}.webp`;
+  return staticFile(`/home/winners/${winner.image}.webp`);
 }
 
 export function winnerHref(winner: HomeWinner): string {
