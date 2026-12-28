@@ -1,4 +1,5 @@
 import { BRANCHES, SKILLS, STATIONS, skillById } from "../index";
+import { STATION_TOOLS } from "../station-tools";
 
 const STATION_NUMBERS = Array.from({ length: 12 }, (_, i) => i + 1);
 
@@ -146,6 +147,10 @@ describe("SHIFT High copy rules", () => {
 
   it("never uses the word น้องๆ", () => {
     for (const [path, text] of ALL_STRINGS) expect([path, text.includes("น้องๆ")]).toEqual([path, false]);
+  });
+
+  it("asks who someone is, never for a real person's name or nickname", () => {
+    for (const [path, text] of [...ALL_STRINGS, ...strings(STATION_TOOLS, "tools")]) expect([path, /ชื่อเล่น|ชื่อคนที่/.test(text)]).toEqual([path, false]);
   });
 
   it("keeps every field to one short sentence", () => {
