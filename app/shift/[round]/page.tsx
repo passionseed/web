@@ -40,6 +40,7 @@ import {
   type ShiftCohort,
 } from "@/lib/content/shift-cohort";
 import { shiftSocialMetadata } from "@/lib/shift/socialMetadata";
+import { staticFile } from "@/lib/media/static-file";
 
 /** Status flips on Bangkok dates, so re-render at least hourly. */
 export const revalidate = 3600;
@@ -218,7 +219,7 @@ export default async function ShiftRoundPage({ params }: RoundParams) {
             {cohort.bannerSrc && (
               <div className={styles.picture}>
                 <Image
-                  src={bannerPicture(cohort.bannerSrc)}
+                  src={staticFile(bannerPicture(cohort.bannerSrc))}
                   alt={`โปสเตอร์ ${cohort.name}`}
                   width={1200}
                   height={630}

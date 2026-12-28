@@ -54,8 +54,8 @@ export interface ShiftCohort {
 }
 
 /** The banner as a page shows it: the WebP next to the PNG, up to 12 times smaller. */
-export function bannerPicture(bannerSrc: string): string {
-  return bannerSrc.replace(/\.png$/, ".webp");
+export function bannerPicture(bannerSrc: string): `/${string}` {
+  return bannerSrc.replace(/\.png$/, ".webp") as `/${string}`;
 }
 
 export interface ShiftShowcaseProject {
