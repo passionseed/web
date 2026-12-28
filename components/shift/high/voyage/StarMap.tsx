@@ -55,9 +55,9 @@ export function StarMap({ team }: { team: Voyage }) {
     <>
       <header className={v.head}>
         <h1 className={m.title}>ดาวทั้งหมด</h1>
-        {/* A link, so a tap works before the page's code has loaded. */}
+        {/* A link, so a tap works before the page's code has loaded. Not fetched ahead: on a slow phone the tap would wait for that first. */}
         {stops && (
-          <Link href={VOYAGE_ROUTES.fly} className={v.play}>
+          <Link href={VOYAGE_ROUTES.fly} prefetch={false} className={v.play}>
             <PlayLabel />
           </Link>
         )}
