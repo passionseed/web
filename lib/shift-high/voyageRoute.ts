@@ -36,7 +36,7 @@ const OFF_EDGE = 4.5;
  */
 export type Choice = string;
 /** Open sky, each to be passed on either hand. */
-const VIAS: readonly Point[] = [{ x: 58, y: 70 }, { x: 60, y: 100 }, { x: 54, y: 24 }, { x: 40, y: 72 }, { x: 47, y: 116 }];
+const VIAS: readonly Point[] = [{ x: 58, y: 62 }, { x: 58, y: 88 }, { x: 52, y: 16 }, { x: 44, y: 64 }, { x: 50, y: 104 }];
 const VIA = 9;
 /** How wide it bends when it passes a planet on the inside of a turn. */
 const BEND = { I: 14, i: 8 };
@@ -231,7 +231,9 @@ export function faultsOf(points: readonly Point[], sky: Sky): { turned: number; 
 }
 export const costOf = (points: readonly Point[], sky: Sky): number => {
   const { turned, sharp, near, blocked, off } = faultsOf(points, sky);
-  return turned + points.length / 150 + Math.max(0, sharp - 0.1) * 16 + Math.max(0, sharp - 0.2) * 40 + near * 0.3 + blocked * 1.2 + off * 2;
+  // Never through a planet, whatever else is wrong.
+  const struck = points.filter((point) => sky.discs.some((disc) => long(less(point, disc)) < disc.radius + 0.8) || sky.blobs.some((blob) => Math.hypot((point.x - blob.x) / blob.wide, (point.y - blob.y) / blob.high) < 0.6)).length;
+  return struck * 50 + turned + points.length / 150 + Math.max(0, sharp - 0.1) * 16 + Math.max(0, sharp - 0.2) * 40 + near * 0.3 + blocked * 1.2 + off * 2;
 };
 
 const lineOf = (starts: readonly Point[], rounds: readonly Round[], choice: Choice): Point[] | null => string(starts["xyz".indexOf(choice[0])] ?? starts[0], rounds, choice);

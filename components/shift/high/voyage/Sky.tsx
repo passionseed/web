@@ -3,15 +3,14 @@
 import Link from "next/link";
 import { type CSSProperties, useLayoutEffect, useState } from "react";
 
-import { Rocket } from "@/components/request-for-winners/theme-test/Rocket";
 import { planetOf } from "@/lib/content/shift-high/voyage";
-import { rocketColors } from "@/lib/shift-high/rocket";
 import { finished, usedIn, type Voyage } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 import { HOLE_SRC, planetSrc, sceneOf, type Spot, stretchOf, worldSrc } from "@/lib/shift-high/voyageScene";
 
 import { Planet } from "./Planet";
 import v from "./sky.module.css";
+import { TeamRocket } from "./TeamRocket";
 import { useVoyage } from "./VoyageProvider";
 
 const at = ({ x, y }: Spot, more: Record<string, string | number> = {}) => ({ left: `${x}%`, top: `${y}%`, ...more }) as CSSProperties;
@@ -50,7 +49,7 @@ export function Sky({ team, goal }: { team: Voyage; goal: readonly number[] }) {
           </Link>
         ))}
         <span className={v.ship} style={at(scene.ship, { "--turn": `${scene.ship.turn}deg` })} aria-hidden="true">
-          <Rocket design={rocketColors(1234567)} idPrefix="voyage-rocket" />
+          <TeamRocket idPrefix="voyage-rocket" />
         </span>
       </div>
       {scene.giant === null ? (
@@ -73,7 +72,7 @@ function PlanetName({ team, n }: { team: Voyage; n: number }) {
   return (
     <span className={v.name}>
       {planetOf(n).name}
-      {used > 0 && <small>{`ใช้แล้ว ${used} รอบ`}</small>}
+      {used > 0 && <small>{`ไปมาแล้ว ${used} รอบ`}</small>}
     </span>
   );
 }

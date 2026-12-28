@@ -5,7 +5,7 @@ import Link from "next/link";
 import s from "@/components/shift/high/loop/loop.module.css";
 import { Back } from "@/components/shift/high/loop/LoopShell";
 import { PLANETS } from "@/lib/content/shift-high/voyage";
-import { EVERY_LOOP } from "@/lib/content/shift-high/voyage-skills";
+import { EVERY_LOOP, skillAt } from "@/lib/content/shift-high/voyage-skills";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 
 import w from "./map.module.css";
@@ -24,14 +24,14 @@ export function AllPlanets() {
       <h2 className={w.listed}>ดูเป็นรายการ</h2>
       <ul className={s.queue}>
         {PLANETS.map(({ n, name }) => {
-          const { now, ever } = planetUse(team, n);
+          const { ever, count } = planetUse(team, n);
           return (
             <li key={n}>
               <Link href={VOYAGE_ROUTES.planet(n)}>
                 <Planet n={n} size={46} />
                 <span>
                   <b>{name}</b>
-                  <span>{[now, ever].filter(Boolean).join(" · ")}</span>
+                  <span>{count > 0 ? `${skillAt(n).name} · ${ever}` : skillAt(n).name}</span>
                 </span>
               </Link>
             </li>

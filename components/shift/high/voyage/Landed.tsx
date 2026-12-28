@@ -2,16 +2,15 @@
 
 import Link from "next/link";
 
-import { Rocket } from "@/components/request-for-winners/theme-test/Rocket";
 import h from "@/components/shift/high/loop/home.module.css";
 import { Back } from "@/components/shift/high/loop/LoopShell";
 import { LOG_LINES } from "@/lib/content/shift-high/voyage";
-import { rocketColors } from "@/lib/shift-high/rocket";
 import { finished } from "@/lib/shift-high/voyage";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 import { hazeSrc, stretchOf } from "@/lib/shift-high/voyageScene";
 
 import v from "./sky.module.css";
+import { TeamRocket } from "./TeamRocket";
 import { useVoyage } from "./VoyageProvider";
 import w from "./voyage.module.css";
 
@@ -28,7 +27,7 @@ export function Landed() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={hazeSrc(stretchOf(loops.length - 1))} alt="" />
         <span className={v.ship}>
-          <Rocket design={rocketColors(1234567)} idPrefix="voyage-rocket" />
+          <TeamRocket idPrefix="voyage-rocket" />
         </span>
       </div>
       <section className={h.now}>

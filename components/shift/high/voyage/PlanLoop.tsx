@@ -28,7 +28,7 @@ const WORDS: Record<Exclude<Ask, "guess">, { ask: string; under?: string }> = {
   captains: { ask: "รอบนี้ใครเป็นกัปตัน", under: CAPTAIN.does },
   question: { ask: PROMPTS_COPY.choose },
   way: { ask: "ทำยังไงถึงจะรู้", under: "เลือกวิธีที่ง่ายที่สุด ไม่ต้องสร้างทุกรอบ" },
-  planets: { ask: "จะใช้ดาวดวงไหน", under: `เลือก ${PLANETS_A_LOOP.min} ถึง ${PLANETS_A_LOOP.max} ดวง ไปซ้ำได้` },
+  planets: { ask: "จะไปดาวดวงไหน", under: `เลือก ${PLANETS_A_LOOP.min} ถึง ${PLANETS_A_LOOP.max} ดวง ไปซ้ำได้` },
   circle: { ask: "จะไปหาใคร", under: "ยิ่งเจอเรื่องนี้จริง ยิ่งบอกเราได้เยอะ" },
   role: { ask: "เขาเป็นใคร", under: "ไม่ต้องใส่ชื่อ" },
   day: { ask: "วันไหน" },
@@ -211,7 +211,7 @@ function PickPlanets({ team, chosen, onChange }: { team: Voyage; chosen: readonl
             <span>
               {name}
               {on && <small>{used > 0 ? planet.deeper : planet.first}</small>}
-              {!on && used > 0 && <small>{`ใช้แล้ว ${used} รอบ`}</small>}
+              {!on && used > 0 && <small>{`ไปมาแล้ว ${used} รอบ`}</small>}
             </span>
           </button>
         );

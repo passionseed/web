@@ -79,10 +79,10 @@ export type Trip = { kind: "tour"; from: number; to: number } | Hop | { kind: "o
 
 export const FRAMES_A_SECOND = 60;
 /** Seconds for each stretch between two stops: some to get going and to brake, and the rest for how long it is in the picture, in the map's units a second. */
-const GOING = 1.7;
-const SPEED = 48;
+const GOING = 1.5;
+const SPEED = 68;
 const SHORTEST = 3.2;
-const LONGEST = 5.6;
+const LONGEST = 4.5;
 const LEAD_IN = 1.6;
 /** The ship starts while the camera is still coming to it. */
 const OFF = 0.7;
@@ -140,28 +140,28 @@ const facing = (disc: Disc, { radius, ...spot }: Disc, turn: number): View => ho
 const HOVER: Disc = { x: 0, y: 38, radius: 60 };
 
 /** How far from a planet's middle the ship waits, against its room. */
-const WAITS = 1.6;
+const WAITS = 1.3;
 /** At a stop the rocket is this far off from straight under its planet, in radians. */
 const ASIDE = 0.62;
 /** Half of the turning a stop asks for is left to the rocket, so the camera swings less. */
 const CALM = 0.25;
 
-/** The next planet grows this many times on the way to it. */
-const GROWS = 3;
+/** The next planet is this many times further off when the ship leaves than when it is there, and so this many times smaller: a far light for most of the way, and then it rushes up (Big, 28 Dec: "more distance, but more speed"). */
+const GROWS = 9;
 /** Planets nobody flies to yet are smaller the further off they are. None gets smaller than this. */
-const FARTHEST = 0.3;
-const FAR_OFF = 24;
+const FARTHEST = 0.12;
+const FAR_OFF = 9;
 /** One left behind is this much larger than at its stop once it has slid past. No planet but the next one comes closer to the ship than `CLEAR`, in the picture. */
 const PASSING = 0.7;
-const CLEAR = 7;
+const CLEAR = 7.5;
 /** At a stop the rocket is drawn larger. */
-const CLEAR_AT_STOP = 10;
+const CLEAR_AT_STOP = 12;
 /** As a flight begins the camera is this much further off, and pushes in. After a stop it comes from close by. */
 const PUSH = 0.32;
 /** It leans into a turn, at most this far, in radians. */
 const BANK = 0.17;
 /** How fast the stars stream by at full speed, in map units a second. */
-export const STREAM = 95;
+export const STREAM = 260;
 
 /** A trip, worked out before it starts. */
 export function flightOf(way: Way, trip: Trip, room: Room = ROOM): Flight {
@@ -209,7 +209,13 @@ export function flightOf(way: Way, trip: Trip, room: Room = ROOM): Flight {
   }
   /** Planets on each stretch: the one it ends at, and those it only flies past. */
   const past = ends.map((to, i) => reach.filter((along) => along <= to && along > (ends[i - 1] ?? begin)).length);
-  const { pace, times, views } = flyIn(longs.map((long, i) => Math.min(LONGEST * past[i], Math.max(SHORTEST, GOING + long / SPEED))));
+  const seconds = longs.map((long, i) => {
+    const from = ends[i - 1] ?? begin;
+    const turning = turningTimes(route, from, Math.round(ends[i] - from)).reduce((sum, time) => sum + time, 0);
+    // A tangled way takes longer: it turns no faster than any other.
+    return Math.max(turning * 1.35, Math.min(LONGEST * past[i], Math.max(SHORTEST, GOING + long / SPEED)));
+  });
+  const { pace, times, views } = flyIn(seconds);
   const legAt = (i: number) => { const k = times.findIndex((time) => i <= time); return k < 0 ? targets.length - 1 : k; };
 
   const stops = targets.flatMap((i, k) => (halts.includes(i) ? [{ time: times[k], view: fit([pointAt(route, reach[k]), ...tailOf(route, reach[k], discs[k], room)], discs[k], turns[k + 1], room.waiting, room.globe) }] : []));
@@ -267,7 +273,7 @@ export function flightOf(way: Way, trip: Trip, room: Room = ROOM): Flight {
   const frames = Array.from({ length: count }, (_, i) => {
     const frame = chase[Math.min(chase.length - 1, Math.max(0, i - off))];
     const into = still ? ease(i / FRAMES_A_SECOND / LEAD_IN) : 1;
-    return { ...frame, view: still && into < 1 ? between(still, frame.view, into, kept(frame, into)) : frame.view, close: into };
+    return { ...frame, view: still && into < 1 ? between(still, frame.view, into, kept(frame, into)) : frame.view, sizes: into < 1 ? frame.sizes.map((size) => mix(1, size, into)) : frame.sizes, close: into };
   });
   return { frames, route, holds: stops.map(({ time }) => time + off) };
 }
@@ -300,20 +306,28 @@ function waitAt({ points }: Route, disc: Disc, pass: number, since: number): num
 
 /** The most the ship turns in a second, in radians. */
 const TURN = 1.5;
+/** The steps this near to a sharp one are as slow. */
+const BESIDE = 3;
 /** How much slower it is close to a small planet, where everything is large in the picture. */
 const EVEN = 0.1;
 /** It pushes off over this share of the way, cruises, and brakes over that share. */
-const PUSH_OFF = 0.3;
-const BRAKE = 0.4;
+const PUSH_OFF = 0.24;
+const BRAKE = 0.3;
+/** The least each step of the way takes, in seconds, so the ship never turns too fast. Those near a sharp one are as slow, so it does not dart from bend to bend. */
+function turningTimes(route: Route, begin: number, count: number): number[] {
+  const turns = Array.from({ length: count }, (_, i) => Math.abs(wrap(noseAt(route, begin + i + 0.5) - noseAt(route, begin + i - 0.5))) / TURN);
+  return evened(turns.map((_, i) => Math.max(...turns.slice(Math.max(0, i - BESIDE), i + BESIDE + 1))), BESIDE);
+}
 /** How far along the ship is at every frame, from one stop to the next: slower where planets are small and the camera is close. */
 function paceOf(route: Route, begin: number, end: number, discs: readonly Disc[], seconds: number): number[] {
   const { points } = route;
   const count = Math.max(2, Math.round(end - begin) + 1);
-  const steps = Array.from({ length: count }, (_, i) => {
+  const turns = turningTimes(route, begin, count);
+  const steps = turns.map((turn, i) => {
     const at = begin + i;
     const near = Math.min(...discs.map((disc) => Math.hypot(points[at].x - disc.x, points[at].y - disc.y) / 3 + disc.radius)) ** EVEN;
     const edge = Math.min(1, Math.sqrt((i + 0.5) / (count * PUSH_OFF)), ((count - i - 0.5) / (count * BRAKE)) ** 0.7);
-    return { slow: 1 / (near * edge), turn: Math.abs(wrap(noseAt(route, at + 0.5) - noseAt(route, at - 0.5))) / TURN };
+    return { slow: 1 / (near * edge), turn };
   });
   const timeAt = (k: number, unhurried: number) => Math.max(steps[k].slow * unhurried, steps[k].turn);
   let [low, high] = [0, 1e4];

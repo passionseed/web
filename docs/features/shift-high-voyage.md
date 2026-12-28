@@ -113,14 +113,20 @@ Big, 27 Dec: "a bit far away, more cinematic, like Denis Villeneuve"; "use reali
   `lib/shift-high/voyageMap.ts`. Every planet keeps its place and size for every team, with no order and no number. The map
   shows one way only: where the team came from, where it is, and dots to where this loop goes next, with the same in
   words above. Every older line at once was a tangle (Big: "so messy lol", "show the trajectory so we know how we are
-  gonna move from what planet to what planet"); older loops are in the log. How often a planet was used is in the list.
+  gonna move from what planet to what planet"); older loops are in the log.
+  It is seen from high above, all on one screen (Big, 28 Dec: "bird's eye view. See your progress in the whole"): where
+  the team has been is in full light with its number of loops, the rest is a dark globe with a ring round it, clearer
+  when this loop goes there. The line above says how far the team has come, never "5 of 7": planets are not a checklist.
+  One goes to a planet, one does not use it: "ไปมาแล้ว 2 รอบ", "ยังไม่เคยไป".
 - **Flying in depth** (Big: "when moving follow the rocket so the stars should change size like we are going in depth"):
   the flight looks at the same flat map from behind and above the rocket, so the next planet grows from far off.
   `voyageFlight.ts` works out every frame before a flight; `Flight.tsx` draws them on a canvas. It flies when a loop begins
   and when it ends (with stops, above), from "บินดูเส้นทาง" on the map (with the same stops), and the camera pulls back
   through it from the home sky to the map. Every flight can be skipped. With reduced motion nothing flies.
-- **It has to move** (Big, 28 Dec: "Too little movement"): the next planet starts small and grows about 3 times on the way,
-  the last one slides past close to us, stars stream by at three depths, and the ship pushes off, cruises and brakes. A
+- **It has to move** (Big, 28 Dec: "Too little movement"): the next planet is a far light as the ship leaves, nine
+  times further off than when it is there, and rushes up in the last third ("More distance, but more speed"); most legs
+  take 3 to 4.5 seconds. The last planet slides past close to us, stars stream by at three depths, and the ship pushes
+  off, cruises and brakes. A
   stop is never a still picture: the ship floats, the stars drift and the planet's ground turns under a light that stays
   (`voyageGlobe.ts`, from the unrolled grounds `spin-*.webp`, drawn by `render-voyage.py spin`). It is drawn at half rate
   there, and not at all in a hidden tab or under อ่านเพิ่ม. The numbers to turn are at the top of `voyageFlight.ts`; the
@@ -134,7 +140,7 @@ Big, 27 Dec: "a bit far away, more cinematic, like Denis Villeneuve"; "use reali
   next planet; dots and tail are never drawn on a planet, on the name in sight or on the words at the foot.
 - On which side to pass each planet is worked out beforehand for all 456 ways a loop can go, in `voyageChoices.ts`. After
   changing a planet's place or size, or anything in `voyageRoute.ts`, run `scripts/shift-high/voyage-ways.ts` (about
-  3 minutes). On the map a name stands under its planet, or on another side when the line needs that room
+  4 minutes). On the map a name stands under its planet, or on another side when the line needs that room
   (`voyageNames.ts`).
 - `near-*.webp` are the planets at twice the size, loaded only for a flight (`render-voyage.py near`).
 - To check after a colour change: text contrast on the map and the landing screen (8:1 or better on 27 Dec, at 390 px).

@@ -76,7 +76,7 @@ type Globe = { x: number; y: number; radius: number };
 /** Where a name stands. */
 type Label = { left: number; right: number; top: number; bottom: number };
 /** The name over a planet. `room`: how clearly there is room for it, 0 to 1. */
-type Name = { name: string; x: number; box: Label; room: number };
+type Name = { name: string; box: Label; room: number };
 const isIn = (label: Label | null, x: number, y: number, edge: number) => label !== null && x > label.left - edge && x < label.right + edge && y > label.top - edge && y < label.bottom + edge;
 const distance = ({ left, right, top, bottom }: Label, x: number, y: number) => Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
 /** How far a planet's middle is from a name, in pixels. A ring reaches twice as far to the sides. */
@@ -100,14 +100,14 @@ export function paint(draw: CanvasRenderingContext2D, ship: HTMLElement | null, 
   // A far planet is drawn small and grows as the ship comes near.
   const worlds = scene.pictures.map((one) => ({ ...one, radius: one.radius * (frame.sizes[one.n - 1] ?? 1), seen: spot(one) })).filter(({ seen, radius }) => seen.depth > radius * 0.5);
   draw.font = `600 17px ${scene.font}`;
-  draw.textAlign = "center";
+  draw.textAlign = "left";
   const nameOver = ({ x, y }: Point, globe: number, name: string): Name => {
     const half = draw.measureText(name).width / 2;
     const top = y - globe - 14;
     const box = { left: x - half, right: x + half, top: top - 18, bottom: top + 5 };
     // It gives way to the rocket.
     const off = Math.min(...[-0.45, 0, 0.5].map((share) => distance(box, rocket.x + Math.cos(rocket.turn) * length * share, rocket.y + Math.sin(rocket.turn) * length * share)));
-    return { name, x, box, room: clamp((globe - 7) / 8) * clamp((Math.min(x, width - x) - half - 4) / 16) * clamp((top - 20) / 12) * clamp((off - 4) / 14) };
+    return { name, box, room: clamp((globe - 3) / 2) * clamp((Math.min(x, width - x) - half - 4) / 16) * clamp((top - 20) / 12) * clamp((off - 4) / 14) };
   };
   const next = worlds.find(({ n }) => n === goal?.n);
   const nextName = next ? nameOver(next.seen, next.radius * next.seen.scale, scene.names[frame.leg + 1].name) : null;
@@ -117,10 +117,10 @@ export function paint(draw: CanvasRenderingContext2D, ship: HTMLElement | null, 
   const past = worlds.find(({ n }) => n === scene.names[frame.leg]?.n && n !== goal?.n);
   const pastName = past ? nameOver(past.seen, past.radius * past.seen.scale, scene.names[frame.leg].name) : null;
   drawStars(draw, scene, frame, place, width, height, clock, [label, pastName?.box ?? null]);
-  const write = ({ name, x, box }: Name, share: number) => {
+  const write = ({ name, box }: Name, share: number) => {
     draw.globalAlpha = share;
     draw.fillStyle = "#fff";
-    draw.fillText(name, x, box.bottom - 5);
+    draw.fillText(name, box.left, box.bottom - 5);
   };
   for (const { n, image, turning, ring, share, radius, seen } of [...worlds].sort((a, b) => b.seen.depth - a.seen.depth)) {
     const globe = radius * seen.scale;
@@ -144,13 +144,21 @@ export function paint(draw: CanvasRenderingContext2D, ship: HTMLElement | null, 
     if (!ground || ring) draw.drawImage(image, seen.x - wide / 2, seen.y - high / 2, wide, high);
     if (ground) draw.drawImage(ground, seen.x - globe, seen.y - globe, globe * 2, globe * 2);
     if (ground && ring) draw.drawImage(ring, seen.x - wide / 2, seen.y - high / 2, wide, high);
+    // From far off it is a point of light.
+    const light = isNext ? clamp((FAR_LIGHT - globe) / 12) : 0;
+    if (light > 0) {
+      draw.globalCompositeOperation = "lighter";
+      draw.globalAlpha = there * light;
+      for (let k = 0; k < 2; k++) draw.drawImage(image, seen.x - wide / 2, seen.y - high / 2, wide, high);
+      draw.globalCompositeOperation = "source-over";
+    }
   }
   if (pastName) write(pastName, clamp((frame.left - 0.72) / 0.25) * pastName.room);
   if (nextName) write(nextName, labelShown);
   draw.globalAlpha = 1;
 
   const globes = worlds.map(({ radius, seen }) => ({ x: seen.x, y: seen.y, radius: radius * seen.scale }));
-  drawAhead(draw, scene.line, frame, length / 2 + 8, spot, globes, label, foot);
+  drawAhead(draw, scene.line, frame, length / 2 + 8, spot, globes, label, foot, next ? clamp((FAR_LIGHT - next.radius * next.seen.scale) / 12) : 0);
   const { x, y, turn } = floating(clock, frame);
   const afloat = { ...rocket, x: rocket.x + x, y: rocket.y + y, turn: rocket.turn + turn };
   drawExhaust(draw, scene.line, frame, afloat, length, spot, globes, label, foot, clock);
@@ -169,8 +177,8 @@ function floating(clock: number, { speed }: Frame): { x: number; y: number; turn
   return { x: Math.sin(clock * 1.15) * 2.4 * much, y: Math.sin(clock * 1.9) * 4 * much, turn: Math.sin(clock * 1.35 + 1) * 0.045 * much };
 }
 /** How long the rocket is on the map, in map units, and how much larger it gets where the camera is close. */
-const ROCKET = 10.5;
-const CLOSE_UP = 0.8;
+const ROCKET = 8.5;
+const CLOSE_UP = 1.2;
 /** The shortest it is at a stop, in pixels. */
 const SHORTEST = 56;
 type RocketLook = { x: number; y: number; /** Radians, nose first. */ turn: number; large: number; /** Seen partly from behind it looks shorter. */ short: number };
@@ -210,7 +218,7 @@ const round = (draw: CanvasRenderingContext2D, x: number, y: number, radius: num
 const DRIFT = { x: 1.6, y: -5 };
 /** The light of a moment, in seconds: a star that streams by is a short line this long, and never longer than `STREAK` pixels. */
 const MOMENT = 0.05;
-const STREAK = 46;
+const STREAK = 84;
 /** Dust all around, over the page as well as under it. It streams by as the ship flies, the further off the slower, and never stands still. Faint behind words. */
 function drawStars(draw: CanvasRenderingContext2D, { stars }: Scene, { view, travel, speed, nose }: Frame, place: Frame2D, width: number, height: number, clock: number, names: readonly (Label | null)[]): void {
   const [sin, cos, high, flat] = [Math.sin(view.turn), Math.cos(view.turn), Math.sin(view.lean), Math.cos(view.lean)];
@@ -254,12 +262,15 @@ function drawStars(draw: CanvasRenderingContext2D, { stars }: Scene, { view, tra
 /** A distance in a sky that repeats: at most half its width, either way. */
 const around = (v: number, field: number) => v - Math.round(v / field) * field;
 
+/** The next planet is a far light while its globe is smaller than this, in pixels, and the way there is lost in the dark after `LOST` pixels. */
+const FAR_LIGHT = 24;
+const LOST = 230;
 /** How fast a planet turns, in radians a second: about 5 pixels at the middle of one that fills the picture at a stop. */
 const SPIN = 0.054;
 /** Between two dots, in pixels: the same everywhere on the screen. */
 const DOTS = 13;
-/** Still ahead: small dots to beside the next planet, smaller and fainter the further off. `from`: how far off the ship's middle they begin, in pixels. */
-function drawAhead(draw: CanvasRenderingContext2D, line: readonly Point[], frame: Frame, from: number, spot: Spot, globes: readonly Globe[], label: Label | null, foot: number): void {
+/** Still ahead: small dots to beside the next planet, smaller and fainter the further off. `from`: how far off the ship's middle they begin, in pixels. `far`: 1 while the planet is only a light, and the way to it cannot be seen to its end. */
+function drawAhead(draw: CanvasRenderingContext2D, line: readonly Point[], frame: Frame, from: number, spot: Spot, globes: readonly Globe[], label: Label | null, foot: number, far: number): void {
   const { along, until, stop } = frame;
   const share = shown(frame);
   const last = Math.min(line.length - 1, Math.round(until));
@@ -281,19 +292,23 @@ function drawAhead(draw: CanvasRenderingContext2D, line: readonly Point[], frame
     const off = run - dot.far;
     if (off < from || isOn(globes, dot.x, dot.y, 3) || isIn(label, dot.x, dot.y, 4)) continue;
     const near = 1 - clamp((off - from) / 420);
-    draw.globalAlpha = (0.35 + 0.6 * near) * clamp((off - from) / 8) * (1 - stop) * share * clamp((foot - dot.y) / 30);
+    draw.globalAlpha = (0.35 + 0.6 * near) * clamp((off - from) / 8) * (1 - stop) * share * clamp((foot - dot.y) / 30) * (1 - far * clamp((off - from - LOST * 0.4) / (LOST * 0.6)));
     round(draw, dot.x, dot.y, 1.1 + 1.4 * near);
   }
   draw.globalAlpha = 1;
 }
 
+/** The engines, behind the middle of the rocket, against its length. And half as wide as both together. */
+const ENGINES = 0.21;
+const ENGINES_WIDE = 0.042;
 /** How long the tail is behind the flame, in pixels. */
 const TAIL = 110;
 /** Fire and behind it a tail that tapers off, as one line along the way the ship came: it bends with a turn. The fire is short at a stop and long at full speed. The tail ends above the words and never lies on a planet. */
 function drawExhaust(draw: CanvasRenderingContext2D, line: readonly Point[], frame: Frame, ship: RocketLook, length: number, spot: Spot, globes: readonly Globe[], label: Label | null, foot: number, clock: number): void {
   const flicker = clock === 0 ? 1 : 1 + 0.11 * Math.sin(clock * 47) + 0.09 * Math.sin(clock * 29);
   const fire = (length * 0.24 + 40 * frame.speed) * flicker;
-  const engines = { x: ship.x - Math.cos(ship.turn) * length * 0.27, y: ship.y - Math.sin(ship.turn) * length * 0.27 };
+  // Just inside the engines, under the rocket, so there is never a gap.
+  const engines = { x: ship.x - Math.cos(ship.turn) * length * ENGINES, y: ship.y - Math.sin(ship.turn) * length * ENGINES };
   // From the engines backwards, each point with how far off it is.
   const seen = [{ ...engines, run: 0 }];
   const add = (x: number, y: number) => {
@@ -332,7 +347,7 @@ function drawExhaust(draw: CanvasRenderingContext2D, line: readonly Point[], fra
   }
 
   // The fire: widest at the engines, along the same points.
-  const wide = 2.8 * ship.large;
+  const wide = (length / ship.short) * ENGINES_WIDE;
   const edge: { x: number; y: number }[] = [];
   const other: { x: number; y: number }[] = [];
   let tip = seen[1];

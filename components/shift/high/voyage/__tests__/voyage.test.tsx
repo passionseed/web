@@ -95,9 +95,19 @@ describe("the student side", () => {
     const map = within(screen.getByRole("navigation", { name: "แผนที่ดาวทั้งหมด" }));
     expect(screen.getByRole("button", { name: "บินดูเส้นทาง" })).toBeInTheDocument();
     expect(document.querySelectorAll("nav > svg path")).toHaveLength(1);
-    // How often a planet was used is in the list, and for screen readers on the map.
-    expect(map.getByRole("link", { name: /^คนจริงลอง/ })).toHaveTextContent("อยู่ในรอบนี้ ใช้แล้ว 2 รอบ");
+    // How far the team has come, on the map as a whole and at each planet.
+    expect(screen.getByText("บินครบ 3 รอบ · ไปมาแล้ว 5 ดาว")).toBeInTheDocument();
+    expect(map.getByRole("link", { name: /^คนจริงลอง/ })).toHaveTextContent("2 รอบอยู่ในรอบนี้ ไปมาแล้ว 2 รอบ");
     expect(map.queryByRole("link", { name: "หลุมดำ" })).toBeNull();
+  });
+
+  it("tells a new team that it has not flown yet, once, and each planet's skill in the list", () => {
+    as("new");
+    show(<AllPlanets />);
+    expect(screen.getByText("ยังไม่ได้ออกบิน")).toBeInTheDocument();
+    const list = within(screen.getAllByRole("list")[0]);
+    for (const { n } of PLANETS) expect(list.getByText(skillAt(n).name)).toBeInTheDocument();
+    expect(list.queryByText(/ยังไม่เคยไป/)).toBeNull();
   });
 
   it("starts to fly even when the browser's first frame is dated before the start", async () => {

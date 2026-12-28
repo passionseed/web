@@ -6,13 +6,11 @@ import { useRouter } from "next/navigation";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
-import { Rocket } from "@/components/request-for-winners/theme-test/Rocket";
 import { FIRST_LOOP, planetOf } from "@/lib/content/shift-high/voyage";
-import { rocketColors } from "@/lib/shift-high/rocket";
 import { finished, isGuided, loopNumber, openLoop, type Voyage } from "@/lib/shift-high/voyage";
 import { comeBack, placeName, takeOff, type Trip } from "@/lib/shift-high/voyageFlight";
 import { MAP_HEIGHT, MAP_HOLE, MAP_PLANETS, pathOf, type Point, type Way, wayOf } from "@/lib/shift-high/voyageMap";
-import { nameSpots } from "@/lib/shift-high/voyageNames";
+import { nameSpots, sideOf } from "@/lib/shift-high/voyageNames";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 import { goalOf, HOLE_SRC, nearSrc, planetSrc, spinSrc, stretchOf } from "@/lib/shift-high/voyageScene";
 
@@ -20,16 +18,19 @@ import { Flight } from "./Flight";
 import v from "./map.module.css";
 import { planetUse } from "./planetUse";
 import { isStill } from "./still";
+import { TeamRocket } from "./TeamRocket";
 import { useVoyage } from "./VoyageProvider";
 
 const NONE: readonly number[] = [];
+const ALIGN = ["left", "center", "right"] as const;
 /** Where the dots begin, in points of the route: in front of the ship. */
-const NOSE = 14;
+const NOSE = 12;
 const at = ({ x, y }: Point, more: Record<string, string | number> = {}) => ({ "--x": x, "--y": y, ...more }) as CSSProperties;
 
 /**
- * All seven planets from far off, and one clear way through them: where the team came from, where it is and where it
- * goes next. The button flies it, right behind the rocket. Coming from the home sky the camera first pulls back.
+ * All seven planets from high above, and one clear way through them: where the team came from, where it is and where it
+ * goes next. Where it has been is in full light, and the rest is a dark globe with a ring round it. The button flies
+ * the way, right behind the rocket. Coming from the home sky the camera first pulls back.
  */
 export function StarMap({ team }: { team: Voyage }) {
   const { cameFrom } = useVoyage();
@@ -37,7 +38,7 @@ export function StarMap({ team }: { team: Voyage }) {
   const first = isGuided(team) ? FIRST_LOOP.planets : NONE;
   const way = useMemo(() => wayOf(team, first), [team, first]);
   const { places, route, here, ship } = way;
-  const names = useMemo(() => nameSpots(way), [way]);
+  const names = useMemo(() => nameSpots(way, MAP_PLANETS.flatMap(({ n }) => (planetUse(team, n).count > 0 ? [n] : []))), [way, team]);
   const map = useRef<HTMLElement>(null);
   const [trip, setTrip] = useState<Trip | null>(() => {
     if (cameFrom !== VOYAGE_ROUTES.sky || isStill()) return null;
@@ -64,23 +65,26 @@ export function StarMap({ team }: { team: Voyage }) {
           </button>
         )}
       </header>
-      <p className={v.route}>{routeLine(team, way)}</p>
+      <p className={v.route}>
+        {routeLine(team, way)}
+        <span>{flownLine(team)}</span>
+      </p>
       <nav ref={map} className={v.map} aria-label="แผนที่ดาวทั้งหมด">
         <svg className={v.way} viewBox={`0 0 100 ${MAP_HEIGHT}`} aria-hidden="true">
           {here > 0 && <path d={pathOf(route, places[0].along, ship.along)} />}
           {here < places.length - 1 && <path d={pathOf(route, ship.along + NOSE, places[places.length - 1].along)} data-ahead="true" />}
         </svg>
         {MAP_PLANETS.map(({ n, x, y, radius }, i) => {
-          const { now, ever, used } = planetUse(team, n);
+          const { now, ever, count } = planetUse(team, n);
           return (
-            <Link key={n} href={VOYAGE_ROUTES.planet(n)} className={v.star} data-way={onWay.has(n) ? "true" : undefined} data-dim={now || used || onWay.has(n) ? undefined : "true"} style={at({ x, y }, { "--r": radius })}>
+            <Link key={n} href={VOYAGE_ROUTES.planet(n)} className={v.star} data-way={onWay.has(n) ? "true" : undefined} data-new={count > 0 ? undefined : "true"} style={at({ x, y }, { "--r": radius })}>
               <span className={v.globe}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={planetSrc(n, stretch)} alt="" width={320} height={320} data-ringed={n === 6 ? "true" : undefined} />
               </span>
-              <span className={v.name} style={at(names[i], { "--across": names[i].across, "--down": names[i].down })}>
+              <span className={v.name} style={at(names[i], { "--across": names[i].across, "--down": names[i].down, textAlign: ALIGN[sideOf(names[i]) * 2] })}>
                 {planetOf(n).name}
-                {/* In sight only in the list: here the way is the one thing to read. */}
+                {count > 0 && <small aria-hidden="true">{`${count} รอบ`}</small>}
                 <span className="sr-only">{[now, ever].filter(Boolean).join(" ")}</span>
               </span>
             </Link>
@@ -97,7 +101,7 @@ export function StarMap({ team }: { team: Voyage }) {
         )}
         {places.map((place, i) => i !== here && <i key={i} className={v.stop} data-ahead={i > here ? "true" : undefined} style={at(place)} />)}
         <span className={v.ship} style={at(ship, { "--turn": `${ship.turn}deg` })} aria-hidden="true">
-          <Rocket design={rocketColors(1234567)} idPrefix="voyage-map-rocket" />
+          <TeamRocket idPrefix="voyage-map-rocket" />
         </span>
       </nav>
       {trip && <Flight way={way} trip={trip} stretch={stretch} frame={map} onDone={() => setTrip(null)} />}
@@ -111,4 +115,11 @@ function routeLine(team: Voyage, { places }: Way): string {
   if (team.stuck || names.length === 0) return names.join(" → ") || "ยังไม่ได้เลือกดาวรอบนี้";
   const loop = openLoop(team) || isGuided(team) ? loopNumber(team) : finished(team).length;
   return `รอบที่ ${loop}: ${names.join(" → ")}`;
+}
+
+/** How far the team has come. Never "5 of 7": planets are not a list to finish. DRAFT */
+function flownLine(team: Voyage): string {
+  const loops = finished(team);
+  if (loops.length === 0) return openLoop(team) ? "กำลังบินรอบแรก" : "ยังไม่ได้ออกบิน";
+  return `บินครบ ${loops.length} รอบ · ไปมาแล้ว ${new Set(loops.flatMap(({ planets }) => planets)).size} ดาว`;
 }

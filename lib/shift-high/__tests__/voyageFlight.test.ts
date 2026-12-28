@@ -59,7 +59,7 @@ it("turns the rocket in curves and the camera slowly, never either on the spot",
       worst.camera = Math.max(worst.camera, turnBetween(frame.view.turn, frames[i].view.turn) * DEGREES * FRAMES_A_SECOND);
     });
   }
-  expect(worst.ship).toBeLessThan(160);
+  expect(worst.ship).toBeLessThan(110);
   // It leans into a turn, but never swings round.
   expect(worst.camera).toBeLessThan(260);
 });
@@ -92,7 +92,9 @@ it("flies in depth: the next planet grows from far off, the ship pushes off, cru
   const { way, frames, holds } = samples[0];
   const seenAt = (n: number, i: number) => BODIES[n - 1].radius * frames[i].sizes[n - 1] * eyeOf(frames[i].view)(BODIES[n - 1]).scale;
   const first = way.places[1].at as number;
-  expect(seenAt(first, holds[0]) / seenAt(first, 0)).toBeGreaterThan(2.5);
+  // A far light as the ship leaves, still small halfway, and then it rushes up.
+  expect(seenAt(first, holds[0]) / seenAt(first, FRAMES_A_SECOND / 2)).toBeGreaterThan(7);
+  expect(seenAt(first, holds[0]) / seenAt(first, Math.round(holds[0] / 2))).toBeGreaterThan(3);
   const speeds = frames.slice(0, holds[0]).map(({ speed }) => speed);
   const fastest = speeds.indexOf(Math.max(...speeds)) / speeds.length;
   expect(fastest).toBeGreaterThan(0.2);

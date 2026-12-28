@@ -43,8 +43,9 @@
 .hole { position: absolute; top: 9%; left: 50%; width: min(640px, 164vw); max-width: none; height: auto; transform: translateX(-50%); }
 
 /* The team's own rocket, small against all of it. */
+.rocket { display: block; width: 100%; height: auto; aspect-ratio: 280 / 80; overflow: visible; }
 .ship { width: 54px; }
-.ship svg { display: block; width: 100%; height: auto; overflow: visible; transform: rotate(var(--turn)); filter: saturate(0.75) brightness(1.12); }
+.ship svg { transform: rotate(var(--turn)); filter: saturate(0.75) brightness(1.12); }
 
 /* Words sit low, on the night side; this makes sure of it for the brightest world. */
 .haze::after { content: ""; position: absolute; inset: 54% 0 0; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 84%, transparent) 26%, var(--bg) 60%); }

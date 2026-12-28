@@ -1,32 +1,36 @@
 /* The whole map (StarMap). Its box keeps one shape on every screen, and everything in it is placed in hundredths of the
    box's width (cqw), the same numbers as lib/shift-high/voyageMap.ts. Only the names are in pixels. */
-.map { position: relative; z-index: 0; left: 50%; width: min(100vw, 520px, max(330px, (100svh - 170px) / 1.6)); aspect-ratio: 100 / 160; container-type: inline-size; transform: translateX(-50%); }
+.map { --wide: min(100vw, 520px, max(318px, (100svh - 212px) / 1.36)); position: relative; z-index: 0; left: 50%; width: var(--wide); margin-block: clamp(0px, (100svh - 212px - var(--wide) * 1.36) / 2, 60px); aspect-ratio: 100 / 136; container-type: inline-size; transform: translateX(-50%); }
 .map > * { position: absolute; }
 
 .way { inset: 0; width: 100%; height: 100%; overflow: visible; }
 .way path { fill: none; stroke: #fff; stroke-width: 1.5px; stroke-linecap: round; opacity: 0.45; vector-effect: non-scaling-stroke; }
 /* Still ahead: the same dots as in flight. They run the way we will fly. */
-.way path[data-ahead] { stroke-width: 3.6px; stroke-dasharray: 0 12; opacity: 0.95; }
+.way path[data-ahead] { stroke-width: 3.6px; stroke-dasharray: 0 11; opacity: 0.95; }
 .stop { left: calc(var(--x) * 1cqw); top: calc(var(--y) * 1cqw); width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #fff; }
 .stop[data-ahead] { width: 9px; height: 9px; margin: -4.5px; border: 2px solid #fff; background: var(--bg); }
 
 /* A finger's width at least, and the name as well. The globe's middle is the planet's place. */
 .star { left: calc(var(--x) * 1cqw); top: calc(var(--y) * 1cqw); display: grid; place-items: center; min-width: 64px; min-height: 48px; color: #fff; text-decoration: none; transform: translate(-50%, -50%); }
 .globe { position: relative; width: calc(var(--r) * 2cqw); height: calc(var(--r) * 2cqw); }
-.globe img { position: absolute; left: 50%; top: 50%; width: 100%; max-width: none; height: auto; transform: translate(-50%, -50%); filter: brightness(1.18); }
+.globe img { position: absolute; left: 50%; top: 50%; width: 100%; max-width: none; height: auto; transform: translate(-50%, -50%); filter: brightness(1.5); }
 /* Saturn's ring reaches past its globe. */
 .globe img[data-ringed] { width: 215%; }
 .globe .hole { width: 195%; }
 /* On the side of its globe that voyageNames.ts found free. */
 .name { position: absolute; left: calc(50% + var(--x) * 1cqw); top: calc(50% + var(--y) * 1cqw); color: var(--soft); font-size: 14px; line-height: 1.45; white-space: nowrap; transform: translate(calc(var(--across) * -100%), calc(var(--down) * -100%)); }
 .star[data-way] .name { color: #fff; font-weight: 600; }
-/* Never used: far from any light. Its name stays easy to read. */
-.star[data-dim] img { filter: brightness(0.7); }
+.name small { display: block; color: var(--soft); font-size: 13px; font-weight: 400; line-height: 1.3; }
+.star[data-way] .name small { color: #fff; }
+/* Not been there yet: no light on it, only its outline. The outline is clearer when this loop goes there. */
+.star[data-new] img { filter: grayscale(0.6) brightness(0.42); }
+.star[data-new] .globe::after { content: ""; position: absolute; inset: -1.5px; border: 1.5px solid rgba(255, 255, 255, 0.34); border-radius: 50%; }
+.star[data-new][data-way] .globe::after { border-color: rgba(255, 255, 255, 0.85); }
 .star:active { opacity: 0.75; }
 .star:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 12px; }
 
-.ship { left: calc(var(--x) * 1cqw); top: calc(var(--y) * 1cqw); width: 10.5cqw; transform: translate(-50%, -50%); pointer-events: none; }
-.ship svg { display: block; width: 100%; height: auto; overflow: visible; transform: rotate(var(--turn)); filter: saturate(0.75) brightness(1.12); }
+.ship { left: calc(var(--x) * 1cqw); top: calc(var(--y) * 1cqw); width: 8.5cqw; transform: translate(-50%, -50%); pointer-events: none; }
+.ship svg { transform: rotate(var(--turn)); filter: saturate(0.75) brightness(1.12); }
 
 .listed { margin: 28px 0 0; font-size: 21px; font-weight: 600; }
 .always { margin: 4px 0 0; padding: 0; list-style: none; }
@@ -35,6 +39,7 @@
 .always b { display: block; color: #fff; font-size: 19px; font-weight: 600; }
 
 .route { margin: 2px 0 0; color: #fff; font-size: min(16px, 3.9vw); line-height: 1.5; }
+.route span { display: block; color: var(--soft); }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; }
 .play { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px 0 14px; border: 0; border-radius: 999px; background: #fff; color: var(--navy); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 0.1s; }
 .play:active { transform: scale(0.96); }
@@ -47,6 +52,6 @@
 }
 @keyframes float { from { translate: -1.5px -3.5px; rotate: -1.5deg; } to { translate: 1.5px 3.5px; rotate: 1.5deg; } }
 @keyframes sway { from { rotate: -2.5deg; } to { rotate: 2.5deg; } }
-@keyframes ahead { to { stroke-dashoffset: -24; } }
+@keyframes ahead { to { stroke-dashoffset: -22; } }
 /* With less motion nothing flies. The stops are still there to read, one after the other. */
 @media (prefers-reduced-motion: reduce) { .play:not([data-stops]) { display: none; } }

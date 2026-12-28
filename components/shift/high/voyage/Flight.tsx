@@ -2,9 +2,7 @@
 
 import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 
-import { Rocket } from "@/components/request-for-winners/theme-test/Rocket";
 import { planetOf } from "@/lib/content/shift-high/voyage";
-import { rocketColors } from "@/lib/shift-high/rocket";
 import { flightOf, FRAMES_A_SECOND, placeName, type Room, type Trip } from "@/lib/shift-high/voyageFlight";
 import type { Way } from "@/lib/shift-high/voyageMap";
 import type { Stretch } from "@/lib/shift-high/voyageScene";
@@ -14,6 +12,7 @@ import { FOOT, type Frame2D, paint, picturesFor, placeOf, sceneFor } from "./fli
 import { ReadMore } from "./ReadMore";
 import sky from "./sky.module.css";
 import { isStill } from "./still";
+import { TeamRocket } from "./TeamRocket";
 
 /** The fade into the map, as long as flight.module.css says. */
 const LEAVE = 700;
@@ -163,7 +162,7 @@ export function Flight({ way, trip, stretch, frame, stops = NO_STOPS, onDone }: 
       <div className={sky.air} />
       <canvas ref={canvas} className={f.canvas} aria-hidden="true" />
       <span ref={ship} className={f.ship} aria-hidden="true">
-        <Rocket design={rocketColors(1234567)} idPrefix="voyage-flight-rocket" />
+        <TeamRocket idPrefix="voyage-flight-rocket" />
       </span>
       {here && (
         <section key={stop} className={f.stop} aria-label={here.name} style={{ maxHeight: `calc(100dvh - ${wordsFrom()}px)` }}>

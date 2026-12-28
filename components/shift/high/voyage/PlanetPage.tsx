@@ -32,7 +32,7 @@ export function PlanetPage({ n }: { n: number }) {
       <header className={s.stopHead}>
         <Planet n={n} size={76} />
         <div>
-          <p className={s.soft}>{used.length > 0 ? `ใช้แล้วในรอบ ${used.join(", ")}` : "ยังไม่เคยใช้"}</p>
+          <p className={s.soft}>{used.length > 0 ? `ไปมาแล้วในรอบ ${used.join(", ")}` : "ยังไม่เคยไป"}</p>
           <h1 className={m.title}>{planet.question}</h1>
         </div>
       </header>

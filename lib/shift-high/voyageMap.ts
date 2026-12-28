@@ -6,52 +6,49 @@
  * A planet keeps its place, whoever looks and however far they are: it is a map. The places follow no order, because
  * planets are knowledge to use and not steps. Everything is measured in hundredths of the map's width, down as well as
  * across, so the drawing keeps its shape on every screen. Only names have a size of their own, in pixels.
+ *
+ * It is seen from high above (Big, 28 Dec: "bird's eye view. See your progress in the whole"): every globe whole and
+ * small, with much sky in between, and all of it on one screen.
  */
 import { finished, isGuided, openLoop, type Voyage } from "./voyage";
 import { VOYAGE_CHOICES } from "./voyageChoices";
 import { airOf, bestOf, type Blob, type Box, choicesFor, headingOf, type Point, type Round, type Route, routeOf, type Sky } from "./voyageRoute";
 
 export type { Point } from "./voyageRoute";
-export const MAP_HEIGHT = 160;
+export const MAP_HEIGHT = 136;
 /** The narrowest the map is ever drawn, in pixels (map.module.css). Names take the most room there. */
-const MAP_MIN_WIDTH = 330;
+const MAP_MIN_WIDTH = 318;
 
 export type MapPlanet = Point & {
   n: number;
   /** Globe only. */
   radius: number;
-  /** Where the name stands. */
-  side: "below" | "right";
 };
 
 export const MAP_PLANETS: readonly MapPlanet[] = [
-  { n: 1, x: 72, y: 122, radius: 8, side: "below" },
-  { n: 2, x: 20, y: 15, radius: 3.6, side: "below" },
-  { n: 3, x: 24, y: 134, radius: 5, side: "below" },
-  { n: 4, x: 84, y: 75.5, radius: 2.7, side: "below" },
-  { n: 5, x: 9, y: 92, radius: 17, side: "right" },
-  { n: 6, x: 36, y: 50, radius: 6.2, side: "below" },
-  { n: 7, x: 78, y: 34, radius: 11.5, side: "below" },
+  { n: 1, x: 70, y: 107, radius: 5.4 },
+  { n: 2, x: 24, y: 7, radius: 3 },
+  { n: 3, x: 31, y: 117.5, radius: 3.8 },
+  { n: 4, x: 85, y: 67, radius: 2.6 },
+  { n: 5, x: 19, y: 77, radius: 10 },
+  { n: 6, x: 38, y: 40, radius: 4.6 },
+  { n: 7, x: 77, y: 18, radius: 7 },
 ];
 const mapPlanet = (n: number): MapPlanet => MAP_PLANETS[n - 1];
 
 /** The black hole. It is on the map only while the team is in it. */
-export const MAP_HOLE = { x: 43, y: 112, radius: 8 } as const;
+export const MAP_HOLE = { x: 46, y: 98, radius: 6 } as const;
 /** Before its first loop a team waits here, low on the right: from here its way is one sweep over the first planet. */
-const START: Point = { x: 92, y: 146 };
+const START: Point = { x: 92, y: 129 };
 
 /** Saturn's ring reaches past its globe. */
 const RING = 2;
 const reach = ({ n, radius }: MapPlanet) => (n === 6 ? radius * RING : radius);
 
-/** The room a name may take at the narrowest: the longest one. */
+/** The room a name may take at the narrowest: the longest one. With the loops under it, it may have to move (voyageNames.ts). */
 const px = (v: number) => (v * 100) / MAP_MIN_WIDTH;
-const NAME = { width: px(88), height: px(23), gap: px(5), /** Room for the way to pass between a planet and the name beside it. */ beside: px(22) };
+const NAME = { width: px(88), height: px(24), gap: px(4) };
 export function nameBox(planet: MapPlanet): Box {
-  if (planet.side === "right") {
-    const left = planet.x + planet.radius + NAME.beside;
-    return { left, right: left + NAME.width, top: planet.y - NAME.height / 2, bottom: planet.y + NAME.height / 2 };
-  }
   const top = planet.y + planet.radius + NAME.gap;
   return { left: planet.x - NAME.width / 2, right: planet.x + NAME.width / 2, top, bottom: top + NAME.height };
 }
@@ -59,9 +56,9 @@ export function nameBox(planet: MapPlanet): Box {
 /** Around a planet the way only passes by. */
 const AIR = 2.4;
 /** Round a planet the way keeps this far from its middle: wide, but next to it. */
-const roomOf = (planet: MapPlanet): number => ({ 5: 24.5, 6: 14.5 })[planet.n] ?? Math.min(planet.radius * 1.45 + 2.5, planet.radius + 6);
+const roomOf = (planet: MapPlanet): number => ({ 6: 12.5 })[planet.n] ?? Math.min(planet.radius * 1.3 + 3.8, planet.radius + 6);
 const roundOf = (at: Place["at"]): Round => {
-  if (at === "hole") return { ...MAP_HOLE, room: 14 };
+  if (at === "hole") return { ...MAP_HOLE, room: 11.5 };
   const planet = mapPlanet(at as number);
   return { ...planet, room: roomOf(planet) };
 };
@@ -70,9 +67,6 @@ function skyFor(at: readonly Place["at"][]): Sky {
   const [to, others] = [MAP_PLANETS.filter(({ n }) => at.includes(n)), MAP_PLANETS.filter(({ n }) => !at.includes(n))];
   const blobs = others.flatMap((planet): Blob[] => {
     const box = nameBox(planet);
-    const globe = { x: planet.x, y: planet.y, wide: reach(planet) + airOf(planet.radius), high: planet.radius + airOf(planet.radius) };
-    // The largest has its name beside it, which would make one shape too wide.
-    if (planet.side === "right") return [globe, { x: (box.left + box.right) / 2, y: planet.y, wide: NAME.width / 2 + AIR, high: NAME.height / 2 + AIR }];
     const [top, bottom] = [planet.y - planet.radius, box.bottom];
     return [{ x: planet.x, y: (top + bottom) / 2, wide: Math.max(NAME.width / 2, reach(planet)) + AIR, high: (bottom - top) / 2 + AIR }];
   });
