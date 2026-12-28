@@ -1,6 +1,6 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { IntentLink } from "@/components/site/IntentLink";
 import { DEMO_DAY_PHOTOS, demoDayPhotoSources } from "@/components/hackathon/elemental/gallery/demo-day-photos";
 import {
   ABOUT_CHOOSE,
@@ -104,9 +104,9 @@ export function AboutEnglish() {
       <p className="site-first-line max-w-2xl">{ABOUT_ENGLISH.body}</p>
       <p className="mt-4">{ABOUT_ENGLISH.contact}</p>
       <p className="mt-1 flex flex-wrap gap-x-6">
-        <Link href="/contact" className="site-link">
+        <IntentLink href="/contact" className="site-link">
           Contact
-        </Link>
+        </IntentLink>
         <a href={SHIFT_PAYMENT.lineUrl} target="_blank" rel="noopener noreferrer" className="site-link">
           LINE {SHIFT_PAYMENT.lineId}
         </a>

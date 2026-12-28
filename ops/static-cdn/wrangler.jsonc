@@ -1,0 +1,15 @@
+{
+  // The site's code, fonts and pictures on Cloudflare. Published by publish.sh, never by hand.
+  "name": "passionseed-static",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "static.passionseed.org", "custom_domain": true }],
+  "vars": { "SITE": "https://www.passionseed.org" },
+  "assets": { "html_handling": "none", "not_found_handling": "none" },
+  "env": {
+    // For trying a change before a release: https://passionseed-static-preview.seedpassion.workers.dev
+    "preview": { "workers_dev": true, "routes": [], "vars": { "SITE": "https://www.passionseed.org" } }
+  }
+}

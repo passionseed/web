@@ -11,6 +11,7 @@ import {
 } from "@/components/hackathon/Illustrations";
 import { BackLink } from "@/components/site/BackLink";
 import { LangProvider, useLang } from "@/lib/hackathon/gallery-lang";
+import { staticFile } from "@/lib/media/static-file";
 import { Creature } from "./Creature";
 import styles from "./healthcare.module.css";
 import { StoryFilm } from "./StoryFilm";
@@ -177,7 +178,7 @@ function HealthcareRecord({ isLoggedIn }: { isLoggedIn: boolean }) {
           <h1>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/hackathon/healthcare/logo.webp"
+              src={staticFile("/hackathon/healthcare/logo.webp")}
               alt="The Next Decade Hackathon 2026"
               width={1200}
               height={617}
