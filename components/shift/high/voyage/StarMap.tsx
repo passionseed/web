@@ -10,7 +10,7 @@ import { Rocket } from "@/components/request-for-winners/theme-test/Rocket";
 import { FIRST_LOOP, planetOf } from "@/lib/content/shift-high/voyage";
 import { rocketColors } from "@/lib/shift-high/rocket";
 import { finished, isGuided, loopNumber, openLoop, type Voyage } from "@/lib/shift-high/voyage";
-import { placeName, takeOff, type Trip } from "@/lib/shift-high/voyageFlight";
+import { comeBack, placeName, takeOff, type Trip } from "@/lib/shift-high/voyageFlight";
 import { MAP_HEIGHT, MAP_HOLE, MAP_PLANETS, pathOf, type Point, type Way, wayOf } from "@/lib/shift-high/voyageMap";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 import { goalOf, HOLE_SRC, planetSrc, stretchOf } from "@/lib/shift-high/voyageScene";
@@ -39,8 +39,8 @@ export function StarMap({ team }: { team: Voyage }) {
     if (cameFrom !== VOYAGE_ROUTES.sky || isStill()) return null;
     return { kind: "out", over: team.stuck ? "hole" : (goalOf(team, first)[0] ?? finished(team).at(-1)?.planets.at(-1) ?? 1) };
   });
-  // While a loop is being flown the way stops at each of its planets. That has a page of its own, so Back and a reload work.
-  const stops = takeOff(team, way, first) !== null;
+  // The way stops at each planet of a loop still to fly, or once at the end of the last one. That has a page of its own, so Back and a reload work.
+  const stops = (takeOff(team, way, first) ?? comeBack(team, way)) !== null;
   const fly = () => (stops ? router.push(VOYAGE_ROUTES.fly) : setTrip({ kind: "tour", from: 0, to: legs.length }));
   const stretch = stretchOf(finished(team).length);
   const onWay = new Set(places.map((place) => place.at));

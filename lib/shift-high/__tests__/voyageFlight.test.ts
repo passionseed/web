@@ -186,7 +186,9 @@ describe("the stops", () => {
   it("coming back, stops once at the last planet, and is in the air first even after a loop of one", () => {
     const back = (voyage: Voyage) => comeBack(voyage, wayOf(voyage, []));
     expect(back(team("one"))).toEqual({ kind: "hop", from: 1, to: 3, halts: [3] });
-    expect(back(team("new"))).toBeNull();
+    // From the map, the whole way of that loop.
+    expect(comeBack(team("one"), wayOf(team("one"), []), true)).toEqual({ kind: "hop", from: 0, to: 3, halts: [3] });
+    expect([back(team("new")), back(team("three")), back(team("stuck"))]).toEqual([null, null, null]);
     const single: Voyage = { ...team("one"), loops: [{ ...team("one").loops[0], planets: [4] }] };
     const { frames, holds } = flightOf(wayOf(single, []), back(single)!, POSE);
     expect(holds).toEqual([frames.length - 1]);

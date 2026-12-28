@@ -27,7 +27,8 @@ import { VoyageShell } from "../VoyageShell";
 
 const push = jest.fn();
 const replace = jest.fn();
-const mockRouter = { push, replace };
+const back = jest.fn();
+const mockRouter = { push, replace, back };
 let mockPath = "/shift-high/voyage";
 jest.mock("next/navigation", () => ({ useRouter: () => mockRouter, usePathname: () => mockPath }));
 
@@ -38,6 +39,7 @@ beforeEach(() => {
   window.sessionStorage.clear();
   push.mockClear();
   replace.mockClear();
+  back.mockClear();
   mockPath = "/shift-high/voyage";
 });
 
@@ -171,6 +173,22 @@ describe("the student side", () => {
       cleanup();
       show(<PlanLoop />);
       expect(asked()).toContain("ข้อไหนที่เรายังเดาอยู่");
+    });
+
+    it("looking back from the map after a loop, stops the same way at the end, and skipping returns to the map", async () => {
+      as("one");
+      mockPath = "/shift-high/voyage/planets";
+      const page = (inside: ReactNode) => <VoyageProvider>{inside}</VoyageProvider>;
+      const view = render(page(<AllPlanets />));
+      tap("บินดูเส้นทาง");
+      expect(push).toHaveBeenCalledWith("/shift-high/voyage/fly");
+      mockPath = "/shift-high/voyage/fly";
+      view.rerender(page(<FlyOn />));
+      expect(await at(PLANETS[4].name)).toHaveTextContent("ที่ขาดคือชื่อตึกในตาราง");
+      expect(screen.getByRole("button", { name: "เรายังไม่รู้อะไรอีก" })).toHaveFocus();
+      tap("ข้าม");
+      expect(back).toHaveBeenCalledTimes(1);
+      expect(replace).not.toHaveBeenCalled();
     });
 
     it("can be skipped at a stop", async () => {

@@ -78,8 +78,9 @@ showed it, skips our loop 1 and picks its own. That entry sits above loop 1 in t
   of the loop and waits for a tap. First visit: the skill, what it is for, one thing to try. Been there: what a mentor
   saw, the harder thing, how it went last time. After the last stop, the home sky.
 - **Coming back** ("บินต่อ" after a loop closes): one stop, at the last planet. What we guessed, what they did, what we
-  think now, and how many real people the team has met. The button opens the next loop's question.
-- Both are one page, `/fly`, so Back and a reload work. "ข้าม" goes home from anywhere. With reduced motion only the
+  think now, and how many real people the team has met. The button opens the next loop's question. "บินดูเส้นทาง" ends in
+  the same stop while no loop is open; there "ข้าม" returns to the map.
+- Both are one page, `/fly`, so Back and a reload work. "ข้าม" goes home from everywhere else. With reduced motion only the
   still pictures are shown, one tap apart. A keyboard goes on with Enter.
 - **Levels:** two a skill, done on a first visit (`first`) and when coming back (`deeper`). Only a mentor gives one, in the
   reply to a finished loop: to one or more students, for a skill of that loop, with a line on what they saw. No points.
@@ -115,7 +116,7 @@ Big, 27 Dec: "a bit far away, more cinematic, like Denis Villeneuve"; "use reali
 - **Flying in depth** (Big: "when moving follow the rocket so the stars should change size like we are going in depth"):
   each planet has a `depth`, so the map is one view of a real space. `voyageFlight.ts` works out every frame before a
   flight; `Flight.tsx` draws them on a canvas. It flies when a loop begins and when it ends (with stops, above), from
-  "บินดูเส้นทาง" on the map (with the same stops, or the whole way back once no loop is open), and the camera pulls back through it from the home sky to the map.
+  "บินดูเส้นทาง" on the map (with the same stops), and the camera pulls back through it from the home sky to the map.
   The way is one smooth curve (`voyagePath.ts`) that swings round each planet and ends flying straight at the last one.
   **The rocket always points along that curve** (Big: "it facing weirdly"), and the dashes are drawn on it. Keeping the
   planet and its name in the picture is the camera's job alone: it sits above the rocket's back, so the way ahead is up the

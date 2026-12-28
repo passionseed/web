@@ -320,10 +320,11 @@ export function takeOff(team: Voyage, way: Way, first: readonly number[]): Hop |
   const halts = planets.map((_, i) => to - planets.length + 1 + i);
   return { kind: "hop", from: Math.max(0, halts[0] - 1), to, halts };
 }
-/** Coming back: from a finished loop's first planet through the rest, with one stop at the last. Null: nothing flown yet. */
-export function comeBack(team: Voyage, way: Way): Hop | null {
+/** Coming back: from a finished loop's first planet through the rest, with one stop at the last. `whole`: from where that loop began, as the map shows it. Null: nothing flown yet, a loop is open, or the ship is in the black hole. */
+export function comeBack(team: Voyage, way: Way, whole = false): Hop | null {
   const last = finished(team).at(-1);
-  return last ? { kind: "hop", from: way.here - (last.planets.length - 1), to: way.here, halts: [way.here] } : null;
+  if (!last || openLoop(team) || team.stuck) return null;
+  return { kind: "hop", from: whole ? 0 : way.here - (last.planets.length - 1), to: way.here, halts: [way.here] };
 }
 
 export const placeName = (at: Place["at"], nameOf: (n: number) => string): string | null => {
