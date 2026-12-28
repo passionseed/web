@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { ArrowLeftRight, ArrowUpRight } from "lucide-react";
 
+import { IntentLink } from "@/components/site/IntentLink";
 import type { AboutMilestone } from "@/lib/content/about";
 
 const PAPER = "#f5f5f7";
@@ -76,9 +76,9 @@ function StopText({ step, line }: { step: AboutMilestone; line: Line }) {
     <>
       <div>
         {step.href ? (
-          <Link href={step.href} className="group transition-colors hover:text-[#9ebcff]">
+          <IntentLink href={step.href} className="group transition-colors hover:text-[#9ebcff]">
             {title}
-          </Link>
+          </IntentLink>
         ) : (
           title
         )}
