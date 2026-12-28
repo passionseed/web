@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 
+import { Wordmark } from "@/components/brand/Wordmark";
+import styles from "@/components/site/tool.module.css";
 import { PhaseShell } from "../components/phase-shell";
 import {
   dateOfBirthProblem,
@@ -54,9 +56,6 @@ const DOB_PROBLEM_COPY: Record<"en" | "th", Record<DateOfBirthProblem, string>> 
     too_old: "วันเกิดนี้ดูเก่าเกินไป ลองเช็กปีเกิดอีกครั้งนะ",
   },
 };
-
-const INPUT_CLASS =
-  "min-h-12 w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-base text-white placeholder:text-white/30 focus:border-blue-400/50 focus:outline-none transition";
 
 export function AccountPhase({
   data,
@@ -256,11 +255,10 @@ export function AccountPhase({
 
   return (
     <PhaseShell
-      eyebrow={isEn ? "Finish Setup" : "ขั้นตอนสุดท้าย"}
       title={
         isEn
-          ? "Last step — save your progress"
-          : "ขั้นตอนสุดท้าย — บันทึกความคืบหน้า"
+          ? "Last step: save your progress"
+          : "ขั้นตอนสุดท้าย บันทึกความคืบหน้า"
       }
       subtitle={
         isAnonymous
@@ -268,8 +266,8 @@ export function AccountPhase({
             ? "Create your account to save everything."
             : "สร้างบัญชีเพื่อบันทึกทุกอย่าง"
           : isEn
-            ? "Complete your profile and we’ll take you into PassionSeed."
-            : "ตั้งค่าโปรไฟล์ให้เสร็จ แล้วเข้าสู่ PassionSeed"
+            ? "Complete your profile."
+            : "ตั้งค่าโปรไฟล์ให้เสร็จ"
       }
       backLabel={isEn ? "Back" : "ย้อนกลับ"}
       onBack={() => {
@@ -280,17 +278,18 @@ export function AccountPhase({
           type="button"
           onClick={() => void handleSubmit()}
           disabled={loading}
-          className="ei-button-dawn min-h-12 w-full justify-center py-3.5 text-base font-semibold disabled:opacity-50 sm:min-h-0 sm:py-3 sm:text-sm"
+          className="site-button w-full disabled:opacity-50"
         >
           {loading ? (
             <span className="flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin" />
               <span>{isEn ? "Saving..." : "กำลังบันทึก..."}</span>
             </span>
-          ) : isEn ? (
-            "Go to PassionSeed →"
           ) : (
-            "ไปที่ PassionSeed →"
+            <span>
+              {isEn ? "Go to " : "ไปที่ "}
+              <Wordmark />
+            </span>
           )}
         </button>
       }
@@ -299,11 +298,11 @@ export function AccountPhase({
         id="onboard-account-form"
         noValidate
         onSubmit={(e) => void handleSubmit(e)}
-        className="flex flex-col gap-4"
+        className={styles.form}
       >
         {error && (
-          <div className="flex items-start gap-2.5 rounded-2xl border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-red-200">
-            <AlertCircle className="h-4 w-4 shrink-0 text-red-400 mt-0.5" />
+          <div role="alert" className={`${styles.error} flex items-start gap-2.5`}>
+            <AlertCircle className="mt-1 h-4 w-4 shrink-0" />
             <p className="flex-1">{error}</p>
           </div>
         )}
@@ -311,8 +310,8 @@ export function AccountPhase({
         {isAnonymous ? (
           <>
             <div className="space-y-1">
-              <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-white/60">
-                {isEn ? "Email" : "อีเมล"} <span className="text-red-400">*</span>
+              <label className={styles.label}>
+                {isEn ? "Email" : "อีเมล"} <span className="text-[#ff9d9d]">*</span>
               </label>
               <input
                 type="email"
@@ -325,18 +324,17 @@ export function AccountPhase({
                     setFieldErrors((prev) => ({ ...prev, email: "" }));
                   }
                 }}
-                className={`${INPUT_CLASS} ${
-                  fieldErrors.email ? "border-red-400/60 bg-red-500/5" : ""
-                }`}
+                aria-invalid={Boolean(fieldErrors.email)}
+                className={styles.input}
               />
               {fieldErrors.email && (
-                <p className="text-xs text-red-400">{fieldErrors.email}</p>
+                <p className={styles.error}>{fieldErrors.email}</p>
               )}
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-white/60">
-                {isEn ? "Password" : "รหัสผ่าน"} <span className="text-red-400">*</span>
+              <label className={styles.label}>
+                {isEn ? "Password" : "รหัสผ่าน"} <span className="text-[#ff9d9d]">*</span>
               </label>
               <input
                 type="password"
@@ -353,20 +351,19 @@ export function AccountPhase({
                     setFieldErrors((prev) => ({ ...prev, password: "" }));
                   }
                 }}
-                className={`${INPUT_CLASS} ${
-                  fieldErrors.password ? "border-red-400/60 bg-red-500/5" : ""
-                }`}
+                aria-invalid={Boolean(fieldErrors.password)}
+                className={styles.input}
               />
               {fieldErrors.password && (
-                <p className="text-xs text-red-400">{fieldErrors.password}</p>
+                <p className={styles.error}>{fieldErrors.password}</p>
               )}
             </div>
           </>
         ) : null}
 
         <div className="space-y-1">
-          <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-white/60">
-            {isEn ? "Full Name" : "ชื่อ-นามสกุล"} <span className="text-red-400">*</span>
+          <label className={styles.label}>
+            {isEn ? "Full Name" : "ชื่อ-นามสกุล"} <span className="text-[#ff9d9d]">*</span>
           </label>
           <input
             autoComplete="name"
@@ -378,18 +375,17 @@ export function AccountPhase({
                 setFieldErrors((prev) => ({ ...prev, fullName: "" }));
               }
             }}
-            className={`${INPUT_CLASS} ${
-              fieldErrors.fullName ? "border-red-400/60 bg-red-500/5" : ""
-            }`}
+            aria-invalid={Boolean(fieldErrors.fullName)}
+                className={styles.input}
           />
           {fieldErrors.fullName && (
-            <p className="text-xs text-red-400">{fieldErrors.fullName}</p>
+            <p className={styles.error}>{fieldErrors.fullName}</p>
           )}
         </div>
 
         <div className="space-y-1">
-          <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-white/60">
-            {isEn ? "Username" : "ชื่อผู้ใช้"} <span className="text-red-400">*</span>
+          <label className={styles.label}>
+            {isEn ? "Username" : "ชื่อผู้ใช้"} <span className="text-[#ff9d9d]">*</span>
           </label>
           <input
             autoComplete="username"
@@ -403,18 +399,17 @@ export function AccountPhase({
                 setFieldErrors((prev) => ({ ...prev, username: "" }));
               }
             }}
-            className={`${INPUT_CLASS} ${
-              fieldErrors.username ? "border-red-400/60 bg-red-500/5" : ""
-            }`}
+            aria-invalid={Boolean(fieldErrors.username)}
+                className={styles.input}
           />
           {fieldErrors.username && (
-            <p className="text-xs text-red-400">{fieldErrors.username}</p>
+            <p className={styles.error}>{fieldErrors.username}</p>
           )}
         </div>
 
         <div className="space-y-1">
-          <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-white/60">
-            {isEn ? "Date of Birth" : "วันเกิด"} <span className="text-red-400">*</span>
+          <label className={styles.label}>
+            {isEn ? "Date of Birth" : "วันเกิด"} <span className="text-[#ff9d9d]">*</span>
           </label>
           <input
             type="date"
@@ -425,30 +420,25 @@ export function AccountPhase({
                 setFieldErrors((prev) => ({ ...prev, dob: "" }));
               }
             }}
-            className={`${INPUT_CLASS} [color-scheme:dark] ${
-              dobError ? "border-red-400/60 bg-red-500/5" : ""
-            }`}
+            aria-invalid={Boolean(dobError)}
+                className={styles.input}
           />
-          {dobError && <p className="text-xs text-red-400">{dobError}</p>}
+          {dobError && <p className={styles.error}>{dobError}</p>}
         </div>
 
-        <div className="flex flex-col gap-2">
-          <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-white/60">
+        <div>
+          <label className={styles.label}>
             {isEn ? "Education level" : "ระดับการศึกษา"}
           </label>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-3 gap-2">
             {(["high_school", "university", "unaffiliated"] as const).map(
               (level) => (
                 <button
                   key={level}
                   type="button"
                   onClick={() => setEducation(level)}
-                  className={[
-                    "min-h-12 rounded-2xl border px-3 py-2.5 text-sm font-medium transition-colors",
-                    education === level
-                      ? "border-blue-400/50 bg-blue-500/15 text-white"
-                      : "border-white/10 bg-white/[0.03] text-white/55 hover:bg-white/[0.06]",
-                  ].join(" ")}
+                  aria-pressed={education === level}
+                  className={`${styles.choice} justify-center rounded-xl`}
                 >
                   {educationCopy[level]}
                 </button>
@@ -458,15 +448,17 @@ export function AccountPhase({
         </div>
 
         {needsGuardian ? (
-          <div className="space-y-3 rounded-2xl border border-amber-400/20 bg-amber-500/[0.04] p-4">
-            <p className="dawn-eyebrow text-amber-300">
-              {isEn ? "Parent or guardian consent" : "ข้อมูลและคำยินยอมจากผู้ปกครอง"}
-            </p>
-            <p className="text-xs leading-5 text-white/60">
-              {isEn
-                ? "Required because you are 18 or under."
-                : "จำเป็นต้องระบุเนื่องจากอายุไม่เกิน 18 ปี"}
-            </p>
+          <fieldset className={`${styles.form} border-t border-[var(--site-hair)] pt-6`}>
+            <div>
+              <h2 className={styles.subtitle}>
+                {isEn ? "Parent or guardian consent" : "ข้อมูลและคำยินยอมจากผู้ปกครอง"}
+              </h2>
+              <p className={styles.quiet}>
+                {isEn
+                  ? "Required because you are 18 or under."
+                  : "จำเป็นต้องระบุเนื่องจากอายุไม่เกิน 18 ปี"}
+              </p>
+            </div>
             <div className="space-y-1">
               <input
                 placeholder={
@@ -483,14 +475,11 @@ export function AccountPhase({
                   }
                 }}
                 maxLength={60}
-                className={`${INPUT_CLASS} ${
-                  fieldErrors.guardianRelationship
-                    ? "border-red-400/60 bg-red-500/5"
-                    : ""
-                }`}
+                aria-invalid={Boolean(fieldErrors.guardianRelationship)}
+                className={styles.input}
               />
               {fieldErrors.guardianRelationship && (
-                <p className="text-xs text-red-400">
+                <p className={styles.error}>
                   {fieldErrors.guardianRelationship}
                 </p>
               )}
@@ -509,21 +498,18 @@ export function AccountPhase({
                     setFieldErrors((prev) => ({ ...prev, guardianPhone: "" }));
                   }
                 }}
-                className={`${INPUT_CLASS} ${
-                  fieldErrors.guardianPhone
-                    ? "border-red-400/60 bg-red-500/5"
-                    : ""
-                }`}
+                aria-invalid={Boolean(fieldErrors.guardianPhone)}
+                className={styles.input}
               />
               {fieldErrors.guardianPhone && (
-                <p className="text-xs text-red-400">
+                <p className={styles.error}>
                   {fieldErrors.guardianPhone}
                 </p>
               )}
             </div>
 
             <div className="space-y-1 pt-1">
-              <label className="flex items-start gap-3 text-sm leading-5 text-white/80 cursor-pointer">
+              <label className={styles.check}>
                 <input
                   type="checkbox"
                   checked={guardianApproved}
@@ -536,21 +522,20 @@ export function AccountPhase({
                       }));
                     }
                   }}
-                  className="mt-0.5 h-4 w-4 rounded border-white/20 bg-white/10 text-blue-500 focus:ring-blue-400 shrink-0"
                 />
-                <span className="text-xs sm:text-sm">
+                <span>
                   {isEn
                     ? "My parent or guardian approves my use of PassionSeed and may be contacted at this number."
                     : "ผู้ปกครองอนุญาตให้ใช้ PassionSeed และยินยอมให้ติดต่อที่เบอร์นี้"}
                 </span>
               </label>
               {fieldErrors.guardianApproved && (
-                <p className="text-xs text-red-400">
+                <p className={styles.error}>
                   {fieldErrors.guardianApproved}
                 </p>
               )}
             </div>
-          </div>
+          </fieldset>
         ) : null}
       </form>
     </PhaseShell>

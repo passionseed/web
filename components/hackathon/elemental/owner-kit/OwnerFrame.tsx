@@ -43,7 +43,7 @@ export function OwnerFrame({ tag, children, quiet = false }: { tag: string; chil
             <span style={{ fontFamily: EL_FONT.mono, color: EL.creamSoft }}>×</span>
             <span className="flex items-center gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/passion-seed-logo.png" alt="" width={34} height={34} />
+              <img src="/passion-seed-logo-96.webp" alt="" width={34} height={34} />
               <PassionSeedWordmark height={19} />
             </span>
           </span>

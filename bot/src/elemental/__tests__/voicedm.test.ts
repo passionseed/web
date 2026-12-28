@@ -53,8 +53,8 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 it("is off unless the flag names an edition", () => {
-  expect(noticeDmEdition({})).toBeNull();
-  expect(noticeDmEdition({ ELEMENTAL_VOICE_NOTICE_DM: "elemental-2026" })).toBe("elemental-2026");
+  expect(noticeDmEdition({} as unknown as NodeJS.ProcessEnv)).toBeNull();
+  expect(noticeDmEdition({ ELEMENTAL_VOICE_NOTICE_DM: "elemental-2026" } as unknown as NodeJS.ProcessEnv)).toBe("elemental-2026");
 });
 
 it("never DMs someone who already answered", async () => {

@@ -41,7 +41,7 @@ function isRsvpState(v: string | undefined): v is RsvpState {
 const STORY_STATES: readonly StoryProofStatus[] = ["none", "pending", "unlocked", "revoked"];
 
 /** The made-up team's name style for the preview, by &story=. */
-export function demoNameStyle(q: DemoQuery, boardName: string | null): HomeNameStyle | null {
+function demoNameStyle(q: DemoQuery, boardName: string | null): HomeNameStyle | null {
   if (q.look === "off") return null;
   const storyProof = STORY_STATES.find((s) => s === q.story) ?? "none";
   const storyUnlocked = storyProof === "unlocked";

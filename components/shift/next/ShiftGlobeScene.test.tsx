@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ShiftGlobeScene, ShiftJourneyLink } from "./ShiftGlobeScene";
 
 const push = jest.fn();
-let mockPathname = "/shift/alumni";
+let mockPathname = "/shift/feedback";
 jest.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
   useRouter: () => ({ push }),
@@ -12,7 +12,7 @@ jest.mock("./ShiftGlobe", () => ({ __esModule: true, default: () => null }));
 
 beforeEach(() => {
   push.mockReset();
-  mockPathname = "/shift/alumni";
+  mockPathname = "/shift/feedback";
   window.history.replaceState({}, "", "/shift?utm_source=camphub");
   // Reduced motion: navigate without waiting for the flight animation.
   window.matchMedia = ((query: string) => ({
@@ -45,8 +45,8 @@ test("the globe flight to the next round keeps the visitor's channel", async () 
   await waitFor(() => expect(push).toHaveBeenCalledWith("/shift/next?utm_source=camphub"));
 });
 
-test("/shift itself wears the site look, so it gets no globe and a plain link", () => {
-  mockPathname = "/shift";
+test.each(["/shift", "/shift/next", "/shift/alumni"])("%s wears the site look, so it gets no globe and a plain link", (path) => {
+  mockPathname = path;
   const { container } = render(
     <ShiftGlobeScene>
       <ShiftJourneyLink>รอบถัดไป</ShiftJourneyLink>

@@ -40,7 +40,7 @@ const DOCK_W = 54;
 const TAG_MAX = 16;
 
 /** Where the docked ship sits: in its planet's orbit, at the upper left, clear of the words and moons on the right. */
-export function dockPoint(home: Pick<SkyPlanet, "x" | "y" | "r">) {
+function dockPoint(home: Pick<SkyPlanet, "x" | "y" | "r">) {
   const ro = orbitRadius(home) * 0.707 + 6;
   return { x: round1(home.x - ro), y: round1(home.y - ro) };
 }

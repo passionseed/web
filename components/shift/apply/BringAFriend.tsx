@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Check, Share2, Users } from "lucide-react";
 
-import { INK } from "@/components/shift/poster/riso";
+import { T, tint } from "@/components/shift/theme/tokens";
 import {
   PAIR_DISCOUNT_BAHT,
   PAIR_TOTAL_DISCOUNT_BAHT,
@@ -18,14 +18,12 @@ import { withShiftSource } from "@/lib/shift/attribution";
  * makes someone send the link to a friend. Free rounds have no offer.
  */
 
-const paper = (alpha: string) => `${INK.paper}${alpha}`;
 const baht = (amount: number) => `฿${amount.toLocaleString("en-US")}`;
 
 function OfferCard({ children }: { children: ReactNode }) {
   return (
     <div
-      className="mx-auto max-w-md rounded-xl px-5 py-4 text-left"
-      style={{ backgroundColor: `${INK.pink}1a`, boxShadow: `inset 0 0 0 1px ${INK.pink}66` }}
+      className="rounded-2xl bg-[#14141c] px-5 py-4 text-left"
     >
       {children}
     </div>
@@ -34,8 +32,8 @@ function OfferCard({ children }: { children: ReactNode }) {
 
 function OfferHeadline() {
   return (
-    <p className="flex items-center gap-2 font-kodchasan text-lg font-bold">
-      <Users className="h-5 w-5 shrink-0" style={{ color: INK.pink }} aria-hidden="true" />
+    <p className="flex items-center gap-2 text-lg font-semibold leading-relaxed">
+      <Users className="h-5 w-5 shrink-0" style={{ color: T.accent3 }} aria-hidden="true" />
       ชวนเพื่อนมาสมัครเป็นคู่ ลดรวม {baht(PAIR_TOTAL_DISCOUNT_BAHT)}
     </p>
   );
@@ -49,7 +47,7 @@ export function BringAFriendBanner({ cohort }: { cohort: ShiftCohort }) {
     <div className="mt-6">
       <OfferCard>
         <OfferHeadline />
-        <p className="mt-1 text-sm leading-relaxed" style={{ color: paper("cc") }}>
+        <p className="mt-1 leading-relaxed" style={{ color: tint("cc") }}>
           ลดคนละ {baht(PAIR_DISCOUNT_BAHT)} เหลือคนละ {baht(pair)} ต่างคนต่างกรอกใบสมัคร แล้วใส่ชื่อเพื่อนตอนแจ้งโอน
         </p>
       </OfferCard>
@@ -103,20 +101,19 @@ export function BringAFriendInvite({
     <div className="mt-10">
       <OfferCard>
         <OfferHeadline />
-        <p className="mt-1 text-sm leading-relaxed" style={{ color: paper("cc") }}>
+        <p className="mt-1 leading-relaxed" style={{ color: tint("cc") }}>
           ส่งลิงก์ให้เพื่อน ถ้าเพื่อนสมัครด้วย ลดคนละ {baht(PAIR_DISCOUNT_BAHT)} เหลือคนละ {baht(pair)} ตอนแจ้งโอนใส่ชื่อเพื่อนในข้อความด้วย
         </p>
         <button
           type="button"
           onClick={share}
-          className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-bold"
-          style={{ backgroundColor: INK.pink, color: INK.black }}
+          className="site-button-ghost mt-4 w-full"
         >
           {state === "copied" ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
           {state === "copied" ? "คัดลอกลิงก์แล้ว ส่งให้เพื่อนได้เลย" : "ส่งลิงก์สมัครให้เพื่อน"}
         </button>
         {state === "failed" && link && (
-          <p className="mt-3 select-all break-all text-xs" style={{ color: paper("cc") }}>
+          <p className="mt-3 select-all break-all text-xs" style={{ color: tint("cc") }}>
             กดค้างที่ลิงก์เพื่อคัดลอก: {link}
           </p>
         )}
@@ -125,7 +122,7 @@ export function BringAFriendInvite({
             type="button"
             onClick={onApplyHere}
             className="mt-2 inline-flex min-h-12 w-full items-center justify-center text-sm font-semibold underline underline-offset-4"
-            style={{ color: paper("cc") }}
+            style={{ color: tint("cc") }}
           >
             เพื่อนอยู่ด้วยไหม? ให้เพื่อนกรอกในเครื่องนี้
           </button>

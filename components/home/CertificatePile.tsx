@@ -2,8 +2,8 @@
 
 import { useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
 
+import { IntentLink } from "@/components/site/IntentLink";
 import { HOME_HERO } from "@/lib/content/home";
 import { winnerHref, winnerImage, type HomeWinner } from "@/lib/content/home-winners";
 
@@ -124,14 +124,14 @@ export function CertificatePile({ winner }: { winner: HomeWinner }) {
           />
         )}
       </div>
-      <p className="mt-4 flex min-h-11 items-center justify-center gap-2 text-center text-[15px]" aria-live="polite">
+      <p className="mt-4 flex min-h-11 items-center justify-center gap-2 text-center text-base" aria-live="polite">
         {left > 0 ? (
           <span className="pathlab-note">{HOME_HERO.hint}</span>
         ) : (
-          <Link href={winnerHref(winner)} className="home-link">
+          <IntentLink href={winnerHref(winner)} className="home-link">
             {winner.project} · ทีม {winner.team}
             <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
+          </IntentLink>
         )}
       </p>
     </div>

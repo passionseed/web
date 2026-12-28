@@ -44,7 +44,7 @@ export async function notifyGuestSignup(input: GuestInput): Promise<StaffPost> {
   return postToStaff(guestDiscordMessage(input));
 }
 
-export const CONFIRM_CAP_MESSAGE = `⚠️ Demo Day: ส่งอีเมลยืนยันครบโควตาชั่วโมงนี้แล้ว อาจมีคนยิงฟอร์มรัว ๆ ผู้ลงทะเบียนชั่วโมงนี้จะไม่ได้อีเมลยืนยัน (ยังลงทะเบียนได้ปกติ และจะได้อีเมลเตือนวันศุกร์) เช็กรายชื่อ: <${STAFF_LIST_URL}>`;
+const CONFIRM_CAP_MESSAGE = `⚠️ Demo Day: ส่งอีเมลยืนยันครบโควตาชั่วโมงนี้แล้ว อาจมีคนยิงฟอร์มรัว ๆ ผู้ลงทะเบียนชั่วโมงนี้จะไม่ได้อีเมลยืนยัน (ยังลงทะเบียนได้ปกติ และจะได้อีเมลเตือนวันศุกร์) เช็กรายชื่อ: <${STAFF_LIST_URL}>`;
 
 /** Tells staff the hourly confirmation cap tripped, so a flood is seen, not silent. */
 export async function notifyConfirmCapReached(): Promise<StaffPost> {

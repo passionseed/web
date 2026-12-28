@@ -17,7 +17,7 @@ export interface TimedText {
   text: string;
 }
 
-export type AlignMethod = "aligned" | "proportional";
+type AlignMethod = "aligned" | "proportional";
 
 export interface AlignResult {
   lines: TimedText[];
@@ -236,7 +236,7 @@ export function alignScriptToCues(
 // ---------------------------------------------------------------------------
 
 /** About two lines of the web player's caption at 18px on a 540px-wide clip. */
-export const CAPTION_MAX_CHARS = 44;
+const CAPTION_MAX_CHARS = 44;
 
 /**
  * Splits a spoken line into caption-sized chunks at spaces only. Thai has no

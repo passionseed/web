@@ -250,7 +250,7 @@ export function ShiftHighInterestForm() {
             ส่งไม่สำเร็จ ลองกดส่งใหม่อีกครั้งนะ ข้อมูลที่กรอกยังอยู่ครบ
           </p>
         )}
-        <button type="submit" disabled={status === "sending"} className={local.submit}>
+        <button type="submit" disabled={status === "sending"} className={`site-button ${local.submit}`}>
           <span>{status === "sending" ? "กำลังส่ง..." : "ส่งข้อมูล"}</span>
           <ArrowRight className="h-5 w-5" aria-hidden="true" />
         </button>

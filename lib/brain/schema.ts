@@ -37,7 +37,7 @@ const alumniSession = {
   end_time: clock.optional(),
 };
 
-export const brainEventSchema = z.discriminatedUnion("type", [
+const brainEventSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("shift_round_created"),
     payload: z.object({

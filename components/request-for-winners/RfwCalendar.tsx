@@ -1,7 +1,7 @@
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 
 
-import { RFW, startsLineTh } from "./facts";
+import { cancelledLineTh, RFW, startsLineTh } from "./facts";
 import { buildCalendar, monthRange, sessionsLineTh, type CalendarDay } from "./journey";
 import { BODY_FONT, Section, SectionTitle } from "./parts";
 
@@ -59,7 +59,7 @@ export function RfwCalendar() {
           <SectionTitle>เจอกันวันไหน</SectionTitle>
           <p className="mt-6 text-base leading-relaxed text-[#e8e3d9] sm:text-lg" style={{ fontFamily: BODY_FONT }}>
             {sessions} {RFW.scheduleTh}
-            {RFW.formatTh ? ` ${RFW.formatTh}` : ""}
+            {RFW.formatTh ? ` ${RFW.formatTh}` : ""} {cancelledLineTh()}
           </p>
           <ul className="mt-8 space-y-3 text-sm text-[#e8e3d9]" style={{ fontFamily: BODY_FONT }}>
             {RFW.startsOn && (

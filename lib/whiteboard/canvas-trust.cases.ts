@@ -32,7 +32,7 @@ export const BOARD_EDITORS: Person[] = ["owner", "mate", "other", "admin"];
 export const SITE_ADMINS: Person[] = ["admin"];
 export const isModerator = (p: Person) => p === BOARD_OWNER || SITE_ADMINS.includes(p);
 
-export type CaseElement = {
+type CaseElement = {
   id: string;
   type: string;
   version: number;

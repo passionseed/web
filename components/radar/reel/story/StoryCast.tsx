@@ -45,13 +45,6 @@ export function blinking(f: number, who: CastWho): boolean {
   return k < BLINK_FRAMES;
 }
 
-export interface CastPlacement {
-  who: CastWho;
-  /** Centre x on the frame. */
-  x: number;
-  enterF: number;
-}
-
 /** Whether a speaker's mouth is open at frame `f` (flaps every MOUTH_FLAP_MS while talking). */
 export function mouthOpen(f: number, startF: number, talkF: number): boolean {
   if (f < startF || f >= startF + talkF) return false;

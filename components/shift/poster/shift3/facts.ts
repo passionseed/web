@@ -23,7 +23,7 @@ function parts(iso: string) {
 }
 
 /** "จ. 9 ถึง อา. 15 พ.ย.": the month is said once when both ends share it. */
-export function compactThaiRange(startIso: string, endIso: string): string {
+function compactThaiRange(startIso: string, endIso: string): string {
   const start = formatThaiDate(startIso);
   const end = formatThaiDate(endIso);
   const month = formatThaiDate(endIso, false).split(" ").slice(1).join(" ");
@@ -32,7 +32,7 @@ export function compactThaiRange(startIso: string, endIso: string): string {
 }
 
 /** "9 ถึง 15 พ.ย. 2569": day numbers, month once, Buddhist-era year. */
-export function thaiDayRangeWithYear(startIso: string, endIso: string): string {
+function thaiDayRangeWithYear(startIso: string, endIso: string): string {
   const s = parts(startIso);
   const e = parts(endIso);
   const start = s.month === e.month ? String(s.day) : formatThaiDate(startIso, false);
@@ -45,7 +45,7 @@ const EN_MONTH = (iso: string) => {
 };
 
 /** "Nov 9 to 15, 2026". */
-export function englishDayRange(startIso: string, endIso: string): string {
+function englishDayRange(startIso: string, endIso: string): string {
   const s = parts(startIso);
   const e = parts(endIso);
   const end = s.month === e.month ? `${e.day}` : `${EN_MONTH(endIso)} ${e.day}`;

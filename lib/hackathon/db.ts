@@ -108,7 +108,7 @@ export type HackathonTeam = {
   created_at: string;
 };
 
-export type HackathonTeamMember = {
+type HackathonTeamMember = {
   participant_id: string;
   joined_at: string;
   hackathon_participants: {
@@ -122,7 +122,7 @@ export type HackathonTeamWithMembers = HackathonTeam & {
   members: HackathonTeamMember[];
 };
 
-export type HackathonMatchingEventStatus =
+type HackathonMatchingEventStatus =
   | "draft"
   | "live"
   | "ranking_locked"

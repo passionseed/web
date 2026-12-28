@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,7 +24,11 @@ import {
   PenTool,
 } from "lucide-react";
 import Link from "next/link";
+import { Wordmark } from "@/components/brand/Wordmark";
+import { highAnuphan } from "@/components/shift/high/fonts";
 import { useAdmin, usePassionSeedTeam } from "@/hooks/use-auth";
+
+import styles from "./app-header.module.css";
 
 interface UserProfile {
   avatar_url: string | null;
@@ -152,7 +155,7 @@ export function UserNav({ user }: UserNavProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+        <button type="button" className={styles.avatar} aria-label="Account">
           <Avatar className="h-8 w-8">
             <AvatarImage
               src={
@@ -162,46 +165,42 @@ export function UserNav({ user }: UserNavProps) {
               }
               alt="User"
             />
-            <AvatarFallback>
+            <AvatarFallback className="bg-[#252630] text-sm font-semibold text-[#f5f5f7]">
               {profile?.full_name?.charAt(0) ||
                 profile?.username?.charAt(0) ||
                 user?.user_metadata?.name?.charAt(0) ||
                 "U"}
             </AvatarFallback>
           </Avatar>
-        </Button>
+        </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-56" align="end" forceMount>
-        <DropdownMenuLabel className="font-normal">
-          <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">
-              {profile?.full_name ||
-                profile?.username ||
-                user?.user_metadata?.name ||
-                "User"}
-            </p>
-            <p className="text-xs leading-none text-muted-foreground">
-              {user?.email}
-            </p>
-          </div>
+      <DropdownMenuContent className={`${styles.account} ${highAnuphan.variable}`} align="end" sideOffset={10} forceMount>
+        <DropdownMenuLabel className={styles.who}>
+          <p>
+            {profile?.full_name ||
+              profile?.username ||
+              user?.user_metadata?.name ||
+              "User"}
+          </p>
+          <p>{user?.email}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem asChild>
             <Link href="/profile">
-              <User className="mr-2 h-4 w-4" />
+              <User />
               <span>Profile</span>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href="/me">
-              <LayoutDashboard className="mr-2 h-4 w-4" />
+              <LayoutDashboard />
               <span>Dashboard</span>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href="/whiteboard">
-              <PenTool className="mr-2 h-4 w-4" />
+              <PenTool />
               <span>Whiteboards</span>
             </Link>
           </DropdownMenuItem>
@@ -209,7 +208,7 @@ export function UserNav({ user }: UserNavProps) {
           {isAdmin && (
             <DropdownMenuItem asChild>
               <Link href="/admin">
-                <Shield className="mr-2 h-4 w-4" />
+                <Shield />
                 <span>Admin Dashboard</span>
               </Link>
             </DropdownMenuItem>
@@ -217,27 +216,27 @@ export function UserNav({ user }: UserNavProps) {
           {isPSTeam && (
             <DropdownMenuItem asChild>
               <Link href="/ps/projects">
-                <Leaf className="mr-2 h-4 w-4" />
-                <span>Passion Seed</span>
+                <Leaf />
+                <Wordmark />
               </Link>
             </DropdownMenuItem>
           )}
           <DropdownMenuItem asChild>
             <Link href="/contact">
-              <MessageCircle className="mr-2 h-4 w-4" />
+              <MessageCircle />
               <span>Talk to Us</span>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href="/settings">
-              <Settings className="mr-2 h-4 w-4" />
+              <Settings />
               <span>Settings</span>
             </Link>
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleSignOut}>
-          <LogOut className="mr-2 h-4 w-4" />
+          <LogOut />
           <span>Log out</span>
         </DropdownMenuItem>
       </DropdownMenuContent>

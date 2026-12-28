@@ -17,8 +17,9 @@ const LangContext = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({
   setLang: () => {},
 });
 
-export function LangProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("en");
+/** `first` is the language drawn before the reader's own choice is known. */
+export function LangProvider({ children, first = "en" }: { children: React.ReactNode; first?: Lang }) {
+  const [lang, setLangState] = useState<Lang>(first);
 
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY) as Lang | null;

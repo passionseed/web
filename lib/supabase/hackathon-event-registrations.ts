@@ -599,7 +599,7 @@ async function loadBuddySender(id: string, owe: string | null): Promise<{ name: 
 export type StarterTeamMember = { id: string; name: string; paid: boolean; you: boolean };
 
 /** A team's sign-ups that aren't cancelled, in the order they joined, with their ids (the starter's page only). */
-export async function teamMembersForStarter(teamId: string, selfId: string): Promise<StarterTeamMember[]> {
+async function teamMembersForStarter(teamId: string, selfId: string): Promise<StarterTeamMember[]> {
   const db = createAdminClient();
   const { data, error } = await withJoinedAt((joinedAt) =>
     db

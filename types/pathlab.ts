@@ -41,30 +41,6 @@ export interface PathDay {
   migration_completed_at?: string | null;
 }
 
-export interface PathEnrollment {
-  id: string;
-  user_id: string;
-  path_id: string;
-  current_day: number;
-  status: PathEnrollmentStatus;
-  why_joined: string | null;
-  enrolled_at: string;
-  completed_at: string | null;
-}
-
-export interface PathReflection {
-  id: string;
-  enrollment_id: string;
-  day_number: number;
-  energy_level: number;
-  confusion_level: number;
-  interest_level: number;
-  open_response: string | null;
-  decision: PathReflectionDecision;
-  time_spent_minutes: number | null;
-  created_at: string;
-}
-
 export interface PathExitReflection {
   id: string;
   enrollment_id: string;
@@ -82,16 +58,6 @@ export interface PathEndReflection {
   fit_level: number;
   surprise_response: string | null;
   would_explore_deeper: PathWouldExploreDeeper;
-  created_at: string;
-}
-
-export interface PathReport {
-  id: string;
-  enrollment_id: string;
-  generated_by: string;
-  report_data: Record<string, unknown>;
-  report_text: string | null;
-  share_token: string;
   created_at: string;
 }
 

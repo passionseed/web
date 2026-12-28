@@ -59,7 +59,7 @@ const record = (raw: unknown): Record<string, unknown> | null =>
 
 const whole = (v: unknown): number | null => (typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : null);
 
-export function isTalkKind(value: unknown): value is TalkKind {
+function isTalkKind(value: unknown): value is TalkKind {
   return value === "progress" || value === "stuck";
 }
 

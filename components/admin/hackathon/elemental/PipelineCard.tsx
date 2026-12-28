@@ -59,7 +59,7 @@ function CardBody({ item, today }: { item: PipelineItem; today: string }) {
 }
 
 /** Days since anyone touched it, red once a live conversation goes stale. */
-export function TouchAge({ item, today }: { item: PipelineItem; today: string }) {
+function TouchAge({ item, today }: { item: PipelineItem; today: string }) {
   const days = daysSinceTouch(item, today);
   const stale = isStale(item, today);
   return (

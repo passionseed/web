@@ -19,7 +19,7 @@ jest.mock("@/utils/supabase/admin", () => ({ createAdminClient: jest.fn(() => ({
 const TOKEN = "abcdefghijklmnopqrstuvwxyz012345";
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0, 0, 0, 0]);
 
-function upload(bytes: Uint8Array | null, origin = "http://localhost") {
+function upload(bytes: Uint8Array<ArrayBuffer> | null, origin = "http://localhost") {
   const form = new FormData();
   if (bytes) form.append("slip", new File([bytes], "slip.png", { type: "image/png" }));
   return POST(

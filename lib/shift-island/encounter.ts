@@ -49,7 +49,7 @@ export function encounterPool(): TreeItem[] {
   return TREE_ITEMS.filter((item) => item.rarity !== undefined);
 }
 
-export function isRarity(value: unknown): value is Rarity {
+function isRarity(value: unknown): value is Rarity {
   return value === "common" || value === "rare" || value === "very_rare";
 }
 

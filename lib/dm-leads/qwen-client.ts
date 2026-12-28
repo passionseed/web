@@ -10,10 +10,10 @@
  * return an empty `content`. Gateways that do not know the field ignore it.
  */
 
-export const QWEN_DEFAULT_BASE_URL = "http://100.107.213.73:8765/v1";
-export const QWEN_DEFAULT_MODEL = "qwen";
+const QWEN_DEFAULT_BASE_URL = "http://100.107.213.73:8765/v1";
+const QWEN_DEFAULT_MODEL = "qwen";
 
-export interface QwenChatMessage {
+interface QwenChatMessage {
   role: "system" | "user" | "assistant";
   content: string;
 }
@@ -25,7 +25,7 @@ export interface QwenChatOptions {
   timeoutMs?: number;
 }
 
-export function getQwenConfig(): { baseUrl: string; apiKey: string; model: string } {
+function getQwenConfig(): { baseUrl: string; apiKey: string; model: string } {
   const baseUrl = (process.env.QWEN_BASE_URL || QWEN_DEFAULT_BASE_URL).replace(/\/+$/, "");
   const apiKey = process.env.QWEN_API_KEY;
   if (!apiKey) {

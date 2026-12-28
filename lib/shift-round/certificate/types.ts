@@ -14,7 +14,7 @@ import { z } from "zod";
 export type MissionKey = string;
 
 /** A snapshot mission: a key (`"ideas"`) or an object from the round config / counts. */
-export const snapshotMissionSchema = z.union([
+const snapshotMissionSchema = z.union([
   z.string().min(1).max(64),
   z
     .object({
@@ -25,10 +25,9 @@ export const snapshotMissionSchema = z.union([
     })
     .passthrough(),
 ]);
-export type SnapshotMission = z.infer<typeof snapshotMissionSchema>;
 
 /** 80-bit Crockford base32, 16 chars (2.2 shift_round_certificates.public_id). */
-export const PUBLIC_ID_RE = /^[0-9A-HJKMNP-TV-Z]{16}$/;
+const PUBLIC_ID_RE = /^[0-9A-HJKMNP-TV-Z]{16}$/;
 
 export function isValidPublicId(value: unknown): value is string {
   return typeof value === "string" && PUBLIC_ID_RE.test(value);
@@ -71,11 +70,10 @@ export type CertificateSnapshotV1 = z.infer<typeof snapshotV1Schema>;
  * for revoked certificates Lane A strips holder, counts and track (round facts
  * only, 6.1); null for a tombstone.
  */
-export const publicSnapshotSchema = snapshotV1Schema.partial({ holder: true, counts: true, track: true });
-export type PublicSnapshot = z.infer<typeof publicSnapshotSchema>;
+const publicSnapshotSchema = snapshotV1Schema.partial({ holder: true, counts: true, track: true });
+type PublicSnapshot = z.infer<typeof publicSnapshotSchema>;
 
 export const SUMMARY_COUNT_KEYS = ["people_talked_to", "testers", "missions"] as const;
-export type SummaryCountKey = (typeof SUMMARY_COUNT_KEYS)[number];
 
 const summarySchema = z.object({
   title: z.string(),
@@ -96,7 +94,7 @@ export const certificatePublicDataSchema = z.object({
   // Returned by Lane A's RPC (not listed in spec 3.3): lets the tombstone show "round N".
   round_number: z.number().int().positive().nullable().optional(),
 });
-export type CertificatePublicData = z.infer<typeof certificatePublicDataSchema>;
+type CertificatePublicData = z.infer<typeof certificatePublicDataSchema>;
 
 export const rpcEnvelopeSchema = z.union([
   z.object({ ok: z.literal(true), data: z.unknown(), request_id: z.string().optional() }),

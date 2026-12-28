@@ -7,7 +7,9 @@ import type {
   OnboardingState,
   OnboardingStep,
 } from "@/types/onboarding";
-import { DawnScene } from "@/components/projectseed/dawn-scene";
+import bar from "@/components/app-header.module.css";
+import { Lockup } from "@/components/brand/Lockup";
+import { ToolPage } from "@/components/site/ToolPage";
 import { ProgressDots } from "./components/progress-dots";
 import { WelcomePhase } from "./phases/welcome";
 import { InterestPhase } from "./phases/interest";
@@ -37,9 +39,6 @@ const PREVIOUS_STEP: Partial<Record<OnboardingStep, OnboardingStep>> = {
   results: "assessment",
   account: "results",
 };
-
-const HEADER_CHIP =
-  "inline-flex min-h-11 items-center rounded-full border border-white/10 bg-white/[0.03] px-3.5 text-xs font-medium text-white/70 sm:min-h-0 sm:py-1.5 sm:text-white/60";
 
 export function OnboardClient({
   user,
@@ -130,66 +129,52 @@ export function OnboardClient({
   }, [language]);
   const sharedProps = { data, advance, goBack };
 
+  // The same bar as the app header, without its links: until this is done,
+  // every other page sends the learner back here (utils/supabase/proxy.ts).
   return (
-    <div className="dawn-theme relative min-h-dvh text-white antialiased">
-      <DawnScene />
-      <div className="relative z-10 flex min-h-dvh flex-col">
-        <header className="sticky top-0 z-20 border-b border-white/[0.06] bg-[#020617]/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-          <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6">
-            <div className="min-w-0 flex-1">
-              <span className="dawn-eyebrow block truncate">PassionSeed</span>
-              <span className="hidden truncate text-sm text-white/70 sm:block">
-                {language === "en" ? "Career onboarding" : "เริ่มต้นเส้นทาง"}
-              </span>
-            </div>
-            <ProgressDots currentStep={step} compact />
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              {IS_DEV ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    void resetOnboarding();
-                  }}
-                  className={HEADER_CHIP}
-                >
-                  Reset
-                </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => {
-                  void updateLanguage(language === "en" ? "th" : "en");
-                }}
-                className={`${HEADER_CHIP} tracking-[0.14em]`}
-              >
-                {language === "en" ? "TH" : "EN"}
-              </button>
-              <UserNav user={user} />
-            </div>
-          </div>
-        </header>
+    <>
+      <header className={`${bar.bar} ${bar.header} sticky top-0 pt-[env(safe-area-inset-top)]`}>
+        <div className={bar.row}>
+          <span className={bar.home}>
+            <Lockup />
+          </span>
+          <ProgressDots currentStep={step} />
+          {IS_DEV ? (
+            <button type="button" onClick={() => void resetOnboarding()} className={bar.language}>
+              Reset
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => void updateLanguage(language === "en" ? "th" : "en")}
+            className={`${bar.language} !inline-block`}
+          >
+            {language === "en" ? "TH" : "EN"}
+          </button>
+          <span className={bar.round}>
+            <UserNav user={user} />
+          </span>
+        </div>
+      </header>
 
-        <main className="relative flex flex-1 justify-center px-3 py-4 sm:px-6 sm:py-8">
-          <div className="w-full pb-[max(1rem,env(safe-area-inset-bottom))]">
-            {step === "welcome" && (
-              <WelcomePhase {...sharedProps} oauthName={oauthName} />
-            )}
-            {step === "interest" && <InterestPhase {...sharedProps} />}
-            {step === "assessment" && (
-              <AssessmentWizardPhase {...sharedProps} />
-            )}
-            {step === "results" && <ResultsPhase {...sharedProps} />}
-            {step === "account" && (
-              <AccountPhase
-                {...sharedProps}
-                isAnonymous={isAnonymous}
-                prefill={accountPrefill}
-                nextAfterOnboarding={nextAfterOnboarding}
-              />
-            )}
-          </div>
-        </main>
-      </div>
-    </div>
+      <ToolPage>
+        {step === "welcome" && (
+          <WelcomePhase {...sharedProps} oauthName={oauthName} />
+        )}
+        {step === "interest" && <InterestPhase {...sharedProps} />}
+        {step === "assessment" && (
+          <AssessmentWizardPhase {...sharedProps} />
+        )}
+        {step === "results" && <ResultsPhase {...sharedProps} />}
+        {step === "account" && (
+          <AccountPhase
+            {...sharedProps}
+            isAnonymous={isAnonymous}
+            prefill={accountPrefill}
+            nextAfterOnboarding={nextAfterOnboarding}
+          />
+        )}
+      </ToolPage>
+    </>
   );
 }

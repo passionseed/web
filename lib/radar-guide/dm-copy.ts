@@ -29,8 +29,8 @@ export const RADAR_DM_MAX_CHARS = 1000;
 export const RADAR_HUB_DM_LINK_CODE = "hub-ig";
 
 /** utm_source / utm_medium on every reel's DM link. */
-export const RADAR_DM_UTM_SOURCE = "ig-comment-dm";
-export const RADAR_DM_UTM_MEDIUM = "dm";
+const RADAR_DM_UTM_SOURCE = "ig-comment-dm";
+const RADAR_DM_UTM_MEDIUM = "dm";
 
 /** Public replies posted per rolling hour before we stop (the DM still goes out). */
 export const RADAR_PUBLIC_REPLY_HOURLY_CAP = 30;
@@ -48,7 +48,7 @@ function followLine(): string {
 const REQUEST_NEXT_LINE = "อยากให้ทำอาชีพไหนต่อ คอมเมนต์ชื่ออาชีพไว้ใต้คลิปได้เลย";
 
 /** The fixed page line in a career DM whose reel maps to a code guide page (a level). */
-export function radarDmPageLine(pageTitleTh: string): string {
+function radarDmPageLine(pageTitleTh: string): string {
   return `เริ่มที่ด่าน "${pageTitleTh.trim()}"`;
 }
 
@@ -56,7 +56,7 @@ export function radarDmPageLine(pageTitleTh: string): string {
  * DM for a reel mapped to one career. `label` is `radar_reels.career_label_th`.
  * `pageTitleTh` (a code guide page title, never free text) adds the page line.
  */
-export function buildRadarCareerDm(label: string, url: string, pageTitleTh?: string | null): string {
+function buildRadarCareerDm(label: string, url: string, pageTitleTh?: string | null): string {
   const clean = label.trim();
   if (!clean) throw new Error("A mapped Radar reel needs career_label_th for the DM");
   const page = pageTitleTh?.trim();
@@ -73,7 +73,7 @@ export function buildRadarCareerDm(label: string, url: string, pageTitleTh?: str
 }
 
 /** DM for hub reels and unmapped posts. */
-export function buildRadarHubDm(url: string): string {
+function buildRadarHubDm(url: string): string {
   return [
     "นี่คือลิงก์ Career Radar รวมทุกอาชีพที่เราทำไว้",
     url,
@@ -101,7 +101,7 @@ export interface RadarDmCopyInput {
 }
 
 /** The title of a code guide page, for the DM page line, or null. */
-export function radarDmPageTitle(fieldSlug: string | null, pageKey: string | null | undefined): string | null {
+function radarDmPageTitle(fieldSlug: string | null, pageKey: string | null | undefined): string | null {
   if (!fieldSlug || !pageKey) return null;
   return guideIndexPage(fieldSlug, pageKey)?.titleTh ?? null;
 }
@@ -135,7 +135,7 @@ export const RADAR_PUBLIC_REPLIES = [
 ] as const;
 
 /** FNV-1a, so the same comment always gets the same variant. */
-export function radarCopyHash(value: string): number {
+function radarCopyHash(value: string): number {
   let hash = 0x811c9dc5;
   for (let i = 0; i < value.length; i += 1) {
     hash ^= value.charCodeAt(i);
@@ -256,7 +256,7 @@ export function radarLinkAlias(slug: string | null): string {
 const CODE_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 
 /** Four random [a-z0-9] characters. `random` is injectable for tests. */
-export function randomCodeSuffix(random: () => number = Math.random): string {
+function randomCodeSuffix(random: () => number = Math.random): string {
   let out = "";
   for (let i = 0; i < 4; i += 1) {
     out += CODE_ALPHABET[Math.floor(random() * CODE_ALPHABET.length) % CODE_ALPHABET.length];

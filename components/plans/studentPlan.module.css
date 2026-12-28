@@ -1,0 +1,67 @@
+/* A student's own plan at /plan/<token>, on top of site/reading.module.css. */
+
+.meter {
+  display: flex;
+  gap: 6px;
+  margin-top: 18px;
+}
+.meter > span {
+  height: 8px;
+  flex: 1;
+  border-radius: 999px;
+  background: var(--site-raised);
+}
+.meter > span[data-on="true"] {
+  background: var(--site-accent);
+}
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.score {
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.rank {
+  width: 1.5rem;
+  flex: none;
+  color: var(--site-accent);
+}
+.stars {
+  flex: none;
+  font-size: 0.9375rem;
+  letter-spacing: 0.08em;
+  color: var(--site-accent);
+}
+.stars > span {
+  color: var(--site-muted);
+}
+.event {
+  display: grid;
+  gap: 2px 20px;
+  padding-block: 18px;
+}
+@media (min-width: 640px) {
+  .event {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+  }
+}
+.price {
+  margin-top: 16px;
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.gets {
+  margin: 12px 0 0 1.2rem;
+  list-style: disc;
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  color: var(--site-secondary);
+}
+.gets ::marker {
+  color: var(--site-accent);
+}

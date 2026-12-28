@@ -4,8 +4,15 @@ const PUBLIC_ROUTE_PREFIXES = [
   "/robots.txt",
   "/sitemap.xml",
   "/llms.txt",
+  // The home page's share image (app/opengraph-image.tsx), fetched by LINE and Facebook.
+  "/opengraph-image",
   "/login",
   "/auth",
+  // Someone who forgot their password is signed out by definition. The login page links here,
+  // and the wall used to send them straight back to it.
+  "/forgot-password",
+  "/reset-password",
+  "/api/auth/forgot-password",
   "/download",
   "/hackathon",
   "/hackathon-old",
@@ -32,6 +39,8 @@ const PUBLIC_ROUTE_PREFIXES = [
   "/business-model-canvas",
   "/radar",
   "/plan",
+  // Made-up people only, and a 404 outside dev and pull request previews (app/me/demo). /me itself needs a session.
+  "/me/demo",
   "/qr",
   "/pay",
   // Company details for suppliers who issue our tax invoices. They have no account.

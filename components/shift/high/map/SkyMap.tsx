@@ -20,12 +20,13 @@ import { LaunchButton } from "./LaunchButton";
 import { SkyShip } from "./SkyShip";
 import { SkySpace } from "./SkySpace";
 import { BeltBody, BeltHead, Sheet, SkillBody, SkillHead, type Snap, StationBody, StationHead } from "./SkySheet";
+import { AskCoach } from "../AskCoach";
 import { FlyThrough } from "./FlyThrough";
 import { GrantMoment } from "./GrantMoment";
 import { HomeButton } from "./HomeButton";
 
 /** "map" draws the journey alone; "skills" and "both" draw it with every skill as a moon. */
-export type SkyLayer = "map" | "skills" | "both";
+type SkyLayer = "map" | "skills" | "both";
 
 type Props = {
   grants: SkillGrant[];
@@ -410,7 +411,14 @@ export function SkyMap({ grants, station, team = null, others, signedIn, initial
             levels={levels}
             zone={zone}
             onSkill={select}
-            ship={ownerName ? null : <StationAction station={sheetStation.n} ship={ship} team={team} signedIn={signedIn} />}
+            ship={
+              ownerName ? null : (
+                <>
+                  <StationAction station={sheetStation.n} ship={ship} team={team} signedIn={signedIn} />
+                  {team?.coach && <AskCoach station={sheetStation.n} team={team.coach} />}
+                </>
+              )
+            }
           />
         )}
         {sheetSkill && (

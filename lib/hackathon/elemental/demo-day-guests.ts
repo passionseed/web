@@ -94,7 +94,7 @@ export type GuestInput = {
 export type GuestValidation = { ok: true; input: GuestInput } | { ok: false; errors: Partial<Record<GuestField, string>> };
 
 // [TH-REVIEW] Draft copy: plain, polite Thai for adults.
-export const GUEST_ERRORS = {
+const GUEST_ERRORS = {
   nameRequired: "กรุณาใส่ชื่อที่ต้องการให้พิมพ์บนป้าย · Please enter the name for your tag",
   nameLong: `ชื่อยาวเกิน ${GUEST_LIMITS.name.max} ตัวอักษร · Name is longer than ${GUEST_LIMITS.name.max} characters`,
   organisationLong: `ยาวเกิน ${GUEST_LIMITS.organisation.max} ตัวอักษร · Longer than ${GUEST_LIMITS.organisation.max} characters`,

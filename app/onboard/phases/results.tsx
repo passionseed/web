@@ -1,5 +1,6 @@
 "use client";
 
+import styles from "@/components/site/tool.module.css";
 import { PhaseShell } from "../components/phase-shell";
 import type { CollectedData, OnboardingStep } from "@/types/onboarding";
 
@@ -17,7 +18,7 @@ function getDirectionCopy(data: CollectedData, isEn: boolean): string {
   }
   if (data.career_direction === "some_ideas") {
     return isEn
-      ? "You have some ideas forming — not locked, but not blank either."
+      ? "You have some ideas forming: not locked, but not blank either."
       : "คุณมีแนวทางพอสมควร ยังไม่ล็อก แต่ก็ไม่เริ่มจากศูนย์";
   }
   return isEn
@@ -28,7 +29,7 @@ function getDirectionCopy(data: CollectedData, isEn: boolean): string {
 function getSituationCopy(data: CollectedData, isEn: boolean): string {
   if (data.stage === "urgent") {
     return isEn
-      ? "Time is tight — decisions are coming soon."
+      ? "Time is tight. Decisions are coming soon."
       : "เวลากระชั้น คุณใกล้ต้องตัดสินใจแล้ว";
   }
   if (data.stage === "applying_soon") {
@@ -42,7 +43,7 @@ function getSituationCopy(data: CollectedData, isEn: boolean): string {
       : "คุณกำลังเทียบตัวเลือกและค่อย ๆ บีบวงลง";
   }
   return isEn
-    ? "You're exploring — gathering signal before committing."
+    ? "You're exploring, gathering signal before committing."
     : "คุณยังอยู่ในโหมดสำรวจ เก็บสัญญาณก่อนล็อกทาง";
 }
 
@@ -56,10 +57,14 @@ function getTargetCopy(data: CollectedData, isEn: boolean): string | null {
 export function ResultsPhase({ data, advance, goBack }: Props) {
   const isEn = (data.language || "th") === "en";
   const targetCopy = getTargetCopy(data, isEn);
+  const rows = [
+    { label: isEn ? "Your Direction" : "ทิศทางของคุณ", text: getDirectionCopy(data, isEn) },
+    { label: isEn ? "Your Situation" : "สถานการณ์ของคุณ", text: getSituationCopy(data, isEn) },
+    ...(targetCopy ? [{ label: isEn ? "Your Target" : "เป้าหมายที่เล็งไว้", text: targetCopy }] : []),
+  ];
 
   return (
     <PhaseShell
-      eyebrow={isEn ? "Your Snapshot" : "ภาพรวมของคุณ"}
       title={
         isEn
           ? "Here's what we know about you"
@@ -73,40 +78,20 @@ export function ResultsPhase({ data, advance, goBack }: Props) {
         <button
           type="button"
           onClick={() => advance("account", {})}
-          className="ei-button-dawn min-h-12 w-full justify-center py-3.5 text-base font-semibold sm:min-h-0 sm:py-3 sm:text-sm"
+          className="site-button w-full"
         >
-          {isEn ? "Continue →" : "ไปต่อ →"}
+          {isEn ? "Continue" : "ไปต่อ"}
         </button>
       }
     >
-      <div className="flex flex-col gap-2.5">
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-200/90">
-            {isEn ? "Your Direction" : "ทิศทางของคุณ"}
-          </p>
-          <p className="text-sm leading-6 text-white/90">
-            {getDirectionCopy(data, isEn)}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/40">
-            {isEn ? "Your Situation" : "สถานการณ์ของคุณ"}
-          </p>
-          <p className="text-sm leading-6 text-white/90">
-            {getSituationCopy(data, isEn)}
-          </p>
-        </div>
-
-        {targetCopy ? (
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/40">
-              {isEn ? "Your Target" : "เป้าหมายที่เล็งไว้"}
-            </p>
-            <p className="text-sm leading-6 text-white/90">{targetCopy}</p>
+      <dl className={styles.rows}>
+        {rows.map(({ label, text }) => (
+          <div key={label} className="py-4">
+            <dt className={styles.quiet}>{label}</dt>
+            <dd className="mt-1 text-lg leading-relaxed">{text}</dd>
           </div>
-        ) : null}
-      </div>
+        ))}
+      </dl>
     </PhaseShell>
   );
 }
