@@ -12,12 +12,24 @@ describe("SHIFT High curriculum page", () => {
     expect(SKILL_COUNT).toBe(9);
     const { container } = render(<ShiftHighCurriculum />);
     for (const { name, levels } of [...PLANETS, ...EVERY_LOOP]) {
-      expect(screen.getByText(name)).toBeInTheDocument();
+      expect(screen.getByText(name, { selector: "p" })).toBeInTheDocument();
       for (const task of levels) expect(container).toHaveTextContent(task);
     }
     for (const { question, know } of PLANETS) {
       expect(screen.getByRole("heading", { name: question })).toBeInTheDocument();
       for (const sign of know) expect(container).toHaveTextContent(sign);
+    }
+  });
+
+  it("keeps the longer reading closed behind one button for each skill that has some", () => {
+    const { container } = render(<ShiftHighCurriculum />);
+    const folds = [...container.querySelectorAll("details")];
+    // ช่วยทีมอื่น is new: nothing longer is written for it yet.
+    expect(folds.map((fold) => fold.open)).toEqual(Array(SKILL_COUNT - 1).fill(false));
+    for (const skill of [...PLANETS, ...EVERY_LOOP].filter(({ id }) => id)) {
+      const about = copy.aboutSkill(skill);
+      expect(about).toBeDefined();
+      expect(folds.some((fold) => fold.textContent?.includes(about!.why) && fold.textContent.includes(skill.name))).toBe(true);
     }
   });
 

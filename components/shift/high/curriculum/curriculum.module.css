@@ -99,8 +99,22 @@
 .levels { list-style: none; margin: 2px 0 0; padding: 0; max-width: 36em; }
 .levels li { margin: 3px 0; }
 .lv { color: var(--gold); font-size: 14.5px; white-space: nowrap; margin-right: 4px; }
-.label { margin: 12px 0 0; color: var(--soft); font-size: 14.5px; font-weight: 600; }
-.label + .list { margin-top: 0; color: var(--soft); }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* อ่านเพิ่ม: one button that opens the longer reading in place. */
+.more { margin-top: 12px; max-width: 36em; }
+.more summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px; font-weight: 600; font-size: 15px; list-style: none; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); transition: transform 0.2s; }
+.more[open] summary::after { margin-top: 4px; transform: rotate(225deg); }
+.more summary:active { transform: scale(0.97); background: rgba(255, 255, 255, 0.1); }
+.more summary:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.more dl { margin: 14px 0 4px; display: grid; gap: 12px; animation: more 0.25s ease-out; }
+.more dt { color: var(--soft); font-size: 14.5px; font-weight: 600; }
+.more dd { margin: 0; }
+.more .list { margin-top: 0; }
+@keyframes more { from { opacity: 0; transform: translateY(-6px); } }
 .everyLoop { padding: 4px 0 12px; }
 
 .rule { padding: 16px 0; border-bottom: 1px solid var(--line); }
@@ -120,14 +134,17 @@
 }
 @media (hover: hover) {
   .jumpLink:hover, .back:hover { color: #fff; }
+  .more summary:hover { background: rgba(255, 255, 255, 0.08); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .back, .jumpLink { transition: none; }
+  .back, .jumpLink, .more summary, .more summary::after { transition: none; }
+  .more dl { animation: none; }
 }
 /* ---- print: black on white, no sky, no jump bar */
 @media print {
   .page { --ink: #000; --soft: #333; --gold: #000; --line: #bbb; --bg: #fff; background: #fff; color: #000; overflow: visible; font-size: 11pt; }
-  .stars, .light, .jump { display: none; }
+  .stars, .light, .jump, .more summary { display: none; }
+  .more::details-content { content-visibility: visible; block-size: auto; }
   .wordmark, .back, .lead, .rule p { color: #000; }
   .planet, .steps li, .month > div { break-inside: avoid; }
 }

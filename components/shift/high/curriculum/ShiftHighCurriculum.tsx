@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { highAnuphan, highTrirong } from "@/components/shift/high/fonts";
-import { END, EVERY_LOOP, FIRST_LOOP_PLANETS, HEAD, LOOP, MONTH, PLANETS, SECTIONS, SKY, TEAM, type Planet, type Skill } from "@/lib/content/shift-high/curriculum";
+import { aboutSkill, END, EVERY_LOOP, FIRST_LOOP_PLANETS, HEAD, LOOP, MONTH, PLANETS, SECTIONS, SKY, TEAM, type Planet, type Skill } from "@/lib/content/shift-high/curriculum";
 
 import s from "./curriculum.module.css";
 
@@ -81,6 +81,7 @@ export function ShiftHighCurriculum({ inSite = false }: { inSite?: boolean }) {
           {EVERY_LOOP.map((skill) => (
             <article key={skill.name} className={s.everyLoop}>
               <Levels skill={skill} />
+              <More skill={skill} />
             </article>
           ))}
         </Section>
@@ -132,12 +133,7 @@ function PlanetBlock({ planet }: { planet: Planet }) {
         <h3 className={s.question}>{planet.question}</h3>
         {FIRST_LOOP_PLANETS.includes(planet.n) && <p className={s.first}>{SKY.first}</p>}
         <Levels skill={planet} />
-        <p className={s.label}>{SKY.know}</p>
-        <ul className={s.list}>
-          {planet.know.map((sign) => (
-            <li key={sign}>{sign}</li>
-          ))}
-        </ul>
+        <More skill={planet} know={planet.know} />
       </div>
     </article>
   );
@@ -157,3 +153,38 @@ function Levels({ skill: { name, levels } }: { skill: Skill }) {
     </>
   );
 }
+
+/** The longer reading, closed until asked for. A plain <details>, so it also opens without JavaScript and from "find in page". */
+function More({ skill, know }: { skill: Skill; know?: Planet["know"] }) {
+  const about = aboutSkill(skill);
+  if (!about && !know) return null;
+  return (
+    <details className={s.more}>
+      <summary>
+        {SKY.more}
+        <span className={s.srOnly}> {skill.name}</span>
+      </summary>
+      <dl>
+        {about?.what && <Term label={SKY.what}>{about.what}</Term>}
+        {about && <Term label={SKY.why}>{about.why}</Term>}
+        {know && (
+          <Term label={SKY.know}>
+            <ul className={s.list}>
+              {know.map((sign) => (
+                <li key={sign}>{sign}</li>
+              ))}
+            </ul>
+          </Term>
+        )}
+        {about && <Term label={SKY.asks}>{about.mentorAsks}</Term>}
+      </dl>
+    </details>
+  );
+}
+
+const Term = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div>
+    <dt>{label}</dt>
+    <dd>{children}</dd>
+  </div>
+);
