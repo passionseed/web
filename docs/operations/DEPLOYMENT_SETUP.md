@@ -344,7 +344,11 @@ ops/csii-web/vercel-release.sh <full-tested-sha>
 
 The command requires the SHA to be on `main`, have successful CI, and match the
 commit currently on CSII staging. It deploys a clean archive with Vercel
-production settings. Verify the live URL after the deploy. If it fails after
+production settings, publishes the build's code, fonts and pictures to Cloudflare
+([how it works](../../ops/static-cdn/README.md)), checks them, and then makes it
+live. This needs `wrangler login` with access to the passionseed.org zone. Add
+`--without-cloudflare` to serve every file from Vercel instead. Verify the live
+URL after the deploy. If it fails after
 promotion, use the Vercel production rollback for the previous deployment.
 
 At initial cutover, disconnect the project's Git integration after confirming

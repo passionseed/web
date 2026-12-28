@@ -1,5 +1,5 @@
-import Link from "next/link";
 
+import { IntentLink } from "@/components/site/IntentLink";
 import { DEMO_DAY_PHOTOS, demoDayPhotoSources } from "@/components/hackathon/elemental/gallery/demo-day-photos";
 import { GALLERY_PATH } from "@/lib/content/home-winners";
 
@@ -29,7 +29,7 @@ export function ShiftReel() {
         ))}
       </div>
       <figcaption>
-        <Link href={GALLERY_PATH}>Demo Day · Elemental Hackathon</Link>
+        <IntentLink href={GALLERY_PATH}>Demo Day · Elemental Hackathon</IntentLink>
       </figcaption>
     </figure>
   );

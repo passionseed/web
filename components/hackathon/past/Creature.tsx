@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { onSkyFrame, trackBox } from "@/components/shift/high/map/frame";
+import { staticFile } from "@/lib/media/static-file";
 import styles from "./healthcare.module.css";
 
 /** The hackathon's own sea animals, drawn for it in 2026. Sizes are the files' pixels. */
@@ -60,7 +61,7 @@ export function Creature({
       <div ref={drift}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={src}
+          src={staticFile(src)}
           alt=""
           width={width}
           height={height}
