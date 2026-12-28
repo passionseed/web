@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { renderToString } from "react-dom/server";
 
 import { VOYAGE_SAFETY } from "@/lib/content/shift-high/safety";
 import { FIRST_LOOP, NOT_YET, OK_COPY, OPENERS, PLANETS, PROMPTS } from "@/lib/content/shift-high/voyage";
@@ -95,7 +96,7 @@ describe("the student side", () => {
     show(<AllPlanets />);
     expect(screen.getByText("รอบที่ 4: คนจริงลอง → กลับมาใช้ไหม")).toBeInTheDocument();
     const map = within(screen.getByRole("navigation", { name: "แผนที่ดาวทั้งหมด" }));
-    expect(screen.getByRole("button", { name: "บินดูเส้นทาง" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "บินดูเส้นทาง" })).toBeInTheDocument();
     expect(document.querySelectorAll("nav > svg path")).toHaveLength(1);
     // How far the team has come, on the map as a whole and at each planet.
     expect(screen.getByText("บินครบ 3 รอบ · ไปมาแล้ว 5 ดาว")).toBeInTheDocument();
@@ -215,8 +216,7 @@ describe("the student side", () => {
       mockPath = "/shift-high/voyage/planets";
       const page = (inside: ReactNode) => <VoyageProvider>{inside}</VoyageProvider>;
       const view = render(page(<AllPlanets />));
-      tap("บินดูเส้นทาง");
-      expect(push).toHaveBeenCalledWith("/shift-high/voyage/fly");
+      expect(screen.getByRole("link", { name: "บินดูเส้นทาง" })).toHaveAttribute("href", "/shift-high/voyage/fly");
       mockPath = "/shift-high/voyage/fly";
       view.rerender(page(<FlyOn />));
       expect(await at(PLANETS[4].name)).toHaveTextContent("ลองใช้ภาพแผนที่แล้วยังไปผิดตึก");
@@ -248,7 +248,7 @@ describe("the student side", () => {
       for (const { n } of PLANETS) {
         const { id, tasks } = skillAt(n);
         const view = show(<AboutIt team={SAMPLE_VOYAGES[0]} planet={n} about={about[id]} />);
-        const words = Object.values(PICTURE_WORDS[id as PicturedSkill]).flatMap((one) => (typeof one === "string" ? [one] : Object.values(one)));
+        const words = Object.values(PICTURE_WORDS[id as PicturedSkill]).flatMap((one) => (typeof one === "string" ? [one] : Object.values<string>(one)));
         for (const line of [...words, ...tasks]) expect(view.getAllByText(line).length).toBeGreaterThan(0);
         const full = about[id] && view.getByText(about[id].why).closest("details");
         expect(full?.open ?? false).toBe(false);
@@ -270,11 +270,10 @@ describe("the student side", () => {
     });
   });
 
-  it("flies the way with its stops from the map, on a page of its own", () => {
-    as("three");
-    show(<AllPlanets />);
-    tap("บินดูเส้นทาง");
-    expect(push).toHaveBeenCalledWith("/shift-high/voyage/fly");
+  it("links to the way with its stops from the map, already in the server's page, so a tap works before the code loads", () => {
+    const page = document.createElement("div");
+    page.innerHTML = renderToString(<VoyageProvider><AllPlanets /></VoyageProvider>);
+    expect(within(page).getByRole("link", { name: "บินดูเส้นทาง" })).toHaveAttribute("href", "/shift-high/voyage/fly");
   });
 
   it("puts the black hole on the map only for a team that is in it", () => {

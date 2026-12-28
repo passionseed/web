@@ -2,7 +2,6 @@
 
 import { Play } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
@@ -34,7 +33,6 @@ const at = ({ x, y }: Point, more: Record<string, string | number> = {}) => ({ "
  */
 export function StarMap({ team }: { team: Voyage }) {
   const { cameFrom } = useVoyage();
-  const router = useRouter();
   const first = isGuided(team) ? FIRST_LOOP.planets : NONE;
   const way = useMemo(() => wayOf(team, first), [team, first]);
   const { places, route, here, ship } = way;
@@ -46,7 +44,6 @@ export function StarMap({ team }: { team: Voyage }) {
   });
   // The way stops at each planet of a loop still to fly, or once at the end of the last one. That has a page of its own, so Back and a reload work.
   const stops = (takeOff(team, way, first) ?? comeBack(team, way)) !== null;
-  const fly = () => (stops ? router.push(VOYAGE_ROUTES.fly) : setTrip({ kind: "tour", from: 0, to: places.length - 1 }));
   const stretch = stretchOf(finished(team).length);
   const onWay = new Set(places.map((place) => place.at));
   // The flight's own pictures, so it starts at once.
@@ -58,10 +55,15 @@ export function StarMap({ team }: { team: Voyage }) {
     <>
       <header className={v.head}>
         <h1 className={m.title}>ดาวทั้งหมด</h1>
-        {(stops || places.length > 1) && (
-          <button type="button" className={v.play} data-stops={stops ? "true" : undefined} onClick={fly}>
-            <Play aria-hidden="true" />
-            บินดูเส้นทาง
+        {/* A link, so a tap works before the page's code has loaded. */}
+        {stops && (
+          <Link href={VOYAGE_ROUTES.fly} className={v.play}>
+            <PlayLabel />
+          </Link>
+        )}
+        {!stops && places.length > 1 && (
+          <button type="button" className={v.play} onClick={() => setTrip({ kind: "tour", from: 0, to: places.length - 1 })}>
+            <PlayLabel />
           </button>
         )}
       </header>
@@ -108,6 +110,13 @@ export function StarMap({ team }: { team: Voyage }) {
     </>
   );
 }
+
+const PlayLabel = () => (
+  <>
+    <Play aria-hidden="true" />
+    บินดูเส้นทาง
+  </>
+);
 
 /** The way in words: "รอบที่ 4: คนจริงลอง → กลับมาใช้ไหม". DRAFT */
 function routeLine(team: Voyage, { places }: Way): string {

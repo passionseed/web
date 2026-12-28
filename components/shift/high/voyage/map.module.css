@@ -41,7 +41,7 @@
 .route { margin: 2px 0 0; color: #fff; font-size: min(16px, 3.9vw); line-height: 1.5; }
 .route span { display: block; color: var(--soft); }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; }
-.play { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px 0 14px; border: 0; border-radius: 999px; background: #fff; color: var(--navy); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 0.1s; }
+.play { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px 0 14px; border: 0; border-radius: 999px; background: #fff; color: var(--navy); font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; transition: transform 0.1s; }
 .play:active { transform: scale(0.96); }
 .play svg { width: 16px; height: 16px; fill: currentColor; }
 
@@ -54,4 +54,4 @@
 @keyframes sway { from { rotate: -2.5deg; } to { rotate: 2.5deg; } }
 @keyframes ahead { to { stroke-dashoffset: -22; } }
 /* With less motion nothing flies. The stops are still there to read, one after the other. */
-@media (prefers-reduced-motion: reduce) { .play:not([data-stops]) { display: none; } }
+@media (prefers-reduced-motion: reduce) { button.play { display: none; } }

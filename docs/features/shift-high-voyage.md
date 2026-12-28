@@ -81,7 +81,8 @@ showed it, skips our loop 1 and picks its own. That entry sits above loop 1 in t
 - **Coming back** ("บินต่อ" after a loop closes): one stop, at the last planet: what we guessed and what they did. Behind
   "อ่านเพิ่ม" the whole loop, with how many real people the team has met and what a mentor wrote. The button opens the next loop's question. "บินดูเส้นทาง" ends in
   the same stop while no loop is open; there "ข้าม" returns to the map.
-- Both are one page, `/fly`, so Back and a reload work. "ข้าม" goes home from everywhere else. With reduced motion only the
+- Both are one page, `/fly`, so Back and a reload work. On the map "บินดูเส้นทาง" is a link to it, so a tap works before the
+  page's code has loaded. "ข้าม" goes home from everywhere else. With reduced motion only the
   still pictures are shown, one tap apart. A keyboard goes on with Enter.
 - **Levels:** two a skill, done on a first visit (`first`) and when coming back (`deeper`). Only a mentor gives one, in the
   reply to a finished loop: to one or more students, for a skill of that loop, with a line on what they saw. No points.
