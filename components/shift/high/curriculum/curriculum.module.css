@@ -62,7 +62,10 @@
 .pill a { position: relative; z-index: 1; display: grid; place-items: center; height: 48px; padding: 0 11px; color: rgba(255, 255, 255, 0.86);
   font-size: 14px; font-weight: 600; white-space: nowrap; text-decoration: none; transition: color 0.15s, transform 0.1s; }
 .pill a:active { transform: scale(0.96); }
-.pill a[aria-current] { color: #fff; text-decoration: underline 2px var(--site-accent, #fff); text-underline-offset: 6px; }
+/* The section being read: a solid white capsule, like the page's own buttons. */
+.pill a::before { content: ""; position: absolute; inset: 6px 0; z-index: -1; border-radius: 999px; background: #fff; opacity: 0; transition: opacity 0.15s; }
+.pill a[aria-current] { color: var(--bg); }
+.pill a[aria-current]::before { opacity: 1; }
 .pill a:focus-visible { outline: 2px solid var(--site-accent, #fff); outline-offset: -4px; border-radius: 999px; }
 
 /* ---- sections. Every anchor lands below the site nav. */

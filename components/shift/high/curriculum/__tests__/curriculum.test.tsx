@@ -7,7 +7,7 @@ import { ShiftHighCurriculum } from "../ShiftHighCurriculum";
 const { EVERY_LOOP, FIRST_LOOP_PLANETS, PLANETS, SECTIONS, SKILL_COUNT } = copy;
 
 beforeAll(() => {
-  // jsdom has none. The pill only uses it to underline the section being read.
+  // jsdom has none. The pill only uses it to mark the section being read.
   window.IntersectionObserver ??= class { observe() {} disconnect() {} } as unknown as typeof IntersectionObserver;
 });
 

@@ -6,7 +6,7 @@ import { SECTIONS } from "@/lib/content/shift-high/curriculum";
 
 import s from "./curriculum.module.css";
 
-/** The way to each section: the site nav's own glass pill, floating at the bottom, with the section being read underlined. */
+/** The way to each section: the site nav's own glass pill, floating at the bottom, with the section being read in white. */
 export function JumpBar() {
   const [current, setCurrent] = useState<string>();
 
