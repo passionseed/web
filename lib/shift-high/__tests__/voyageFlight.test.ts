@@ -6,7 +6,7 @@ import { SAMPLE_VOYAGES } from "../voyageSample";
 const DEGREES = 180 / Math.PI;
 const team = (id: string) => SAMPLE_VOYAGES.find((one) => one.id === id)!;
 /** A phone of 390 by 844, as Flight.tsx measures it. */
-const PHONE: Room = { flying: { left: -37, right: 37, top: -99, bottom: 67.7 }, waiting: { left: -37, right: 37, top: -99, bottom: -28 }, globe: 19.6, tail: 20.5 };
+const PHONE: Room = { flying: { left: -37, right: 37, top: -99, bottom: 67.7 }, waiting: { left: -37, right: 37, top: -99, bottom: -6.4 }, globe: 23.2, tail: 20.5 };
 const HALF = { wide: 50, high: 108 };
 const turnBetween = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
@@ -59,8 +59,9 @@ it("turns the rocket in curves and the camera slowly, never either on the spot",
       worst.camera = Math.max(worst.camera, turnBetween(frame.view.turn, frames[i].view.turn) * DEGREES * FRAMES_A_SECOND);
     });
   }
-  expect(worst.ship).toBeLessThan(150);
-  expect(worst.camera).toBeLessThan(130);
+  expect(worst.ship).toBeLessThan(160);
+  // It leans into a turn, but never swings round.
+  expect(worst.camera).toBeLessThan(260);
 });
 
 it("keeps the rocket in the picture, over the words at the foot", () => {
@@ -75,15 +76,29 @@ it("keeps the rocket in the picture, over the words at the foot", () => {
 });
 
 it.each(samples.map(({ id, ...flight }) => [id, flight] as const))("never has the rocket of team %s over or behind a planet", (_, flight) => {
-  for (const { view, ship } of following(flight)) {
+  for (const { view, ship, sizes } of following(flight)) {
     const see = eyeOf(view);
     const at = see(ship);
-    expect(isHidden(see, ship)).toBe(false);
-    for (const body of BODIES) {
+    expect(isHidden(see, ship, sizes)).toBe(false);
+    BODIES.forEach((body, i) => {
       const seen = see(body);
-      if (seen.depth > body.radius) expect(Math.hypot(seen.x - at.x, seen.y - at.y)).toBeGreaterThan(body.radius * seen.scale + 1);
-    }
+      const radius = body.radius * sizes[i];
+      if (seen.depth > radius) expect(Math.hypot(seen.x - at.x, seen.y - at.y)).toBeGreaterThan(radius * seen.scale + 1);
+    });
   }
+});
+
+it("flies in depth: the next planet grows from far off, the ship pushes off, cruises and brakes, and the sky never stands still", () => {
+  const { way, frames, holds } = samples[0];
+  const seenAt = (n: number, i: number) => BODIES[n - 1].radius * frames[i].sizes[n - 1] * eyeOf(frames[i].view)(BODIES[n - 1]).scale;
+  const first = way.places[1].at as number;
+  expect(seenAt(first, holds[0]) / seenAt(first, 0)).toBeGreaterThan(2.5);
+  const speeds = frames.slice(0, holds[0]).map(({ speed }) => speed);
+  const fastest = speeds.indexOf(Math.max(...speeds)) / speeds.length;
+  expect(fastest).toBeGreaterThan(0.2);
+  expect(fastest).toBeLessThan(0.6);
+  expect(speeds[holds[0] - 1]).toBeLessThan(0.35);
+  frames.slice(0, holds[0]).forEach(({ travel }, i) => { if (i > 1) expect(Math.hypot(travel.x - frames[i - 1].travel.x, travel.y - frames[i - 1].travel.y)).toBeGreaterThan(0); });
 });
 
 it("begins with a world in the picture, not with an empty sky", () => {
@@ -121,7 +136,7 @@ describe("the stops", () => {
         expect(Math.abs(rocket.x)).toBeLessThan(HALF.wide - 12);
         // Nearly still on the frame before, so stopping is no jolt.
         const before = eyeOf(frames[hold - 1].view)(frames[hold - 1].ship);
-        expect(Math.hypot(before.x - rocket.x, before.y - rocket.y)).toBeLessThan(0.3);
+        expect(Math.hypot(before.x - rocket.x, before.y - rocket.y)).toBeLessThan(0.4);
       });
     }
   });

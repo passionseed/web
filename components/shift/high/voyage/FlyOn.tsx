@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { FIRST_LOOP, planetOf } from "@/lib/content/shift-high/voyage";
-import { STOP_COPY } from "@/lib/content/shift-high/voyage-skills";
+import type { aboutSkills } from "@/lib/content/shift-high/voyage-about";
+import { skillAt, STOP_COPY } from "@/lib/content/shift-high/voyage-skills";
 import { finished, isGuided, openLoop, type Voyage } from "@/lib/shift-high/voyage";
 import { comeBack, takeOff, type Trip } from "@/lib/shift-high/voyageFlight";
 import { type Way, wayOf } from "@/lib/shift-high/voyageMap";
@@ -12,9 +13,10 @@ import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
 import { goalOf, stretchOf } from "@/lib/shift-high/voyageScene";
 
 import { Flight, type Stop } from "./Flight";
-import { AfterIt, BeforeIt } from "./Stops";
+import { AboutIt, AboutLoop, AfterIt, BeforeIt } from "./Stops";
 import { planKey, useVoyage } from "./VoyageProvider";
 
+const NOTHING = {};
 type Plan = { way: Way; trip: Trip; planets: readonly number[]; back: boolean };
 
 /** Taking off while a loop is open, or loop 1 is waiting to start. Else coming back from the one that just closed. */
@@ -29,7 +31,7 @@ function flightFor(team: Voyage, fromMap: boolean): Plan | null {
 }
 
 /** The ship's own page. Taking off it stops at each planet of the loop; coming back it stops once, at the last. Then the home sky, or the next loop's question. Skipping a look back from the map returns to the map. */
-export function FlyOn() {
+export function FlyOn({ about = NOTHING }: { about?: ReturnType<typeof aboutSkills> }) {
   const { mine: team, ready, setDraft, cameFrom } = useVoyage();
   const router = useRouter();
   const [plan, setPlan] = useState<Plan | null>(null);
@@ -51,8 +53,8 @@ export function FlyOn() {
   };
   const stops: Stop[] = plan.planets.map((n) =>
     plan.back
-      ? { name: planetOf(n).name, body: <AfterIt team={team} />, button: STOP_COPY.next, onGo: nextQuestion }
-      : { name: planetOf(n).name, body: <BeforeIt team={team} planet={n} />, button: STOP_COPY.go },
+      ? { name: planetOf(n).name, body: <AfterIt team={team} />, more: { title: `รอบที่ ${finished(team).length}`, body: <AboutLoop team={team} /> }, button: STOP_COPY.next, onGo: nextQuestion }
+      : { name: planetOf(n).name, body: <BeforeIt team={team} planet={n} />, more: { title: skillAt(n).name, body: <AboutIt team={team} planet={n} about={about[skillAt(n).id]} /> }, button: STOP_COPY.go },
   );
   return <Flight way={plan.way} trip={plan.trip} stretch={stretchOf(finished(team).length)} stops={stops} onDone={plan.back && fromMap ? router.back : home} />;
 }

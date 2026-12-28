@@ -3,7 +3,7 @@
 import { Play } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type CSSProperties, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
 import { Rocket } from "@/components/request-for-winners/theme-test/Rocket";
@@ -14,7 +14,7 @@ import { comeBack, placeName, takeOff, type Trip } from "@/lib/shift-high/voyage
 import { MAP_HEIGHT, MAP_HOLE, MAP_PLANETS, pathOf, type Point, type Way, wayOf } from "@/lib/shift-high/voyageMap";
 import { nameSpots } from "@/lib/shift-high/voyageNames";
 import { VOYAGE_ROUTES } from "@/lib/shift-high/voyageRoutes";
-import { goalOf, HOLE_SRC, planetSrc, stretchOf } from "@/lib/shift-high/voyageScene";
+import { goalOf, HOLE_SRC, nearSrc, planetSrc, spinSrc, stretchOf } from "@/lib/shift-high/voyageScene";
 
 import { Flight } from "./Flight";
 import v from "./map.module.css";
@@ -48,6 +48,11 @@ export function StarMap({ team }: { team: Voyage }) {
   const fly = () => (stops ? router.push(VOYAGE_ROUTES.fly) : setTrip({ kind: "tour", from: 0, to: places.length - 1 }));
   const stretch = stretchOf(finished(team).length);
   const onWay = new Set(places.map((place) => place.at));
+  // The flight's own pictures, so it starts at once.
+  useEffect(() => {
+    if (isStill()) return;
+    for (const { at: n } of places) if (typeof n === "number") for (const src of [nearSrc(n, stretch), spinSrc(n)]) new Image().src = src;
+  }, [places, stretch]);
   return (
     <>
       <header className={v.head}>

@@ -1,6 +1,5 @@
 import { PLANETS } from "@/lib/content/shift-high/voyage";
 
-import type { Voyage } from "../voyage";
 import { VOYAGE_CHOICES } from "../voyageChoices";
 import { MAP_HEIGHT, MAP_PLANETS, nameBox, type Place, planOf, wayKey, wayOf, wayThrough } from "../voyageMap";
 import { nameAt, nameSpots } from "../voyageNames";

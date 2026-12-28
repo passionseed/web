@@ -153,7 +153,7 @@ def globe(xx, yy, cx, cy, r, n, light, f=1.0, ax=0.3, ay=0.4, air=0.0, dark=0.00
     return v, np.clip((1 - np.sqrt(d2)) * r + 0.5, 0, 1)
 
 
-def ringed(xx, yy, cx, cy, r, light, tilt, angle, inner, outer, seed, strength, **more):
+def ringed(xx, yy, cx, cy, r, light, tilt, angle, inner, outer, seed, strength, front=False, **more):
     """A body with a flat ring: the far half behind it, the near half in front, its shadow on the ring."""
     n = more.pop("n")
     c, s = np.cos(angle), np.sin(angle)
@@ -164,8 +164,10 @@ def ringed(xx, yy, cx, cy, r, light, tilt, angle, inner, outer, seed, strength, 
     cover *= (1 - 0.85 * np.exp(-(((R - (inner + (outer - inner) * 0.68)) / 0.03) ** 2))) * strength
     away = -(X * (light[0] * c + light[1] * s) + Y / tilt * 0.3)
     shade = 1 - 0.92 * np.clip(away * 3, 0, 1) * np.clip((1.02 - np.abs(X * (-light[1]) + Y * light[0])) * 6, 0, 1)
-    v, m = globe(xx, yy, cx, cy, r, n, light, **more)
     ring = 0.66 * shade
+    if front:
+        return ring, cover * (Y >= 0)
+    v, m = globe(xx, yy, cx, cy, r, n, light, **more)
     L, A = np.zeros_like(v), np.zeros_like(v)
     for value, a in ((ring, cover * (Y < 0)), (v, m), (ring, cover * (Y >= 0))):
         L, A = np.where(A + a > 0, (value * a + L * A * (1 - a)) / np.maximum(1e-6, a + A * (1 - a)), 0), a + A * (1 - a)
@@ -248,6 +250,34 @@ def near(only=None):
     planets(only, "near", 640, 74)
 
 
+def spin(only=None):
+    """Each body's ground unrolled, so a flight can turn it under the light (lib/shift-high/voyageGlobe.ts). Grey: the
+    app colours it. Upper half: how bright the ground is. Lower half: its slope towards the sun, 0.5 is level."""
+    w, h = 768, 384
+    uu, vv = np.meshgrid((np.arange(w) + 0.5) / w * 2 * np.pi, ((np.arange(h) + 0.5) / h - 0.5) * np.pi)
+    q = np.stack([np.cos(vv) * np.sin(uu), np.sin(vv), np.cos(vv) * np.cos(uu)], -1)
+    for n, (_, _, f) in SMALL_TURN.items():
+        if only and n != only:
+            continue
+        height, bright, relief = surface(q, n, f)
+        if n in (6, 7):  # almost even: a few faint clouds, or nobody sees them turn
+            bright = bright * (1 + 0.55 * fbm(q * np.array([1.8, 6.5, 1.8]) + 4, 5))
+        gy = np.gradient(height, axis=0)
+        gx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) / 2 / np.maximum(0.25, np.cos(vv))
+        slope = (gx * SUN[0] + gy * SUN[1]) * (h / np.pi) * relief * 0.34
+        sheet = np.concatenate([np.clip(bright, 0.02, 1), np.clip(slope * 0.5 + 0.5, 0, 1)])
+        path = os.path.join(OUT, f"spin-{n}.webp")
+        subprocess.run(["magick", "-size", f"{w}x{h * 2}", "-depth", "8", "gray:-", "-quality", "68", "-define", "webp:method=6", path], input=(sheet * 255).astype(np.uint8).tobytes(), check=True)
+    if only in (None, 6):  # the near half of the ring, to lie over the turning globe
+        size = 640
+        xx, yy = grid(size * 2, size * 2)
+        L, A = ringed(xx, yy, size, size, 134 * 2, SUN, 0.26, -0.32, 1.28, 2.25, 11, 0.86, front=True, n=6)
+        half = lambda a: a.reshape(size, 2, size, 2).mean((1, 3))
+        a = half(A)
+        for family in RAMPS:
+            save(half(L * A) / np.maximum(a, 1e-3), "ring-6", family, a, grain=0.006, quality=74)
+
+
 def haze():
     """The still moment when a loop closes: a world hangs overhead and the light is low behind it."""
     w, h = 780, 1688
@@ -278,7 +308,7 @@ def hole():
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    jobs = {"worlds": worlds, "planets": planets, "near": near, "haze": haze, "hole": hole}
+    jobs = {"worlds": worlds, "planets": planets, "near": near, "spin": spin, "haze": haze, "hole": hole}
     asked = sys.argv[1:]
     if asked:
         jobs[asked[0]](*(int(x) for x in asked[1:]))

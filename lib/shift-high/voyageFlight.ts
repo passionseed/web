@@ -64,6 +64,12 @@ export type Frame = {
   stop: number;
   /** The same, but only of the stop the ship is leaving. */
   left: number;
+  /** Against its fastest on this stretch, 0 to 1. */
+  speed: number;
+  /** How far the stars have streamed by, along the ship's own way. */
+  travel: Point;
+  /** How large each planet is drawn against its true size, 1 to 7: a far one is small and grows as the ship comes near. */
+  sizes: readonly number[];
 };
 export type Flight = { frames: Frame[]; route: Route; /** The frame each stop waits at, in order. */ holds: number[] };
 /** From one place on the way to another. `halts`: the places where the ship waits until someone taps, `to` the last of them. */
@@ -75,7 +81,7 @@ export const FRAMES_A_SECOND = 60;
 /** Seconds for each stretch between two stops: some to get going and to brake, and the rest for how long it is in the picture, in the map's units a second. */
 const GOING = 1.7;
 const SPEED = 48;
-const SHORTEST = 2.8;
+const SHORTEST = 3.2;
 const LONGEST = 5.6;
 const LEAD_IN = 1.6;
 /** The ship starts while the camera is still coming to it. */
@@ -84,10 +90,10 @@ const OFF = 0.7;
 const DRIFT = 0.8;
 const PULL_BACK = 2.6;
 /** The camera looks at the page from this high while it follows. */
-const LEAN = 1.14;
+const LEAN = 1.04;
 /** Seconds to come to the still picture of a stop, and to go on from it. */
 const TO_STOP = 1.8;
-const FROM_STOP = 1.6;
+const FROM_STOP = 2.3;
 
 const ease = (t: number): number => {
   const k = Math.min(1, Math.max(0, t));
@@ -140,6 +146,23 @@ const ASIDE = 0.62;
 /** Half of the turning a stop asks for is left to the rocket, so the camera swings less. */
 const CALM = 0.25;
 
+/** The next planet grows this many times on the way to it. */
+const GROWS = 3;
+/** Planets nobody flies to yet are smaller the further off they are. None gets smaller than this. */
+const FARTHEST = 0.3;
+const FAR_OFF = 24;
+/** One left behind is this much larger than at its stop once it has slid past. No planet but the next one comes closer to the ship than `CLEAR`, in the picture. */
+const PASSING = 0.7;
+const CLEAR = 7;
+/** At a stop the rocket is drawn larger. */
+const CLEAR_AT_STOP = 10;
+/** As a flight begins the camera is this much further off, and pushes in. After a stop it comes from close by. */
+const PUSH = 0.32;
+/** It leans into a turn, at most this far, in radians. */
+const BANK = 0.17;
+/** How fast the stars stream by at full speed, in map units a second. */
+export const STREAM = 95;
+
 /** A trip, worked out before it starts. */
 export function flightOf(way: Way, trip: Trip, room: Room = ROOM): Flight {
   if (trip.kind === "out") return pullBack(way, trip.over);
@@ -190,24 +213,56 @@ export function flightOf(way: Way, trip: Trip, room: Room = ROOM): Flight {
   const legAt = (i: number) => { const k = times.findIndex((time) => i <= time); return k < 0 ? targets.length - 1 : k; };
 
   const stops = targets.flatMap((i, k) => (halts.includes(i) ? [{ time: times[k], view: fit([pointAt(route, reach[k]), ...tailOf(route, reach[k], discs[k], room)], discs[k], turns[k + 1], room.waiting, room.globe) }] : []));
-  const chase = pace.map((along, i): Frame => {
+  const speeds = speedsOf(pace, ends);
+  const banks = evened(pace.map((along, i) => wrap(noseAt(route, pace[Math.min(pace.length - 1, i + 9)]) - noseAt(route, pace[Math.max(0, i - 9)])) * 1.1), 14);
+  const moves = pace.map((along, i) => {
     const k = legAt(i);
-    let [view, stop, left] = [views[i], 0, 0];
+    const ship = pointAt(route, along);
+    const since = k === 0 ? begin : reach[k - 1];
+    /** 1 at the start of a stretch, 0 at its end. */
+    const ahead = Math.min(1, Math.max(0, (reach[k] - along) / Math.max(1, reach[k] - since)));
+    const bank = Math.max(-BANK, Math.min(BANK, banks[i]));
+    let view = holding(ship, eyeOf(views[i])(ship), views[i].turn + bank, LEAN, views[i].far * (1 + (k === 0 ? PUSH * ahead : 0)));
+    let [stop, left] = [0, 0];
     for (const one of stops) {
       const t = (i - one.time) / FRAMES_A_SECOND;
       const share = ease(1 + (t < 0 ? t / TO_STOP : -t / FROM_STOP));
-      if (share > 0) view = between(view, one.view, share, pointAt(route, along));
+      if (share > 0) view = between(view, one.view, share, ship);
       stop = Math.max(stop, share);
       if (t > 0) left = Math.max(left, share);
     }
-    return { view, ship: pointAt(route, along), nose: noseAt(route, along), close: 1, leg: targets[k] - 1, along, until: passes[k], stop, left };
+    return { along, k, ship, ahead, view, stop, left };
+  });
+  /** How large each of the flight's planets is in the picture once the ship is there. */
+  const there = targets.map((_, k) => { const { view } = moves[times[k]]; return eyeOf(view)(discs[k]).scale; });
+  const sizes = BODIES.map((body) => {
+    const own = targets.findIndex((i) => places[i].at === body.n);
+    const flownPast = places.findIndex(({ at }) => at === body.n) >= 0 && own < 0;
+    const beside = own >= 0 ? distanceTo(pointAt(route, reach[own]), body) : body.radius * 1.5 + 8;
+    const raw = moves.map(({ k, ship, ahead, view, stop }) => {
+      const see = eyeOf(view);
+      const [seen, rocket] = [see(body), see(ship)];
+      if (own === k) return Math.min(1, there[k] / (1 + (GROWS - 1) * ahead) / seen.scale);
+      const off = Math.max(0, distanceTo(ship, body) - beside);
+      const past = flownPast || (own >= 0 && own < k);
+      const wished = past ? Math.max(1, ((there[own] ?? seen.scale) * (1 + Math.min(PASSING, off / 30))) / seen.scale) : 1 / (1 + off / FAR_OFF);
+      const free = (distanceTo(seen, rocket) - mix(CLEAR, CLEAR_AT_STOP, stop)) / (body.radius * seen.scale);
+      return Math.max(FARTHEST, Math.min(wished, free));
+    });
+    return evened(raw, 12);
+  });
+  let travel: Point = { x: 0, y: 0 };
+  const chase = moves.map(({ along, k, ship, view, stop, left }, i): Frame => {
+    const nose = noseAt(route, along);
+    travel = at(travel, nose, (speeds[i] * STREAM) / FRAMES_A_SECOND);
+    return { view, ship, nose, close: 1, leg: targets[k] - 1, along, until: passes[k], stop, left, speed: speeds[i], travel, sizes: sizes.map((size) => size[i]) };
   });
 
   const over = bodyAt(places[trip.from].at);
   const still = trip.kind === "tour" ? MAP_VIEW : over && facing(over, HOVER, chase[0].view.turn);
   /** What stays in the picture as the flight begins: first the world the team is over, then more and more the ship. */
   const kept = ({ ship }: Frame, k: number): Point => (over ? { x: mix(over.x, ship.x, k), y: mix(over.y, ship.y, k) } : ship);
-  const off = Math.round(OFF * FRAMES_A_SECOND);
+  const off = still ? Math.round(OFF * FRAMES_A_SECOND) : 0;
   const count = off + chase.length + (trip.kind === "tour" ? Math.round(DRIFT * FRAMES_A_SECOND) : 0);
   const frames = Array.from({ length: count }, (_, i) => {
     const frame = chase[Math.min(chase.length - 1, Math.max(0, i - off))];
@@ -215,6 +270,25 @@ export function flightOf(way: Way, trip: Trip, room: Room = ROOM): Flight {
     return { ...frame, view: still && into < 1 ? between(still, frame.view, into, kept(frame, into)) : frame.view, close: into };
   });
   return { frames, route, holds: stops.map(({ time }) => time + off) };
+}
+
+const distanceTo = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+const at = (from: Point, angle: number, far: number): Point => ({ x: from.x + Math.cos(angle) * far, y: from.y + Math.sin(angle) * far });
+/** Every value becomes the middle of those up to `reach` before and after it. */
+function evened(values: readonly number[], reach: number): number[] {
+  const sums = [0];
+  for (const value of values) sums.push(sums[sums.length - 1] + value);
+  return values.map((_, i) => {
+    const wide = Math.min(reach, i, values.length - 1 - i);
+    return (sums[i + wide + 1] - sums[i - wide]) / (wide * 2 + 1);
+  });
+}
+/** How fast the ship is at every frame, against its fastest between two stops. */
+function speedsOf(pace: readonly number[], ends: readonly number[]): number[] {
+  const steps = pace.map((along, i) => along - (pace[i - 1] ?? along));
+  const stretch = pace.map((along) => ends.findIndex((to) => along <= to + 0.01));
+  const fastest = ends.map((_, k) => Math.max(1e-6, ...steps.filter((_step, i) => stretch[i] === k)));
+  return evened(steps.map((step, i) => step / fastest[stretch[i]]), 5);
 }
 
 /** On the way to a planet, where the ship has it ahead of it and to one side. */
@@ -227,10 +301,10 @@ function waitAt({ points }: Route, disc: Disc, pass: number, since: number): num
 /** The most the ship turns in a second, in radians. */
 const TURN = 1.5;
 /** How much slower it is close to a small planet, where everything is large in the picture. */
-const EVEN = 0.7;
-/** It gets going and brakes over this share of the way, and is this slow, against full speed, at both ends. */
-const BRAKE = 0.25;
-const CRAWL = 0.03;
+const EVEN = 0.1;
+/** It pushes off over this share of the way, cruises, and brakes over that share. */
+const PUSH_OFF = 0.3;
+const BRAKE = 0.4;
 /** How far along the ship is at every frame, from one stop to the next: slower where planets are small and the camera is close. */
 function paceOf(route: Route, begin: number, end: number, discs: readonly Disc[], seconds: number): number[] {
   const { points } = route;
@@ -238,7 +312,7 @@ function paceOf(route: Route, begin: number, end: number, discs: readonly Disc[]
   const steps = Array.from({ length: count }, (_, i) => {
     const at = begin + i;
     const near = Math.min(...discs.map((disc) => Math.hypot(points[at].x - disc.x, points[at].y - disc.y) / 3 + disc.radius)) ** EVEN;
-    const edge = Math.min(1, Math.max(CRAWL, Math.sqrt(Math.min(i, count - 1 - i) / (count * BRAKE))));
+    const edge = Math.min(1, Math.sqrt((i + 0.5) / (count * PUSH_OFF)), ((count - i - 0.5) / (count * BRAKE)) ** 0.7);
     return { slow: 1 / (near * edge), turn: Math.abs(wrap(noseAt(route, at + 0.5) - noseAt(route, at - 0.5))) / TURN };
   });
   const timeAt = (k: number, unhurried: number) => Math.max(steps[k].slow * unhurried, steps[k].turn);
@@ -341,17 +415,17 @@ function pullBack(way: Way, over: Place["at"]): Flight {
   const body = bodyAt(over);
   const from = body ? facing(body, HOVER, 0) : MAP_VIEW;
   const { along } = way.places[way.here];
-  const still = { ship: { x: way.ship.x, y: way.ship.y }, nose: (way.ship.turn * Math.PI) / 180, close: 0, leg: way.here, along, until: way.places.at(-1)!.along, stop: 0, left: 0 };
+  const still = { ship: { x: way.ship.x, y: way.ship.y }, nose: (way.ship.turn * Math.PI) / 180, close: 0, leg: way.here, along, until: way.places.at(-1)!.along, stop: 0, left: 0, speed: 0, travel: { x: 0, y: 0 }, sizes: BODIES.map(() => 1) };
   const count = Math.round(PULL_BACK * FRAMES_A_SECOND);
   return { route: way.route, holds: [], frames: Array.from({ length: count + 1 }, (_, i) => ({ ...still, view: between(from, MAP_VIEW, ease(i / count), still.ship) })) };
 }
 
 /** True while a planet stands between the camera and a point. */
-export function isHidden(see: ReturnType<typeof eyeOf>, point: Point, edge = 0): boolean {
+export function isHidden(see: ReturnType<typeof eyeOf>, point: Point, sizes: readonly number[], edge = 0): boolean {
   const seen = see(point);
-  return BODIES.some((disc) => {
+  return BODIES.some((disc, i) => {
     const body = see(disc);
-    return body.depth > disc.radius * 0.5 && body.depth < seen.depth && Math.hypot(body.x - seen.x, body.y - seen.y) < disc.radius * body.scale + edge;
+    return body.depth > disc.radius * 0.5 && body.depth < seen.depth && Math.hypot(body.x - seen.x, body.y - seen.y) < disc.radius * sizes[i] * body.scale + edge;
   });
 }
 

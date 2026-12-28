@@ -40,7 +40,13 @@
 .play:active { transform: scale(0.96); }
 .play svg { width: 16px; height: 16px; fill: currentColor; }
 
-@media (prefers-reduced-motion: no-preference) { .way path[data-ahead] { animation: ahead 1.6s linear infinite; } }
+@media (prefers-reduced-motion: no-preference) {
+  .way path[data-ahead] { animation: ahead 1.6s linear infinite; }
+  .ship { animation: float 3.4s ease-in-out infinite alternate; }
+  .globe img { animation: sway 9s ease-in-out infinite alternate; }
+}
+@keyframes float { from { translate: -1.5px -3.5px; rotate: -1.5deg; } to { translate: 1.5px 3.5px; rotate: 1.5deg; } }
+@keyframes sway { from { rotate: -2.5deg; } to { rotate: 2.5deg; } }
 @keyframes ahead { to { stroke-dashoffset: -24; } }
 /* With less motion nothing flies. The stops are still there to read, one after the other. */
 @media (prefers-reduced-motion: reduce) { .play:not([data-stops]) { display: none; } }

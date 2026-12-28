@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 
 import { VOYAGE_SAFETY } from "@/lib/content/shift-high/safety";
 import { FIRST_LOOP, NOT_YET, OK_COPY, OPENERS, PLANETS, PROMPTS } from "@/lib/content/shift-high/voyage";
+import { aboutSkills } from "@/lib/content/shift-high/voyage-about";
+import { SKILLS as LIVE } from "@/lib/content/shift-high/skills";
 import { skillAt } from "@/lib/content/shift-high/voyage-skills";
 import { wayOf } from "@/lib/shift-high/voyageMap";
 import { SAMPLE_VOYAGES } from "@/lib/shift-high/voyageSample";
@@ -100,7 +102,7 @@ describe("the student side", () => {
 
   it("starts to fly even when the browser's first frame is dated before the start", async () => {
     const drawn = jest.fn();
-    const nothing = new Proxy({ canvas: document.createElement("canvas"), measureText: () => ({ width: 80 }) } as Record<string, unknown>, { get: (own, key) => (key in own ? own[key as string] : drawn), set: () => true });
+    const nothing = new Proxy({ canvas: document.createElement("canvas"), measureText: () => ({ width: 80 }) } as Record<string, unknown>, { get: (own, key) => (key in own ? own[key as string] : key === "createLinearGradient" ? () => ({ addColorStop: jest.fn() }) : drawn), set: () => true });
     const canvas = jest.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(nothing as never);
     const decode = HTMLImageElement.prototype.decode;
     HTMLImageElement.prototype.decode = () => Promise.resolve();
@@ -115,6 +117,15 @@ describe("the student side", () => {
     await waitFor(() => expect(first).not.toBeNull());
     act(() => first!(performance.now() - 40));
     expect(drawn).toHaveBeenCalled();
+    // Nothing is drawn while the tab is hidden, and it goes on when the tab is back.
+    const asked = frames.mock.calls.length;
+    const hidden = jest.spyOn(document, "hidden", "get").mockReturnValue(true);
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(frames).toHaveBeenCalledTimes(asked);
+    hidden.mockReturnValue(false);
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(frames).toHaveBeenCalledTimes(asked + 1);
+    hidden.mockRestore();
     view.unmount();
     canvas.mockRestore();
     frames.mockRestore();
@@ -133,7 +144,7 @@ describe("the student side", () => {
     const { decode } = HTMLImageElement.prototype;
     let canvas: jest.SpyInstance;
     beforeEach(() => {
-      const nothing = new Proxy({ canvas: document.createElement("canvas"), measureText: () => ({ width: 80 }) } as Record<string, unknown>, { get: (own, key) => (key in own ? own[key as string] : jest.fn()), set: () => true });
+      const nothing = new Proxy({ canvas: document.createElement("canvas"), measureText: () => ({ width: 80 }) } as Record<string, unknown>, { get: (own, key) => (key in own ? own[key as string] : jest.fn(() => ({ addColorStop: jest.fn() }))), set: () => true });
       canvas = jest.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(nothing as never);
       HTMLImageElement.prototype.decode = () => Promise.resolve();
     });
@@ -141,33 +152,34 @@ describe("the student side", () => {
       canvas.mockRestore();
       HTMLImageElement.prototype.decode = decode;
     });
-    const at = (name: string) => screen.findByRole("region", { name });
+    /** The short words of a stop, without the whole story behind the button. */
+    const at = async (name: string) => (await screen.findByRole("region", { name })).querySelector<HTMLElement>("#stop")!;
+    const story = () => document.querySelector<HTMLElement>('[role="dialog"]')!;
 
-    it("taking off, shows a skill, its goal and one thing to try at each planet, then goes home", async () => {
-      show(<FlyOn />);
+    it("taking off, shows a skill and one thing to try at each planet, with the rest one tap away, then goes home", async () => {
+      show(<FlyOn about={aboutSkills()} />);
       for (const n of FIRST_LOOP.planets) {
         const card = await at(PLANETS[n - 1].name);
         const { name, goal, tasks } = skillAt(n);
         expect(card).toHaveTextContent(name);
-        expect(card).toHaveTextContent(goal);
         expect(card).toHaveTextContent(tasks[0]);
-        expect(card).not.toHaveTextContent(/เลเวล|ครั้งที่แล้ว/);
-        expect(letters(card)).toBeLessThan(190);
+        expect(card).not.toHaveTextContent(goal);
+        expect(letters(card)).toBeLessThan(110);
+        const { what, why, mentorAsks } = LIVE.find((skill) => skill.id === skillAt(n).id)!;
+        for (const line of [what!, why, mentorAsks, goal, ...tasks, ...PLANETS[n - 1].know]) expect(story()).toHaveTextContent(line);
+        expect(story()).not.toHaveTextContent(/ครั้งที่แล้ว|ได้เลเวล/);
         expect(screen.getByRole("button", { name: "บินต่อ" })).toHaveFocus();
         tap("บินต่อ");
       }
       await waitFor(() => expect(replace).toHaveBeenCalledWith("/shift-high/voyage"));
     });
 
-    it("at a planet it has been to, shows what the mentor saw, a harder thing and how it went last time", async () => {
+    it("at a planet it has been to, shows a harder thing, and behind the button what the mentor saw and how it went last time", async () => {
       as("three");
       show(<FlyOn />);
       const card = await at(PLANETS[4].name);
-      expect(card).toHaveTextContent("เอช ได้เลเวล 1 · พี่สมมติ 2 เห็นว่า");
-      expect(card).toHaveTextContent("นั่งดูเงียบๆ จนจบ ไม่บอกใบ้เลย");
       expect(card).toHaveTextContent(PLANETS[4].deeper);
-      expect(card).toHaveTextContent("พิมพ์เอง 9 ใบ");
-      expect(card).not.toHaveTextContent(skillAt(5).goal);
+      for (const line of ["เอช ได้เลเวล 1 · พี่สมมติ 2 เห็นว่า", "นั่งดูเงียบๆ จนจบ ไม่บอกใบ้เลย", "พิมพ์เอง 9 ใบ"]) expect(story()).toHaveTextContent(line);
       tap("บินต่อ");
       expect(await at(PLANETS[5].name)).toHaveTextContent(PLANETS[5].first);
     });
@@ -176,7 +188,9 @@ describe("the student side", () => {
       as("one");
       show(<FlyOn />);
       const card = await at(PLANETS[4].name);
-      for (const line of ["คนย้ายมาใหม่อยากได้แผนที่โรงเรียนในมือถือ", "ลองใช้ภาพแผนที่แล้วยังไปผิดตึก", "ที่ขาดคือชื่อตึกในตาราง", "เจอคนจริงมาแล้ว 1 ครั้ง"]) expect(card).toHaveTextContent(line);
+      const both = ["คนย้ายมาใหม่อยากได้แผนที่โรงเรียนในมือถือ", "ลองใช้ภาพแผนที่แล้วยังไปผิดตึก"];
+      for (const line of both) expect(card).toHaveTextContent(line);
+      for (const line of [...both, "มีใครเจอจริงไหม", "เพื่อนที่เพิ่งย้ายมาเทอมนี้", "ที่ขาดคือชื่อตึกในตาราง", "รอบนี้ 1 คน", "ยังไม่มีพี่ตอบ"]) expect(story()).toHaveTextContent(line);
       tap("เรายังไม่รู้อะไรอีก");
       expect(replace).toHaveBeenCalledWith("/shift-high/voyage/plan");
       cleanup();
@@ -193,10 +207,27 @@ describe("the student side", () => {
       expect(push).toHaveBeenCalledWith("/shift-high/voyage/fly");
       mockPath = "/shift-high/voyage/fly";
       view.rerender(page(<FlyOn />));
-      expect(await at(PLANETS[4].name)).toHaveTextContent("ที่ขาดคือชื่อตึกในตาราง");
+      expect(await at(PLANETS[4].name)).toHaveTextContent("ลองใช้ภาพแผนที่แล้วยังไปผิดตึก");
       expect(screen.getByRole("button", { name: "เรายังไม่รู้อะไรอีก" })).toHaveFocus();
       tap("ข้าม");
       expect(back).toHaveBeenCalledTimes(1);
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it("opens the whole story over the stop and closes back to it, with the focus where it was", async () => {
+      show(<FlyOn about={aboutSkills()} />);
+      await at(PLANETS[0].name);
+      const button = screen.getByRole("button", { name: "อ่านเพิ่ม" });
+      expect(story()).toHaveAttribute("inert");
+      for (const close of [() => fireEvent.keyDown(window, { key: "Escape" }), () => tap("กลับไปที่ยาน"), () => window.history.back()]) {
+        fireEvent.click(button);
+        expect(story()).not.toHaveAttribute("inert");
+        expect(screen.getByRole("button", { name: "กลับไปที่ยาน" })).toHaveFocus();
+        act(close);
+        await waitFor(() => expect(button).toHaveFocus());
+        expect(story()).toHaveAttribute("inert");
+      }
+      expect(await at(PLANETS[0].name)).toBeInTheDocument();
       expect(replace).not.toHaveBeenCalled();
     });
 

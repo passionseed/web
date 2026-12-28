@@ -26,6 +26,9 @@ export const worldSrc = (n: number, stretch: Stretch) => `${BASE}/world-${n}-${s
 export const planetSrc = (n: number, stretch: Stretch) => `${BASE}/planet-${n}-${stretch.id}.webp`;
 /** The same planet twice as sharp, for flying past it. */
 export const nearSrc = (n: number, stretch: Stretch) => `${BASE}/near-${n}-${stretch.id}.webp`;
+/** The planet's ground unrolled, to turn it (voyageGlobe.ts), and the near half of Saturn's ring, which lies over it. */
+export const spinSrc = (n: number) => `${BASE}/spin-${n}.webp`;
+export const ringSrc = (stretch: Stretch) => `${BASE}/ring-6-${stretch.id}.webp`;
 export const hazeSrc = (stretch: Stretch) => `${BASE}/haze-${stretch.id}.webp`;
 export const HOLE_SRC = `${BASE}/hole-cold.webp`;
 

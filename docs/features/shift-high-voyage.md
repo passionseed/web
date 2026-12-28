@@ -75,10 +75,11 @@ showed it, skips our loop 1 and picks its own. That entry sits above loop 1 in t
 "Each one should stop and show data" (Big). All the words and the 9 skills are in `lib/content/shift-high/voyage-skills.ts`.
 
 - **Taking off** ("ออกบิน", and "บินดูเส้นทาง" while a loop is open or loop 1 is waiting): the ship stops at each planet
-  of the loop and waits for a tap. First visit: the skill, what it is for, one thing to try. Been there: what a mentor
-  saw, the harder thing, how it went last time. After the last stop, the home sky.
-- **Coming back** ("บินต่อ" after a loop closes): one stop, at the last planet. What we guessed, what they did, what we
-  think now, and how many real people the team has met. The button opens the next loop's question. "บินดูเส้นทาง" ends in
+  of the loop and waits for a tap. The card has two things: the skill, and one thing to try (been there: a harder one).
+  Behind "อ่านเพิ่ม": what the skill is and why, both levels, what a mentor asks, the lessons, and for a team that has been
+  there what a mentor saw and how it went last time. After the last stop, the home sky.
+- **Coming back** ("บินต่อ" after a loop closes): one stop, at the last planet: what we guessed and what they did. Behind
+  "อ่านเพิ่ม" the whole loop, with how many real people the team has met and what a mentor wrote. The button opens the next loop's question. "บินดูเส้นทาง" ends in
   the same stop while no loop is open; there "ข้าม" returns to the map.
 - Both are one page, `/fly`, so Back and a reload work. "ข้าม" goes home from everywhere else. With reduced motion only the
   still pictures are shown, one tap apart. A keyboard goes on with Enter.
@@ -118,6 +119,15 @@ Big, 27 Dec: "a bit far away, more cinematic, like Denis Villeneuve"; "use reali
   `voyageFlight.ts` works out every frame before a flight; `Flight.tsx` draws them on a canvas. It flies when a loop begins
   and when it ends (with stops, above), from "บินดูเส้นทาง" on the map (with the same stops), and the camera pulls back
   through it from the home sky to the map. Every flight can be skipped. With reduced motion nothing flies.
+- **It has to move** (Big, 28 Dec: "Too little movement"): the next planet starts small and grows about 3 times on the way,
+  the last one slides past close to us, stars stream by at three depths, and the ship pushes off, cruises and brakes. A
+  stop is never a still picture: the ship floats, the stars drift and the planet's ground turns under a light that stays
+  (`voyageGlobe.ts`, from the unrolled grounds `spin-*.webp`, drawn by `render-voyage.py spin`). It is drawn at half rate
+  there, and not at all in a hidden tab or under อ่านเพิ่ม. The numbers to turn are at the top of `voyageFlight.ts`; the
+  drawing is in `flightPaint.ts`.
+- **อ่านเพิ่ม** (Big, 28 Dec: "Have a button to read more detail"): `ReadMore.tsx` opens the whole story over a stop and
+  closes back to it with its button, Back or Esc. What a skill is, why, and what a mentor asks come from the live skills
+  page (`voyage-about.ts`). "กลับไปหาคนเดิม" has none of the three until Big writes them.
 - **One line** (Big, 28 Dec: "the rocket trajectory line is still bad"): the map draws and the ship flies the same curve
   (`voyageRoute.ts`): a string pulled round every planet of the loop, then rounded off and pushed away from planets and
   names. The rocket points exactly along it, and the camera stands off and turns slowly by itself. The dots end beside the
