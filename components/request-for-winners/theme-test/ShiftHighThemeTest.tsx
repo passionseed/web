@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 
 import { highAnuphan } from "@/components/shift/high/fonts";
+import { staticFile } from "@/lib/media/static-file";
 
 import { RFW, priceLine, startsLineTh } from "../facts";
 import { RfwPaySheet } from "../RfwPaySheet";
@@ -14,7 +15,7 @@ import { StickyPay } from "./StickyPay";
 import { WaysIn } from "./Winners";
 import styles from "./theme.module.css";
 
-const SCENE = "/shift-high/scene";
+const SCENE = staticFile("/shift-high/scene");
 
 /**
  * The rocket in side view, nose to the right, drawn once as images (public/shift-high/scene, made by
