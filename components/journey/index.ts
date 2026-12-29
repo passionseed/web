@@ -33,7 +33,6 @@ export { MilestoneProgressDialog } from "./MilestoneProgressDialog";
 // Panel components
 export { ProjectReflectionPanel } from "./ProjectReflectionPanel";
 export { DailyActivityPanel } from "./DailyActivityPanel";
-export { MiniJourneyPreview } from "./DailyActivityPanel";
 
 // Constants
 export {
