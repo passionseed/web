@@ -1,6 +1,14 @@
 import { createClient } from "@/utils/supabase/client";
 import { AssessmentGroupWithMembers, AssessmentGroupsResponse, CreateAssessmentGroupsRequest, UpdateAssessmentGroupsRequest, GroupFormationMethod, GroupSubmissionMode } from "@/types/map";
 
+type AssessmentMapNode = {
+  learning_maps: {
+    id: string;
+    parent_classroom_id: string | null;
+    map_type: string;
+  };
+};
+
 /**
  * Gets all assessment groups for a specific assessment
  */
@@ -234,12 +242,14 @@ export const getAssessmentMapContext = async (
       return null;
     }
 
-    if (!assessmentData?.map_nodes?.learning_maps) {
+    // The !inner joins are many-to-one, so PostgREST returns objects, not arrays.
+    const mapNode = assessmentData?.map_nodes as unknown as AssessmentMapNode | undefined;
+    if (!mapNode?.learning_maps) {
       console.warn("⚠️ No learning map found for assessment");
       return null;
     }
 
-    const learningMap = assessmentData.map_nodes.learning_maps;
+    const learningMap = mapNode.learning_maps;
     console.log("📍 Found learning map:", learningMap);
 
     return {
@@ -292,12 +302,14 @@ export const getClassroomStudentsForAssessment = async (
       throw new Error(`Failed to get assessment data: ${assessmentError.message}`);
     }
 
-    if (!assessmentData?.map_nodes?.learning_maps) {
+    // The !inner joins are many-to-one, so PostgREST returns objects, not arrays.
+    const mapNode = assessmentData?.map_nodes as unknown as AssessmentMapNode | undefined;
+    if (!mapNode?.learning_maps) {
       console.warn("⚠️ No learning map found for assessment");
       return [];
     }
 
-    const learningMap = assessmentData.map_nodes.learning_maps;
+    const learningMap = mapNode.learning_maps;
     console.log("📍 Found learning map:", learningMap);
 
     // Check if this is a classroom-exclusive map
@@ -453,7 +465,8 @@ export const getUserAssessmentGroup = async (
 
   // Get all members of this group
   const groups = await getAssessmentGroups(assessmentId);
-  return groups.find(group => group.id === data.assessment_groups.id) || null;
+  const group = data.assessment_groups as unknown as { id: string };
+  return groups.find(g => g.id === group.id) || null;
 };
 
 /**
