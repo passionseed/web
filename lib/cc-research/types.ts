@@ -50,6 +50,16 @@ export interface CcLeadDiscoveryFilters {
   personaSegments?: CcPersona[];
 }
 
+/** Output of createCampaignSchema in lib/cc-research/schema.ts. */
+export interface CcCampaignInput {
+  title: string;
+  goal?: string;
+  state?: CcCampaignState;
+  slug?: string;
+  filters?: CcLeadDiscoveryFilters;
+  activeWeights?: Partial<CcICPWeights>;
+}
+
 export interface CcCampaign {
   id: string;
   slug: string;
@@ -230,6 +240,7 @@ export interface CcDashboardPayload {
     interviews: number;
     completed: number;
   };
+  feedbackEvents?: CcFeedbackEvent[];
 }
 
 export interface CcExportPack {
