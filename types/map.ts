@@ -169,6 +169,8 @@ export interface QuizQuestion {
   question_text: string;
   options: { option: string; text: string }[] | null; // jsonb
   correct_option: string | null;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export type ProgressStatus =
