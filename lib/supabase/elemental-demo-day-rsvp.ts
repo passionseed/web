@@ -325,7 +325,7 @@ export type SignResult = "ok" | "not_drawn" | "not_attending" | "not_invited";
  */
 export async function saveParentSignature(
   memberId: string,
-  input: { parentName: string; relationship: string; parentPhone: string; photoOk: boolean; strokes: unknown; mode: "in_person" | "link"; ip: string | null; userAgent: string | null },
+  input: { parentName: string; relationship: string; parentPhone: string; photoOk: boolean; strokes?: unknown; mode: "in_person" | "link"; ip: string | null; userAgent: string | null },
   now: Date = new Date(),
 ): Promise<SignResult> {
   const check = validateStrokes(input.strokes);

@@ -1410,7 +1410,7 @@ export const forkMapForTeam = async (
 export interface BatchMapUpdate {
   map: Partial<LearningMap>;
   nodes: {
-    create: Partial<MapNode>[];
+    create: (Partial<MapNode> & { temp_id?: string })[];
     update: (Partial<MapNode> & { id: string })[];
     delete: string[];
   };

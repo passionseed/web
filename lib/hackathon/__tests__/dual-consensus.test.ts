@@ -1,5 +1,6 @@
 /** @jest-environment node */
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { parseModelGrade, runDualGrade, type ModelGradeResult, type DualGradeOutcome } from "../dual-grade";
 import { persistDraft, type AiDraft } from "../ai-grader";
@@ -231,7 +232,7 @@ describe("persistDraft optimistic lock", () => {
     };
 
     // First call should succeed
-    const result1 = await persistDraft(client, {
+    const result1 = await persistDraft(client as unknown as SupabaseClient, {
       scope: "individual",
       submissionId: "sub-1",
       draft,
