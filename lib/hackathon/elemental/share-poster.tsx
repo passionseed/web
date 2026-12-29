@@ -6,7 +6,7 @@ import path from "node:path";
 
 import { ImageResponse } from "next/og";
 import QRCode from "qrcode";
-import sharp from "sharp";
+import sharp, { type OverlayOptions } from "sharp";
 
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
@@ -121,7 +121,7 @@ export const posterLabel = (code: string, kind: ShareKind = "student") => {
  * The sharer's QR code in the empty cream block, and their code under it,
  * right-aligned with it, in Space Mono (satori, so the font is the poster's).
  */
-async function codeLayers(base: PosterBase, code: string, kind: ShareKind, fonts: Pick<Assets, "mono" | "thai">): Promise<sharp.OverlayOptions[]> {
+async function codeLayers(base: PosterBase, code: string, kind: ShareKind, fonts: Pick<Assets, "mono" | "thai">): Promise<OverlayOptions[]> {
   const s = base.scale;
   const room = Math.round(base.qr.size * s);
   const qr = qrSvg(linkUrl(kind, code), room);
