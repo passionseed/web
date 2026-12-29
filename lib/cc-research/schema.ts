@@ -34,7 +34,7 @@ const campaignStateSchema: z.ZodType<CcCampaignState> = z.enum([
   "archived",
 ]);
 
-const filtersSchema: z.ZodType<CcLeadDiscoveryFilters> = z.object({
+const filtersSchema: z.ZodType<CcLeadDiscoveryFilters, z.ZodTypeDef, unknown> = z.object({
   geographies: z.array(z.string().trim().toLowerCase()).default([]).transform((values) =>
     values.filter((value) => value.length > 0)
   ),
