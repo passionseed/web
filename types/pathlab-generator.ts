@@ -1,19 +1,14 @@
 type PathLabGeneratorDifficulty = "beginner" | "intermediate" | "advanced";
 
-type PathLabContentType =
-  | "text"
-  | "video"
-  | "short_video"
-  | "canva_slide"
-  | "pdf"
-  | "image"
-  | "ai_chat"
-  | "npc_chat";
+// Mirrors contentItemSchema and assessmentSchema in lib/ai/pathlab-generator-schema.ts.
+type PathLabContentType = "text" | "video" | "pdf" | "image" | "resource_link";
 
 type PathLabAssessmentType =
   | "none"
   | "text_answer"
+  | "quiz"
   | "file_upload"
+  | "checklist"
   | "image_upload";
 
 interface PathLabLearningObjective {
