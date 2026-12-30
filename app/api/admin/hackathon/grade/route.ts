@@ -10,6 +10,10 @@ import { requireAdmin } from "@/lib/security/route-guards";
 
 export const runtime = "nodejs";
 
+const GEMINI_GRADER_ENABLED = false;
+const GRADER_OFF_MESSAGE =
+  "ปิดการให้คะแนนด้วย AI ไว้ชั่วคราว เพราะงานของนักเรียนอายุต่ำกว่า 18 ปีส่งไปที่ Gemini ไม่ได้ กรุณาให้คะแนนเอง";
+
 /**
  * Hosts the server is allowed to fetch grader attachments from.
  * Anything else (including RFC1918 / link-local / cloud-metadata IPs) is
@@ -62,6 +66,13 @@ export async function POST(req: Request) {
   try {
     const admin = await requireAdmin();
     if (!admin.ok) return admin.response;
+
+    // Turned off: this grader sends students' answers and files to Gemini, whose
+    // API terms forbid users under 18. Port it to lib/ai/modelRegistry before
+    // turning it back on.
+    if (!GEMINI_GRADER_ENABLED) {
+      return NextResponse.json({ error: GRADER_OFF_MESSAGE }, { status: 503 });
+    }
 
     const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
     if (!apiKey) {

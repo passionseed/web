@@ -6,6 +6,7 @@ import styles from "@/components/shift/shiftSub.module.css";
 import { TestimonialQuote } from "@/components/shift/TestimonialQuote";
 import { TestimonialReels } from "@/components/shift/TestimonialReels";
 import {
+  cohortDayCount,
   SHIFT_DAILY_SHOW,
   SHIFT_SDT,
   SHIFT_SKILL_CARDS,
@@ -118,7 +119,7 @@ export function RoundProblem() {
 
 export function RoundSchedule({ cohort }: { cohort: ShiftCohort }) {
   return (
-    <ShiftSection id="schedule" title="7 วัน วันละหนึ่งงาน">
+    <ShiftSection id="schedule" title={`${cohortDayCount(cohort)} วัน วันละหนึ่งงาน`}>
       <p className={styles.lede}>ทำวันละ 1 ถึง 2 ชั่วโมง ไม่ต้องลาเรียน ทุกวันมีของต้องส่ง</p>
       <ShiftRows
         rows={cohort.schedule.map((day) => ({
@@ -171,9 +172,9 @@ export function RoundTracks() {
   );
 }
 
-export function RoundDeliverables() {
+export function RoundDeliverables({ cohort }: { cohort: ShiftCohort }) {
   return (
-    <ShiftSection id="deliverables" title="ครบ 7 วัน คุณถือของ 3 ชิ้นนี้ออกไป">
+    <ShiftSection id="deliverables" title={`ครบ ${cohortDayCount(cohort)} วัน คุณถือของ 3 ชิ้นนี้ออกไป`}>
       <ShiftRows rows={SHIFT_DELIVERABLES.map((item) => ({ title: item.title, body: item.body }))} />
     </ShiftSection>
   );
