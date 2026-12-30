@@ -23,7 +23,7 @@ const baht = (amount: number) => `฿${amount.toLocaleString("en-US")}`;
 function OfferCard({ children }: { children: ReactNode }) {
   return (
     <div
-      className="rounded-2xl bg-[#14141c] px-5 py-4 text-left"
+      className="rounded-[var(--shift-card-radius,1rem)] bg-[var(--site-ink-raised,#14141c)] px-5 py-4 text-left"
     >
       {children}
     </div>

@@ -131,9 +131,10 @@ describe("SHIFT comment copy", () => {
   });
 
   it("sends the SHIFT[4] link up to its last day, then stops", () => {
-    expect(openShiftCommentCohort("2027-01-10")?.name).toBe("SHIFT[4]");
-    expect(shiftCommentDm("2027-01-10")).toContain("ปิดรับ อา. 10 ม.ค. รับแค่ 50 คน");
-    expect(shiftCommentDm("2027-01-11")).not.toContain("/shift/apply");
+    expect(openShiftCommentCohort("2027-01-11")?.name).toBe("SHIFT[4]");
+    expect(shiftCommentDm("2027-01-11")).toContain("เรียน 11–14 ม.ค. รับแค่ 50 คน");
+    expect(shiftCommentDm("2027-01-11")).not.toContain("ปิดรับ");
+    expect(shiftCommentDm("2027-01-12")).not.toContain("/shift/apply");
   });
 
   it("describes an earlier open round from that round's own fields", () => {

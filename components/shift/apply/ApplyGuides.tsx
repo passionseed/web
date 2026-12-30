@@ -13,6 +13,7 @@ import {
   pairPriceBaht,
   pairTotalDiscountBaht,
   priceLabel,
+  signupDateLabel,
   teamSizeLabel,
   type ShiftCohort,
 } from "@/lib/content/shift-cohort";
@@ -194,7 +195,7 @@ export function ClosedRoundNotice({
             {open.map((cohort) => (
               <ShiftAttributedLink key={cohort.round} href={cohort.applyUrl} className="site-button w-full sm:w-auto">
                 <span>
-                  สมัคร {cohort.name} · ปิดรับ {formatThaiDate(cohort.applyDeadline)}
+                  สมัคร {cohort.name} · {signupDateLabel(cohort)}
                 </span>
                 <ArrowRight size={18} aria-hidden="true" />
               </ShiftAttributedLink>

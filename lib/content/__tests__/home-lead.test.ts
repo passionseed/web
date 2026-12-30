@@ -22,10 +22,10 @@ describe("getHomeLead", () => {
     expect(lead.kind === "shift" && lead.cohort.round).toBe(3);
   });
 
-  it("sells SHIFT[4] through Sunday 10 Jan, then stops the moment sign-ups close", () => {
-    const lead = getHomeLead(new Date("2027-01-10T23:58:00+07:00"));
+  it("sells SHIFT[4] through Day 1, then stops the moment sign-ups close", () => {
+    const lead = getHomeLead(new Date("2027-01-11T23:58:00+07:00"));
     expect(lead.kind === "shift" && lead.cohort.round).toBe(4);
-    expect(getHomeLead(new Date("2027-01-11T00:01:00+07:00")).kind).not.toBe("shift");
+    expect(getHomeLead(new Date("2027-01-12T00:01:00+07:00")).kind).not.toBe("shift");
   });
 });
 

@@ -23,6 +23,10 @@ export interface ShiftCohort {
   priceBaht: number;
   /** Off each person's price when two friends apply together. Defaults to PAIR_DISCOUNT_BAHT. */
   pairDiscountBaht?: number;
+  /** No closing date is announced: pages and replies say the days it runs instead. */
+  hideDeadline?: boolean;
+  /** Dresses the round and apply pages like the round's poster. Unset: the plain site look. */
+  look?: "new-year";
   /** Struck-through anchor price. Null hides the anchor. */
   anchorPriceBaht: number | null;
   startDate: string;
@@ -322,10 +326,13 @@ export const SHIFT_COHORT_4: ShiftCohort = {
   seats: 50,
   priceBaht: 199,
   pairDiscountBaht: 50,
+  look: "new-year",
   anchorPriceBaht: null,
   startDate: "2027-01-11",
   endDate: "2027-01-14",
-  applyDeadline: "2027-01-10",
+  /** Open through Day 1. No closing date is announced (Angpao, 30 Dec 2026). */
+  applyDeadline: "2027-01-11",
+  hideDeadline: true,
   applyUrl: "/shift/apply?round=4",
   bannerSrc: "/shift/banners/shift-4.png",
   teamSize: { min: 1, max: 3 },
@@ -458,6 +465,17 @@ export function cohortPath(cohort: ShiftCohort): string {
 }
 
 export type CohortStatus = "open" | "closed" | "running" | "done";
+
+/**
+ * The date that asks people to act: "ปิดรับ ส. 7 พ.ย.", or "เรียน 11–14 ม.ค."
+ * for a round that announces no closing date.
+ */
+export function signupDateLabel(cohort: ShiftCohort, closes = "ปิดรับ", weekday = true): string {
+  if (!cohort.hideDeadline) return `${closes} ${formatThaiDate(cohort.applyDeadline, weekday)}`;
+  const sameMonth = cohort.startDate.slice(0, 7) === cohort.endDate.slice(0, 7);
+  const start = sameMonth ? Number(cohort.startDate.slice(8)) : `${formatThaiDate(cohort.startDate, false)} `;
+  return `เรียน ${start}–${sameMonth ? "" : " "}${formatThaiDate(cohort.endDate, false)}`;
+}
 
 /** Today as YYYY-MM-DD in Bangkok, the only calendar the cohorts run on. */
 export function bangkokToday(now: Date = new Date()): string {

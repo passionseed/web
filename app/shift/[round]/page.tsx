@@ -21,6 +21,7 @@ import {
   RoundVoices,
   RoundWhy,
 } from "@/components/shift/round/RoundSections";
+import { NewYearFacts, NewYearHero, newYearLook } from "@/components/shift/round/NewYearHero";
 import styles from "@/components/shift/shiftSub.module.css";
 import { SiteAnswers } from "@/components/site/SiteAnswers";
 import { SiteChrome } from "@/components/site/SiteChrome";
@@ -30,13 +31,13 @@ import {
   pairDiscountBaht,
   pairTotalDiscountBaht,
   SHIFT_COHORTS,
-  formatThaiDate,
   cohortDayCount,
   cohortPath,
   cohortStatus,
   formatThaiDateRange,
   getShiftCohort,
   priceLabel,
+  signupDateLabel,
   teamSizeLabel,
   type ShiftCohort,
 } from "@/lib/content/shift-cohort";
@@ -142,7 +143,7 @@ function HowToJoin({ cohort }: { cohort: ShiftCohort }) {
                 ]
               : []),
             {
-              title: `สมัคร 2 นาที · ปิด ${formatThaiDate(cohort.applyDeadline)}`,
+              title: `สมัคร 2 นาที · ${signupDateLabel(cohort, "ปิด")}`,
               body: "ตอบคำถามสั้นๆ เรื่องคณะเป้าหมายใน TCAS 1 และไอเดียโปรเจกต์ดิบที่อยากลองปั้น",
             },
           ]}
@@ -205,9 +206,25 @@ export default async function ShiftRoundPage({ params }: RoundParams) {
   const isOpen = cohortStatus(cohort) === "open";
   const faqs = buildFaqs(cohort);
   const shiftJsonLd = buildJsonLd(cohort, faqs);
+  const newYear = cohort.look === "new-year";
+  const join = (
+    <>
+      <div className={styles.actions}>
+        <ApplyButton cohort={cohort} location="hero">
+          จองที่นั่ง {cohort.name}
+        </ApplyButton>
+      </div>
+      {isOpen && (
+        <div className="mt-4">
+          <ShiftSeatsRemaining round={cohort.round} capacity={cohort.seats} />
+          <ShiftParentShare cohort={cohort} />
+        </div>
+      )}
+    </>
+  );
 
   return (
-    <SiteChrome src={`shift-${cohort.round}`} stars underNav>
+    <SiteChrome src={`shift-${cohort.round}`} stars={!newYear} underNav className={newYear ? newYearLook : ""}>
       <div className={styles.page} lang="th">
         <script
           type="application/ld+json"
@@ -217,41 +234,40 @@ export default async function ShiftRoundPage({ params }: RoundParams) {
         <MetaPixel pagePath={cohortPath(cohort)} viewContent={{ content_name: cohort.name }} />
 
         <main className="site-wrap">
-          <div className="site-first">
-            {cohort.bannerSrc && (
-              <div className={styles.picture}>
-                <Image
-                  src={staticFile(bannerPicture(cohort.bannerSrc))}
-                  alt={`โปสเตอร์ ${cohort.name}`}
-                  width={1200}
-                  height={630}
-                  sizes="(min-width: 1024px) 600px, 92vw"
-                  priority
-                />
-              </div>
-            )}
-            <div className="site-first-copy">
-              <h1 className="site-first-title">
-                <span className={styles.name}>{cohort.name}</span>
-                <span className={styles.pitch}>{cohortDayCount(cohort)} วัน ปั้น 1 โปรเจกต์จริง</span>
-              </h1>
-              <p className="site-first-line">
-                {formatThaiDateRange(cohort.startDate, cohort.endDate)}
-                {isOpen && ` · ปิดรับสมัคร ${formatThaiDate(cohort.applyDeadline)}`}
-              </p>
-              <div className={styles.actions}>
-                <ApplyButton cohort={cohort} location="hero">
-                  จองที่นั่ง {cohort.name}
-                </ApplyButton>
-              </div>
-              {isOpen && (
-                <div className="mt-4">
-                  <ShiftSeatsRemaining round={cohort.round} capacity={cohort.seats} />
-                  <ShiftParentShare cohort={cohort} />
+          {newYear ? (
+            <>
+              <NewYearHero cohort={cohort} />
+              <NewYearFacts cohort={cohort} open={isOpen}>
+                {join}
+              </NewYearFacts>
+            </>
+          ) : (
+            <div className="site-first">
+              {cohort.bannerSrc && (
+                <div className={styles.picture}>
+                  <Image
+                    src={staticFile(bannerPicture(cohort.bannerSrc))}
+                    alt={`โปสเตอร์ ${cohort.name}`}
+                    width={1200}
+                    height={630}
+                    sizes="(min-width: 1024px) 600px, 92vw"
+                    priority
+                  />
                 </div>
               )}
+              <div className="site-first-copy">
+                <h1 className="site-first-title">
+                  <span className={styles.name}>{cohort.name}</span>
+                  <span className={styles.pitch}>{cohortDayCount(cohort)} วัน ปั้น 1 โปรเจกต์จริง</span>
+                </h1>
+                <p className="site-first-line">
+                  {formatThaiDateRange(cohort.startDate, cohort.endDate)}
+                  {isOpen && ` · ${signupDateLabel(cohort, "ปิดรับสมัคร")}`}
+                </p>
+                {join}
+              </div>
             </div>
-          </div>
+          )}
 
           <RoundFacts cohort={cohort} />
           <RoundShowcase cohort={cohort} />

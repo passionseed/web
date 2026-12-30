@@ -515,8 +515,8 @@ describe("SHIFT snapshot", () => {
       daysToDeadline: daysToDeadline(open, "2026-10-26"),
     });
     expect(daysToDeadline(open, open.applyDeadline)).toBe(0);
-    // SHIFT[4] stops taking applications the night before Day 1, so it runs from the day after.
-    const afterDeadline = "2027-01-11";
+    // SHIFT[4] takes applications through Day 1, so it runs from the day after.
+    const afterDeadline = "2027-01-12";
     const running = focusCohort(afterDeadline);
     expect(running.name).toBe("SHIFT[4]");
     expect(cohortFacts(running, afterDeadline)).toMatchObject({ status: "running", daysToDeadline: null });
