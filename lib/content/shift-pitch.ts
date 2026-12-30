@@ -37,12 +37,20 @@ export const SHIFT_DELIVERABLES: {
 /** The same three in a few words, for /shift: a student reads these, not the bodies above. */
 export const SHIFT_GETS = ["โปรเจกต์จริงที่คนนอกได้ลองใช้", "บันทึกจุดพังและสิ่งที่แก้", "พอร์ต 1 หน้าสำหรับ TCAS 1"];
 
+/** What the FAQ reads off a round. */
+type FaqCohort = Pick<ShiftCohort, "testerTarget" | "schedule">;
+
+/** A round that never touches Saturday or Sunday must not say it does. */
+function hasWeekend(cohort: FaqCohort): boolean {
+  return cohort.schedule.some((d) => [0, 6].includes(new Date(`${d.date}T00:00:00Z`).getUTCDay()));
+}
+
 /** /shift shows the questions that stop someone signing up; each round's page has them all. */
-export function shortShiftFaqs(cohort: Pick<ShiftCohort, "testerTarget">) {
+export function shortShiftFaqs(cohort: FaqCohort) {
   return buildShiftFaqs(cohort).filter((faq) => faq.short);
 }
 
-export function buildShiftFaqs(cohort: Pick<ShiftCohort, "testerTarget">): { q: string; a: string; short?: boolean }[] {
+export function buildShiftFaqs(cohort: FaqCohort): { q: string; a: string; short?: boolean }[] {
   return [
     {
       q: "ทำไมใบเซอร์ค่าย 1 วันถึงไม่พอสำหรับ TCAS 1 อีกต่อไป?",
@@ -54,7 +62,7 @@ export function buildShiftFaqs(cohort: Pick<ShiftCohort, "testerTarget">): { q: 
     },
     {
       short: true,
-      q: "เด็ก ม.ปลาย จะหาคนนอกมาลองใช้ใน 7 วันได้อย่างไร?",
+      q: `เด็ก ม.ปลาย จะหาคนนอกมาลองใช้ใน ${cohort.schedule.length} วันได้อย่างไร?`,
       a: `Day 1 ทุกคนเขียนชื่อคนจริง ${cohort.testerTarget} คนที่น่าจะเจอปัญหานี้ แล้วทักตรงทีละคน ไม่ใช่โพสต์ลงสตอรี่เพื่อนสนิทแล้วรอ ก่อนโพสต์ในกลุ่ม เพื่อนในทีมช่วยอ่านให้ก่อนว่าคนอ่านรู้ไหมว่าต้องทำอะไร ของที่ตัดเหลือ 1 จอ 1 แอ็กชัน ทำให้คนลองได้ในไม่กี่นาที ได้ไม่ครบก็ไม่เป็นไร จำนวนจริงพร้อมเหตุผลคือข้อมูลในบันทึกจุดพัง`,
     },
     {
@@ -70,7 +78,7 @@ export function buildShiftFaqs(cohort: Pick<ShiftCohort, "testerTarget">): { q: 
     {
       short: true,
       q: "เวลาจัดกิจกรรมเป็นยังไง กระทบเวลาเรียนไหม?",
-      a: "เป็น Hybrid Sprint ออนไลน์บน Discord ใช้เวลาช่วงเย็นและเสาร์-อาทิตย์ ไม่กระทบการเรียนปกติ",
+      a: `เป็น Hybrid Sprint ออนไลน์บน Discord ใช้เวลาช่วงเย็น${hasWeekend(cohort) ? "และเสาร์-อาทิตย์" : ""} ไม่กระทบการเรียนปกติ`,
     },
   ];
 }

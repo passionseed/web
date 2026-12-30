@@ -439,7 +439,7 @@ export function ShiftApplyForm({
             type="checkbox"
             checked={Boolean(values.consent)}
             onChange={(e) => set("consent", e.target.checked as true)}
-            className="mt-1 h-5 w-5 shrink-0 accent-[#9ebcff]"
+            className="mt-1 h-5 w-5 shrink-0 accent-[var(--site-accent,#9ebcff)]"
           />
           อ่านแล้วว่าข้อมูลไปไหนบ้าง และยินยอมให้ PassionSeed ใช้ข้อมูลนี้เพื่อคัดเลือก
           ติดต่อ และดูแลเรื่อง SHIFT ตามที่แจ้งไว้ด้านบน
