@@ -190,7 +190,7 @@
     "tiptap-markdown": "^0.8.10",
     "umap-js": "^1.4.0",
     "unrs-resolver": "^1.13.0",
-    "vaul": "^0.9.9",
+    "vaul": "^1.1.2",
     "web-push": "^3.6.7",
     "zod": "^3.25.76"
   },
