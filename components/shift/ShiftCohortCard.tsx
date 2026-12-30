@@ -10,6 +10,7 @@ import {
   cohortPath,
   formatThaiDate,
   priceLabel,
+  signupDateLabel,
   type CohortStatus,
   type ShiftCohort,
 } from "@/lib/content/shift-cohort";
@@ -67,7 +68,7 @@ export function ShiftOpenRound({ cohort }: { cohort: ShiftCohort }) {
         </div>
         <RoundFacts cohort={cohort} />
         <div className={styles.availability}>
-          <p>สมัครภายใน {formatThaiDate(cohort.applyDeadline, false)}</p>
+          <p>{signupDateLabel(cohort, "สมัครภายใน", false)}</p>
           <ShiftSeatsRemaining round={cohort.round} capacity={cohort.seats} />
         </div>
         <div className={styles.roundActions}>
