@@ -11,7 +11,7 @@ import {
   SHIFT_COHORTS,
   bangkokToday,
   cohortStatus,
-  formatThaiDate,
+  signupDateLabel,
   type ShiftCohort,
 } from "@/lib/content/shift-cohort";
 
@@ -40,7 +40,7 @@ export function shiftApplyUrl(cohort: ShiftCohort, utmSource: string): string {
 }
 
 function deadlineLine(cohort: ShiftCohort): string {
-  return `กรอก 2 นาที ปิดรับ ${formatThaiDate(cohort.applyDeadline)} รับแค่ ${cohort.seats} คน`;
+  return `กรอก 2 นาที ${signupDateLabel(cohort)} รับแค่ ${cohort.seats} คน`;
 }
 
 /** Private reply (DM) for an open round. Callers must pass that open cohort. */
