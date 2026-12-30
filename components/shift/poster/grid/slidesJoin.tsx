@@ -1,7 +1,7 @@
 import QRCode from "react-qr-code";
 
 import {
-  PAIR_DISCOUNT_BAHT,
+  pairDiscountBaht,
   SHIFT_COHORT,
   SHIFT_PAYMENT,
   formatThaiDate,
@@ -48,7 +48,7 @@ export function faqItems(cohort: ShiftCohort = COHORT) {
       a: "ได้ มีแค่ปัญหาที่เจอเองก็พอ วันแรกช่วยกันล็อกโจทย์",
     },
     ...(pair !== null
-      ? [{ q: "ชวนเพื่อนมาด้วย ลดไหม?", a: `มา 2 คน จ่ายคนละ ${baht(pair)} (ลดคนละ ${baht(PAIR_DISCOUNT_BAHT)})` }]
+      ? [{ q: "ชวนเพื่อนมาด้วย ลดไหม?", a: `มา 2 คน จ่ายคนละ ${baht(pair)} (ลดคนละ ${baht(pairDiscountBaht(cohort))})` }]
       : []),
   ];
 }

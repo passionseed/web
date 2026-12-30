@@ -1,0 +1,307 @@
+/* SHIFT[4]'s pages in its poster's look: New Year night over a pixel city,
+   the student in a party hat on the balcony, the checklist, then the details
+   in the dark band below. Colours are read off the poster and set through the
+   site's variables, so every shared part follows.
+   Pictures: scripts/render-shift-new-year.ts, one image pixel per grid cell. */
+
+.look {
+  --ny-ink: #172937;
+  --ny-night: #0c132e;
+  --ny-orange: #f07a27;
+  --ny-yellow: #ffd46e;
+  --ny-pink: #cf1c7c;
+  --ny-cream: #f8f4ec;
+  --ny-shadow: #0a1022;
+
+  --site-ink: var(--ny-ink);
+  --site-ink-raised: #213a4c;
+  --site-raised: #2c4a5e;
+  --site-panel: #213a4c;
+  --site-paper: var(--ny-cream);
+  --site-secondary: #d3dbdc;
+  --site-muted: #a9bcc5;
+  --site-hair: rgb(248 244 236 / 0.16);
+  --site-accent: var(--ny-yellow);
+  --site-accent-ink: var(--ny-ink);
+  --site-rim: var(--ny-yellow);
+  --site-font-display: var(--font-kodchasan), var(--font-high-anuphan), sans-serif;
+}
+/* The parts under /shift read these; .page sets them, so go one deeper. */
+.look :global(#site-content) > div {
+  --shift-accent2: #ff9cc8; /* errors, the poster's pink lightened to read on the band */
+  --shift-card-radius: 0;
+  --shift-chip-radius: 0;
+  --shift-chip-shadow: 4px 4px 0 0 var(--ny-pink);
+}
+
+/* ---------- Pixel buttons: orange, square, corners stepped by one cell ---------- */
+
+.look :global(#site-content .shift-button.site-lead),
+.look :global(#site-content .site-button) {
+  --c: var(--ny-orange);
+  /* The corners reach 4 px past the box. The top margin stays the page's own. */
+  margin-inline: 4px;
+  margin-bottom: 4px;
+  border-radius: 0;
+  font-family: var(--site-font-display);
+  font-weight: 700;
+  color: var(--ny-ink);
+  background: var(--c);
+  box-shadow: 0 -4px 0 0 var(--c), 0 4px 0 0 var(--c), -4px 0 0 0 var(--c), 4px 0 0 0 var(--c);
+  /* Colour flips at once, so the stepped edge never lags behind the face. */
+  transition: transform 0.18s var(--site-press);
+}
+@media (max-width: 639px) {
+  .look :global(#site-content .shift-button.site-lead.w-full),
+  .look :global(#site-content .site-button.w-full) {
+    width: calc(100% - 8px);
+  }
+}
+@media (hover: hover) {
+  .look :global(#site-content .shift-button.site-lead:hover),
+  .look :global(#site-content .site-button:hover) {
+    --c: var(--ny-yellow);
+    color: var(--ny-ink);
+    background: var(--c);
+  }
+}
+.look :global(#site-content .shift-button.site-lead:focus-visible),
+.look :global(#site-content .site-button:focus-visible) {
+  outline-offset: 7px;
+}
+
+/* ---------- First screen ---------- */
+
+.hero {
+  --cell: 3px;
+  position: relative;
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  overflow: hidden;
+  padding: 80px 20px calc(24 * var(--cell));
+  color: var(--ny-cream);
+  background: var(--ny-night);
+}
+.city,
+.rail,
+.student,
+.pot {
+  position: absolute;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.city {
+  inset: auto 0 0;
+  height: calc(112 * var(--cell));
+  background: var(--ny-city-phone) center bottom / calc(280 * var(--cell)) auto repeat-x;
+}
+.rail {
+  z-index: 1;
+  inset: auto 0 0;
+  height: calc(24 * var(--cell));
+  background: var(--ny-rail) center bottom / calc(36 * var(--cell)) auto repeat-x;
+}
+.student {
+  bottom: calc(5 * var(--cell));
+  left: calc(50% + 22 * var(--cell));
+  width: calc(36 * var(--cell));
+  max-width: none;
+  height: auto;
+}
+.pot {
+  display: none;
+}
+.words {
+  position: relative;
+  max-width: calc(var(--site-max) - 40px);
+  margin-inline: auto;
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  font-family: var(--font-tiny5), monospace;
+  font-weight: 400;
+  line-height: 1;
+}
+.name {
+  font-size: 2.75rem;
+}
+.dates {
+  font-size: 1.25rem;
+  letter-spacing: 0.08em;
+}
+.title {
+  margin-top: 16px;
+  font-family: var(--site-font-display);
+  font-size: clamp(30px, 9.1vw, 44px);
+  font-weight: 700;
+  line-height: 1.4;
+  text-shadow: 3px 3px 0 var(--ny-shadow);
+}
+.title > span {
+  display: block;
+  white-space: nowrap;
+}
+.title > span + span {
+  color: var(--ny-yellow);
+}
+
+/* The checklist, clipped to the wire, standing on the railing. */
+.list {
+  position: relative;
+  width: calc(50vw - 14px);
+  max-width: 232px;
+  margin-top: 40px;
+  padding: 16px 10px 14px 12px;
+  font-family: var(--site-font-display);
+  font-size: clamp(13px, 3.7vw, 16px);
+  font-weight: 600;
+  color: var(--ny-ink);
+  background: var(--ny-cream);
+  border-top: 4px solid #e6dbc8;
+  box-shadow: 6px 6px 0 0 var(--ny-shadow);
+}
+.list::before,
+.list::after {
+  content: "";
+  position: absolute;
+  top: -12px;
+  width: 9px;
+  height: 15px;
+  background: var(--ny-orange);
+}
+.list::before {
+  left: 16%;
+}
+.list::after {
+  right: 16%;
+}
+.list > p {
+  font-size: 1.1em;
+  font-weight: 700;
+}
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.list li::before {
+  content: "";
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border: 2px solid #99a3ab;
+}
+.list s {
+  color: #5f6b75;
+  text-decoration: line-through 2px #ad456b;
+}
+.list li:last-child::before {
+  border-color: #b34d20;
+}
+.list strong {
+  padding-inline: 5px;
+  font-weight: 700;
+  background: var(--ny-yellow);
+}
+
+@media (min-width: 768px) {
+  .hero {
+    --cell: 5px;
+    padding-top: 104px;
+  }
+  .city {
+    background-image: var(--ny-city-wide);
+    background-size: calc(480 * var(--cell)) auto;
+  }
+  .student {
+    left: min(calc(50% + 44 * var(--cell)), calc(100% - 42 * var(--cell)));
+  }
+  .name {
+    font-size: 4rem;
+  }
+  .dates {
+    font-size: 1.75rem;
+  }
+  .title {
+    font-size: 60px;
+    line-height: 1.35;
+    text-shadow: 5px 5px 0 var(--ny-shadow);
+  }
+  .list {
+    width: 350px;
+    max-width: none;
+    margin-top: 44px;
+    padding: 20px 24px 22px;
+    font-size: 21px;
+    border-top-width: 6px;
+    box-shadow: 10px 10px 0 0 var(--ny-shadow);
+  }
+  .list::before,
+  .list::after {
+    top: -20px;
+    width: 15px;
+    height: 25px;
+  }
+  .list li {
+    gap: 12px;
+  }
+  .list li::before {
+    border-width: 4px;
+  }
+}
+@media (min-width: 1024px) {
+  .pot {
+    display: block;
+    bottom: calc(24 * var(--cell));
+    left: calc(50% + 86 * var(--cell));
+    width: calc(14 * var(--cell));
+    max-width: none;
+    height: auto;
+  }
+}
+
+/* ---------- The poster's dark band ---------- */
+
+.facts {
+  padding-top: 20px;
+  line-height: 1.7;
+}
+.time {
+  white-space: nowrap;
+}
+.who {
+  font-family: var(--site-font-display);
+  font-size: clamp(23px, 6.4vw, 32px);
+  font-weight: 700;
+  line-height: 1.45;
+}
+.offer strong {
+  font-family: var(--site-font-display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ny-yellow);
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.tags > li {
+  padding: 2px 10px;
+  font-family: var(--site-font-display);
+  font-weight: 700;
+  color: var(--ny-ink);
+  background: var(--ny-yellow);
+}
+.tags > li.when {
+  color: #fff;
+  background: var(--ny-pink);
+}
