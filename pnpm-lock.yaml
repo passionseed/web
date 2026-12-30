@@ -208,8 +208,8 @@ importers:
         specifier: 4.1.0
         version: 4.1.0
       diff:
-        specifier: ^8.0.3
-        version: 8.0.3
+        specifier: ^10.0.1
+        version: 10.0.1
       discord.js:
         specifier: ^14.28.1
         version: 14.28.1
@@ -5187,12 +5187,11 @@ packages:
   didyoumean@1.2.2:
     resolution: {integrity: sha512-gxtyfqMg7GKyhQmb056K7M3xszy/myH8w+B4RT+QXBQsvAOdc3XymqDDPHx1BgPgsdAA5SIifona89YtRATDzw==}
 
+  diff@10.0.1:
+    resolution: {integrity: sha512-fWUzbsVHDNoW/++dd0s3nrRiidk2uU12VJYV+km5D1KrDmYeBytG2aNcdHQqB/M2dHGBtrKAV2/sFVCvk1392w==}
+
   diff@4.0.4:
     resolution: {integrity: sha512-X07nttJQkwkfKfvTPG/KSnE2OMdcUCao6+eXF3wmnIQRn2aPAHH3VxDbDOdegkd6JbPsXqShpvEOHfAT+nCNwQ==}
-    engines: {node: '>=0.3.1'}
-
-  diff@8.0.3:
-    resolution: {integrity: sha512-qejHi7bcSD4hQAZE0tNAawRK1ZtafHDmMTMkrrIGgSLl7hTnQHmKCeB45xAcbfTqK2zowkM3j3bHt/4b/ARbYQ==}
     engines: {node: '>=0.3.1'}
 
   dijkstrajs@1.0.3:
@@ -12875,10 +12874,10 @@ snapshots:
 
   didyoumean@1.2.2: {}
 
+  diff@10.0.1: {}
+
   diff@4.0.4:
     optional: true
-
-  diff@8.0.3: {}
 
   dijkstrajs@1.0.3: {}
 
