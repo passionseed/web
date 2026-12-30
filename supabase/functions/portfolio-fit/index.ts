@@ -8,6 +8,7 @@ const CORS = {
 };
 
 const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY")!;
+const PORTFOLIO_FIT_ENABLED: boolean = false;
 const SCORE_VERSION = 1;
 const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
 
@@ -514,6 +515,11 @@ async function handleDiscover(req: Request): Promise<Response> {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  // Turned off: this sends a student's portfolio to Gemini, whose API terms
+  // forbid users under 18. Port it to a provider that allows minors first.
+  if (PORTFOLIO_FIT_ENABLED === false) {
+    return json({ error: "ระบบประเมินพอร์ตด้วย AI ปิดไว้ชั่วคราว" }, 503);
+  }
 
   const url = new URL(req.url);
 
