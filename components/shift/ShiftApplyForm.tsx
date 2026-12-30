@@ -14,6 +14,7 @@ import {
 import { PdpaNotice } from "@/components/shift/consent/PdpaNotice";
 import { SHIFT_NOTICE, applicantNeedsParent } from "@/lib/shift/parentConsent";
 
+import { useReportApplied } from "./apply/ApplyStage";
 import { ShiftApplyDone } from "./apply/ShiftApplyDone";
 import { ChoiceChips, INPUT, Question } from "./form/ShiftQuestion";
 import {
@@ -145,6 +146,7 @@ export function ShiftApplyForm({
   const [status, setStatus] = useState<Status>("idle");
   const [submitted, setSubmitted] = useState<SubmittedApplication | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  useReportApplied(submitted !== null);
   // Under 20 (or no valid birth date yet) the parent question shows. PDPA s.20.
   const needsParent = applicantNeedsParent(values.birthDate);
 
@@ -439,7 +441,7 @@ export function ShiftApplyForm({
             type="checkbox"
             checked={Boolean(values.consent)}
             onChange={(e) => set("consent", e.target.checked as true)}
-            className="mt-1 h-5 w-5 shrink-0 accent-[#9ebcff]"
+            className="mt-1 h-5 w-5 shrink-0 accent-[var(--site-accent,#9ebcff)]"
           />
           อ่านแล้วว่าข้อมูลไปไหนบ้าง และยินยอมให้ PassionSeed ใช้ข้อมูลนี้เพื่อคัดเลือก
           ติดต่อ และดูแลเรื่อง SHIFT ตามที่แจ้งไว้ด้านบน
