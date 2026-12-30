@@ -7,7 +7,7 @@
 interface ShiftDay {
   /** ISO date, used for ordering and for the machine-readable schedule. */
   date: string;
-  /** Day number inside the 7-day sprint. */
+  /** Day number inside the sprint. */
   day: number;
   label: string;
   title: string;
@@ -21,6 +21,12 @@ export interface ShiftCohort {
   name: string;
   seats: number;
   priceBaht: number;
+  /** Off each person's price when two friends apply together. Defaults to PAIR_DISCOUNT_BAHT. */
+  pairDiscountBaht?: number;
+  /** No closing date is announced: pages and replies say the days it runs instead. */
+  hideDeadline?: boolean;
+  /** Dresses the round and apply pages like the round's poster. Unset: the plain site look. */
+  look?: "new-year";
   /** Struck-through anchor price. Null hides the anchor. */
   anchorPriceBaht: number | null;
   startDate: string;
@@ -309,6 +315,63 @@ export const SHIFT_COHORT_3: ShiftCohort = {
   applyPreviewSrc: "/shift/banners/shift-3-apply-halloween.png",
 };
 
+/**
+ * SHIFT[4]: Mon 11 to Thu 14 Jan 2027, the first 4-day round. Dates, price,
+ * pair price and seats: Linear PS-345 (Angpao, 19 Dec 2026). The day plan is
+ * the 7-day one folded into 4 and waits for the host's curriculum (PS-334).
+ */
+export const SHIFT_COHORT_4: ShiftCohort = {
+  round: 4,
+  name: "SHIFT[4]",
+  seats: 50,
+  priceBaht: 199,
+  pairDiscountBaht: 50,
+  look: "new-year",
+  anchorPriceBaht: null,
+  startDate: "2027-01-11",
+  endDate: "2027-01-14",
+  /** Open through Day 1. No closing date is announced (Angpao, 30 Dec 2026). */
+  applyDeadline: "2027-01-11",
+  hideDeadline: true,
+  applyUrl: "/shift/apply?round=4",
+  bannerSrc: "/shift/banners/shift-4.png",
+  teamSize: { min: 1, max: 3 },
+  /** Same as the refund steps ask for: 3 people outside the round. */
+  testerTarget: 3,
+  sessionTime: "19:00–21:00",
+  firstMeetDate: "2027-01-11",
+  schedule: [
+    {
+      date: "2027-01-11",
+      day: 1,
+      label: "Scope Lock",
+      title: "เลือกโจทย์เดียว แล้วคุยกับคนที่เจอปัญหาจริง",
+      detail: "ตัดให้เหลือปัญหาเดียวกับคนใช้กลุ่มเดียว แล้วถามคนที่เจอปัญหานี้ 3 คน จดคำตอบเป็นคำพูดของเขา",
+    },
+    {
+      date: "2027-01-12",
+      day: 2,
+      label: "Build Fast",
+      title: "สร้างของที่ใช้ได้ ไม่ต้องสวย",
+      detail: "zero-code, hardware หรือกระดาษก็ได้ ขอแค่คนนอกกดใช้ได้จริงภายในวันพรุ่งนี้",
+    },
+    {
+      date: "2027-01-13",
+      day: 3,
+      label: "Ship to Strangers",
+      title: "ให้คนนอกลองใช้ แล้วแก้",
+      detail: "ให้คนนอกรุ่น 3 คนลองใช้ จดว่าเขาติดตรงไหน แล้วแก้อย่างน้อย 1 อย่างจากสิ่งที่เขาบอก",
+    },
+    {
+      date: "2027-01-14",
+      day: 4,
+      label: "Demo Day",
+      title: "โชว์ให้ทุกคนดู แล้วเล่าว่าเราเรียนรู้อะไร",
+      detail: "เดโมของจริงต่อหน้าทั้งรุ่น เล่าจุดพัง สิ่งที่เปลี่ยน และสิ่งที่ได้เรียนรู้ แล้วสรุปเป็นพอร์ต 1 หน้า",
+    },
+  ],
+};
+
 /** The round the printed posters are promoting right now. */
 export const POSTER_COHORT = SHIFT_COHORT_3;
 
@@ -318,6 +381,7 @@ export const SHIFT_COHORTS: ShiftCohort[] = [
   SHIFT_COHORT,
   SHIFT_COHORT_2,
   SHIFT_COHORT_3,
+  SHIFT_COHORT_4,
 ];
 
 export function getShiftCohort(round: number): ShiftCohort | undefined {
@@ -353,15 +417,22 @@ export function getAvailableCohorts(): ShiftCohort[] {
   return SHIFT_COHORTS.filter((c) => !c.completed && cohortStatus(c) !== "done");
 }
 
-/** Off each person's price when two friends apply together. */
-export const PAIR_DISCOUNT_BAHT = 100;
+/** Off each person's price when two friends apply together, unless the round sets its own. */
+const PAIR_DISCOUNT_BAHT = 100;
 
-/** What a pair saves together (฿200): the number the bring-a-friend offer leads with. */
-export const PAIR_TOTAL_DISCOUNT_BAHT = PAIR_DISCOUNT_BAHT * 2;
+/** Off each person's price in a pair, for this round. */
+export function pairDiscountBaht(cohort: ShiftCohort): number {
+  return cohort.pairDiscountBaht ?? PAIR_DISCOUNT_BAHT;
+}
+
+/** What a pair saves together: the number the bring-a-friend offer leads with. */
+export function pairTotalDiscountBaht(cohort: ShiftCohort): number {
+  return pairDiscountBaht(cohort) * 2;
+}
 
 /** Per-person price for a pair of friends, or null for a free round. */
 export function pairPriceBaht(cohort: ShiftCohort): number | null {
-  return cohort.priceBaht > 0 ? cohort.priceBaht - PAIR_DISCOUNT_BAHT : null;
+  return cohort.priceBaht > 0 ? cohort.priceBaht - pairDiscountBaht(cohort) : null;
 }
 
 /**
@@ -394,6 +465,17 @@ export function cohortPath(cohort: ShiftCohort): string {
 }
 
 export type CohortStatus = "open" | "closed" | "running" | "done";
+
+/**
+ * The date that asks people to act: "ปิดรับ ส. 7 พ.ย.", or "เรียน 11–14 ม.ค."
+ * for a round that announces no closing date.
+ */
+export function signupDateLabel(cohort: ShiftCohort, closes = "ปิดรับ", weekday = true): string {
+  if (!cohort.hideDeadline) return `${closes} ${formatThaiDate(cohort.applyDeadline, weekday)}`;
+  const sameMonth = cohort.startDate.slice(0, 7) === cohort.endDate.slice(0, 7);
+  const start = sameMonth ? Number(cohort.startDate.slice(8)) : `${formatThaiDate(cohort.startDate, false)} `;
+  return `เรียน ${start}–${sameMonth ? "" : " "}${formatThaiDate(cohort.endDate, false)}`;
+}
 
 /** Today as YYYY-MM-DD in Bangkok, the only calendar the cohorts run on. */
 export function bangkokToday(now: Date = new Date()): string {
