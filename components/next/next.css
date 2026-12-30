@@ -1,0 +1,374 @@
+/*
+ * The look of /next. Everything is scoped to .nx (sheets carry .nx too, because they render at the end of the page).
+ *
+ * The town is where the colour lives. The pages around it are calm: one near-black ground, off-white words,
+ * one surface at a time. No box inside a box, no coloured edges, no small labels above headings, no glow.
+ * Things a person wrote or made (a sign, a sketch, the record) sit on cream paper: .nx-paper.
+ */
+.nx {
+  --nx-ground: #141210;
+  --nx-raised: #1f1c19;
+  --nx-raised-2: #2b2723;
+  --nx-text: #f5f0e7;
+  --nx-soft: #b8aea1;
+  --nx-line: rgba(245, 240, 231, 0.14);
+  --nx-paper: #f3ebdc;
+  --nx-ink: #1d1916;
+  --nx-ink-soft: #655a4e;
+  --nx-ink-line: rgba(29, 25, 22, 0.18);
+  --nx-stop: #e58a78;
+  --nx-radius: 12px;
+  --nx-out: cubic-bezier(0.2, 0.8, 0.25, 1);
+  --nx-dock: 64px;
+  color: var(--nx-text);
+  font-family: var(--font-bai-jamjuree), var(--font-libre-franklin), sans-serif;
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-tap-highlight-color: transparent;
+}
+.nx *,
+.nx *::before,
+.nx *::after {
+  box-sizing: border-box;
+}
+.nx-root {
+  min-height: 100dvh;
+  background: var(--nx-ground);
+}
+
+/* Words */
+.nx h1,
+.nx h2,
+.nx h3,
+.nx-title {
+  font-family: var(--font-kodchasan), var(--font-bai-jamjuree), sans-serif;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+.nx h1,
+.nx-title {
+  font-size: 28px;
+  line-height: 1.4;
+}
+.nx h2 {
+  font-size: 21px;
+  line-height: 1.45;
+}
+.nx h3 {
+  font-size: 18px;
+  line-height: 1.5;
+}
+.nx-soft {
+  color: var(--nx-soft);
+}
+.nx-small {
+  font-size: 15px;
+  line-height: 1.55;
+}
+.nx-hand {
+  font-family: var(--font-iannnnn-cow), var(--font-bai-jamjuree), sans-serif;
+  font-size: 1.35em;
+  line-height: 1.5;
+}
+
+/* A page inside the town: one column, room for the bar at the bottom */
+.nx-page {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 20px calc(var(--nx-dock) + 112px + env(safe-area-inset-bottom));
+}
+.nx-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.nx-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.nx-rule {
+  height: 1px;
+  border: 0;
+  margin: 24px 0;
+  background: var(--nx-line);
+}
+
+/* Buttons. The main one is off-white; there is one per screen. */
+.nx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: var(--nx-radius);
+  background: var(--nx-text);
+  color: var(--nx-ink);
+  font: 600 17px/1.4 var(--font-bai-jamjuree), sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 160ms var(--nx-out), opacity 160ms linear, background-color 160ms linear;
+}
+.nx-btn:active {
+  transform: scale(0.97);
+}
+.nx-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
+}
+.nx-btn--quiet {
+  background: var(--nx-raised-2);
+  color: var(--nx-text);
+}
+.nx-btn--plain {
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.nx-btn--ink {
+  background: var(--nx-ink);
+  color: var(--nx-paper);
+}
+.nx-btn--wide {
+  width: 100%;
+}
+
+/* A choice you tap: a word on a surface that fills when it's picked */
+.nx-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--nx-radius);
+  background: var(--nx-raised);
+  color: var(--nx-text);
+  font: 500 17px/1.5 var(--font-bai-jamjuree), sans-serif;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 160ms var(--nx-out), background-color 160ms linear, color 160ms linear;
+}
+.nx-choice:active {
+  transform: scale(0.985);
+}
+.nx-choice[aria-pressed="true"],
+.nx-choice[aria-checked="true"] {
+  background: var(--nx-text);
+  color: var(--nx-ink);
+}
+
+.nx-input {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--nx-radius);
+  background: var(--nx-raised);
+  color: var(--nx-text);
+  font: 500 17px/1.6 var(--font-bai-jamjuree), sans-serif;
+  outline: none;
+  resize: none;
+}
+.nx-input::placeholder {
+  color: var(--nx-soft);
+  opacity: 1;
+}
+
+/* Paper: only for things a person wrote or made */
+.nx-paper {
+  background: var(--nx-paper);
+  color: var(--nx-ink);
+  border-radius: 4px;
+}
+.nx-paper .nx-soft {
+  color: var(--nx-ink-soft);
+}
+
+.nx :focus-visible,
+.nx:focus-visible {
+  outline: 3px solid var(--nx-text);
+  outline-offset: 3px;
+}
+.nx-paper :focus-visible {
+  outline-color: var(--nx-ink);
+}
+
+/* Coming in: a short rise, once */
+@keyframes nx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.nx-rise {
+  animation: nx-rise 420ms var(--nx-out) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+/* The bar at the bottom: where you can go, and who you are. Fully opaque on purpose. */
+.nx-dock {
+  position: fixed;
+  z-index: 40;
+  inset: auto 0 0;
+  background: rgb(20, 18, 16);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.nx-dock__row {
+  display: flex;
+  align-items: stretch;
+  max-width: 560px;
+  height: var(--nx-dock);
+  margin: 0 auto;
+  padding: 0 8px;
+}
+.nx-dock__link,
+.nx-dock__me {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--nx-soft);
+  font: 500 16px/1.4 var(--font-bai-jamjuree), sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 160ms linear, transform 160ms var(--nx-out);
+}
+.nx-dock__link:active,
+.nx-dock__me:active {
+  transform: scale(0.95);
+}
+.nx-dock__link[aria-current="page"] {
+  color: var(--nx-text);
+  font-weight: 600;
+}
+.nx-dock__me {
+  flex: 1.6;
+  color: var(--nx-text);
+  white-space: nowrap;
+}
+.nx-dock__link {
+  white-space: nowrap;
+}
+
+/* The one thing waiting, just above the bar */
+.nx-turn {
+  position: fixed;
+  z-index: 39;
+  inset: auto 0 calc(var(--nx-dock) + env(safe-area-inset-bottom));
+  background: rgb(31, 28, 25);
+  animation: nx-turn-in 360ms var(--nx-out);
+}
+@keyframes nx-turn-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+.nx-turn__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 10px 16px 10px 20px;
+}
+.nx-turn__line {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.nx-turn .nx-btn {
+  min-height: 46px;
+  padding: 8px 18px;
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+/* Sheets */
+.nx-sheet__shade {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(8, 7, 6, 0.62);
+}
+.nx-sheet {
+  position: fixed;
+  z-index: 61;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  max-width: 560px;
+  max-height: 88dvh;
+  margin: 0 auto;
+  padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
+  border-radius: 14px 14px 0 0;
+  background: rgb(31, 28, 25);
+  color: var(--nx-text);
+  outline: none;
+}
+.nx-sheet__grip {
+  flex: none;
+  width: 40px;
+  height: 4px;
+  margin: 0 auto 16px;
+  border-radius: 2px;
+  background: var(--nx-line);
+}
+.nx-sheet__body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nx-sheet .nx-choice,
+.nx-sheet .nx-input {
+  background: var(--nx-raised-2);
+}
+.nx-sheet .nx-choice[aria-pressed="true"],
+.nx-sheet .nx-choice[aria-checked="true"] {
+  background: var(--nx-text);
+}
+
+.nx-toast {
+  position: fixed;
+  z-index: 80;
+  inset: auto 20px calc(var(--nx-dock) + 96px + env(safe-area-inset-bottom));
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 14px 18px;
+  border-radius: var(--nx-radius);
+  background: rgb(245, 240, 231);
+  color: var(--nx-ink);
+  font-weight: 500;
+  animation: nx-rise 280ms var(--nx-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx *,
+  .nx *::before,
+  .nx *::after,
+  .nx-sheet,
+  .nx-sheet__shade {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

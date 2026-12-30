@@ -28,6 +28,9 @@ function shouldSkipOnboardGate(pathname: string): boolean {
     pathname.startsWith('/r/') ||
     pathname.startsWith('/api/') ||
     pathname.startsWith('/_next/') ||
+    // The platform preview reads no account at all (app/next/layout.tsx).
+    pathname === '/next' ||
+    pathname.startsWith('/next/') ||
     // Hackathon participants come in through their sign-up page and Discord,
     // not the PassionSeed onboard. This also covers main's isHackathonPath
     // (lib/hackathon/elemental/discordLink.ts), with a dot-segment guard.

@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "noEmit": true, "incremental": false, "baseUrl": "../..", "paths": { "@/*": ["./*"] } },
+  "include": ["../../next-env.d.ts", "./**/*", "../../components/next/**/*", "../../app/next/**/*"],
+  "exclude": ["../../node_modules"]
+}

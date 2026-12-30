@@ -1,0 +1,369 @@
+/* The maker's room and steps. One ground; paper only for what people wrote or drew. */
+.faces {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.faces li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 40px;
+  scroll-margin-top: 16px;
+}
+.section p,
+.step p,
+.story p,
+.notes p {
+  margin: 0;
+}
+.lead {
+  font-size: 21px;
+  line-height: 1.5;
+  font-weight: 600;
+  text-wrap: pretty;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.group legend,
+.groupName {
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 600;
+}
+.compact .groupName {
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* The one main button, kept under the thumb. Opaque, so words don't show through. */
+.foot {
+  position: sticky;
+  bottom: calc(var(--nx-dock) + env(safe-area-inset-bottom));
+  z-index: 5;
+  padding: 12px 0;
+  background: var(--nx-ground);
+}
+
+.step .missing {
+  margin-bottom: 8px;
+  color: var(--nx-soft);
+  font-size: 15px;
+  text-align: center;
+}
+
+/* The mark to watch for, over the head it appears on. */
+.lookFor {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.mark {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.people .person {
+  width: auto;
+  padding: 8px 16px 8px 8px;
+}
+
+.clock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.clock strong {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.watch {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* The shop, edge to edge. */
+.scene {
+  margin: 0 -20px;
+}
+.saw {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  width: 100%;
+  min-height: 128px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--nx-text);
+  color: var(--nx-ink);
+  font: 700 32px/1.4 var(--font-bai-jamjuree), sans-serif;
+  touch-action: manipulation;
+  user-select: none;
+  cursor: pointer;
+  transition: transform 120ms var(--nx-out);
+}
+.saw:active {
+  transform: scale(0.97);
+}
+
+.thread,
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.thread {
+  margin-top: 16px;
+}
+.step .bubble {
+  align-self: flex-start;
+  max-width: 85%;
+  padding: 10px 16px;
+  border-radius: 18px;
+  background: var(--nx-raised-2);
+  overflow-wrap: anywhere;
+}
+.step .mine {
+  align-self: flex-end;
+  background: var(--nx-text);
+  color: var(--nx-ink);
+}
+.end {
+  /* Room for the button that sits over the bottom. */
+  scroll-margin-bottom: calc(var(--nx-dock) + 140px);
+  margin-top: -24px;
+}
+
+.compact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.compact .people {
+  gap: 4px;
+}
+.compact .person {
+  min-height: 44px;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  font-size: 15px;
+}
+.count {
+  font-size: 64px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  animation: bump 220ms var(--nx-out);
+}
+@keyframes bump {
+  from {
+    transform: scale(1.18);
+  }
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pair .tab,
+.tools .tab {
+  justify-content: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+/* Drawing is one screen: paper, what it's made as, and the button, all in sight. */
+.drawStep {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.drawStep .foot {
+  padding: 4px 0 8px;
+}
+.drawStep .missing {
+  margin: 0 0 4px;
+  color: var(--nx-soft);
+  font-size: 15px;
+  text-align: center;
+}
+.name {
+  min-width: 0;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--nx-radius);
+  background: var(--nx-text);
+  color: var(--nx-ink);
+  font: 600 17px/1.5 var(--font-bai-jamjuree), sans-serif;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.name::placeholder {
+  color: var(--nx-ink);
+  opacity: 1;
+}
+.padWrap {
+  width: 100%;
+  max-width: 330px;
+  margin: 0 auto;
+}
+.tools {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr auto auto;
+  gap: 6px;
+}
+.tools .tab,
+.tools button {
+  justify-content: center;
+  min-height: 48px;
+  padding: 6px 10px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.sheet {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 300 / 220;
+  color: var(--nx-ink);
+}
+.pad {
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+.block {
+  display: block;
+}
+.reason {
+  font-size: 26px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.promise {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nx-text);
+  font-family: var(--font-bai-jamjuree), sans-serif;
+  font-size: 17px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.promise:global(.nx-soft) {
+  color: var(--nx-soft);
+}
+.promise:global(.nx-hand) {
+  font-family: var(--font-iannnnn-cow), var(--font-bai-jamjuree), sans-serif;
+  font-size: 23px;
+}
+
+/* The same inner margin the owner's page gives it. */
+.toolPaper {
+  padding: 4px 16px 16px;
+  border-radius: 4px;
+  background: #f7f0df;
+}
+
+.ownStep {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* The room's own button says the same thing as the bar, so the bar steps aside. */
+:global(.nx-root):has(.ownStep) :global(.nx-turn) {
+  display: none;
+}
+
+.story {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.row {
+  display: flex;
+  gap: 8px;
+}
+.row input {
+  flex: 1;
+  min-width: 0;
+}
+.notes {
+  margin: 0;
+  padding: 4px 16px;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.notes li {
+  padding: 12px 0;
+}
+.notes li + li {
+  border-top: 1px solid var(--nx-ink-line);
+}
+
+/* What is really different this time */
+.changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.changes li {
+  padding: 10px 0;
+  font-size: 19px;
+  line-height: 1.5;
+}
+.changes li + li {
+  border-top: 1px solid var(--nx-line);
+}
