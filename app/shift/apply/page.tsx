@@ -8,18 +8,20 @@ import {
   CohortQuickFacts,
   RoundSwitcher,
 } from "@/components/shift/apply/ApplyGuides";
+import { ApplyStage, BeforeApply } from "@/components/shift/apply/ApplyStage";
 import { MetaPixel } from "@/components/shift/MetaPixel";
 import { ShiftPageView } from "@/components/shift/ShiftPageView";
 import { RestoredApplyDone } from "@/components/shift/apply/RestoredApplyDone";
+import { NewYearFacts, NewYearHero, newYearLook } from "@/components/shift/round/NewYearHero";
 import { BringAFriendBanner } from "@/components/shift/apply/BringAFriend";
 import styles from "@/components/shift/shiftSub.module.css";
 import { SiteChrome } from "@/components/site/SiteChrome";
 import {
   bannerPicture,
   cohortStatus,
-  formatThaiDate,
   getEffectiveCohort,
   getOpenCohorts,
+  signupDateLabel,
   type ShiftCohort,
 } from "@/lib/content/shift-cohort";
 import { staticFile } from "@/lib/media/static-file";
@@ -78,41 +80,59 @@ export default async function ShiftApplyPage({
   const cohort = getEffectiveCohort(round);
   const openCohorts = getOpenCohorts();
   const isOpen = cohortStatus(cohort) === "open";
+  const newYear = cohort.look === "new-year";
 
   return (
-    <SiteChrome src="shift-apply" stars underNav>
+    <SiteChrome src="shift-apply" stars={!newYear} underNav className={newYear ? newYearLook : ""}>
       <div className={styles.page} lang="th">
         <ShiftPageView pagePath="/shift/apply" />
         <MetaPixel pagePath="/shift/apply" />
 
         <main className="site-wrap">
-          {isOpen ? (
-            <div className={`site-first ${styles.applyForm}`}>
-              <div className={styles.form}>
-                <h1 className="site-first-title">สมัคร {cohort.name}</h1>
-                {/* No seat count here: the register page only asks, it doesn't count down. */}
-                <p className="site-first-line">
-                  ใช้เวลา 2 นาที ไม่ต้องล็อกอิน · ปิดรับ {formatThaiDate(cohort.applyDeadline)}
-                </p>
+          <ApplyStage>
+            {isOpen && newYear && (
+              <BeforeApply after={<div className="pt-24" />}>
+                <NewYearHero cohort={cohort} before="สมัคร" />
+              </BeforeApply>
+            )}
+            {isOpen ? (
+              <div className={newYear ? undefined : `site-first ${styles.applyForm}`}>
+                <div className={styles.form}>
+                  <BeforeApply>
+                    {/* No seat count here: the register page only asks, it doesn't count down. */}
+                    {newYear ? (
+                      <NewYearFacts cohort={cohort} open={isOpen}>
+                        <p className="site-first-line">สมัครใช้เวลา 2 นาที ไม่ต้องล็อกอิน</p>
+                      </NewYearFacts>
+                    ) : (
+                      <>
+                        <h1 className="site-first-title">สมัคร {cohort.name}</h1>
+                        <p className="site-first-line">
+                          ใช้เวลา 2 นาที ไม่ต้องล็อกอิน · {signupDateLabel(cohort)}
+                        </p>
+                      </>
+                    )}
 
-                <BringAFriendBanner cohort={cohort} />
-                <RoundSwitcher current={cohort} open={openCohorts} />
+                    <BringAFriendBanner cohort={cohort} />
+                    <RoundSwitcher current={cohort} open={openCohorts} />
+                  </BeforeApply>
 
-                <div className="mt-8">
-                  <ShiftApplyForm
-                    cohort={cohort}
-                    source={source}
-                    otherRounds={openCohorts.filter((c) => c.round !== cohort.round)}
-                    intro={<CohortQuickFacts cohort={cohort} />}
-                  />
+                  <div className="mt-8">
+                    <ShiftApplyForm
+                      cohort={cohort}
+                      source={source}
+                      otherRounds={openCohorts.filter((c) => c.round !== cohort.round)}
+                      intro={<CohortQuickFacts cohort={cohort} />}
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
-          ) : (
-            <RestoredApplyDone cohort={cohort}>
-              <ClosedRound cohort={cohort} open={openCohorts} />
-            </RestoredApplyDone>
-          )}
+            ) : (
+              <RestoredApplyDone cohort={cohort}>
+                <ClosedRound cohort={cohort} open={openCohorts} />
+              </RestoredApplyDone>
+            )}
+          </ApplyStage>
         </main>
       </div>
     </SiteChrome>
