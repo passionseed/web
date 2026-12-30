@@ -8,6 +8,7 @@ import {
   CohortQuickFacts,
   RoundSwitcher,
 } from "@/components/shift/apply/ApplyGuides";
+import { ApplyStage, BeforeApply } from "@/components/shift/apply/ApplyStage";
 import { MetaPixel } from "@/components/shift/MetaPixel";
 import { ShiftPageView } from "@/components/shift/ShiftPageView";
 import { RestoredApplyDone } from "@/components/shift/apply/RestoredApplyDone";
@@ -88,42 +89,50 @@ export default async function ShiftApplyPage({
         <MetaPixel pagePath="/shift/apply" />
 
         <main className="site-wrap">
-          {isOpen && newYear && <NewYearHero cohort={cohort} before="สมัคร" />}
-          {isOpen ? (
-            <div className={newYear ? undefined : `site-first ${styles.applyForm}`}>
-              <div className={styles.form}>
-                {/* No seat count here: the register page only asks, it doesn't count down. */}
-                {newYear ? (
-                  <NewYearFacts cohort={cohort} open={isOpen}>
-                    <p className="site-first-line">สมัครใช้เวลา 2 นาที ไม่ต้องล็อกอิน</p>
-                  </NewYearFacts>
-                ) : (
-                  <>
-                    <h1 className="site-first-title">สมัคร {cohort.name}</h1>
-                    <p className="site-first-line">
-                      ใช้เวลา 2 นาที ไม่ต้องล็อกอิน · {signupDateLabel(cohort)}
-                    </p>
-                  </>
-                )}
+          <ApplyStage>
+            {isOpen && newYear && (
+              <BeforeApply after={<div className="pt-24" />}>
+                <NewYearHero cohort={cohort} before="สมัคร" />
+              </BeforeApply>
+            )}
+            {isOpen ? (
+              <div className={newYear ? undefined : `site-first ${styles.applyForm}`}>
+                <div className={styles.form}>
+                  <BeforeApply>
+                    {/* No seat count here: the register page only asks, it doesn't count down. */}
+                    {newYear ? (
+                      <NewYearFacts cohort={cohort} open={isOpen}>
+                        <p className="site-first-line">สมัครใช้เวลา 2 นาที ไม่ต้องล็อกอิน</p>
+                      </NewYearFacts>
+                    ) : (
+                      <>
+                        <h1 className="site-first-title">สมัคร {cohort.name}</h1>
+                        <p className="site-first-line">
+                          ใช้เวลา 2 นาที ไม่ต้องล็อกอิน · {signupDateLabel(cohort)}
+                        </p>
+                      </>
+                    )}
 
-                <BringAFriendBanner cohort={cohort} />
-                <RoundSwitcher current={cohort} open={openCohorts} />
+                    <BringAFriendBanner cohort={cohort} />
+                    <RoundSwitcher current={cohort} open={openCohorts} />
+                  </BeforeApply>
 
-                <div className="mt-8">
-                  <ShiftApplyForm
-                    cohort={cohort}
-                    source={source}
-                    otherRounds={openCohorts.filter((c) => c.round !== cohort.round)}
-                    intro={<CohortQuickFacts cohort={cohort} />}
-                  />
+                  <div className="mt-8">
+                    <ShiftApplyForm
+                      cohort={cohort}
+                      source={source}
+                      otherRounds={openCohorts.filter((c) => c.round !== cohort.round)}
+                      intro={<CohortQuickFacts cohort={cohort} />}
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
-          ) : (
-            <RestoredApplyDone cohort={cohort}>
-              <ClosedRound cohort={cohort} open={openCohorts} />
-            </RestoredApplyDone>
-          )}
+            ) : (
+              <RestoredApplyDone cohort={cohort}>
+                <ClosedRound cohort={cohort} open={openCohorts} />
+              </RestoredApplyDone>
+            )}
+          </ApplyStage>
         </main>
       </div>
     </SiteChrome>

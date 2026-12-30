@@ -49,7 +49,7 @@ type CopyState = "idle" | "copied" | "failed";
  * One tap copies the slip message. Instagram's in-app browser sometimes
  * blocks the clipboard, so a failed copy shows the text to long-press instead.
  */
-function CopyLineMessage({ message }: { message: string }) {
+function CopyLineMessage({ message, className = "mt-6" }: { message: string; className?: string }) {
   const [state, setState] = useState<CopyState>("idle");
 
   async function copy() {
@@ -63,7 +63,7 @@ function CopyLineMessage({ message }: { message: string }) {
   }
 
   return (
-    <div className="mt-6">
+    <div className={className}>
       <button
         type="button"
         onClick={copy}
@@ -94,43 +94,85 @@ function CopyLineMessage({ message }: { message: string }) {
   );
 }
 
+/** The PromptPay QR, with a way to save it to the phone. */
+function PaymentQr() {
+  return (
+    <div className="mx-auto w-full max-w-[240px]">
+      <div className="overflow-hidden rounded-2xl bg-white p-2">
+        <Image
+          src={SHIFT_PAYMENT.qrCardSrc}
+          alt="QR พร้อมเพย์ PassionSeed สำหรับโอนค่าสมัคร"
+          width={800}
+          height={760}
+          className="h-auto w-full"
+        />
+      </div>
+      {/* Phones cannot scan their own screen: save it, then pick it in the bank app. */}
+      <a
+        href={SHIFT_PAYMENT.qrSrc}
+        download="passionseed-promptpay.jpg"
+        className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full py-2 text-sm font-semibold"
+        style={{ color: T.text, boxShadow: `inset 0 0 0 1px ${tint("40")}` }}
+      >
+        <Download className="h-4 w-4" />
+        บันทึกรูป QR
+      </a>
+    </div>
+  );
+}
+
+function LineSlipLink({ className }: { className: string }) {
+  return (
+    <a
+      href={SHIFT_PAYMENT.lineUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`${className} inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold text-white sm:w-auto transition-opacity hover:opacity-90`}
+      style={{ backgroundColor: "#06C755" }}
+    >
+      ส่งสลิปทาง LINE
+      <ExternalLink className="h-4 w-4" />
+    </a>
+  );
+}
+
 export function ShiftPayment({
   cohort,
   applicant,
   stacked = false,
+  variant = "full",
 }: {
   cohort: ShiftCohort;
   /** Set after applying: unlocks the pre-filled LINE message. */
   applicant?: ApplicantSummary;
   /** One column at every width, for narrow pages like /shift/join. */
   stacked?: boolean;
+  /** "payOnly" leaves the amount, the QR and LINE: for someone who has just applied. */
+  variant?: "full" | "payOnly";
 }) {
   const pair = pairPriceBaht(cohort);
   if (pair === null) return null;
 
+  if (variant === "payOnly") {
+    return (
+      <div className="text-center">
+        <p className="font-kodchasan text-2xl font-bold">โอน {baht(cohort.priceBaht)}</p>
+        <p className="mb-5 mt-1 text-sm font-semibold" style={{ color: T.accent2 }}>
+          มากับเพื่อนเป็นคู่ โอนคนละ {baht(pair)}
+        </p>
+        <PaymentQr />
+        <p className="mt-6 leading-relaxed" style={{ color: tint("d9") }}>
+          โอนแล้วส่งสลิปใน LINE {SHIFT_PAYMENT.lineId}
+        </p>
+        <LineSlipLink className="mt-3" />
+        {applicant && <CopyLineMessage message={paymentLineMessage(cohort, applicant)} className="mt-3" />}
+      </div>
+    );
+  }
+
   return (
     <div className={stacked ? "grid gap-8" : "grid items-center gap-8 sm:grid-cols-[240px_1fr]"}>
-      <div className="mx-auto w-full max-w-[240px]">
-        <div className="overflow-hidden rounded-2xl bg-white p-2">
-          <Image
-            src={SHIFT_PAYMENT.qrCardSrc}
-            alt="QR พร้อมเพย์ PassionSeed สำหรับโอนค่าสมัคร"
-            width={800}
-            height={760}
-            className="h-auto w-full"
-          />
-        </div>
-        {/* Phones cannot scan their own screen: save it, then pick it in the bank app. */}
-        <a
-          href={SHIFT_PAYMENT.qrSrc}
-          download="passionseed-promptpay.jpg"
-          className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full py-2 text-sm font-semibold"
-          style={{ color: T.text, boxShadow: `inset 0 0 0 1px ${tint("40")}` }}
-        >
-          <Download className="h-4 w-4" />
-          บันทึกรูป QR
-        </a>
-      </div>
+      <PaymentQr />
       <div className="text-left">
         <p className="font-kodchasan text-2xl font-bold">
           {baht(cohort.priceBaht)}{" "}
@@ -158,16 +200,7 @@ export function ShiftPayment({
         {applicant && (
           <CopyLineMessage message={paymentLineMessage(cohort, applicant)} />
         )}
-        <a
-          href={SHIFT_PAYMENT.lineUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold text-white sm:w-auto transition-opacity hover:opacity-90"
-          style={{ backgroundColor: "#06C755" }}
-        >
-          ส่งสลิปทาง LINE
-          <ExternalLink className="h-4 w-4" />
-        </a>
+        <LineSlipLink className="mt-3" />
         <div
           className="mt-4 text-xs leading-relaxed"
           style={{ color: tint("80") }}
