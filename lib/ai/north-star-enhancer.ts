@@ -1,12 +1,14 @@
 /**
  * AI Enhancement for North Star Creation
  *
- * Uses Gemini API to help users clarify vision and generate milestones
+ * Uses Claude Haiku (via lib/ai/modelRegistry) to help users clarify vision and
+ * generate milestones. Not Gemini: its API terms forbid users under 18.
  * Rate limited: 1 enhancement per North Star creation session
  */
 "use server";
 
-import { GoogleGenAI } from "@google/genai";
+import { generateText } from "ai";
+import { getModel } from "@/lib/ai/modelRegistry";
 import { requireUser } from "@/lib/security/route-guards";
 import { AI_LIMIT_MESSAGE, allowAiCall } from "@/lib/ai/usage-limit";
 
@@ -95,17 +97,15 @@ export async function enhanceVision(
   }
 
   try {
-    const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-    if (!apiKey) {
-      console.error("GOOGLE_GENERATIVE_AI_API_KEY not found");
+    if (!process.env.ANTHROPIC_API_KEY) {
+      console.error("ANTHROPIC_API_KEY not found");
       return { success: false, error: "AI service not configured" };
     }
 
-    const genAI = new GoogleGenAI({ apiKey });
     const prompt = AI_PROMPTS.enhanceVision(visionText, language);
-    const response = await genAI.models.generateContent({
-      model: "gemini-flash-latest",
-      contents: prompt,
+    const response = await generateText({
+      model: getModel("claude-haiku-4-5"),
+      prompt,
     });
 
     if (!response.text) {
@@ -142,17 +142,15 @@ export async function generateMilestones(
   }
 
   try {
-    const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-    if (!apiKey) {
-      console.error("GOOGLE_GENERATIVE_AI_API_KEY not found");
+    if (!process.env.ANTHROPIC_API_KEY) {
+      console.error("ANTHROPIC_API_KEY not found");
       return { success: false, error: "AI service not configured" };
     }
 
-    const genAI = new GoogleGenAI({ apiKey });
     const prompt = AI_PROMPTS.generateMilestones(visionText, language);
-    const response = await genAI.models.generateContent({
-      model: "gemini-flash-latest",
-      contents: prompt,
+    const response = await generateText({
+      model: getModel("claude-haiku-4-5"),
+      prompt,
     });
 
     if (!response.text) {
