@@ -14,6 +14,7 @@ import {
 import { PdpaNotice } from "@/components/shift/consent/PdpaNotice";
 import { SHIFT_NOTICE, applicantNeedsParent } from "@/lib/shift/parentConsent";
 
+import { useReportApplied } from "./apply/ApplyStage";
 import { ShiftApplyDone } from "./apply/ShiftApplyDone";
 import { ChoiceChips, INPUT, Question } from "./form/ShiftQuestion";
 import {
@@ -145,6 +146,7 @@ export function ShiftApplyForm({
   const [status, setStatus] = useState<Status>("idle");
   const [submitted, setSubmitted] = useState<SubmittedApplication | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  useReportApplied(submitted !== null);
   // Under 20 (or no valid birth date yet) the parent question shows. PDPA s.20.
   const needsParent = applicantNeedsParent(values.birthDate);
 
