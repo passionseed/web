@@ -1,5 +1,6 @@
 "use server";
 
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
 
@@ -26,6 +27,8 @@ export async function createBuildTodo(
   title: string,
   due_date?: string
 ): Promise<BuildTodo> {
+  const consent = await requireFeatureConsent("project");
+  if (!consent.ok) throw new Error(consent.refusal.error);
   const supabase = await createClient();
   const {
     data: { user },

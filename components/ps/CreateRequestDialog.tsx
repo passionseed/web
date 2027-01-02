@@ -1,5 +1,6 @@
 "use client";
 
+import { consentGiven } from "@/lib/consent/client";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -50,9 +51,10 @@ export function CreateRequestDialog({
     const onFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (loading) return;
+        const formData = new FormData(e.currentTarget);
+        if (!(await consentGiven("message"))) return;
         setLoading(true);
 
-        const formData = new FormData(e.currentTarget);
         try {
             await createRequest(formData);
             toast.success("Request created successfully");

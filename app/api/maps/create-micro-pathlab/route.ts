@@ -1,3 +1,4 @@
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { NextRequest, NextResponse } from "next/server";
 import {
   buildAssessmentMetadata,
@@ -6,6 +7,8 @@ import {
 import { requireUser, safeServerError } from "@/lib/security/route-guards";
 
 export async function POST(request: NextRequest) {
+  const consent = await requireFeatureConsent("project");
+  if (!consent.ok) return consent.response;
   const userCheck = await requireUser();
   if (!userCheck.ok) return userCheck.response;
 

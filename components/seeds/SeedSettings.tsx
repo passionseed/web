@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchWithConsent } from "@/lib/consent/client";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Settings, LogOut, X, ArrowLeft, Phone, Calendar as CalendarIcon, Clock, GraduationCap, UserCheck, RotateCcw } from "lucide-react";
@@ -318,7 +319,7 @@ export function SeedSettings({ room, seed, currentUser, isAdmin = false, isInstr
             };
             console.log("Request body:", requestBody);
 
-            const response = await fetch("/api/mentor-sessions/schedule", {
+            const response = await fetchWithConsent("/api/mentor-sessions/schedule", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",

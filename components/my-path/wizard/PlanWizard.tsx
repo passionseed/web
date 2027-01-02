@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchWithConsent } from "@/lib/consent/client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
@@ -374,7 +375,7 @@ export function PlanWizard({
     setImportStatus("saving");
     setSaveError(null);
     try {
-      const response = await fetch("/api/my-path", {
+      const response = await fetchWithConsent("/api/my-path", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

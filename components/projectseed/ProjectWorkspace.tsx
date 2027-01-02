@@ -1,5 +1,6 @@
 "use client";
 
+import { withConsent } from "@/lib/consent/client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -131,11 +132,9 @@ export function ProjectWorkspace({
     }
 
     startPickSave(async () => {
-      const result = await saveProjectPick({
-        projectOptionId: selectedGenre,
-        customTitle,
-        tags,
-      });
+      const result = await withConsent(() =>
+        saveProjectPick({ projectOptionId: selectedGenre, customTitle, tags })
+      );
 
       if (result.ok) {
         setPickSaved(true);
@@ -357,7 +356,7 @@ function BriefForm({ pick, enabled }: BriefFormProps) {
     setNotice(null);
 
     startSave(async () => {
-      const result = await saveProjectBrief({ ...values, submit });
+      const result = await withConsent(() => saveProjectBrief({ ...values, submit }));
       if (result.ok) {
         setNotice(submit ? "Submitted successfully!" : "Draft saved");
         router.refresh();

@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchWithConsent } from "@/lib/consent/client";
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -84,7 +85,7 @@ export function CreateSeedModal({ isOpen, onClose }: CreateSeedModalProps) {
 
         try {
             // 1. Create the seed via API (handles map cloning/creation)
-            const response = await fetch("/api/seeds/create", {
+            const response = await fetchWithConsent("/api/seeds/create", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -116,7 +117,7 @@ export function CreateSeedModal({ isOpen, onClose }: CreateSeedModalProps) {
                     formData.append("maxWidth", "800");
                     formData.append("maxHeight", "800");
 
-                    const uploadResponse = await fetch("/api/seeds/upload-cover-image", {
+                    const uploadResponse = await fetchWithConsent("/api/seeds/upload-cover-image", {
                         method: "POST",
                         body: formData,
                     });

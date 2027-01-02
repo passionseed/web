@@ -1,3 +1,4 @@
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -51,6 +52,9 @@ const regenerateRequestSchema = z
 
 export async function POST(request: NextRequest) {
   try {
+    const consent = await requireFeatureConsent("ai");
+    if (!consent.ok) return consent.response;
+
     const { supabase, user, error } = await requireAuth();
     if (error || !user) {
       return NextResponse.json({ error: error || "Unauthorized" }, { status: 401 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchWithConsent } from "@/lib/consent/client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCcw, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
@@ -98,7 +99,7 @@ export function GeneratedPathReview({ seedId, nodes }: GeneratedPathReviewProps)
 
     setRegeneratingScope(scope);
     try {
-      const response = await fetch("/api/pathlab/generate/regenerate", {
+      const response = await fetchWithConsent("/api/pathlab/generate/regenerate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

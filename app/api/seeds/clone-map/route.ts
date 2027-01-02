@@ -1,9 +1,13 @@
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { cloneMap } from "@/lib/maps/clone-map";
 
 export async function POST(request: NextRequest) {
     try {
+        const consent = await requireFeatureConsent("project");
+        if (!consent.ok) return consent.response;
+
         const supabase = await createClient();
         const {
             data: { user },

@@ -1,5 +1,6 @@
 "use client";
 
+import { consentGiven } from "@/lib/consent/client";
 import { useState, useRef, useTransition } from "react";
 import { Plus, Check } from "lucide-react";
 import { format, differenceInCalendarDays, parseISO } from "date-fns";
@@ -81,9 +82,10 @@ export function BuildTodoList({ initialTodos }: Props) {
       setAddingNew(false);
       return;
     }
-    setAddingNew(false);
-    setNewTitle("");
     startTransition(async () => {
+      if (!(await consentGiven("project"))) return;
+      setAddingNew(false);
+      setNewTitle("");
       const todo = await createBuildTodo(title);
       setTodos((prev) => [...prev, todo]);
     });
