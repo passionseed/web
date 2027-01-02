@@ -7,7 +7,7 @@ import { useState, useCallback, useEffect, KeyboardEvent } from "react";
 
 interface UseInlineEditProps<T = string> {
   initialValue: T;
-  onSave: (value: T) => Promise<void>;
+  onSave: (value: T) => Promise<unknown>;
   validate?: (value: T) => string | null;
   maxLength?: number;
 }

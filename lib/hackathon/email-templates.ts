@@ -441,7 +441,7 @@ function htmlToText(html: string): string {
 export function renderCustomEmail(
   subjectTemplate: string,
   bodyTemplate: string,
-  vars: EmailTemplateVars & Record<string, string>
+  vars: EmailTemplateVars
 ): { subject: string; html: string; text: string } {
   const subject = renderTemplate(subjectTemplate, vars as EmailTemplateVars);
   const bodyHtml = formatBodyHtml(renderTemplate(bodyTemplate, vars as EmailTemplateVars));

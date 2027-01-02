@@ -86,7 +86,8 @@ export async function lookupBetaSubmission(code: string): Promise<BetaLookupResu
 
   type AnswerRow = { answer_text: string; ps_form_fields: { label: string; order_index: number } | null };
 
-  const fields = (answers as AnswerRow[])
+  // ps_form_fields is a many-to-one join, so PostgREST returns one object (or null), not an array.
+  const fields = (answers as unknown as AnswerRow[])
     .filter((r) => r.ps_form_fields)
     .sort((a, b) => (a.ps_form_fields!.order_index ?? 0) - (b.ps_form_fields!.order_index ?? 0))
     .map((r) => ({

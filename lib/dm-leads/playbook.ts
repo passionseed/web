@@ -177,7 +177,9 @@ export function isClosedLeadStatus(status: string | null | undefined): boolean {
 }
 
 /** A lead is "qualified" once we know both their grade and their field. */
-export function isQualified(conversation: Pick<DmConversation, "grade_level" | "interests">): boolean {
+export function isQualified(
+  conversation: Pick<DmConversation, "grade_level"> & { interests: DmConversation["interests"] | null }
+): boolean {
   return Boolean(conversation.grade_level) && (conversation.interests?.length ?? 0) > 0;
 }
 

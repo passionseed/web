@@ -303,7 +303,8 @@ export async function getMentorBookings(
     .in("participant_id", studentIds);
 
   const teamMap = new Map(
-    (memberships ?? []).map((m: { participant_id: string; hackathon_teams: { name: string } | null }) => [
+    // hackathon_teams is a many-to-one join, so PostgREST returns one object (or null), not an array.
+    ((memberships ?? []) as unknown as { participant_id: string; hackathon_teams: { name: string } | null }[]).map((m) => [
       m.participant_id,
       m.hackathon_teams?.name ?? null,
     ])
