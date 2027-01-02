@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, type ComponentType } from "react";
+import { useRef, useState, type ComponentType } from "react";
 import type { LucideProps } from "lucide-react";
 import {
-  AlertTriangle,
   CheckCircle2,
   CircleDashed,
   Compass,
   FileText,
+  GraduationCap,
   HelpCircle,
   Landmark,
   Lightbulb,
@@ -20,7 +20,11 @@ import {
 import styles from "@/components/site/tool.module.css";
 import { BackButton } from "../components/back-button";
 import { TcasTargetPicker } from "../components/tcas-target-picker";
-import { deriveOutputs } from "@/lib/onboarding/derive";
+import { saveGrade } from "@/app/me/actions";
+import { bangkokToday } from "@/lib/content/shift-cohort";
+import { GRADE_COPY, GRADE_LABEL } from "@/lib/me/tcas-copy";
+import { deriveOutputs, stageFromGrade } from "@/lib/onboarding/derive";
+import type { Grade } from "@/lib/tcas/year";
 import type {
   CollectedData,
   OnboardingStep,
@@ -34,7 +38,7 @@ interface Props {
 }
 
 type WizardStep =
-  | "stage"
+  | "grade"
   | "target_clarity"
   | "tcas_target"
   | "primary_blocker"
@@ -56,11 +60,11 @@ const QUESTIONS: Record<
   WizardStep,
   { en: string; th: string; subEn?: string; subTh?: string }
 > = {
-  stage: {
-    en: "Where are you with your next step?",
-    th: "ตอนนี้คุณอยู่ขั้นไหนของเส้นทางต่อ?",
-    subEn: "Study or career: pick the stage that fits most.",
-    subTh: "เรียนต่อหรืออาชีพ เลือกขั้นที่ใกล้คุณที่สุด",
+  grade: {
+    en: "What grade are you in?",
+    th: GRADE_COPY.question,
+    subEn: "So we can tell you how long you have before TCAS.",
+    subTh: GRADE_COPY.why,
   },
   target_clarity: {
     en: "How clear is your direction?",
@@ -91,39 +95,11 @@ const QUESTIONS: Record<
 };
 
 const OPTIONS: Record<WizardStep, Option[]> = {
-  stage: [
-    {
-      value: "exploring",
-      en: "Still exploring",
-      th: "กำลังสำรวจ",
-      hintEn: "Looking around. Nothing locked in yet.",
-      hintTh: "ยังดูรอบ ๆ ยังไม่ล็อกอะไร",
-      icon: Compass,
-    },
-    {
-      value: "choosing",
-      en: "Narrowing it down",
-      th: "กำลังเลือก",
-      hintEn: "Comparing a few real options.",
-      hintTh: "กำลังเทียบตัวเลือกจริง ๆ สองสามทาง",
-      icon: Search,
-    },
-    {
-      value: "applying_soon",
-      en: "Ready to apply",
-      th: "พร้อมสมัคร",
-      hintEn: "Applications are coming up soon.",
-      hintTh: "ใกล้ถึงช่วงยื่นสมัครแล้ว",
-      icon: FileText,
-    },
-    {
-      value: "urgent",
-      en: "Need to decide soon",
-      th: "ต้องตัดสินใจเร็ว",
-      hintEn: "About 3 months or less.",
-      hintTh: "เหลือเวลาประมาณ 3 เดือนหรือน้อยกว่า",
-      icon: AlertTriangle,
-    },
+  grade: [
+    { value: "m4", en: "M.4 (grade 10)", th: GRADE_LABEL.m4, icon: GraduationCap },
+    { value: "m5", en: "M.5 (grade 11)", th: GRADE_LABEL.m5, icon: GraduationCap },
+    { value: "m6", en: "M.6 (grade 12)", th: GRADE_LABEL.m6, icon: GraduationCap },
+    { value: "other", en: "Something else", th: GRADE_LABEL.other, icon: CircleDashed },
   ],
   target_clarity: [
     {
@@ -254,6 +230,10 @@ function careerDirectionFromConfidence(
 export function AssessmentWizardPhase({ data, advance, goBack }: Props) {
   const [stepIndex, setStepIndex] = useState(0);
   const [answers, setAnswers] = useState<Partial<CollectedData>>({});
+  const [grade, setGrade] = useState<Grade | null>(null);
+  const [gradeSave, setGradeSave] = useState<"idle" | "saving" | "failed">("idle");
+  // Taps come faster than renders: the ref stops a second one from saving twice.
+  const savingGrade = useRef(false);
   const language = (data.language ?? "th") as "en" | "th";
   const isEnglish = language === "en";
   const wizardSteps = buildWizardSteps(
@@ -265,7 +245,24 @@ export function AssessmentWizardPhase({ data, advance, goBack }: Props) {
   const options = OPTIONS[currentField];
   const progress = ((stepIndex + 1) / wizardSteps.length) * 100;
 
+  /** The grade goes to the account (as a TCAS year); only the stage it means stays in the answers. */
+  const pickGrade = async (picked: Grade) => {
+    if (savingGrade.current) return;
+    savingGrade.current = true;
+    setGrade(picked);
+    setAnswers((current) => ({ ...current, stage: stageFromGrade(picked, bangkokToday()) }));
+    setGradeSave("saving");
+    const { ok } = await saveGrade(picked).catch(() => ({ ok: false }));
+    savingGrade.current = false;
+    setGradeSave(ok ? "idle" : "failed");
+    if (ok) setStepIndex(1);
+  };
+
   const handleSelect = (value: string) => {
+    if (currentField === "grade") {
+      void pickGrade(value as Grade);
+      return;
+    }
     const nextAnswers = { ...answers, [currentField]: value };
     if (currentField === "target_clarity" && value !== "specific") {
       delete nextAnswers.target_university_id;
@@ -368,7 +365,7 @@ export function AssessmentWizardPhase({ data, advance, goBack }: Props) {
               }}
             />
           ) : (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2" aria-busy={gradeSave === "saving"}>
               {options.map((option) => {
                 const Icon = option.icon;
                 return (
@@ -376,6 +373,7 @@ export function AssessmentWizardPhase({ data, advance, goBack }: Props) {
                     key={option.value}
                     type="button"
                     onClick={() => handleSelect(option.value)}
+                    aria-pressed={currentField === "grade" ? option.value === grade : undefined}
                     className={`${styles.choice} !min-h-16 rounded-2xl`}
                   >
                     <Icon aria-hidden="true" />
@@ -394,13 +392,33 @@ export function AssessmentWizardPhase({ data, advance, goBack }: Props) {
               })}
             </div>
           )}
+          {currentField === "grade" && gradeSave === "failed" && grade ? (
+            <div className="mt-4" role="alert">
+              <p className={styles.error}>{isEnglish ? "We couldn't save your grade." : GRADE_COPY.failed}</p>
+              <div className="mt-3 flex flex-wrap gap-3">
+                <button type="button" className="site-button" onClick={() => void pickGrade(grade)}>
+                  {isEnglish ? "Try again" : GRADE_COPY.retry}
+                </button>
+                <button
+                  type="button"
+                  className="min-h-11 px-3 underline underline-offset-4"
+                  onClick={() => {
+                    setGradeSave("idle");
+                    setStepIndex(1);
+                  }}
+                >
+                  {isEnglish ? "Carry on for now" : GRADE_COPY.skip}
+                </button>
+              </div>
+            </div>
+          ) : null}
       </div>
     </div>
   );
 }
 
 function buildWizardSteps(targetClarity?: TargetClarity): WizardStep[] {
-  const steps: WizardStep[] = ["stage", "target_clarity"];
+  const steps: WizardStep[] = ["grade", "target_clarity"];
 
   if (targetClarity === "specific") {
     steps.push("tcas_target");

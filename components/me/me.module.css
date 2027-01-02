@@ -54,6 +54,34 @@
 .button { min-height: 52px; padding: 0 26px; background: #fff; color: #10111a; font-size: 18px; }
 .quietButton { min-height: 46px; padding: 0 20px; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 16px; }
 .button:active, .quietButton:active { transform: scale(0.96); }
+
+.top { margin-bottom: 32px; }
+.top > .text { margin-top: 4px; font-size: 18px; }
+.page > .main + .main { margin-top: 20px; }
+.dates { margin: 12px 0 0; padding: 0; list-style: none; }
+.top > .dates, .section > .dates { max-width: 620px; }
+.date { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); font-weight: 500; }
+.date .link { color: var(--ink); }
+.dateWhen { flex: none; text-align: right; }
+.dateNote { display: block; color: var(--soft); font-size: 15px; font-weight: 400; }
+.caveat { max-width: 620px; margin-top: 6px !important; color: var(--soft); font-size: 15px; }
+.phrase { display: inline-block; white-space: pre-wrap; }
+.lead .phrase { margin-right: 12px; }
+.reason { margin-top: 12px !important; }
+
+/* The grades fold in and out by height; closed ones can't be reached (inert). */
+.fold { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows 0.28s var(--press), opacity 0.2s, visibility 0s 0.28s; }
+.fold[data-open="true"] { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition: grid-template-rows 0.28s var(--press), opacity 0.2s; }
+.fold > div { min-height: 0; overflow: hidden; }
+.grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 440px; padding: 12px 4px 4px; margin: 0 -4px; }
+.grade {
+  display: grid; place-items: center; min-height: 52px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 18px; font-weight: 600; cursor: pointer;
+  transition: transform 0.18s var(--press), background-color 0.18s, color 0.18s;
+}
+.grade:is([aria-pressed="true"], [aria-current="true"]) { background: var(--gold); color: var(--navy); }
+.grade:active { transform: scale(0.95); }
+.grades[aria-busy="true"] .grade:not([aria-pressed="true"]) { opacity: 0.5; }
+.failed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 4px 4px; margin: 0 -4px; }
 .links { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 0; padding: 0; list-style: none; }
 .pair { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
 .quietButton + .link { margin-left: 0; }
@@ -64,10 +92,11 @@
 }
 .link:active { transform: scale(0.97); }
 .page :is(a, button, textarea):focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 12px; }
-.page :is(.button, .quietButton):focus-visible { border-radius: 999px; }
+.page :is(.button, .quietButton, .grade):focus-visible { border-radius: 999px; }
 @media (hover: hover) {
   .button:hover { background: #e6e7ee; }
   .quietButton:hover { background: rgba(255, 255, 255, 0.18); }
+  .grade:not([aria-pressed="true"], [aria-current="true"]):hover { background: rgba(255, 255, 255, 0.18); }
   .link:hover { color: #fff; text-decoration-color: currentColor; }
 }
 
@@ -138,6 +167,7 @@
 
 @media (min-width: 900px) {
   .page { padding: 40px 24px 120px; }
+  .top { margin-bottom: 40px; }
   .main { padding: 36px 40px; }
   .actions { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 26px; }
   .week { max-width: 620px; }
@@ -157,5 +187,5 @@
 @keyframes fly { from { opacity: 0; transform: translateX(-60px); } }
 @media (prefers-reduced-motion: reduce) {
   .main, .ship { animation: none; }
-  .button, .quietButton, .link, .board, .team, .certificate { transition: none; }
+  .button, .quietButton, .link, .board, .team, .certificate, .grade, .fold, .fold[data-open="true"] { transition: none; }
 }

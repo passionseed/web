@@ -10,6 +10,7 @@ jest.mock("next/navigation", () => ({
   },
 }));
 jest.mock("@/app/shift-high/team/actions", () => ({}));
+jest.mock("@/app/me/actions", () => ({ saveGrade: jest.fn() }));
 jest.mock("next/font/google", () => new Proxy({}, { get: () => () => ({ variable: "font" }) }));
 jest.mock("@/components/site/SiteFooter", () => ({ SiteFooter: () => null }));
 jest.mock("@/lib/hackathon/elemental/demo-gate", () => ({ demoPagesAllowed: jest.fn() }));

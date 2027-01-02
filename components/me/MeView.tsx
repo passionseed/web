@@ -6,8 +6,12 @@ import { MyPathSummaryCard, type MyPathSummary } from "@/components/my-path/MyPa
 import { highAnuphan } from "@/components/shift/high/fonts";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
+import { GALLERY_HREF } from "@/lib/content/site";
 import type { MeCard, MeView as View } from "@/lib/me/programs";
+import { OFFER_COPY } from "@/lib/me/tcas-copy";
+import type { MeLink } from "@/lib/me/types";
 import type { FeaturedRadar } from "@/lib/radar/featured";
+import type { Grade } from "@/lib/tcas/year";
 
 import { FeaturedRadars, StartRadar } from "./FeaturedRadars";
 import { HighBlocks, NoTeam } from "./HighBlocks";
@@ -15,6 +19,8 @@ import { Finished, Kept } from "./Kept";
 import s from "./me.module.css";
 import { MentorBlocks } from "./MentorBlocks";
 import { Links, MainButton, Section } from "./parts";
+import { ShiftOffer } from "./ShiftOffer";
+import { TimeLeft, UniversityDates } from "./TimeLeft";
 
 type Props = {
   view: View;
@@ -22,19 +28,27 @@ type Props = {
   radars: FeaturedRadar[];
   /** The account they signed in with: shown when we find no program, since a second account is the usual reason. */
   email: string | null;
+  /** The demo page: picking a grade opens another case instead of saving. */
+  gradeLinks?: Record<Grade, string>;
   children?: ReactNode;
 };
 
 /**
  * /me, a home to come back to (PS-343): what to do now, then who can help, then what they keep.
+ * With no program of their own: how long until TCAS, then what we can offer now (PS-378).
  * `view.lead` picks the top; every block after it appears only when it has something in it.
  * It sits under the app header, not the public one: that is where the account menu and sign-out are.
  * Data comes in as props, so /me/demo can draw every case with made-up data.
  */
-export function MeView({ view, plan, radars, email, children }: Props) {
-  const { lead, high, mentor, noTeam, cards, things, past, incomplete } = view;
+export function MeView({ view, plan, radars, email, gradeLinks, children }: Props) {
+  const { lead, high, mentor, noTeam, cards, things, past, incomplete, time, offer } = view;
   const searching = lead === "explore" || lead === "unknown";
+  const noProgram = searching || lead === "finished";
+  // With a round to sign up for, careers and the plan step back to plain lists.
+  const planLeads = lead === "explore" && !offer;
   const [start, ...others] = radars;
+  const timeLeft = time && <TimeLeft time={time} leads={lead === "explore"} demoLinks={gradeLinks} />;
+  const windows = time && <UniversityDates rows={time.windows} />;
   return (
     <div className={`site-shell ${s.shell} ${highAnuphan.variable} antialiased`}>
       <main className={s.page} lang="th">
@@ -42,18 +56,24 @@ export function MeView({ view, plan, radars, email, children }: Props) {
         {lead === "card" && <CardLead card={cards[0]} />}
         {lead === "finished" && <Finished things={things} past={past} />}
         {lead === "unknown" && <Unknown />}
-        {lead === "explore" && plan && <Plan plan={plan} leads />}
-        {lead === "explore" && !plan && (start ? <StartRadar radar={start} /> : <MakePlan leads />)}
+        {noProgram && timeLeft}
+        {offer && <ShiftOffer offer={offer} />}
+        {planLeads && plan && <Plan plan={plan} leads />}
+        {planLeads && !plan && (start ? <StartRadar radar={start} /> : <MakePlan />)}
+        {noProgram && windows}
 
         {incomplete && lead !== "unknown" && <p className={s.note}>บางอย่างเปิดไม่ได้ตอนนี้ ลองโหลดหน้านี้ใหม่อีกครั้ง</p>}
         {mentor && <MentorBlocks home={mentor} leads={lead === "mentor"} />}
         {noTeam && <NoTeam data={noTeam} leads={lead === "no-team"} />}
         <OtherPrograms cards={lead === "card" ? cards.slice(1) : cards} />
+        {/* Someone in a program sees that first, and the dates after it. */}
+        {!noProgram && timeLeft}
+        {!noProgram && windows}
 
         {lead !== "finished" && <Kept things={things} past={past} />}
-        {plan && lead !== "explore" && <Plan plan={plan} leads={false} />}
-        {searching && (lead === "explore" && !plan ? <FeaturedRadars title="อาชีพอื่นที่ลองส่องได้" radars={others} /> : <FeaturedRadars title="ลองส่องอาชีพ" radars={radars} />)}
-        {lead === "explore" && !plan && start && <MakePlan leads={false} />}
+        {plan && !planLeads && <Plan plan={plan} leads={false} />}
+        {searching && (planLeads && !plan ? <FeaturedRadars title="อาชีพอื่นที่ลองส่องได้" radars={others} /> : <FeaturedRadars title={OFFER_COPY.careers} radars={radars} />)}
+        {noProgram && <MoreLinks links={moreLinks(view, plan !== null, radars.length > 0)} />}
         {searching && <OtherAccount email={email} />}
         {/* The round isn't promoted here (Big, 21 Dec): one plain link for whoever wants to go on. */}
         {lead === "finished" && (
@@ -77,25 +97,33 @@ function Plan({ plan, leads }: { plan: MyPathSummary; leads: boolean }) {
   );
 }
 
-function MakePlan({ leads }: { leads: boolean }) {
-  const link = { href: "/plan", label: "ทำแผนของตัวเอง" };
-  const text = "เลือกสิ่งที่สนใจและเป้าหมาย แล้วได้แผนรายเดือนเก็บไว้ที่หน้านี้";
-  if (!leads) {
-    return (
-      <Section title="ยังไม่รู้จะเริ่มตรงไหน">
-        <p className={s.text}>{text}</p>
-        <Links links={[link]} />
-      </Section>
-    );
-  }
+const PLAN: MeLink = { href: "/plan", label: OFFER_COPY.plan };
+
+/** With no round open and no career to start from, a plan is the thing to do. */
+function MakePlan() {
   return (
     <section className={s.main}>
-      <h1 className={s.title}>เริ่มจากทำแผน</h1>
-      <p className={s.text}>{text}</p>
+      <h2 className={s.title}>เริ่มจากทำแผน</h2>
+      <p className={s.text}>เลือกสิ่งที่สนใจและเป้าหมาย แล้วได้แผนรายเดือนเก็บไว้ที่หน้านี้</p>
       <div className={s.actions}>
-        <MainButton link={link} />
+        <MainButton link={PLAN} />
       </div>
     </section>
+  );
+}
+
+/** What else is free to use, as plain links: never the page's main thing, and never what it already shows. */
+function moreLinks({ lead, offer }: View, hasPlan: boolean, hasRadars: boolean): MeLink[] {
+  const planShown = hasPlan || (lead === "explore" && !offer && !hasRadars);
+  if (lead === "finished") return [{ href: "/radar", label: OFFER_COPY.radar }, ...(planShown ? [] : [PLAN])];
+  return [...(planShown ? [] : [PLAN]), { href: GALLERY_HREF, label: OFFER_COPY.gallery }, { href: "/shift-high", label: "SHIFT High" }];
+}
+
+function MoreLinks({ links }: { links: MeLink[] }) {
+  return (
+    <Section title={OFFER_COPY.rest}>
+      <Links links={links} />
+    </Section>
   );
 }
 

@@ -12,7 +12,7 @@ export interface MyPathSummary {
 
 /**
  * แผนที่บันทึกไว้จาก /plan: ที่เดียวที่นักเรียนกลับมาดูได้หลังปิดหน้าไป (/me#my-path)
- * `leads`: the plan is the page's main thing, so its headline is the title.
+ * `leads`: the plan is the page's main thing, so its headline is the big line.
  */
 export function MyPathSummaryCard({ summary, leads = false }: { summary: MyPathSummary; leads?: boolean }) {
   const { plan, careerTitles, goalLabel, updatedAt } = summary;
@@ -26,9 +26,9 @@ export function MyPathSummaryCard({ summary, leads = false }: { summary: MyPathS
       {leads ? (
         <>
           <p className={s.label}>แผนที่คุณบันทึกไว้</p>
-          <h1 id="my-path-summary-heading" className={s.task}>
+          <h2 id="my-path-summary-heading" className={s.task}>
             {plan.headline}
-          </h1>
+          </h2>
         </>
       ) : (
         <>

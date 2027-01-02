@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import s from "@/components/me/me.module.css";
 import { MeView } from "@/components/me/MeView";
 import { demoPagesAllowed } from "@/lib/hackathon/elemental/demo-gate";
-import { ME_DEMO_CASES, meDemo } from "@/lib/me/demo";
+import { DEMO_GRADES, ME_DEMO_CASES, meDemo } from "@/lib/me/demo";
 
 export const metadata: Metadata = { title: "/me ตัวอย่าง | PassionSeed", robots: { index: false, follow: false } };
 
@@ -19,7 +19,7 @@ export default async function MeDemoPage({ searchParams }: { searchParams: Promi
   const asked = (await searchParams).case;
   const { view, plan, radars } = meDemo(Array.isArray(asked) ? asked[0] : asked);
   return (
-    <MeView view={view} plan={plan} radars={radars} email="demo@example.com">
+    <MeView view={view} plan={plan} radars={radars} email="demo@example.com" gradeLinks={DEMO_GRADES}>
       <nav id="demo-note" className={s.demo} aria-label="ตัวอย่างทุกแบบ">
         <p>ข้อมูลตัวอย่าง ไม่ใช่คนจริง บอร์ดกับห้อง Discord เปิดไม่ได้จากหน้านี้</p>
         <ul className={s.links}>
