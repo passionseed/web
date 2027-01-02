@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 
+import { birthDateIsFixed } from "@/lib/consent/birthDate";
+import { CONSENT_COPY } from "@/lib/consent/copy";
 import { Wordmark } from "@/components/brand/Wordmark";
 import {
   BirthDateField,
@@ -95,13 +97,13 @@ export function AccountPhase({
     if (!fullName.trim()) {
       errors.fullName = isEn
         ? "Please enter your full name."
-        : "กรุณากรอกชื่อ-นามสกุล";
+        : "ใส่ชื่อ-นามสกุลก่อนนะ";
     }
 
     if (!username.trim()) {
       errors.username = isEn
         ? "Please choose a username."
-        : "กรุณาตั้งชื่อผู้ใช้";
+        : "ตั้งชื่อผู้ใช้ก่อนนะ";
     } else if (username.trim().length < 3) {
       errors.username = isEn
         ? "Username must be at least 3 characters."
@@ -111,7 +113,7 @@ export function AccountPhase({
     if (!dob) {
       errors.dob = isEn
         ? "Please select your date of birth."
-        : "กรุณาใส่วันเกิดของคุณ";
+        : "ใส่วันเกิดก่อนนะ";
     } else if (dobProblem) {
       errors.dob = DOB_PROBLEM_COPY[isEn ? "en" : "th"][dobProblem];
     }
@@ -120,7 +122,7 @@ export function AccountPhase({
       if (!email.trim() || !email.includes("@")) {
         errors.email = isEn
           ? "Please enter a valid email address."
-          : "กรุณากรอกอีเมลที่ถูกต้อง";
+          : "เช็กอีเมลอีกครั้งนะ";
       }
       if (!password || password.length < 8) {
         errors.password = isEn
@@ -137,7 +139,7 @@ export function AccountPhase({
       setError(
         isEn
           ? "Please fill in all required fields."
-          : "กรุณากรอกข้อมูลที่จำเป็นให้ครบถ้วน"
+          : "ใส่ข้อมูลให้ครบก่อนนะ"
       );
       return false;
     }
@@ -192,17 +194,20 @@ export function AccountPhase({
 
       const json = (await response.json().catch(() => null)) as {
         error?: string;
+        code?: string;
         ok?: boolean;
       } | null;
 
       if (!response.ok) {
         if (response.status === 401) {
           setError(isEn ? "Wrong password." : "รหัสผ่านไม่ถูกต้อง");
+        } else if (json?.code === "birth_date_on_record") {
+          setError(json.error ?? "");
         } else if (response.status === 409) {
           setError(
             isEn
               ? "This username is already taken. Please try another."
-              : "ชื่อผู้ใช้นี้ถูกใช้งานแล้ว กรุณาเลือกชื่ออื่น"
+              : "ชื่อผู้ใช้นี้มีคนใช้แล้ว ลองชื่ออื่นนะ"
           );
           setFieldErrors((prev) => ({
             ...prev,
@@ -211,7 +216,7 @@ export function AccountPhase({
         } else {
           setError(
             json?.error ||
-              (isEn ? "Something went wrong. Please try again." : "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง")
+              (isEn ? "Something went wrong. Please try again." : "บันทึกไม่สำเร็จ ลองใหม่อีกครั้งนะ")
           );
         }
         return;
@@ -224,7 +229,7 @@ export function AccountPhase({
       setError(
         isEn
           ? "Network error. Please check your connection and try again."
-          : "เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่อีกครั้ง"
+          : "เชื่อมต่อไม่ได้ ลองใหม่อีกครั้งนะ"
       );
     } finally {
       setLoading(false);
@@ -386,6 +391,7 @@ export function AccountPhase({
         </div>
 
         <BirthDateField
+          locked={birthDateIsFixed(prefill?.date_of_birth) ? CONSENT_COPY.birthDateOnRecord : undefined}
           value={dob}
           onChange={(value) => {
             setDob(value);

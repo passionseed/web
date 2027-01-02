@@ -3,9 +3,10 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { conductDirectionConversation, generateDirectionProfile } from "@/app/actions/advisor-actions";
 import { saveDirectionFinderResult } from "@/app/actions/save-direction";
-import { createBuildTodo } from "@/actions/build-todos";
-import { saveProjectBrief, saveProjectPick } from "@/actions/projectseed";
-import { createRequest } from "@/actions/ps-requests";
+import { createBuildTodo, updateBuildTodo } from "@/actions/build-todos";
+import { joinCohort, saveProjectBrief, saveProjectPick } from "@/actions/projectseed";
+import { createRequest, rejectRequest } from "@/actions/ps-requests";
+import { PATCH as editTodo } from "@/app/api/build-todos/[id]/route";
 import { POST as buildTodo } from "@/app/api/build-todos/route";
 import { POST as enqueueDirection } from "@/app/api/direction/enqueue/route";
 import { POST as transcribe } from "@/app/api/expert-interview/transcribe/route";
@@ -127,6 +128,7 @@ it.each<[string, Handler, NextRequest, never, string]>([
   ["questionnaire", questionnaire as Handler, json({}), undefined as never, "reflection"],
   ["saving a plan", myPath as unknown as Handler, json({}), undefined as never, "north_star"],
   ["build todo by token", buildTodo as Handler, json({ title: "x" }, { authorization: "Bearer t" }), undefined as never, "project"],
+  ["renaming a build todo by token", editTodo as unknown as Handler, json({ title: "y" }, { authorization: "Bearer t" }), params({ id: "1" }), "project"],
   ["PathLab answer hidden in an object", pathReflect as Handler, json({ ...reflection, extraPromptResponses: { q: { text: "my essay" } } }), undefined as never, "reflection"],
   ["PathLab file hidden in an object", pathAnswer as Handler, json({ progress_id: "p", assessment_id: "a", file_urls: [{ url: "https://x" }] }), undefined as never, "reflection"],
   ["payment slip", slip as Handler, json({}), params({ token: "0".repeat(32) }), "payment"],
@@ -140,6 +142,7 @@ it.each([
   ["enhancing a vision", () => enhanceVision("my goal"), "north_star"],
   ["drafting milestones", () => generateMilestones("my goal"), "north_star"],
   ["picking a ProjectSeed project", () => saveProjectPick({ customTitle: "mine" }), "project"],
+  ["joining ProjectSeed under a name", () => joinCohort("code", "My name"), "project"],
   ["explaining a ProjectSeed project", () => saveProjectBrief({ whatBuild: "a", whyThis: "b", whoFor: "c" }), "project"],
 ])("%s returns the refusal, so the page can ask", async (_name, run, feature) => {
   expect(await run()).toMatchObject({ code: "consent_required", feature });
@@ -147,7 +150,9 @@ it.each([
 
 it.each([
   ["adding a build todo", () => createBuildTodo("x"), "project"],
+  ["renaming a build todo", () => updateBuildTodo("1", { title: "y" }), "project"],
   ["asking another team for help", () => createRequest(new FormData()), "message"],
+  ["saying no to another team", () => rejectRequest("1", "because"), "message"],
 ])("%s is refused", async (_name, run, feature) => {
   await expect(run()).rejects.toThrow("ask first");
   expect(mockRequire).toHaveBeenCalledWith(feature);

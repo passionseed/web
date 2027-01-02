@@ -1,3 +1,4 @@
+import { isPick } from "@/lib/consent/picks";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 
@@ -96,6 +97,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     if (!node_id || !status) {
       return NextResponse.json({ success: false, error: "node_id and status are required" }, { status: 400 });
+    }
+    if (![node_id, status, arrived_at, started_at, submitted_at].every(isPick)) {
+      return NextResponse.json({ success: false, error: "Invalid progress" }, { status: 400 });
     }
 
     // Verify the node belongs to this map

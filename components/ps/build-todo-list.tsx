@@ -109,10 +109,14 @@ export function BuildTodoList({ initialTodos }: Props) {
     const title = renameValue.trim();
     setRenamingId(null);
     if (!title) return;
-    setTodos((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, title } : t))
-    );
     startTransition(async () => {
+      if (!(await consentGiven("project"))) {
+        setRenamingId(id);
+        return;
+      }
+      setTodos((prev) =>
+        prev.map((t) => (t.id === id ? { ...t, title } : t))
+      );
       await updateBuildTodo(id, { title });
     });
   }

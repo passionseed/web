@@ -1,3 +1,5 @@
+import { CONSENT_COPY } from "@/lib/consent/copy";
+import { birthDateIsFixed } from "@/lib/consent/birthDate";
 import { NextRequest, NextResponse } from "next/server";
 
 import { isAnonymousUser } from "@/lib/supabase/auth";
@@ -8,6 +10,17 @@ import {
 } from "@/lib/profile-completion";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
+
+/** Whether `typed` would replace a birth date this person may not change themselves. */
+async function changesFixedBirthDate(admin: AdminClient, userId: string, typed: string): Promise<boolean> {
+  const { data, error } = await admin.from("profiles").select("date_of_birth").eq("id", userId).maybeSingle();
+  if (error) throw error;
+  const stored = (data?.date_of_birth as string | null | undefined) ?? null;
+  return birthDateIsFixed(stored) && stored !== typed;
+}
+
+const birthDateOnRecord = () =>
+  NextResponse.json({ code: "birth_date_on_record", error: CONSENT_COPY.birthDateOnRecord }, { status: 409 });
 
 interface CompleteBody {
   username: string;
@@ -161,6 +174,7 @@ export async function POST(request: NextRequest) {
     const normalizedUsername = username.trim().toLowerCase();
     const isAnonymous = isAnonymousUser(user);
     const resolvedName = resolveFullName(body);
+    if (await changesFixedBirthDate(admin, user.id, date_of_birth)) return birthDateOnRecord();
 
     if (isAnonymous) {
       if (!email || !password) {
@@ -203,6 +217,7 @@ export async function POST(request: NextRequest) {
         }
 
         const existingUser = signInData.user;
+        if (await changesFixedBirthDate(admin, existingUser.id, date_of_birth)) return birthDateOnRecord();
         const resolvedEmailExisting = existingUser.email || normalizedEmail;
 
         const { error: profileErrorExisting } = await admin

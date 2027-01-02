@@ -1,3 +1,4 @@
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -28,6 +29,12 @@ export async function PATCH(
   if (typeof body.is_done === "boolean") patch.is_done = body.is_done;
   if (typeof body.title === "string") patch.title = body.title;
   if (typeof body.due_date === "string") patch.due_date = body.due_date;
+
+  // Ticking off or moving a todo is a click; its title is writing.
+  if (patch.title !== undefined) {
+    const consent = await requireFeatureConsent("project", supabase);
+    if (!consent.ok) return consent.response;
+  }
 
   const { error } = await supabase
     .from("build_todos")

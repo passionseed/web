@@ -405,6 +405,8 @@ export async function acceptRequest(
  * Reject a request
  */
 export async function rejectRequest(requestId: string, reason: string) {
+    const consent = await requireFeatureConsent("message");
+    if (!consent.ok) throw new Error(consent.refusal.error);
     const supabase = await createClient();
 
     // Get current user

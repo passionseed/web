@@ -68,6 +68,11 @@ export async function joinCohort(
 
   if (!user) return fail("ต้องเข้าสู่ระบบก่อน");
   if (!code?.trim()) return fail("ใส่โค้ดเข้าร่วมก่อน");
+  // Joining is a click; a name for others to see is writing.
+  if (displayName?.trim()) {
+    const consent = await requireFeatureConsent("project");
+    if (!consent.ok) return { ok: false, ...consent.refusal };
+  }
 
   const { error } = await supabase.rpc("pseed_join_cohort", {
     p_slug: PSEED_ACTIVE_COHORT_SLUG,
