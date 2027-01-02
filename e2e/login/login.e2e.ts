@@ -1,0 +1,184 @@
+import { expect } from "playwright/test";
+import { app, boardId, boardToken, discord, invite, team } from "./local";
+import { existingSession, known, landing, login, oauth, onboard, test } from "./flows";
+
+for (const provider of ["Google", "Discord"]) {
+  const button = new RegExp("เข้าสู่ระบบด้วย " + provider);
+  test(provider + " first visit starts ordinary setup", async ({ page }) => {
+    await page.goto("/login");
+    await oauth(page, "new", button);
+    await landing(page, "/onboard", onboard);
+  });
+  test(provider + " returning account opens My Page", async ({ page }) => {
+    await page.goto("/login");
+    await oauth(page, "complete", button);
+    await landing(page, "/me", /เริ่มจากทำแผน/);
+  });
+  for (const result of ["cancel", "error"] as const) {
+    test(provider + " " + result + " offers another try", async ({ page }) => {
+      await page.goto("/login");
+      await oauth(page, result, button);
+      const error = result === "cancel" ? "access_denied" : "server_error";
+      await landing(page, "/auth/auth-code-error?next=%2Fme&error=" + error, /Try Logging In Again/, false);
+    });
+  }
+}
+
+const destinations = [
+  { path: team, visible: /สร้างทีมแล้วได้ไวท์บอร์ด/ },
+  { path: team + "/join/" + invite, visible: /เข้าทีมนี้/ },
+  { path: "/whiteboard", visible: /^ไวท์บอร์ด$/ },
+  { path: "/whiteboard/join/" + boardToken, visible: /Test Canvas/, final: "/whiteboard/" + boardId },
+];
+for (const { path, visible, final = path } of destinations) {
+  for (const state of ["complete", "new", "signed in"] as const) {
+    test(path + " · " + state, async ({ page }) => {
+      if (state === "signed in") {
+        await existingSession(page, "returning");
+        await page.goto(login(path));
+      } else {
+        await page.goto(path);
+        if (path.startsWith(team))
+          await page
+            .locator('a[href^="/login?next="]')
+            .filter({ hasText: /ล็อกอิน/ })
+            .click();
+        await page.waitForURL((url) => url.pathname === "/login" && url.searchParams.get("next") === path);
+        if (path.includes("/whiteboard/join"))
+          await expect(page.getByText("Test Canvas").filter({ visible: true }).first()).toBeVisible();
+        await oauth(page, state);
+      }
+      await page.waitForURL((url) => ["/onboard", final].includes(url.pathname));
+      if (state !== "complete" && new URL(page.url()).pathname === "/onboard") {
+        await landing(
+          page,
+          state === "signed in" ? "/onboard" : "/onboard?next=" + encodeURIComponent(path),
+          onboard
+        );
+      } else {
+        await landing(page, final, visible);
+      }
+      if (state !== "complete") known("PS-377 onboarding intercepted " + path, page.url(), app + final);
+    });
+  }
+}
+
+test("retired team invitation offers team home", async ({ page }) => {
+  const path = team + "/join/" + "f".repeat(32);
+  await page.goto(path);
+  await landing(page, path, /ขอลิงก์ใหม่จากเพื่อนในทีม/, false);
+});
+
+test("retired whiteboard link offers my boards", async ({ page }) => {
+  const path = "/whiteboard/join/" + "f".repeat(32);
+  await page.goto(path);
+  await oauth(page, "complete");
+  await landing(page, path + "?invalid=1", /ไปที่บอร์ดของฉัน/);
+});
+
+test("SHIFT High Discord returns linked", async ({ page }) => {
+  await page.goto(discord);
+  await page.locator('a[href^="/login?next="]').click();
+  await oauth(page, "new");
+  await landing(page, discord, /เชื่อมแล้ว กับ Discord/);
+});
+
+test("SHIFT High link Discord to Google", async ({ page }) => {
+  await page.goto(login(discord));
+  await oauth(page, "returning", /เข้าสู่ระบบด้วย Google/);
+  await expect(page.getByText(/บัญชีนี้ยังไม่ได้เชื่อม/)).toBeVisible();
+  await oauth(page, "returning", /^เชื่อม Discord$/);
+  await landing(page, discord, /เชื่อมแล้ว กับ Discord/);
+});
+
+test("Discord unverified email keeps team retry", async ({ page }) => {
+  await page.goto(login(team));
+  await oauth(page, "unverified");
+  await expect(page).toHaveURL(
+    app +
+      "/auth/auth-code-error?next=%2Fshift-high%2Fteam&error=server_error&error_code=provider_email_needs_verification"
+  );
+  await expect(page.getByText(/บัญชี Discord นี้ยังไม่ได้ยืนยัน/)).toBeVisible();
+  await page.locator('a[href^="/login?next="]').click();
+  await landing(page, login(team), /เข้าสู่ระบบด้วย Discord/, false);
+});
+
+test("used callback cannot sign in twice", async ({ page, context }) => {
+  await page.goto(login(team));
+  const callback = await oauth(page, "complete");
+  await expect(page).toHaveURL(app + team);
+  await context.clearCookies();
+  await page.goto(callback.href);
+  await landing(page, "/auth/auth-code-error?next=%2Fshift-high%2Fteam", /Try Logging In Again/, false);
+});
+
+for (const browser of ["Line/14.0", "Instagram 320.0"]) {
+  test.describe(browser, () => {
+    test.use({
+      userAgent:
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 " + browser,
+    });
+    test("offers an external browser for login", async ({ page }) => {
+      await page.goto(login(team));
+      await landing(page, login(team), /เข้าสู่ระบบด้วย Google/, false);
+      const handoff = page.getByText(/เบราว์เซอร์|Safari|Chrome|open in browser/i);
+      known(
+        "PS-377 in-app browser has no handoff",
+        (await handoff.first().isVisible()) ? "visible" : "missing",
+        "visible"
+      );
+    });
+  });
+}
+
+test("already onboarded session skips login and keeps the invite", async ({ page }) => {
+  await existingSession(page, "complete");
+  const path = team + "/join/" + invite;
+  await page.goto(login(path));
+  await landing(page, path, /เข้าทีมนี้/);
+});
+
+test("returning incomplete account follows a direct team link", async ({ page }) => {
+  await existingSession(page, "returning");
+  await page.goto(team);
+  await landing(page, team, /สร้างทีมแล้วได้ไวท์บอร์ด/);
+});
+
+test("calendar login keeps the selected week", async ({ page }) => {
+  const path = "/calendar?week=2027-01-04";
+  await page.goto(path);
+  await expect(page.getByRole("heading", { name: /แล้วดูนัดของเพื่อน/ })).toBeVisible();
+  await oauth(page, "complete", /เข้าสู่ระบบด้วย Google/);
+  await landing(page, path, /ปฏิทินชุมชน/);
+});
+
+test("refused Discord link keeps the Google session", async ({ page }) => {
+  await page.goto(login(discord));
+  await oauth(page, "returning", /เข้าสู่ระบบด้วย Google/);
+  await expect(page.getByText(/บัญชีนี้ยังไม่ได้เชื่อม/)).toBeVisible();
+  await oauth(page, "cancel", /^เชื่อม Discord$/);
+  await landing(page, discord + "?discord=auth", /เชื่อม Discord ไม่สำเร็จ/);
+  await expect(page.getByRole("button", { name: /^เชื่อม Discord$/ })).toBeEnabled();
+});
+
+test("ProjectSeed returns to the hub even without an open cohort", async ({ page }) => {
+  const path = "/projectseed/hub";
+  await page.goto(path);
+  await expect(page).toHaveURL(app + login(path));
+  await oauth(page, "complete", /เข้าสู่ระบบด้วย Google/);
+  await landing(page, path, /ยังไม่เปิดรุ่น/);
+});
+
+test("private whiteboard switches from Google to a Discord member and keeps focus", async ({ page }) => {
+  const path = "/whiteboard/" + boardId + "?focus=fixture";
+  await page.goto(path);
+  await oauth(page, "complete", /เข้าสู่ระบบด้วย Google/);
+  await expect(page).toHaveURL(app + path);
+  await expect(page.getByText(/บัญชีนี้เปิดบอร์ดนี้ไม่ได้/)).toBeVisible();
+  // WhiteboardCanvas consumes ?focus once the editor opens, then clears it.
+  await Promise.all([
+    page.waitForRequest((request) => request.isNavigationRequest() && request.url() === app + path),
+    oauth(page, "member", /ออกจากบัญชีนี้ แล้วเข้าด้วย Discord/),
+  ]);
+  await landing(page, "/whiteboard/" + boardId, /Test Canvas/);
+});
