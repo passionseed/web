@@ -30,7 +30,7 @@ export const DOB_PROBLEM_COPY: Record<ConsentLanguage, Record<DateOfBirthProblem
 const COPY = {
   en: {
     birthDate: "Date of Birth",
-    guardianTitle: "Parent or guardian consent",
+    guardianTitle: ["Parent or guardian ", "consent"],
     guardianWhy: "Required because you are 18 or under.",
     relationship: "Relationship (Mom, Dad…)",
     phone: "Phone number",
@@ -43,7 +43,8 @@ const COPY = {
   },
   th: {
     birthDate: "วันเกิด",
-    guardianTitle: "ข้อมูลและคำยินยอมจากผู้ปกครอง",
+    /** The last part never breaks: browsers split ผู้ปกครอง in the middle. */
+    guardianTitle: ["ข้อมูลและคำยินยอม", "จากผู้ปกครอง"],
     guardianWhy: "จำเป็นต้องระบุเนื่องจากอายุไม่เกิน 18 ปี",
     relationship: "ความสัมพันธ์ (แม่, พ่อ…)",
     phone: "เบอร์โทรศัพท์ผู้ปกครอง",
@@ -117,7 +118,10 @@ export function GuardianFields({ value, onChange, errors, language }: {
   return (
     <fieldset className={`${styles.form} border-t border-[var(--site-hair)] pt-6`}>
       <div>
-        <h2 className={styles.subtitle}>{copy.guardianTitle}</h2>
+        <h2 className={styles.subtitle}>
+          {copy.guardianTitle[0]}
+          <span className="whitespace-nowrap">{copy.guardianTitle[1]}</span>
+        </h2>
         <p className={styles.quiet}>{copy.guardianWhy}</p>
       </div>
       <div className="space-y-1">
