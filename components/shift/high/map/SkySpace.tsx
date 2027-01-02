@@ -27,7 +27,7 @@ const LAYERS = [
  * Scrolling writes one transform per layer per frame and nothing else. Readers who ask for less
  * motion get still stars.
  */
-export const SkySpace = memo(function SkySpace({ sky }: { sky: Sky }) {
+export const SkySpace = memo(function SkySpace({ sky, light: ownLight, className = "" }: { sky: Sky; /** The blend down the sky, for a sky without the four zones. */ light?: string; /** For the blend and the galaxy, not the stars. */ className?: string }) {
   const layers = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
@@ -76,8 +76,8 @@ export const SkySpace = memo(function SkySpace({ sky }: { sky: Sky }) {
           />
         ))}
       </div>
-      <div className={s.space} aria-hidden="true">
-        <div className={s.light} style={{ background: light }} />
+      <div className={`${s.space} ${className}`} aria-hidden="true">
+        <div className={s.light} style={{ background: ownLight ?? light }} />
         <div className={s.galaxy} style={{ top: share(dark - 200) }} />
       </div>
     </>
