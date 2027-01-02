@@ -11,7 +11,7 @@ import {
   isProfileComplete,
   PROFILE_COMPLETION_SELECT,
 } from "@/lib/profile-completion";
-import { isShiftPath } from "@/lib/shift/joinLink";
+import { skipsOnboarding } from "@/lib/onboarding/skipsOnboarding";
 import { isHackathonPath } from "@/lib/hackathon/elemental/discordLink";
 import { hasHackathonRegistration } from "@/lib/hackathon/elemental/onboardExempt";
 import { safeRedirectPath } from "@/lib/security/redirects";
@@ -79,8 +79,8 @@ export default async function LoginPage({
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (data.user && !isAnonymousUser(data.user)) {
-    // SHIFT students sign up through Discord and never onboard.
-    if (isShiftPath(next) || isHackathonPath(next)) redirect(next);
+    // A page that is open before onboarding: straight there.
+    if (skipsOnboarding(next)) redirect(next);
     // Check if profile is complete before redirecting
     const { data: profileData, error: profileError } = await supabase
       .rpc("get_my_profile")

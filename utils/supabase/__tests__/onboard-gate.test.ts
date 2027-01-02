@@ -2,6 +2,11 @@
 import { NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { updateSession } from "../proxy";
+import {
+  ESCAPED_LOOKALIKES,
+  GATED_DESTINATIONS,
+  OPEN_DESTINATIONS,
+} from "@/lib/onboarding/skipsOnboarding.fixtures";
 
 jest.mock("@supabase/ssr", () => ({ createServerClient: jest.fn() }));
 jest.mock("@/lib/supabase/auth", () => ({ isAnonymousUser: () => false }));
@@ -92,6 +97,29 @@ describe("onboard gate for a signed-in user who has not finished onboard", () =>
     "/hackathon/%2e%2e%2fme",
     "/whiteboard/%2E%2E%2F%2E%2E%2Fdashboard",
   ])("does not exempt the escaped look-alike %s", async (path) => {
+    const response = await visit(path);
+    expect(response.headers.get("location")).toBe(`${ORIGIN}/onboard`);
+  });
+});
+
+// The same lists /auth/callback and /login are tested with, so the three agree.
+describe("the shared onboarding rule at the proxy", () => {
+  beforeEach(signedIn);
+
+  it.each(OPEN_DESTINATIONS)("lets %s through", async (path) => {
+    const response = await visit(path);
+    expect(response.headers.get("location")).toBeNull();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  // /login itself decides where a signed-in person goes next. Gated here, it
+  // never ran, and the page they asked for was lost.
+  it.each(["/shift-high/team", "/dashboard"])("leaves /login?next=%s to the login page", async (next) => {
+    const response = await visit(`/login?next=${encodeURIComponent(next)}`);
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it.each([...GATED_DESTINATIONS, ...ESCAPED_LOOKALIKES])("sends %s to /onboard", async (path) => {
     const response = await visit(path);
     expect(response.headers.get("location")).toBe(`${ORIGIN}/onboard`);
   });

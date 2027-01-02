@@ -4,6 +4,13 @@ import { GET } from "./route";
 import { createServerClient } from "@supabase/ssr";
 import { completeShiftJoin } from "@/lib/shift/join";
 import { completeElementalDiscordLink } from "@/lib/hackathon/elemental/discordJoin";
+import {
+  DOT_SEGMENT_LOOKALIKES,
+  ESCAPED_LOOKALIKES,
+  GATED_DESTINATIONS,
+  OPEN_DESTINATIONS,
+  OPEN_DESTINATIONS_WITH_HASH,
+} from "@/lib/onboarding/skipsOnboarding.fixtures";
 
 jest.mock("@supabase/ssr", () => ({ createServerClient: jest.fn() }));
 let mockRequestCookies: { name: string; value: string }[] = [];
@@ -279,4 +286,60 @@ describe("SHIFT High's Discord link page (the bot's button)", () => {
     expect(response.headers.get("location")).toBe(`https://passionseed.org${page}`);
     expect(rpc).not.toHaveBeenCalled();
   });
+});
+
+describe("where a finished sign-in lands (PS-377)", () => {
+  const user = { id: "new-account", created_at: "2025-01-01T00:00:00Z" };
+  const rpc = jest.fn();
+
+  /** A signed-in account with a profile row and nothing else: not onboarded, no hackathon sign-up. */
+  function signedInNotOnboarded() {
+    const query = (row: unknown) => {
+      const q = {
+        select: () => q,
+        eq: () => q,
+        limit: () => q,
+        single: async () => ({ data: row, error: null }),
+        maybeSingle: async () => ({ data: null, error: null }),
+      };
+      return q;
+    };
+    rpc.mockImplementation((name: string) => query(name === "get_my_profile" ? { is_onboarded: false } : null));
+    (createServerClient as jest.Mock).mockImplementation((_url, _key, options) => ({
+      auth: {
+        exchangeCodeForSession: jest.fn(async () => {
+          options.cookies.setAll([{ name: "test-session", value: "test-session-value", options: { path: "/" } }]);
+          return { data: { user, session: { provider_token: null } }, error: null };
+        }),
+      },
+      rpc,
+      from: () => query(null),
+    }));
+  }
+
+  beforeEach(signedInNotOnboarded);
+
+  it.each([...OPEN_DESTINATIONS, ...OPEN_DESTINATIONS_WITH_HASH])("is %s, without a detour", async (next) => {
+    const response = await callback({ next, code: "c" });
+    expect(response.headers.get("location")).toBe(`https://passionseed.org${next}`);
+    expect(response.headers.get("set-cookie")).toContain("test-session=test-session-value");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it.each([...GATED_DESTINATIONS, ...ESCAPED_LOOKALIKES, ...DOT_SEGMENT_LOOKALIKES])(
+    "is /onboard for %s, which keeps the page for afterwards",
+    async (next) => {
+      const response = await callback({ next, code: "c" });
+      expect(response.headers.get("location")).toBe(`https://passionseed.org/onboard?next=${encodeURIComponent(next)}`);
+      expect(response.headers.get("set-cookie")).toContain("test-session=test-session-value");
+    }
+  );
+
+  it.each([undefined, "//evil.invalid/shift-high", "https://evil.invalid/shift-high/team"])(
+    "is /onboard when the page asked for is %p",
+    async (next) => {
+      const response = await callback({ ...(next ? { next } : {}), code: "c" });
+      expect(response.headers.get("location")).toBe("https://passionseed.org/onboard");
+    }
+  );
 });
