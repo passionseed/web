@@ -109,7 +109,9 @@ export function BirthDateField({ value, onChange, error, language, locked }: {
   );
 }
 
-export function GuardianFields({ value, onChange, errors, language }: {
+export function GuardianFields({ value, onChange, errors, language, sayWhy = true }: {
+  /** Off when the words above already said why a parent is needed. */
+  sayWhy?: boolean;
   value: GuardianDraft;
   onChange: (value: GuardianDraft) => void;
   errors: GuardianErrors;
@@ -129,7 +131,7 @@ export function GuardianFields({ value, onChange, errors, language }: {
           {copy.guardianTitle[0]}
           <span className="whitespace-nowrap">{copy.guardianTitle[1]}</span>
         </h2>
-        <p className={styles.quiet}>{copy.guardianWhy}</p>
+        {sayWhy && <p className={styles.quiet}>{copy.guardianWhy}</p>}
       </div>
       <div className="space-y-1">
         <input

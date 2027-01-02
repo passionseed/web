@@ -48,6 +48,8 @@ it("says why it asks, and what the phone number is for", () => {
   open();
   expect(screen.getByText(/ไม่เกิน 18 ปี ต้องให้ผู้ปกครองอนุญาตก่อน/)).toBeInTheDocument();
   typeBirthDate(bornYearsAgo(16));
+  // Said once, not again above the parent's details.
+  expect(screen.getAllByText(/ต้องให้ผู้ปกครองอนุญาตก่อน/)).toHaveLength(1);
   expect(screen.getByText(/เฉพาะเรื่องความปลอดภัย/)).toBeInTheDocument();
   expect(screen.getByText(/ยอมให้ทีมงานติดต่อที่เบอร์นี้/)).toBeInTheDocument();
 });
@@ -62,6 +64,7 @@ it("asks only for the parent when the birth date is known", () => {
   open({ birthDate: false, guardian: true });
   expect(screen.queryByLabelText(/วันเกิด/, { selector: "input" })).toBeNull();
   expect(screen.getByText(CONSENT_COPY.titleGuardian)).toBeInTheDocument();
+  expect(screen.getByText(/อายุไม่เกิน 18 ปี/)).toBeInTheDocument();
 });
 
 it("goes back with nothing sent on later and on Escape", () => {
