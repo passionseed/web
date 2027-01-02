@@ -7,13 +7,7 @@ import { previewByToken } from "@/lib/supabase/whiteboards";
 import { isAnonymousUser } from "@/lib/supabase/auth";
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
-import {
-  isProfileComplete,
-  PROFILE_COMPLETION_SELECT,
-} from "@/lib/profile-completion";
-import { skipsOnboarding } from "@/lib/onboarding/skipsOnboarding";
 import { isHackathonPath } from "@/lib/hackathon/elemental/discordLink";
-import { hasHackathonRegistration } from "@/lib/hackathon/elemental/onboardExempt";
 import { safeRedirectPath } from "@/lib/security/redirects";
 
 export const metadata: Metadata = {
@@ -79,30 +73,6 @@ export default async function LoginPage({
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (data.user && !isAnonymousUser(data.user)) {
-    // A page that is open before onboarding: straight there.
-    if (skipsOnboarding(next)) redirect(next);
-    // Check if profile is complete before redirecting
-    const { data: profileData, error: profileError } = await supabase
-      .rpc("get_my_profile")
-      .select(`${PROFILE_COMPLETION_SELECT}, is_onboarded`)
-      .single();
-    const { data: guardianConsent } = await supabase
-      .from("profile_guardian_consents")
-      .select("guardian_phone, guardian_relationship, consent_confirmed_at")
-      .eq("user_id", data.user.id)
-      .maybeSingle();
-
-    if (
-      (profileError ||
-        !isProfileComplete(profileData, guardianConsent) ||
-        !profileData.is_onboarded) &&
-      !(await hasHackathonRegistration(supabase))
-    ) {
-      redirect(
-        next === "/me" ? "/onboard" : `/onboard?next=${encodeURIComponent(next)}`
-      );
-    }
-
     redirect(next);
   }
 

@@ -1,15 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import type { User } from '@supabase/supabase-js'
 import { NextResponse, type NextRequest } from 'next/server'
-import { hasStaffRole } from '@/lib/auth/staffRole'
-import { isAnonymousUser } from '@/lib/supabase/auth'
-import {
-  isProfileComplete,
-  PROFILE_COMPLETION_SELECT,
-} from '@/lib/profile-completion'
-import { skipsOnboarding } from '@/lib/onboarding/skipsOnboarding'
 import { routingPathname } from '@/lib/routing/routing-path'
-import { hasHackathonRegistration } from '@/lib/hackathon/elemental/onboardExempt'
 import { isPublicRoute } from './public-routes'
 
 export { routingPathname }
@@ -22,37 +14,6 @@ function copySessionCookies(
     to.cookies.set(cookie)
   })
   return to
-}
-
-// Remembers, per user, that the onboard gate already passed, so ordinary
-// navigation skips the two profile queries. Bound to the user id so a shared
-// browser re-checks after an account switch, and short-lived so a newly added
-// required profile field is still enforced within a day. It is a UX gate, not
-// an authorization boundary, so a client-side cookie is enough.
-const ONBOARDED_COOKIE = 'ps_onboarded'
-const ONBOARDED_COOKIE_MAX_AGE = 60 * 60 * 24
-
-async function needsOnboard(
-  supabase: ReturnType<typeof createServerClient>,
-  userId: string
-): Promise<boolean> {
-  const [{ data: profile }, { data: guardianConsent }] = await Promise.all([
-    supabase
-      .rpc('get_my_profile')
-      .select(`${PROFILE_COMPLETION_SELECT}, is_onboarded`)
-      .maybeSingle(),
-    supabase
-      .from('profile_guardian_consents')
-      .select('guardian_phone, guardian_relationship, consent_confirmed_at')
-      .eq('user_id', userId)
-      .maybeSingle(),
-  ])
-  if (isProfileComplete(profile, guardianConsent) && profile?.is_onboarded) return false
-  // Staff (admins and instructors) are adults who run the product, not
-  // students: the student onboard (interests, career quiz) does not apply.
-  if (await hasStaffRole(supabase, userId)) return false
-  // A linked hackathon sign-up counts as a finished onboard.
-  return !(await hasHackathonRegistration(supabase))
 }
 
 /** The path escaped so it can travel in a header; "/" if it cannot be escaped at all. */
@@ -209,28 +170,6 @@ export async function updateSession(request: NextRequest) {
     url.pathname = '/me'
     url.search = ''
     return copySessionCookies(supabaseResponse, NextResponse.redirect(url))
-  }
-
-  // Logged-in users must finish onboard (profile essentials + journey) before app use.
-  if (
-    user &&
-    !isAnonymousUser(user) &&
-    !skipsOnboarding(pathname) &&
-    request.cookies.get(ONBOARDED_COOKIE)?.value !== user.id
-  ) {
-    if (await needsOnboard(supabase, user.id)) {
-      const url = request.nextUrl.clone()
-      url.pathname = '/onboard'
-      url.search = ''
-      return copySessionCookies(supabaseResponse, NextResponse.redirect(url))
-    }
-    supabaseResponse.cookies.set(ONBOARDED_COOKIE, user.id, {
-      maxAge: ONBOARDED_COOKIE_MAX_AGE,
-      path: '/',
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-    })
   }
 
   // IMPORTANT: You *must* return the supabaseResponse object as it is. If you're
