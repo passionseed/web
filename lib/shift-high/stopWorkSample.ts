@@ -24,7 +24,7 @@ export type Piece = {
   height: number;
 };
 
-/** "What I thought at first, what changed my mind", one per member. `now` is empty when nothing changed. */
+/** What each member guessed before going, and what they saw. `now` is empty when the guess held. */
 export type Mind = { by: Member; first: string; now?: string };
 
 type StopWork = {
@@ -57,114 +57,163 @@ function lay(slots: readonly Slot[], pieces: Pick<Piece, "kind" | "by" | "text">
 
 export const SAMPLE_WORK: Record<number, StopWork> = {
   1: {
-    answer: "คนที่ปลูกต้นไม้ริมระเบียงแต่ไม่อยู่บ้านบ่อย ต้นไม้ตายหนักสุด",
+    answer: "ครูห้องสมุดเจอทุกวัน เลยเลือกห้องสมุดให้ทีมงานตรวจ",
     pieces: lay(TALL_RIGHT, [
       { kind: "photo", by: "B", text: "สมุดที่จดตอนไปคุย" },
-      { kind: "note", by: "A", text: "คุยครบ 5 คนแล้ว" },
-      { kind: "note", by: "C", text: "3 ใน 5 คน ต้นไม้ตายตอนไม่อยู่บ้าน" },
-      { kind: "note", by: "A", text: "หนักสุด: คนที่ไม่อยู่บ้านบ่อย" },
+      { kind: "note", by: "A", text: "คุยแล้ว 3 คน เล่าครั้งล่าสุดได้ครบ" },
+      { kind: "note", by: "C", text: "ครูห้องสมุดเจอทุกวัน อีก 2 คนเดือนละครั้ง" },
+      { kind: "note", by: "A", text: "เลือกห้องสมุด ส่งให้ทีมงานตรวจแล้ว" },
     ]),
     minds: [
-      { by: "A", first: "มือใหม่น่าจะเจอหนักสุด", now: "คนปลูกมานานแต่ไม่อยู่บ้าน เจอหนักกว่า" },
-      { by: "B", first: "ต้นไม้ตายเพราะลืมรดน้ำ", now: "บางคนรดเยอะไปก็ตาย" },
-      { by: "C", first: "คนที่ไม่อยู่บ้านบ่อยน่าจะเจอหนัก" },
+      { by: "A", first: "นักเรียนที่ยืมบ่อยน่าจะเจอหนักสุด", now: "ครูที่ต้องตามหนังสือเจอหนักกว่า" },
+      { by: "B", first: "ครูคงไม่ว่างคุย", now: "คุยได้ 10 นาทีหลังเลิกเรียน" },
+      { by: "C", first: "ครูห้องสมุดน่าจะเจอทุกวัน" },
     ],
   },
   2: {
-    answer: "ตอนนี้ฝากคนข้างบ้านรดให้ ทีมไปต่อ แต่ทำให้เล็กลง",
+    answer: "เขียนใบทวงมือ 25 นาทีต่อวัน ทีมไปต่อ แต่ทำแค่ใบทวง",
     pieces: lay(TALL_LEFT, [
-      { kind: "sketch", by: "C", text: "ก่อนออกจากบ้านเขาทำอะไรบ้าง" },
-      { kind: "note", by: "B", text: "ฝากคนข้างบ้านรดให้ ต้องขอทุกครั้ง" },
-      { kind: "note", by: "A", text: "บางคนยอมให้ตาย แล้วซื้อใหม่" },
-      { kind: "note", by: "C", text: "ไปต่อ แต่ทำแค่ต้นไม้ริมระเบียง" },
+      { kind: "sketch", by: "C", text: "ครูทำอะไรบ้างหลังเลิกเรียน" },
+      { kind: "note", by: "B", text: "จับเวลาแล้ว 25 นาที ต่อ 12 ใบ" },
+      { kind: "note", by: "A", text: "ครูเปิดสมุดยืม 2 เล่มสลับกัน" },
+      { kind: "note", by: "C", text: "ไปต่อ แต่ทำแค่ใบทวง" },
     ]),
     minds: [
-      { by: "A", first: "ยังไม่มีใครแก้เรื่องนี้ได้", now: "เขามีวิธีอยู่แล้ว แค่เหนื่อยที่ต้องขอ" },
-      { by: "B", first: "ควรทำให้ต้นไม้ทุกแบบ", now: "เริ่มจากริมระเบียงอย่างเดียวก่อน" },
-      { by: "C", first: "ไปต่อได้เลย" },
+      { by: "A", first: "ครูจำได้ว่าใครค้าง", now: "ต้องไล่ดูในสมุดทุกวัน" },
+      { by: "B", first: "ใช้เวลาไม่ถึง 10 นาที", now: "25 นาที และทำทุกวัน" },
+      { by: "C", first: "ถ้าไม่ถึง 10 นาที เราจะเปลี่ยนเรื่อง", now: "เกิน เลยไปต่อ" },
     ],
   },
   3: {
-    answer: "ช่วยคนที่ไม่อยู่บ้านบ่อย รู้ว่าวันนี้ต้องรดน้ำต้นไหน ต้นไม้จะได้ไม่ตาย",
+    answer: "ครูตัดช่องเบอร์โทรออก และเลือกเองว่าจะลองวันจันทร์ 25 ม.ค.",
     pieces: lay(TALL_LEFT, [
-      { kind: "sketch", by: "A", text: "หน้าจอแรก" },
-      { kind: "note", by: "B", text: "ช่วยคนที่ไม่อยู่บ้านบ่อย ให้ต้นไม้ไม่ตาย" },
-      { kind: "link", by: "C", text: "แอปที่ทำคล้ายกัน" },
-      { kind: "note", by: "A", text: "ให้ดูแล้ว 1 คน เขาหาปุ่มเริ่มไม่เจอ" },
+      { kind: "sketch", by: "A", text: "แบบที่ 1 มีรอยขีดของครู" },
+      { kind: "note", by: "B", text: "ครูตัดช่องเบอร์โทรออก" },
+      { kind: "note", by: "C", text: "แบบที่ 2 ใช้ไม่ได้ ต้องพิมพ์เยอะไป" },
+      { kind: "note", by: "A", text: "ครูเลือกเอง: ลองวันจันทร์ 25 ม.ค." },
     ]),
     minds: [
-      { by: "A", first: "ต้องเตือนทุกวัน", now: "เขาอยากรู้แค่ว่าวันนี้ต้องรดไหม" },
-      { by: "B", first: "หน้าแรกควรมีชื่อต้นไม้ครบทุกต้น", now: "เอาแค่ต้นที่ต้องรดวันนี้" },
-      { by: "C", first: "คนน่าจะเข้าใจภาพร่างได้เอง", now: "เขาหาปุ่มเริ่มไม่เจอ" },
+      { by: "A", first: "ครูอยากเห็นรายชื่อทั้งหมด", now: "ขอแค่คนที่ค้างวันนี้" },
+      { by: "B", first: "ครูจะชอบแบบที่ 2", now: "แบบที่ 2 พิมพ์เยอะไป" },
+      { by: "C", first: "ครูน่าจะแก้อย่างน้อย 1 จุด" },
     ],
   },
   4: {
-    answer: "มีลิงก์แล้ว คนนอกทีมเพิ่มต้นไม้เองได้จนจบ",
+    answer: "คนนอกทีมทำใบทวงเองได้ และครูบอกว่าตัวอย่าง 3 ใบเหมือนของจริง",
     pieces: lay(TALL_RIGHT, [
       { kind: "photo", by: "A", text: "หน้าจอที่ใช้ได้แล้ว" },
       { kind: "link", by: "B", text: "ลิงก์ที่เปิดใช้ได้" },
-      { kind: "note", by: "C", text: "งานหลัก: เพิ่มต้นไม้ แล้วดูว่าวันนี้ต้องรดไหม" },
-      { kind: "note", by: "B", text: "คนนอกทีม 1 คน ทำจนจบเอง" },
+      { kind: "note", by: "C", text: "งานหลัก: เลือกหนังสือที่ค้าง แล้วได้ใบทวง" },
+      { kind: "note", by: "B", text: "ครูดูตัวอย่าง 3 ใบ บอกว่าเหมือนของจริง" },
     ]),
     minds: [
       { by: "A", first: "ต้องมีระบบสมาชิกก่อน", now: "ไม่ต้องมีก็ใช้ได้" },
-      { by: "B", first: "เปิดในคอมได้ก็พอ", now: "คนเปิดจากมือถือ" },
-      { by: "C", first: "ทำงานหลักอย่างเดียวก่อน" },
+      { by: "B", first: "ตัวอย่างจะถูกทั้ง 3 ใบ", now: "ใบที่ 2 วันที่ผิด แก้แล้ว" },
+      { by: "C", first: "คนนอกทีมทำจบเองได้" },
     ],
   },
   5: {
-    answer: "ดูครบ 5 คน ติดตรงเลือกชนิดต้นไม้ เลยเปลี่ยนเป็นถ่ายรูปแทน",
+    answer: "ครูใช้เองกับใบทวงจริง 1 วัน หยุดตรงเลือกห้อง แก้แล้ว",
     pieces: lay(TALL_LEFT, [
-      { kind: "photo", by: "C", text: "ตรงที่คนหยุด" },
-      { kind: "note", by: "A", text: "ดูครบ 5 คน ไม่ได้บอกใบ้" },
-      { kind: "note", by: "B", text: "4 คนหยุดตรงเลือกชนิดต้นไม้" },
-      { kind: "note", by: "C", text: "แก้แล้ว: ถ่ายรูปแทนการเลือก" },
+      { kind: "photo", by: "C", text: "ที่เดาไว้ว่าครูจะหยุด" },
+      { kind: "note", by: "A", text: "ครูทำใบทวงจริง 12 ใบ เรานั่งดู" },
+      { kind: "note", by: "B", text: "หยุดตรงเลือกห้องเรียน 2 รอบ" },
+      { kind: "note", by: "C", text: "แก้แล้ว: เรียงห้องตามสมุดของครู" },
     ]),
     minds: [
-      { by: "A", first: "คนจะติดตรงปุ่มบันทึก", now: "ติดตั้งแต่เลือกชนิดต้นไม้" },
-      { by: "B", first: "ทุกคนรู้ชื่อต้นไม้ตัวเอง", now: "ส่วนใหญ่ไม่รู้" },
-      { by: "C", first: "ดู 5 คนน่าจะเจอเรื่องซ้ำกัน" },
+      { by: "A", first: "ครูจะติดตอนพิมพ์", now: "ติดตอนเลือกห้อง" },
+      { by: "B", first: "ต่ำกว่า 15 นาทีเราจะไปต่อ", now: "ได้ 11 นาที" },
+      { by: "C", first: "ครูต้องถามเราตอนใช้", now: "ถามครั้งเดียว" },
     ],
   },
   6: {
-    answer: "กลับมาเอง 2 คน เพราะต้องไม่อยู่บ้านอีกรอบ",
+    answer: "จาก 25 เหลือ 10 นาที ครูใช้ต่อ แต่ให้แก้ใบที่พิมพ์ไม่ออก",
     pieces: lay(TALL_RIGHT, [
-      { kind: "sketch", by: "B", text: "ใครกลับมาวันไหน" },
-      { kind: "note", by: "A", text: "ถามครบ 5 คน หลังผ่านไป 1 สัปดาห์" },
-      { kind: "note", by: "C", text: "กลับมาเอง 2 คน ก่อนไปต่างจังหวัด" },
-      { kind: "note", by: "B", text: "อีก 3 คนอยู่บ้าน เลยไม่ได้เปิด" },
+      { kind: "sketch", by: "B", text: "ก่อนกับหลัง วันต่อวัน" },
+      { kind: "note", by: "A", text: "ก่อน 25 นาที หลัง 10 นาที นับวิธีเดิม" },
+      { kind: "note", by: "C", text: "วันพุธครูกลับไปเขียนมือ เพราะพิมพ์ไม่ออก" },
+      { kind: "note", by: "B", text: "ครูบอกเอง: ใช้ต่อ แต่แก้เรื่องพิมพ์ก่อน" },
     ]),
     minds: [
-      { by: "A", first: "คนจะเปิดทุกวัน", now: "เปิดเฉพาะตอนจะไม่อยู่บ้าน" },
-      { by: "B", first: "คนที่ไม่กลับมาคือไม่ชอบ", now: "เขาแค่ยังไม่ต้องใช้" },
-      { by: "C", first: "น่าจะมีคนกลับมา" },
+      { by: "A", first: "จะเหลือ 15 นาที", now: "เหลือ 10 นาที" },
+      { by: "B", first: "ครูจะใช้ครบทุกวัน", now: "วันพุธกลับไปเขียนมือ" },
+      { by: "C", first: "ครูจะใช้ต่อ" },
     ],
   },
   7: {
-    answer: "เล่าใน 3 นาที เปิดของจริง แล้วขอคนมาลองเพิ่ม",
+    answer: "เปิดใบทวงให้ดูสดๆ แล้วขอไปดูห้องสมุดอีก 1 โรงเรียน",
     pieces: lay(TALL_LEFT, [
       { kind: "sketch", by: "A", text: "เรียงเรื่องที่จะเล่า" },
-      { kind: "note", by: "C", text: "เคยคิดผิด: คนจะเปิดทุกวัน" },
+      { kind: "note", by: "C", text: "เดาผิดไกลสุด: คิดว่าครูใช้ไม่ถึง 10 นาที" },
       { kind: "link", by: "B", text: "ลิงก์ที่จะเปิดสดๆ" },
-      { kind: "note", by: "A", text: "ขอ 1 อย่าง: คนมาลองเพิ่ม 10 คน" },
+      { kind: "note", by: "A", text: "ขอ: ไปดูห้องสมุดอีก 1 โรงเรียน" },
     ]),
     minds: [
-      { by: "A", first: "ต้องเล่าทุกอย่างที่ทำ", now: "เล่าเรื่องเดียวให้จบดีกว่า" },
+      { by: "A", first: "คนฟังจะจำหน้าจอได้", now: "จำเรื่อง 25 นาทีได้" },
       { by: "B", first: "เปิดวิดีโอปลอดภัยกว่า", now: "เปิดของจริงแล้วคนเชื่อกว่า" },
-      { by: "C", first: "เล่าเรื่องที่คิดผิดด้วยน่าจะดี" },
+      { by: "C", first: "คนจะถามเรื่องราคา", now: "ถามว่าครูพูดว่าอะไร" },
     ],
   },
 };
 
+/** The team without a partner: the stops it has passed, with three students instead of a place. */
+const SOLO_WORK: Record<number, StopWork> = {
+  1: {
+    answer: "ม.6 ที่สอบ 3 วิชาติดกัน เลือกไม่ถูกว่าเริ่มอ่านวิชาไหน",
+    pieces: lay(TALL_RIGHT, [
+      { kind: "photo", by: "B", text: "สมุดที่จดตอนไปคุย" },
+      { kind: "note", by: "A", text: "คุยแล้ว 3 คน เล่าคืนก่อนสอบได้ครบ" },
+      { kind: "note", by: "C", text: "ทั้ง 3 คนสอบหลายวิชาติดกัน" },
+      { kind: "note", by: "A", text: "ให้ 1 คนทำให้ดูในห้องเรียน" },
+    ]),
+    minds: [
+      { by: "A", first: "เพื่อนขี้เกียจ", now: "อยากอ่าน แต่ไม่รู้ว่าเริ่มตรงไหน" },
+      { by: "B", first: "ทุกคนอ่านไม่ทันเหมือนกัน", now: "คนสอบวิชาเดียวไม่เจอเรื่องนี้" },
+      { by: "C", first: "ม.6 น่าจะเจอหนักสุด" },
+    ],
+  },
+  2: {
+    answer: "ใช้ 18 นาทีกว่าจะเริ่มอ่าน ทีมทำแค่คืนก่อนสอบ",
+    pieces: lay(TALL_LEFT, [
+      { kind: "sketch", by: "C", text: "เปิดหนังสือ 4 เล่มสลับกัน" },
+      { kind: "note", by: "B", text: "จับเวลาแล้ว 18 นาทีกว่าจะเริ่ม" },
+      { kind: "note", by: "A", text: "ถามเพื่อนในแชตก่อนทุกครั้ง" },
+      { kind: "note", by: "C", text: "ทำให้เล็กลง แค่คืนก่อนสอบ" },
+    ]),
+    minds: [
+      { by: "A", first: "ใช้ 5 นาทีเลือก", now: "18 นาที" },
+      { by: "B", first: "เขาวางแผนไว้แล้ว", now: "เปิดเล่มที่อยู่บนสุดก่อน" },
+      { by: "C", first: "ถ้าเกิน 10 นาที เราจะทำต่อ" },
+    ],
+  },
+  3: {
+    answer: "ตัดปฏิทินออก และ 3 คนจะลองคืนวันจันทร์ 25 ม.ค.",
+    pieces: lay(TALL_LEFT, [
+      { kind: "sketch", by: "A", text: "แบบที่ 1 มีรอยขีดแก้" },
+      { kind: "note", by: "B", text: "เขาตัดปฏิทินออก" },
+      { kind: "note", by: "C", text: "มองหาแค่ปุ่มเริ่ม" },
+      { kind: "note", by: "A", text: "3 คนจะลองคืนวันจันทร์ 25 ม.ค." },
+    ]),
+    minds: [
+      { by: "A", first: "คนจะชอบปฏิทิน", now: "ตัดออกทั้งหน้า" },
+      { by: "B", first: "ต้องกรอกทุกวิชา", now: "ขอแค่ 3 วิชา" },
+      { by: "C", first: "เขาจะมองหาปุ่มเริ่มก่อน" },
+    ],
+  },
+};
+
+/** A stop's made-up work: the library team's, or that of the team without a partner. */
+export const sampleWork = (stop: number, solo: boolean): StopWork => (solo && SOLO_WORK[stop]) || SAMPLE_WORK[stop];
+
 /** What is in the area so far. Part way, the last piece and the viewer's own note are still missing. */
-export function piecesAt(stop: number, work: Work): Piece[] {
-  const { pieces } = SAMPLE_WORK[stop];
+export function piecesAt(stop: number, work: Work, solo = false): Piece[] {
+  const { pieces } = sampleWork(stop, solo);
   if (work === "empty") return [];
   return work === "sent" ? pieces : pieces.slice(0, -1);
 }
 
-export function mindsAt(stop: number, work: Work): Mind[] {
-  const { minds } = SAMPLE_WORK[stop];
+export function mindsAt(stop: number, work: Work, solo = false): Mind[] {
+  const { minds } = sampleWork(stop, solo);
   if (work === "empty") return [];
   return work === "sent" ? minds : minds.filter((mind) => mind.by !== VIEWER);
 }

@@ -36,12 +36,13 @@ export function TeamBoard({ asked, sheet }: { asked: number | null; sheet: boole
     <div className={s.form}>
       <Back href={LOOP_ROUTES.stop(n)}>{`สถานี ${n}`}</Back>
       <h1 className={m.title}>บอร์ดของทีม</h1>
-      {/* DRAFT */}
-      <p className={s.goal}>{STOPS[n - 1].question}</p>
-      {board.length === 0 && <p>บอร์ดยังว่าง เริ่มจากโน้ตใบแรกได้เลย</p>}
-      <svg className={s.sent} viewBox={`0 0 ${BOARD_W} ${boardHeight(board)}`} aria-hidden="true">
-        <BoardPieces items={board} />
-      </svg>
+      <p className={s.goal}>{STOPS[n - 1].go}</p>
+      {board.length > 0 && (
+        <svg className={s.sent} viewBox={`0 0 ${BOARD_W} ${boardHeight(board)}`} aria-hidden="true">
+          <BoardPieces items={board} />
+        </svg>
+      )}
+
       <ul className="sr-only">
         {board.map((item) => (
           <li key={item.id}>{item.text}</li>
@@ -51,17 +52,19 @@ export function TeamBoard({ asked, sheet }: { asked: number | null; sheet: boole
       <form className={s.addNote} onSubmit={add}>
         <label>
           เพิ่มโน้ต
-          <LineBox rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="สั้นๆ 1 เรื่องต่อ 1 ใบ" />
+          <LineBox rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="1 เรื่องต่อ 1 ใบ" />
         </label>
         {/* One main button: the note first, sending once there is something new. */}
         <button type="submit" className={fresh ? s.quiet : s.main}>
           แปะบนบอร์ด
         </button>
       </form>
-      <Link className={fresh ? s.main : s.link} href={LOOP_ROUTES.send}>
-        เลือกงานแล้วส่งให้พี่ดู
-      </Link>
-      <p className={s.soft}>ในตัวอย่างนี้เพิ่มได้แค่โน้ต บอร์ดจริงวาด วางรูป และวางลิงก์ได้ด้วย</p>
+      {fresh && (
+        <Link className={s.main} href={LOOP_ROUTES.send}>
+          ส่งให้พี่ดู
+        </Link>
+      )}
+      <p className={s.soft}>บอร์ดจริงวาด วางรูป และวางลิงก์ได้ด้วย</p>
     </div>
   );
 }
