@@ -6,7 +6,7 @@ export async function GET(
     request: Request,
     props: { params: Promise<{ id: string }> }
 ) {
-    // Member emails are staff-only: require the passion-seed-team role.
+    // Member names are for the team: require the passion-seed-team role.
     const access = await getPSAccess();
     if (!access.isAuthenticated) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -35,7 +35,7 @@ export async function GET(
 
     const { data: profiles, error: profilesError } = await supabase
         .from("profiles")
-        .select("id, full_name, email, username")
+        .select("id, full_name, username")
         .in("id", userIds);
 
     if (profilesError) {

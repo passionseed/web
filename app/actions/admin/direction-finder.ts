@@ -1,5 +1,6 @@
 "use server";
 
+import { profileEmails } from "@/lib/supabase/profile-contacts";
 import { createClient } from "@/utils/supabase/server";
 import { DirectionFinderResult, Message, AssessmentAnswers } from "@/types/direction-finder";
 
@@ -13,7 +14,7 @@ export type DirectionFinderResultRow = {
     chat_history: Message[];
     chat_context: string | null;
     profiles: {
-        email: string;
+        email: string | null;
         full_name: string | null;
         username: string | null;
     } | null;
@@ -44,7 +45,7 @@ export async function getAllDirectionFinderResults() {
 
     const { data, error } = await supabase
         .from("direction_finder_results")
-        .select("*, profiles(email, full_name, username)")
+        .select("*, profiles(full_name, username)")
         .order("created_at", { ascending: false });
 
     if (error) {
@@ -52,7 +53,11 @@ export async function getAllDirectionFinderResults() {
         throw new Error("Failed to fetch results");
     }
 
-    return data as DirectionFinderResultRow[];
+    const emails = await profileEmails(data.map((row) => row.user_id));
+    return data.map((row) => ({
+        ...row,
+        profiles: row.profiles && { ...row.profiles, email: emails.get(row.user_id) ?? null },
+    })) as DirectionFinderResultRow[];
 }
 
 export async function deleteDirectionFinderResult(id: string) {

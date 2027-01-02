@@ -274,7 +274,6 @@ export const getClassroomStudentsForAssessment = async (
   user_id: string;
   full_name: string | null;
   username: string | null;
-  email: string;
 }>> => {
   const supabase = createClient();
 
@@ -344,7 +343,7 @@ export const getClassroomStudentsForAssessment = async (
     const userIds = membershipsData.map(m => m.user_id);
     const { data: profilesData, error: profilesError } = await supabase
       .from("profiles")
-      .select("id, full_name, username, email")
+      .select("id, full_name, username")
       .in("id", userIds);
 
     if (profilesError) {
@@ -363,7 +362,6 @@ export const getClassroomStudentsForAssessment = async (
       user_id: profile.id,
       full_name: profile.full_name,
       username: profile.username,
-      email: profile.email,
     }));
 
   } catch (error) {

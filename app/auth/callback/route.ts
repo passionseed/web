@@ -6,8 +6,9 @@ import {
   isProfileComplete,
   PROFILE_COMPLETION_SELECT,
 } from "@/lib/profile-completion";
+import { skipsOnboarding } from "@/lib/onboarding/skipsOnboarding";
 import { completeShiftJoin } from "@/lib/shift/join";
-import { isShiftPath, shiftJoinPath, tokenFromShiftJoinPath } from "@/lib/shift/joinLink";
+import { shiftJoinPath, tokenFromShiftJoinPath } from "@/lib/shift/joinLink";
 import { shiftDiscordAuthError } from "@/lib/shift/discordAuth";
 import { SHIFT_HIGH_DISCORD_PAGE, isShiftHighDiscordPage, shiftHighDiscordOutcome } from "@/lib/shift-high/discordLink";
 import { safeRedirectPath } from "@/lib/security/redirects";
@@ -21,7 +22,6 @@ import {
   ELEMENTAL_DISCORD_PAGE,
   elementalLinkReturnPath,
   isElementalDiscordPage,
-  isHackathonPath,
   tokenFromElementalJoinPath,
 } from "@/lib/hackathon/elemental/discordLink";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
@@ -126,8 +126,6 @@ export async function GET(request: Request) {
         return redirectWithCookies(target, pendingCookies);
       }
 
-      // Any other /shift page (SeedStack, the alumni board): SHIFT students
-      // never onboard, so no detour through /onboard either.
       const elementalToken = tokenFromElementalJoinPath(next);
       if (elementalToken) {
         const outcome = await completeElementalDiscordLink({
@@ -156,9 +154,8 @@ export async function GET(request: Request) {
         return redirectWithCookies(target, pendingCookies);
       }
 
-      // SHIFT and hackathon participants sign up through Discord and never onboard;
-      // nor does adding Discord to an account on SHIFT High's link page.
-      if (isShiftPath(next) || isHackathonPath(next) || isShiftHighDiscordPage(next)) {
+      // A page that is open before onboarding: straight there.
+      if (skipsOnboarding(next)) {
         return redirectWithCookies(new URL(next, origin), pendingCookies);
       }
 

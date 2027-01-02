@@ -1,3 +1,4 @@
+import { profileEmails } from "@/lib/supabase/profile-contacts";
 import { createClient } from "@/utils/supabase/server";
 import { LobbyView } from "@/components/seeds/LobbyView";
 import { redirect, notFound } from "next/navigation";
@@ -224,8 +225,11 @@ export default async function RoomPage({ params, searchParams }: RoomPageProps) 
             const userIds = memberIds.map(m => m.user_id);
             const { data: profiles } = await supabase
                 .from("profiles")
-                .select("id, full_name, email, avatar_url")
+                .select("id, full_name, avatar_url")
                 .in("id", userIds);
+
+            // Emails are for admins and instructors.
+            const emails = isAdmin || isInstructor ? await profileEmails(userIds) : null;
 
             // Combine member data with profile data
             roomMembers = memberIds.map((member, index) => {
@@ -234,12 +238,11 @@ export default async function RoomPage({ params, searchParams }: RoomPageProps) 
                     id: `${member.user_id}-${index}`, // Create a unique ID for React key
                     user_id: member.user_id,
                     joined_at: member.joined_at,
-                    profiles: profile
+                    profiles: profile && { ...profile, email: emails?.get(member.user_id) ?? null }
                 };
             });
         }
 
-        console.log("Room members with profiles:", roomMembers);
         console.log("Number of members:", roomMembers?.length || 0);
 
         return <SeedRoomDashboardWrapper

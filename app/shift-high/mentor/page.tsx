@@ -1,3 +1,5 @@
+import { maskEmail } from "@/lib/supabase/admin-search";
+import { loginAccounts } from "@/lib/supabase/profile-contacts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -31,6 +33,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
     ? (await listAdminUsers(db, { ...DEFAULT_ADMIN_USERS_QUERY, q: q.trim().slice(0, 80), pageSize: 10 })).users
     : [];
   const picked = student && UUID.test(student) ? await getAdminUser(db, student) : null;
+  // Two people can have the same name: show which login each one is, without the whole address.
+  const logins = await loginAccounts([...people.map((p) => p.id), picked?.id]);
+  const loginHint = (id: string) => maskEmail(logins.get(id)?.email) ?? "ไม่มีอีเมลล็อกอิน";
   const [grants, station] = picked ? await Promise.all([listGrants(db, picked.id), getStation(db, picked.id)]) : [[], null];
 
   return (
@@ -51,7 +56,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
         <ul className={s.people}>
           {people.map((p) => (
             <li key={p.id}>
-              <Link href={`/shift-high/mentor?student=${p.id}`}>{p.full_name || p.username || "ไม่มีชื่อ"}</Link>
+              <Link href={`/shift-high/mentor?student=${p.id}`}>{p.full_name || p.username || "ไม่มีชื่อ"} · {loginHint(p.id)}</Link>
             </li>
           ))}
         </ul>
@@ -60,7 +65,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
       {picked && (
         <>
           <h2 className={s.h2} style={{ marginTop: 24 }}>
-            {picked.full_name || picked.username || "นักเรียน"}
+            {picked.full_name || picked.username || "นักเรียน"} · {loginHint(picked.id)}
           </h2>
           <MentorStation studentId={picked.id} station={station} />
           <SkillTree grants={grants} studentId={picked.id} />

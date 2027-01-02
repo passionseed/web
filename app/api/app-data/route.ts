@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
       // User profile
       user ? supabase
         .from("profiles")
-        .select("id, email, full_name, username, avatar_url")
+        .select("id, full_name, username, avatar_url")
         .eq("id", user.id)
         .single() : Promise.resolve({ data: null, error: null }),
       

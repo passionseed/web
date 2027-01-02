@@ -18,7 +18,7 @@ import {
   removeMapEditor,
   MapEditor,
 } from "@/lib/supabase/map-editors";
-import { Loader2, Plus, Trash2, User, Mail } from "lucide-react";
+import { Loader2, Plus, Trash2, User } from "lucide-react";
 import { Label } from "@/components/ui/label";
 
 interface MapEditorsDialogProps {
@@ -210,14 +210,6 @@ export function MapEditorsDialog({
                             editor.profiles?.username ||
                             "Unknown User"}
                         </div>
-                        {editor.profiles?.email && (
-                          <div className="flex items-center gap-1 text-xs text-muted-foreground truncate">
-                            <Mail className="h-3 w-3 flex-shrink-0" />
-                            <span className="truncate">
-                              {editor.profiles.email}
-                            </span>
-                          </div>
-                        )}
                         <div className="text-xs text-muted-foreground mt-0.5">
                           Added{" "}
                           {new Date(editor.granted_at).toLocaleDateString()}

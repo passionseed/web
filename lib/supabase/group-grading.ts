@@ -45,8 +45,7 @@ const getGroupWithProgress = async (
       profiles (
         id,
         username,
-        full_name,
-        email
+        full_name
       )
     `)
     .eq("group_id", groupId);
