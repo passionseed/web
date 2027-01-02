@@ -70,7 +70,6 @@ export interface AssignmentGroupWithProgress extends AssignmentGroup {
     profiles: {
       full_name: string | null;
       username: string | null;
-      email: string;
     };
     progress?: {
       completion_percentage: number;

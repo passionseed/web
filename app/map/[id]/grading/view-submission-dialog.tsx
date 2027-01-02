@@ -27,6 +27,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { SubmissionWithDetails } from "@/lib/supabase/grading";
+import { submissionStudentName } from "@/lib/profile/submissionStudentName";
 import { AIChatTranscriptReview } from "@/components/map/AIChatTranscriptReview";
 
 // Type guard to ensure submission has all required data
@@ -53,7 +54,7 @@ function isValidSubmission(
   submission: SubmissionWithDetails
 ): submission is ValidSubmissionWithDetails {
   return (
-    submission?.student_node_progress?.profiles?.username != null &&
+    submission?.student_node_progress?.profiles != null &&
     submission?.node_assessments?.map_nodes?.title != null &&
     submission?.node_assessments?.map_nodes?.id != null
   );
@@ -66,8 +67,8 @@ function InvalidSubmissionView({
 }) {
   const missingFields = [];
 
-  if (!submission?.student_node_progress?.profiles?.username) {
-    missingFields.push("student username");
+  if (!submission?.student_node_progress?.profiles) {
+    missingFields.push("student profile");
   }
   if (!submission?.node_assessments?.map_nodes?.title) {
     missingFields.push("node title");
@@ -177,7 +178,7 @@ export function ViewSubmissionDialog({
                 <div className="flex items-center justify-between">
                   <span className="font-medium">Student:</span>
                   <span>
-                    {submission.student_node_progress.profiles.username}
+                    {submissionStudentName(submission)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">

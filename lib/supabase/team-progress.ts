@@ -1,4 +1,5 @@
 import { createClient } from "@/utils/supabase/client";
+import { fetchShownProfiles } from "@/lib/profile/fetchShownProfiles";
 import { startNodeProgress as startIndividualNodeProgress } from "./progresses";
 
 export interface TeamNodeProgress {
@@ -27,7 +28,8 @@ export interface TeamNodeProgress {
 
 interface TeamMemberProgress {
   user_id: string;
-  username: string;
+  /** null when the person has not picked a username yet. */
+  username: string | null;
   full_name: string | null;
   avatar_url: string | null;
   is_leader: boolean;
@@ -219,7 +221,7 @@ export const getTeamProgressForInstructor = async (
         status,
         submitted_at,
         user_id,
-        profiles!inner(username, full_name, avatar_url),
+        profiles!inner(full_name, avatar_url),
         team_memberships!inner(is_leader)
       `
       )
@@ -234,6 +236,7 @@ export const getTeamProgressForInstructor = async (
     } else if (memberProgress) {
       // Group member progress by node
       const memberProgressByNode: Record<string, TeamMemberProgress[]> = {};
+      const shownProfile = await fetchShownProfiles(userIds);
 
       memberProgress.forEach((mp: any) => {
         if (!memberProgressByNode[mp.node_id]) {
@@ -242,7 +245,7 @@ export const getTeamProgressForInstructor = async (
 
         memberProgressByNode[mp.node_id].push({
           user_id: mp.user_id,
-          username: mp.profiles.username,
+          username: shownProfile(mp.user_id).username,
           full_name: mp.profiles.full_name,
           avatar_url: mp.profiles.avatar_url,
           is_leader: mp.team_memberships.is_leader || false,
@@ -451,6 +454,7 @@ export interface TeamMemberWithProfile {
   user_id: string;
   is_leader: boolean;
   profiles: {
+    /** null when the person has not picked a username yet. */
     username: string | null;
     full_name: string | null;
     avatar_url: string | null;
@@ -504,7 +508,7 @@ export const getTeamMembers = async (
     // Step 2: profiles for members
     const { data: profiles, error: profilesError } = await supabase
       .from("profiles")
-      .select("id, username, full_name, avatar_url")
+      .select("id, full_name, avatar_url")
       .in("id", userIds);
 
     if (profilesError) {
@@ -522,6 +526,8 @@ export const getTeamMembers = async (
     const profileMap = new Map<string, any>();
     (profiles || []).forEach((p: any) => profileMap.set(p.id, p));
 
+    const shownProfile = await fetchShownProfiles(userIds);
+
     // Compose stable shape
     const teamMembers: TeamMemberWithProfile[] = memberships.map((m: any) => {
       const prof = profileMap.get(m.user_id);
@@ -529,7 +535,7 @@ export const getTeamMembers = async (
         user_id: m.user_id,
         is_leader: !!m.is_leader,
         profiles: {
-          username: prof?.username ?? null,
+          username: shownProfile(m.user_id).username,
           full_name: prof?.full_name ?? null,
           avatar_url: prof?.avatar_url ?? null,
         },

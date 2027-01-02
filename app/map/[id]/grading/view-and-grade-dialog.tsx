@@ -39,6 +39,7 @@ import {
   Clock,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { submissionStudentName } from "@/lib/profile/submissionStudentName";
 
 interface ViewAndGradeDialogProps {
   submission: SubmissionWithDetails;
@@ -221,7 +222,7 @@ export function ViewAndGradeDialog({
                     <div className="flex justify-between">
                       <span className="font-medium">Student:</span>
                       <span>
-                        {submission.student_node_progress.profiles.username}
+                        {submissionStudentName(submission)}
                       </span>
                     </div>
                     <div className="flex justify-between">

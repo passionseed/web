@@ -1,8 +1,10 @@
 import { createClient } from "@/utils/supabase/server";
+import { withShownUsername } from "@/lib/profile/shownUsername";
 import { SubmissionWithDetails } from "./grading";
 
 export const getSubmissionsForMapServer = async (
-  mapId: string
+  mapId: string,
+  viewerId?: string
 ): Promise<SubmissionWithDetails[]> => {
   const supabase = await createClient();
 
@@ -14,9 +16,12 @@ export const getSubmissionsForMapServer = async (
       student_node_progress (
         id,
         status,
+        user_id,
         profiles (
           id,
-          username
+          username,
+          email,
+          is_onboarded
         )
       ),
       node_assessments (
@@ -36,11 +41,7 @@ export const getSubmissionsForMapServer = async (
         points_awarded,
         comments,
         graded_at,
-        graded_by,
-        profiles (
-          id,
-          username
-        )
+        graded_by
       )
     `
     )
@@ -56,5 +57,17 @@ export const getSubmissionsForMapServer = async (
   const safeData = (data || []).filter(
     (s) => s?.node_assessments?.map_nodes?.map_id === mapId
   );
-  return safeData;
+  // Hide generated usernames here, before the rows are sent to the browser.
+  return safeData.map((s) => {
+    const progress = s.student_node_progress;
+    if (!progress) return s;
+    const profile = { ...progress.profiles, id: progress.user_id };
+    return {
+      ...s,
+      student_node_progress: {
+        ...progress,
+        profiles: withShownUsername(profile, { viewerId }),
+      },
+    };
+  });
 };

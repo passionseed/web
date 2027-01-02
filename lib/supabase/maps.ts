@@ -2617,7 +2617,7 @@ export const getTeamMeetings = async (
     .select(
       `
       *,
-      scheduled_by:profiles!scheduled_by(username, full_name),
+      scheduled_by:profiles!scheduled_by(full_name),
       map_nodes:node_id(title)
     `
     )

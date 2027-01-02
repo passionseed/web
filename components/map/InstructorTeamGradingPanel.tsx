@@ -37,6 +37,8 @@ import {
   getTeamMembers,
   clearHelpRequest,
 } from "@/lib/supabase/team-progress";
+import { getProfilesByIds } from "@/lib/supabase/profiles";
+import { neutralName } from "@/lib/profile/shownUsername";
 import { FileSubmissionViewer } from "./FileSubmissionViewer";
 
 interface InstructorTeamGradingPanelProps {
@@ -50,7 +52,7 @@ interface TeamMember {
   user_id: string;
   is_leader: boolean;
   profiles: {
-    username: string;
+    username: string | null;
     full_name: string | null;
     avatar_url: string | null;
   };
@@ -65,7 +67,8 @@ interface TeamSubmission {
   quiz_answers?: Record<string, string>;
   metadata?: any;
   submitter: {
-    username: string;
+    user_id: string;
+    username: string | null;
     full_name: string | null;
   };
   grade?: {
@@ -96,6 +99,11 @@ export function InstructorTeamGradingPanel({
   const nodeData = selectedNode?.data;
   const assessment = nodeData?.node_assessments?.[0];
   const currentProgress = teamProgress[selectedNode?.id || ""];
+
+  const memberName = (userId: string) => {
+    const profile = teamMembers.find((m) => m.user_id === userId)?.profiles;
+    return profile?.username || profile?.full_name || neutralName(userId);
+  };
 
   useEffect(() => {
     if (selectedNode && teamId) {
@@ -179,8 +187,7 @@ export function InstructorTeamGradingPanel({
           quiz_answers,
           metadata,
           student_node_progress!inner(
-            user_id,
-            profiles:user_id(username, full_name)
+            user_id
           ),
           submission_grades(
             grade,
@@ -192,6 +199,11 @@ export function InstructorTeamGradingPanel({
         .in("progress_id", progressIdsList)
         .order("submitted_at", { ascending: false });
 
+      const submitterIds = (submissions ?? []).map(
+        (sub: any) => sub.student_node_progress.user_id as string
+      );
+      const profilesById = await getProfilesByIds(submitterIds);
+
       const processedSubmissions = submissions?.map((sub: any) => ({
         id: sub.id,
         submitted_at: sub.submitted_at,
@@ -200,7 +212,11 @@ export function InstructorTeamGradingPanel({
         file_urls: sub.file_urls,
         quiz_answers: sub.quiz_answers,
         metadata: sub.metadata,
-        submitter: sub.student_node_progress.profiles,
+        submitter: {
+          user_id: sub.student_node_progress.user_id,
+          username: profilesById[sub.student_node_progress.user_id]?.username ?? null,
+          full_name: profilesById[sub.student_node_progress.user_id]?.full_name ?? null,
+        },
         grade: sub.submission_grades?.[0] || null,
       })) || [];
 
@@ -225,9 +241,7 @@ export function InstructorTeamGradingPanel({
         teamId, 
         selectedNode.id, 
         selectedGrade as any,
-        bestSubmission?.submitter ? 
-          teamMembers.find(m => m.profiles?.username === bestSubmission.submitter.username)?.user_id 
-          : undefined
+        teamMembers.find(m => m.user_id === bestSubmission?.submitter.user_id)?.user_id
       );
 
       // If we have individual submissions to grade
@@ -439,7 +453,7 @@ export function InstructorTeamGradingPanel({
 
             {currentProgress?.assigned_to && (
               <div className="text-sm text-muted-foreground mb-2">
-                Assigned to: {teamMembers.find(m => m.user_id === currentProgress.assigned_to)?.profiles?.username || "Unknown"}
+                Assigned to: {memberName(currentProgress.assigned_to)}
               </div>
             )}
 
@@ -475,7 +489,7 @@ export function InstructorTeamGradingPanel({
                 <div key={member.user_id} className="flex items-center justify-between p-2 border rounded">
                   <div className="flex items-center gap-2">
                     <User className="h-4 w-4" />
-                    <span>{member.profiles?.username || member.profiles?.full_name || "Unknown"}</span>
+                    <span>{memberName(member.user_id)}</span>
                     {member.is_leader && (
                       <Crown className="h-4 w-4 text-amber-500" />
                     )}
@@ -486,11 +500,11 @@ export function InstructorTeamGradingPanel({
                     <div>
                       {(() => {
                         const memberProgress = currentProgress.member_progress.find(
-                          (mp: any) => mp.profiles?.username === member.profiles?.username
+                          (mp: any) => mp.user_id === member.user_id
                         );
                         return memberProgress ? (
                           <Badge variant="outline" className="text-xs">
-                            {memberProgress.status}
+                            {memberProgress.node_status}
                           </Badge>
                         ) : (
                           <Badge variant="secondary" className="text-xs">
@@ -569,7 +583,7 @@ export function InstructorTeamGradingPanel({
                         <div className="flex items-center gap-2">
                           <User className="h-4 w-4" />
                           <span className="font-medium">
-                            {submission.submitter.username || submission.submitter.full_name}
+                            {submission.submitter.username || submission.submitter.full_name || neutralName(submission.submitter.user_id)}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">

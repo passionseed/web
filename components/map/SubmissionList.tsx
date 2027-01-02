@@ -23,6 +23,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { SubmissionWithDetails } from "@/lib/supabase/grading";
+import { submissionStudentName } from "@/lib/profile/submissionStudentName";
 import { LoadingShell } from "./LoadingShell";
 
 interface SubmissionListProps {
@@ -62,7 +63,7 @@ export function SubmissionList({
 
   // Apply filters
   const filteredSubmissions = filteredByNode.filter((submission) => {
-    const matchesSearch = submission.student_node_progress.profiles.username
+    const matchesSearch = submissionStudentName(submission)
       .toLowerCase()
       .includes(searchTerm.toLowerCase());
 
@@ -223,14 +224,14 @@ export function SubmissionList({
                   <Avatar className="h-8 w-8">
                     <AvatarImage src="" />
                     <AvatarFallback>
-                      {submission.student_node_progress.profiles.username
+                      {submissionStudentName(submission)
                         .charAt(0)
                         .toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
                   <div>
                     <div className="font-medium text-sm">
-                      {submission.student_node_progress.profiles.username}
+                      {submissionStudentName(submission)}
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {submission.node_assessments?.map_nodes?.title || "Unknown Node"}

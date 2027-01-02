@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { SubmissionWithDetails } from "@/lib/supabase/grading";
 import { useToast } from "@/components/ui/use-toast";
+import { submissionStudentName } from "@/lib/profile/submissionStudentName";
 
 interface InlineGradingFormProps {
   submission: SubmissionWithDetails;
@@ -60,7 +61,7 @@ export function InlineGradingForm({
 
       toast({
         title: "Submission graded successfully",
-        description: `Marked as ${grade.toUpperCase()} for ${submission.student_node_progress.profiles.username}`,
+        description: `Marked as ${grade.toUpperCase()} for ${submissionStudentName(submission)}`,
       });
 
       onGradeComplete();
@@ -93,7 +94,7 @@ export function InlineGradingForm({
       {/* Student Info */}
       <div className="border rounded-lg p-3 bg-gray-50">
         <div className="text-sm font-medium">
-          {submission.student_node_progress.profiles.username}
+          {submissionStudentName(submission)}
         </div>
         <div className="text-xs text-muted-foreground">
           {submission.node_assessments?.map_nodes?.title || "Unknown Node"}

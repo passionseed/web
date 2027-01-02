@@ -847,7 +847,7 @@ export function GroupManagementModal({
                             className="flex items-center justify-between p-2 bg-yellow-50 border border-yellow-200 rounded"
                           >
                             <span className="text-sm text-yellow-800">
-                              {student.full_name || student.username || student.email}
+                              {student.full_name || student.username || "Unknown"}
                             </span>
                             <div className="flex gap-1">
                               {groups.length <= 7 ? (
