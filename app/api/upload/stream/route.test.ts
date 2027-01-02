@@ -5,6 +5,9 @@ import { POST } from "./route";
 import { b2 } from "@/lib/backblaze";
 import { requireUploadAccess } from "@/lib/security/upload-access";
 
+jest.mock("@/lib/consent/requireFeatureConsent", () => ({
+  requireFeatureConsent: async () => ({ ok: true, userId: "user-1" }),
+}));
 jest.mock("@/lib/backblaze", () => ({ b2: { uploadFile: jest.fn() } }));
 jest.mock("@/lib/security/upload-access", () => ({ requireUploadAccess: jest.fn() }));
 
