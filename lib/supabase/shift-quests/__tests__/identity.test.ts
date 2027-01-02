@@ -104,7 +104,7 @@ describe("a failed Discord sign-in from the island", () => {
     expect((await failed("/shift/island/quest")).headers.get("location")).toBe(
       "http://localhost:3000/shift/island?auth_error=discord_auth"
     );
-    expect((await failed("/shift/islands")).headers.get("location")).toContain("/auth/auth-code-error");
-    expect((await failed("/me")).headers.get("location")).toContain("/auth/auth-code-error");
+    expect((await failed("/shift/islands")).headers.get("location")).toContain("/login?reason=cancelled");
+    expect((await failed("/me")).headers.get("location")).toContain("/login?reason=cancelled");
   });
 });

@@ -65,6 +65,23 @@ it("retains generic OAuth details and a safe destination outside SHIFT", async (
   expect(target.searchParams.get("next")).toBe("/me");
 });
 
+it.each([
+  [{ error: "access_denied", error_description: "The user denied <b>access</b>" }, "cancelled"],
+  [{ error: "invalid_request", error_code: "bad_oauth_state" }, "expired"],
+  [{ error: "server_error", error_description: "Call 02-000-0000" }, "failed"],
+])("returns any other failure to /login with a fixed reason and next (%p)", async (failure, reason) => {
+  const response = await callback({ next: "/map/1?tab=2", ...failure });
+  expect(response.headers.get("location")).toBe(`https://passionseed.org/login?reason=${reason}&next=%2Fmap%2F1%3Ftab%3D2`);
+});
+
+it("returns a code that cannot be used to /login, next kept", async () => {
+  (createServerClient as jest.Mock).mockReturnValue({
+    auth: { exchangeCodeForSession: jest.fn().mockResolvedValue({ data: {}, error: { message: "used" } }) },
+  });
+  const response = await callback({ next: "/map/1", code: "used" });
+  expect(response.headers.get("location")).toBe("https://passionseed.org/login?reason=failed&next=%2Fmap%2F1");
+});
+
 it.each([null, "taken"])("completes SHIFT using the existing Discord account and propagates result %s", async (joinError) => {
   const user = { id: "existing-discord-account", created_at: "2025-01-01T00:00:00Z" };
   const session = { provider_token: "test-discord-provider-token" };

@@ -1,100 +1,36 @@
 import Link from "next/link";
-import { Wordmark } from "@/components/brand/Wordmark";
+import { redirect } from "next/navigation";
 import styles from "@/components/site/tool.module.css";
+import { LINKED_ELSEWHERE } from "@/lib/auth/loginCopy";
+import { DEFAULT_NEXT, loginPath } from "@/lib/auth/loginPath";
+import { loginReason } from "@/lib/auth/loginReason";
 import { shiftDiscordAuthError } from "@/lib/shift/discordAuth";
 import { safeRedirectPath } from "@/lib/security/redirects";
 
-function AuthCodeErrorContent({ searchParams }: { searchParams: { [key: string]: string | string[] | undefined } }) {
-  const error = searchParams?.error as string;
-  const errorCode = searchParams?.error_code as string;
-  const errorDescription = searchParams?.error_description as string;
-  const details = searchParams?.details as string;
+type ErrorParams = { [key: string]: string | string[] | undefined };
 
-  // Linking a social account that already belongs to a different user is not a
-  // failure of the link — it is two accounts for one person, and none of the
-  // generic advice below ("your link expired", "complete your profile") applies.
-  if (errorCode === "identity_already_exists") {
-    return <IdentityAlreadyLinked />;
-  }
-
-  // Discord only shares a verified email, and Supabase refuses a sign-in
-  // without one. The student can fix this in Discord, so say how in Thai
-  // instead of showing a raw "Server Error".
+/** The failures that need steps of their own. Any other goes back to /login with a plain reason. */
+function AuthCodeErrorContent({ searchParams }: { searchParams: ErrorParams }) {
   const params = new URLSearchParams();
-  if (errorCode) params.set("error_code", errorCode);
-  if (errorDescription) params.set("error_description", errorDescription);
-  if (shiftDiscordAuthError(params) === "discord_email") {
-    return <DiscordEmailMissing next={safeRedirectPath(searchParams?.next as string, "/me")} />;
+  for (const key of ["error", "error_code", "error_description"]) {
+    const value = searchParams[key];
+    if (typeof value === "string") params.set(key, value);
   }
+  const next = safeRedirectPath(searchParams.next, DEFAULT_NEXT);
 
-  const getErrorMessage = () => {
-    switch (error) {
-      case 'profile_creation_failed':
-        if (details === 'fallback_failed') {
-          return 'Both automatic and manual profile creation failed. This may be a database permissions issue.';
-        }
-        return 'Failed to create user profile. Our system will attempt to create it automatically on retry.';
-      case 'profile_fetch_failed':
-        return 'Unable to retrieve user profile information. The profile may have been created but cannot be accessed.';
-      case 'server_error':
-        return errorDescription || 'A server error occurred during authentication.';
-      default:
-        return 'An unexpected error occurred during the authentication process.';
-    }
-  };
-
-  const getErrorTitle = () => {
-    switch (error) {
-      case 'profile_creation_failed':
-      case 'profile_fetch_failed':
-        return 'Profile Error';
-      case 'server_error':
-        return 'Server Error';
-      default:
-        return 'Authentication Error';
-    }
-  };
-
-  return (
-    <>
-      <h1 className={styles.title}>{getErrorTitle()}</h1>
-      <p className={styles.lead}>{getErrorMessage()}</p>
-
-      <section className={styles.section}>
-        <h2 className={styles.subtitle}>Possible causes:</h2>
-        <ul className={LIST}>
-          <li>Your authentication link may have expired</li>
-          <li>The link may have been used already</li>
-          <li>There was a database connection issue</li>
-          {error === 'profile_creation_failed' && (
-            <li>Database permissions may need to be updated</li>
-          )}
-          {details && (
-            <li>Technical details: {decodeURIComponent(details)}</li>
-          )}
-        </ul>
-      </section>
-
-      <div className="mt-8 grid gap-3">
-        <Link href="/onboard" className="site-button">
-          Continue Setup
-        </Link>
-        <Link href="/login" className="site-button-ghost">
-          Try Logging In Again
-        </Link>
-      </div>
-
-      <p className={`${styles.quiet} mt-4`}>
-        If this problem persists, please{" "}
-        <Link href="/contact" className="site-link">
-          contact support
-        </Link>
-      </p>
-    </>
-  );
+  switch (shiftDiscordAuthError(params)) {
+    // Linking a social account that already belongs to a different user is not a
+    // failure of the link: it is two accounts for one person.
+    case "discord_identity_exists":
+      return <IdentityAlreadyLinked next={next} />;
+    // Discord only shares a verified email, and Supabase refuses a sign-in
+    // without one. The student can fix this in Discord, so say how in Thai.
+    case "discord_email":
+      return <DiscordEmailMissing next={next} />;
+    default:
+      redirect(loginPath(next, { reason: loginReason(params) }));
+  }
 }
-
-const LIST = "mt-3 list-disc space-y-2 pl-5 leading-relaxed text-[var(--site-secondary)]";
 
 /** Thai first: these are students signing in with Discord. */
 function DiscordEmailMissing({ next }: { next: string }) {
@@ -126,49 +62,27 @@ function DiscordEmailMissing({ next }: { next: string }) {
 }
 
 /**
- * Supabase has no account merge. If the Discord account is already an identity
- * on another user, the only two honest routes are: sign in as that user, or
- * have the identity removed from it first. Both are offered plainly rather than
- * inviting a retry that will fail the same way.
+ * Supabase has no account merge, so a retry would fail the same way. The one
+ * thing that works right away is signing in with that social account itself.
  */
-function IdentityAlreadyLinked() {
+function IdentityAlreadyLinked({ next }: { next: string }) {
   return (
     <>
-      <h1 className={styles.title}>This account is already connected elsewhere</h1>
-      <p className={styles.lead}>
-        The social account you just tried to connect already belongs to a
-        different <Wordmark /> account, usually because you signed up with it
-        before, then signed in another way today.
+      <h1 className={styles.title}>{LINKED_ELSEWHERE.title}</h1>
+      <p className={styles.lead}>{LINKED_ELSEWHERE.lead}</p>
+
+      <Link href={loginPath(next, { switch: "1" })} className="site-button mt-8 w-full">
+        {LINKED_ELSEWHERE.button}
+      </Link>
+
+      <p className={`${styles.quiet} mt-6`} lang="en">
+        {LINKED_ELSEWHERE.english}
       </p>
-
-      <section className={styles.section}>
-        <h2 className={styles.subtitle}>What to do</h2>
-        <ul className={LIST}>
-          <li>
-            Sign out, then sign in with that social account directly. Everything
-            works from there. Nothing else needs connecting.
-          </li>
-          <li>
-            If you would rather keep the account you are in now, tell us in
-            Discord. Moving a social account between two <Wordmark /> accounts has
-            to be done on our side.
-          </li>
-        </ul>
-      </section>
-
-      <div className="mt-8 grid gap-3">
-        <Link href="/login" className="site-button">
-          Sign in with that account instead
-        </Link>
-        <Link href="/projectseed/hub" className="site-button-ghost">
-          Back to the hub
-        </Link>
-      </div>
     </>
   );
 }
 
-export default async function AuthCodeErrorPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
+export default async function AuthCodeErrorPage({ searchParams }: { searchParams: Promise<ErrorParams> }) {
   const searchParamsResolved = await searchParams;
 
   return <AuthCodeErrorContent searchParams={searchParamsResolved} />;
