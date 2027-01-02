@@ -86,3 +86,47 @@ describe("headerSafePath", () => {
     expect(headerSafePath("/\uD800")).toBe("/");
   });
 });
+
+describe("a login failure that Supabase sent to the wrong page", () => {
+  const land = async (path: string, cookie?: string) => {
+    const response = await proxy(new NextRequest(`https://passionseed.org${path}`, { headers: cookie ? { cookie } : {} }));
+    return { response, to: new URL(response.headers.get("location") ?? "https://none.invalid") };
+  };
+  const ERROR = "error=invalid_request&error_code=bad_oauth_state&error_description=gone";
+
+  it("goes through the callback with the page the login buttons remembered", async () => {
+    const { response, to } = await land(`/?${ERROR}`, `ps_login_next=${encodeURIComponent("/map/1?tab=2")}`);
+    expect(to.pathname).toBe("/auth/callback");
+    expect(Object.fromEntries(to.searchParams)).toEqual({
+      error: "invalid_request",
+      error_code: "bad_oauth_state",
+      error_description: "gone",
+      next: "/map/1?tab=2",
+    });
+    expect(response.headers.get("set-cookie")).toContain("ps_login_next=;");
+  });
+
+  it.each([
+    [`/?${ERROR}`, undefined, "/me"],
+    [`/?${ERROR}`, `ps_login_next=${encodeURIComponent("//evil.invalid")}`, "/me"],
+    [`/?${ERROR}&next=https%3A%2F%2Fevil.invalid`, "ps_login_next=%2Fmap%2F1", "/me"],
+    [`/?${ERROR}&next=%2Fmap%2F2`, "ps_login_next=%2Fmap%2F1", "/map/2"],
+    [`/map/3?tab=1&${ERROR}`, "ps_login_next=%2Fmap%2F1", "/map/3?tab=1"],
+  ])("from %s with %s, next is %s", async (path, cookie, next) => {
+    expect((await land(path, cookie)).to.searchParams.get("next")).toBe(next);
+  });
+
+  it("never passes a code along", async () => {
+    expect((await land(`/?${ERROR}&code=abc`)).to.searchParams.has("code")).toBe(false);
+  });
+
+  it("hands a reset link's code to the server before the page loads", async () => {
+    expect((await land("/reset-password?code=abc&x=1")).to.toString()).toBe("https://passionseed.org/auth/recovery?code=abc");
+    expect(updateSession).not.toHaveBeenCalled();
+  });
+
+  it("leaves a dead reset link to the reset page", async () => {
+    (updateSession as jest.Mock).mockResolvedValue(new Response(null, { status: 200 }));
+    expect((await land("/reset-password?error=access_denied&error_code=otp_expired")).response.status).toBe(200);
+  });
+});

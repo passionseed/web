@@ -122,6 +122,100 @@
   text-underline-offset: 4px;
 }
 
+/* Email accounts: one quiet line that opens its form in place. */
+.emailToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  margin-top: 1rem;
+  color: var(--mist);
+  font-size: 0.9375rem;
+  text-align: left;
+  transition: color 0.18s, scale 0.18s var(--site-press);
+}
+
+.emailToggle:active {
+  scale: 0.98;
+}
+
+.emailToggle svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+  transition: rotate 0.28s var(--site-press);
+}
+
+.emailToggle[aria-expanded="true"] {
+  color: var(--star);
+}
+
+.emailToggle[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+
+.emailPanel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 0.28s var(--site-press), opacity 0.2s, visibility 0s 0.28s;
+}
+
+.emailPanel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition: grid-template-rows 0.28s var(--site-press), opacity 0.2s, visibility 0s;
+}
+
+.emailForm {
+  display: grid;
+  gap: 1rem;
+  min-height: 0;
+  overflow: hidden;
+  /* Room for the focus ring, which the clipping would cut. */
+  margin-inline: -4px;
+  padding-inline: 4px;
+}
+
+.emailForm > :first-child {
+  padding-top: 0.5rem;
+}
+
+.emailForm .help {
+  justify-self: start;
+  margin-top: -0.35rem;
+}
+
+/* Inside LINE, Instagram or Facebook: the way out to a real browser. */
+.inApp {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 1.5rem;
+  line-height: 1.7;
+}
+
+.inAppHow {
+  color: var(--mist);
+  font-size: 0.9375rem;
+}
+
+@media (hover: hover) {
+  .emailToggle:hover {
+    color: var(--star);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emailToggle,
+  .emailToggle svg,
+  .emailPanel,
+  .emailPanel[data-open="true"] {
+    transition: none;
+  }
+}
+
 .terms {
   margin-top: 0.5rem;
   color: var(--mist);

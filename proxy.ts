@@ -2,6 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { headerSafePath, routingPathname, updateSession } from "@/utils/supabase/proxy";
 import { adminPreviewPath } from "@/lib/og/linkPreviewBots";
 import { pageBeforeThai } from "@/lib/routing/pasted-thai";
+import { LOGIN_NEXT_COOKIE } from "@/lib/auth/loginNextCookie";
+import { DEFAULT_NEXT } from "@/lib/auth/loginPath";
+import { safeRedirectPath } from "@/lib/security/redirects";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
 import {
   AB_COOKIE,
@@ -19,18 +22,60 @@ import {
  * failure sitting invisibly in the query string, which reads as "the button did
  * nothing".
  *
- * Catch it anywhere it lands and route it to the page built to explain it.
- * Keyed on `error_code` because that parameter is GoTrue's and is not used
- * anywhere else in the app.
+ * Catch it anywhere it lands and hand it to /auth/callback, which already
+ * knows where each kind of failure goes (SHIFT, Elemental, /login with a
+ * reason). Keyed on `error_code` because that parameter is GoTrue's and is not
+ * used anywhere else in the app. /reset-password explains its own dead links.
  */
 function authErrorRedirect(request: NextRequest): NextResponse | null {
   const { searchParams, pathname } = request.nextUrl;
 
   if (!searchParams.get("error_code")) return null;
-  if (pathname.startsWith("/auth/")) return null;
+  if (pathname.startsWith("/auth/") || pathname === "/reset-password") return null;
 
   const target = request.nextUrl.clone();
-  target.pathname = "/auth/auth-code-error";
+  target.pathname = "/auth/callback";
+  target.search = "";
+  for (const key of AUTH_ERROR_PARAMS) {
+    const value = searchParams.get(key);
+    if (value) target.searchParams.set(key, value);
+  }
+  target.searchParams.set("next", failedLoginNext(request));
+
+  const response = NextResponse.redirect(target);
+  response.cookies.delete(LOGIN_NEXT_COOKIE);
+  return response;
+}
+
+const AUTH_ERROR_PARAMS = ["error", "error_code", "error_description"];
+
+/**
+ * The page a failed login was for: named in the address, else the page the
+ * failure landed on, else the one the login buttons remembered (the home page
+ * is only where Supabase drops people, never what they asked for).
+ */
+function failedLoginNext({ nextUrl, cookies }: NextRequest): string {
+  const named = nextUrl.searchParams.get("next");
+  if (named) return safeRedirectPath(named, DEFAULT_NEXT);
+  if (nextUrl.pathname !== "/" && nextUrl.pathname !== "/login") {
+    const page = nextUrl.clone();
+    AUTH_ERROR_PARAMS.forEach((key) => page.searchParams.delete(key));
+    return safeRedirectPath(page.pathname + page.search, DEFAULT_NEXT);
+  }
+  return safeRedirectPath(cookies.get(LOGIN_NEXT_COOKIE)?.value, DEFAULT_NEXT);
+}
+
+/**
+ * A password reset link lands on /reset-password with a one-time code. Send it
+ * to the route that opens the session before any page loads: on the page, the
+ * browser's Supabase client would spend the code first.
+ */
+function resetLinkRedirect({ nextUrl }: NextRequest): NextResponse | null {
+  const code = nextUrl.searchParams.get("code");
+  if (nextUrl.pathname !== "/reset-password" || !code) return null;
+  const target = nextUrl.clone();
+  target.pathname = "/auth/recovery";
+  target.search = `?${new URLSearchParams({ code })}`;
   return NextResponse.redirect(target);
 }
 
@@ -123,6 +168,9 @@ export default async function proxy(request: NextRequest) {
 
   const authError = authErrorRedirect(request);
   if (authError) return authError;
+
+  const resetLink = resetLinkRedirect(request);
+  if (resetLink) return resetLink;
 
   // Chat apps fetch admin links signed out; show them a preview, not /login.
   const previewPath = adminPreviewPath(request.method, request.nextUrl.pathname, request.headers.get("user-agent"));

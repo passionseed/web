@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 
 import styles from "@/components/site/tool.module.css";
-import { createClient } from "@/utils/supabase/client";
+import { goTo } from "@/lib/auth/goTo";
+import { PASSWORD_COPY } from "@/lib/auth/loginCopy";
+import { loginPath, withNext } from "@/lib/auth/loginPath";
 import { useLanguage } from "@/lib/i18n/language-context";
 
 const translations = {
@@ -19,10 +20,7 @@ const translations = {
     confirmPlaceholder: "Confirm new password",
     resetButton: "Reset Password",
     resetting: "Resetting...",
-    backToLogin: "Back to Login",
-    success: "Password reset successfully! Redirecting to login...",
     error: "Failed to reset password. Please try again.",
-    invalidLink: "This password reset link is invalid or has expired.",
     passwordMismatch: "Passwords do not match",
     passwordTooShort: "Password must be at least 6 characters",
   },
@@ -35,60 +33,32 @@ const translations = {
     confirmPlaceholder: "ยืนยันรหัสผ่านใหม่",
     resetButton: "รีเซ็ตรหัสผ่าน",
     resetting: "กำลังรีเซ็ต...",
-    backToLogin: "กลับไปหน้าเข้าสู่ระบบ",
-    success: "รีเซ็ตรหัสผ่านสำเร็จ! กำลังนำคุณไปหน้าเข้าสู่ระบบ...",
     error: "ไม่สามารถรีเซ็ตรหัสผ่านได้ กรุณาลองอีกครั้ง",
-    invalidLink: "ลิงก์รีเซ็ตรหัสผ่านไม่ถูกต้องหรือหมดอายุแล้ว",
     passwordMismatch: "รหัสผ่านไม่ตรงกัน",
     passwordTooShort: "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร",
   },
 };
 
-export function ResetPasswordForm() {
-  const router = useRouter();
+/** Refusals the server names (app/api/auth/reset-password) that have a line of their own. */
+type Refusal = "weak" | "same" | "busy" | "offline";
+const isRefusal = (value: unknown): value is Refusal =>
+  value === "weak" || value === "same" || value === "busy" || value === "offline";
+
+export function ResetPasswordForm({ account, next }: {
+  /** The account the reset link opened, checked on the server; null without a working link. */
+  account: { hint: string | null } | null;
+  next: string;
+}) {
   const { language } = useLanguage();
   const t = translations[language] || translations["en"];
+  const words = PASSWORD_COPY[language] ?? PASSWORD_COPY.en;
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
-  const [isValidSession, setIsValidSession] = useState<boolean | null>(null);
-
-  const supabase = createClient();
-
-  useEffect(() => {
-    // Check if we have a valid session from the password reset link
-    const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        setIsValidSession(true);
-      } else {
-        // Try to get session from URL hash (Supabase puts tokens in URL hash)
-        const hashParams = new URLSearchParams(window.location.hash.substring(1));
-        const accessToken = hashParams.get("access_token");
-        const refreshToken = hashParams.get("refresh_token");
-        const type = hashParams.get("type");
-
-        if (accessToken && type === "recovery") {
-          const { error } = await supabase.auth.setSession({
-            access_token: accessToken,
-            refresh_token: refreshToken || "",
-          });
-          if (!error) {
-            setIsValidSession(true);
-          } else {
-            setIsValidSession(false);
-          }
-        } else {
-          setIsValidSession(false);
-        }
-      }
-    };
-
-    checkSession();
-  }, [supabase.auth]);
+  const [linkWorks, setLinkWorks] = useState(account !== null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,38 +77,32 @@ export function ResetPasswordForm() {
     setLoading(true);
 
     try {
-      const { error: updateError } = await supabase.auth.updateUser({
-        password: password,
+      const res = await fetch("/api/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
       });
-
-      if (updateError) {
-        setError(t.error);
-      } else {
+      if (res.ok) {
         setSuccess(true);
-        // Sign out and redirect to login after 2 seconds
-        setTimeout(async () => {
-          await supabase.auth.signOut();
-          router.push("/login");
-        }, 2000);
+        goTo(loginPath(next));
+        return;
       }
+      const refusal = ((await res.json().catch(() => null)) as { error?: unknown } | null)?.error;
+      if (refusal === "link") setLinkWorks(false);
+      else setError(isRefusal(refusal) ? words[refusal] : t.error);
     } catch {
-      setError(t.error);
-    } finally {
-      setLoading(false);
+      setError(words.offline);
     }
+    setLoading(false);
   };
 
-  if (isValidSession === null) {
-    return <Loader2 className="mx-auto h-7 w-7 animate-spin" aria-hidden />;
-  }
-
-  if (!isValidSession) {
+  if (!linkWorks) {
     return (
       <>
-        <h1 className={styles.title}>{t.title}</h1>
-        <p className={styles.lead}>{t.invalidLink}</p>
-        <Link href="/forgot-password" className="site-button mt-8 w-full">
-          {t.backToLogin}
+        <h1 className={styles.title}>{words.deadTitle}</h1>
+        <p className={styles.lead}>{words.dead}</p>
+        <Link href={withNext("/forgot-password", next)} className="site-button mt-8 w-full">
+          {words.askAgain}
         </Link>
       </>
     );
@@ -149,7 +113,7 @@ export function ResetPasswordForm() {
       <>
         <h1 className={styles.title}>{t.title}</h1>
         <p className={styles.lead} role="status">
-          {t.success}
+          {words.saved}
         </p>
       </>
     );
@@ -159,6 +123,7 @@ export function ResetPasswordForm() {
     <>
       <h1 className={styles.title}>{t.title}</h1>
       <p className={styles.lead}>{t.description}</p>
+      {account?.hint && <p className={styles.quiet}>{words.account(account.hint)}</p>}
       <form onSubmit={handleSubmit} className={`${styles.form} mt-8`}>
         <div>
           <label htmlFor="password" className={styles.label}>

@@ -6,6 +6,7 @@ import { completeShiftJoin } from "@/lib/shift/join";
 import { shiftJoinPath, tokenFromShiftJoinPath } from "@/lib/shift/joinLink";
 import { shiftDiscordAuthError } from "@/lib/shift/discordAuth";
 import { SHIFT_HIGH_DISCORD_PAGE, isShiftHighDiscordPage, shiftHighDiscordOutcome } from "@/lib/shift-high/discordLink";
+import { loginFailurePath } from "@/lib/auth/loginReason";
 import { safeRedirectPath } from "@/lib/security/redirects";
 import { createClient } from "@/utils/supabase/server";
 import { completeElementalDiscordFromAccount, completeElementalDiscordLink } from "@/lib/hackathon/elemental/discordJoin";
@@ -221,12 +222,6 @@ export async function GET(request: Request) {
     return NextResponse.redirect(retry);
   }
 
-  const errorRedirect = new URL("/auth/auth-code-error", origin);
-  errorRedirect.searchParams.set("next", next);
-  for (const key of ["error", "error_code", "error_description"]) {
-    const value = searchParams.get(key);
-    if (value) errorRedirect.searchParams.set(key, value);
-  }
-
-  return NextResponse.redirect(errorRedirect);
+  // Everything else: back to the buttons, with a reason and the page they came for.
+  return NextResponse.redirect(new URL(loginFailurePath(next, searchParams), origin));
 }
