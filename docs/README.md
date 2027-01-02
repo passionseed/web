@@ -21,6 +21,7 @@ Documentation index. Files are organized by purpose, not by date.
 | [setup-gemini-api.md](setup-gemini-api.md) | Gemini API setup |
 | [brain-sync.md](brain-sync.md) | Brain sync: how merges to `main` update the company brain automatically |
 | [meta-marketing-sync.md](meta-marketing-sync.md) | Meta marketing sync: daily Instagram insights and Meta Ads results, setup and backfill |
+| [agents/README.md](agents/README.md) | Start page for AI agents: what to read and which first prompt to copy for a support ticket, a small change, a release or a child brief |
 
 ## 📁 `architecture/` — Design, Schema & System Architecture
 
