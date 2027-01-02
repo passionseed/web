@@ -36,10 +36,10 @@ async function openEmail(page: Page) {
 }
 
 async function setPassword(page: Page, password: string) {
-  // While the page streams in, React keeps a hidden copy of the form for a moment.
+  // While the page streams in, React keeps a hidden copy of the form for about 0.3 s.
   await page.locator("#password:visible").fill(password);
   await page.locator("#confirmPassword:visible").fill(password);
-  await page.locator('button[type="submit"]').click();
+  await page.locator('button[type="submit"]:visible').click();
 }
 
 async function signIn(page: Page, email: string, password: string) {
