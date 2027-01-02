@@ -23,7 +23,7 @@ const sent = () => JSON.parse(fetchMock.mock.calls[0][1].body);
 it("asks an adult for a birth date only", async () => {
   open();
   typeBirthDate(bornYearsAgo(25));
-  expect(screen.queryByText("ข้อมูลและคำยินยอมจากผู้ปกครอง")).toBeNull();
+  expect(screen.queryByRole("heading", { name: "ข้อมูลและคำยินยอมจากผู้ปกครอง" })).toBeNull();
   submit();
   await waitFor(() => expect(onSettled).toHaveBeenCalledWith(true));
   expect(sent()).toEqual({ dateOfBirth: bornYearsAgo(25) });
@@ -32,6 +32,7 @@ it("asks an adult for a birth date only", async () => {
 it("adds the parent part for someone 18 or under, and waits for all of it", async () => {
   open();
   typeBirthDate(bornYearsAgo(16));
+  expect(screen.getByRole("heading", { name: "ข้อมูลและคำยินยอมจากผู้ปกครอง" })).toBeInTheDocument();
   submit();
   expect(fetchMock).not.toHaveBeenCalled();
   expect(screen.getByText("กรุณายืนยันการอนุญาตจากผู้ปกครอง")).toBeInTheDocument();
