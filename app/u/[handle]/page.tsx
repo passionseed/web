@@ -7,6 +7,7 @@ import {
   getPublicPortfolio,
   resolveOwnerHandle,
 } from "@/lib/profile/portfolio";
+import { loadUsernameFacts } from "@/lib/profile/usernameFacts";
 import { createClient } from "@/utils/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +38,11 @@ export default async function PortfolioPage({ params }: PortfolioPageProps) {
     return <PortfolioView portfolio={portfolio} isOwner />;
   }
 
-  const portfolio = await getPublicPortfolio(supabase, handle);
+  const portfolio = await getPublicPortfolio(
+    supabase,
+    handle,
+    loadUsernameFacts,
+  );
   if (!portfolio) {
     return <PortfolioUnavailable handle={handle} />;
   }
