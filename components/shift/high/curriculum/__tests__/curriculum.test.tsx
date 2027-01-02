@@ -1,64 +1,58 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 
-import { BELTS, SKILLS, STATIONS } from "@/lib/content/shift-high";
+import * as copy from "@/lib/content/shift-high/curriculum";
 
-import { curriculumBranches, curriculumZones, skillAnchor, stationAnchor } from "../outline";
 import { ShiftHighCurriculum } from "../ShiftHighCurriculum";
 
-describe("SHIFT High curriculum page", () => {
-  it("places every station in a zone and every skill in a branch, once", () => {
-    const stations = curriculumZones().flatMap((z) => z.stations.map((st) => st.n));
-    expect(stations.sort((a, b) => a - b)).toEqual(STATIONS.map((st) => st.n).sort((a, b) => a - b));
-    const skills = curriculumBranches().flatMap((b) => b.skills.map((sk) => sk.id));
-    expect(skills.sort()).toEqual(SKILLS.map((sk) => sk.id).sort());
-    expect(curriculumZones().filter((z) => z.belt).length).toBe(BELTS.length);
-  });
+const { EVERY_LOOP, FIRST_LOOP_PLANETS, PLANETS, SECTIONS, SKILL_COUNT } = copy;
 
-  it("renders an anchor for every station and skill, and every skill link lands on one", () => {
-    const { container } = render(<ShiftHighCurriculum />);
-    for (const st of STATIONS) expect(container.querySelector(`#${stationAnchor(st.n)}`)).not.toBeNull();
-    for (const sk of SKILLS) expect(container.querySelector(`#${skillAnchor(sk.id)}`)).not.toBeNull();
-    expect(container.querySelector("#station-1")).not.toBeNull();
-    expect(container.querySelector("#skill-find-people")).not.toBeNull();
-
-    const hashes = [...container.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')].map((a) => a.getAttribute("href")!.slice(1));
-    for (const id of hashes) expect(container.querySelector(`[id="${id}"]`)).not.toBeNull();
-  });
-
-  it("shows every level of every skill", () => {
-    const { container } = render(<ShiftHighCurriculum />);
-    for (const sk of SKILLS) {
-      const levels = container.querySelectorAll(`#${skillAnchor(sk.id)} ol > li`);
-      expect(levels.length).toBe(sk.levels.length);
-    }
-  });
-
-  it("opens with the journey at a glance: every stage and checkpoint links to its section", () => {
-    const { container } = render(<ShiftHighCurriculum />);
-    const journey = container.querySelector("ol");
-    expect(journey).not.toBeNull();
-    const links = [...journey!.querySelectorAll("a")].map((a) => a.getAttribute("href"));
-    expect(links.filter((h) => h?.startsWith("#zone-"))).toHaveLength(curriculumZones().length);
-    expect(links.filter((h) => h?.startsWith("#belt-"))).toHaveLength(BELTS.length);
-  });
-
-  it("shows a skill's plain explanation when it has one", () => {
-    const { container } = render(<ShiftHighCurriculum />);
-    for (const sk of SKILLS.filter((x) => x.what)) {
-      expect(container.querySelector(`#${skillAnchor(sk.id)}`)?.textContent).toContain(sk.what);
-    }
-  });
-
-  it("keeps what a mentor must see behind one toggle per skill", () => {
-    const { container } = render(<ShiftHighCurriculum />);
-    const skill = SKILLS[0];
-    const article = container.querySelector<HTMLElement>(`#${skillAnchor(skill.id)}`)!;
-    const toggle = within(article).getByRole("button");
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(article.textContent).toContain(skill.levels[0].evidence);
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getAllByRole("button")).toHaveLength(SKILLS.length);
-  });
+beforeAll(() => {
+  // jsdom has none. The pill only uses it to mark the section being read.
+  window.IntersectionObserver ??= class { observe() {} disconnect() {} } as unknown as typeof IntersectionObserver;
 });
 
+describe("SHIFT High curriculum page", () => {
+  it("shows 7 planets and 9 skills with two levels each", () => {
+    expect(PLANETS.map(({ n }) => n)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(SKILL_COUNT).toBe(9);
+    const { container } = render(<ShiftHighCurriculum />);
+    for (const { name, levels } of [...PLANETS, ...EVERY_LOOP]) {
+      expect(screen.getByText(name, { selector: "p" })).toBeInTheDocument();
+      for (const task of levels) expect(container).toHaveTextContent(task);
+    }
+    for (const { question, know } of PLANETS) {
+      expect(screen.getByRole("heading", { name: question })).toBeInTheDocument();
+      for (const sign of know) expect(container).toHaveTextContent(sign);
+    }
+  });
+
+  it("keeps the longer reading closed behind one button for each skill that has some", () => {
+    const { container } = render(<ShiftHighCurriculum />);
+    const folds = [...container.querySelectorAll("details")];
+    // ช่วยทีมอื่น is new: nothing longer is written for it yet.
+    expect(folds.map((fold) => fold.open)).toEqual(Array(SKILL_COUNT - 1).fill(false));
+    for (const skill of [...PLANETS, ...EVERY_LOOP].filter(({ id }) => id)) {
+      const about = copy.aboutSkill(skill);
+      expect(about).toBeDefined();
+      expect(folds.some((fold) => fold.textContent?.includes(about!.why) && fold.textContent.includes(skill.name))).toBe(true);
+    }
+  });
+
+  it("marks only the planets of the first loop", () => {
+    render(<ShiftHighCurriculum />);
+    expect(screen.getAllByText(copy.SKY.first)).toHaveLength(FIRST_LOOP_PLANETS.length);
+  });
+
+  it("has a section for every link in the bar", () => {
+    const { container } = render(<ShiftHighCurriculum />);
+    for (const { id, tab, title } of SECTIONS) {
+      expect(screen.getByRole("link", { name: tab })).toHaveAttribute("href", `#${id}`);
+      expect(container.querySelector(`#${id}`)).toHaveAccessibleName(title);
+    }
+  });
+
+  it("has left the 12 stations, their gates and the em dash behind, and never asks for a name", () => {
+    const { container } = render(<ShiftHighCurriculum />);
+    expect(container.textContent).not.toMatch(/สถานี|ด่าน|ชื่อเล่น|ลิสต์ชื่อ|—/);
+  });
+});
