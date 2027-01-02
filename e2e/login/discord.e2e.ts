@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "playwright/test";
-import { app, home, team } from "./local";
-import { known, landing, login, oauth, test } from "./flows";
+import { home, team } from "./local";
+import { failed, known, landing, login, oauth, test } from "./flows";
 
 test("SHIFT join links account and survives reopening", async ({ page }) => {
   const path = "/shift/join/join" + randomUUID();
@@ -72,18 +72,9 @@ for (const path of [home, "/hackathon/discord"]) {
 test("cancelled team sign-in retains destination on retry", async ({ page }) => {
   await page.goto(login(team));
   await oauth(page, "cancel");
-  await landing(
-    page,
-    "/auth/auth-code-error?next=%2Fshift-high%2Fteam&error=access_denied",
-    /Try Logging In Again/,
-    false
-  );
-  const retry = page.getByRole("link", { name: "Try Logging In Again" });
-  await retry.click();
-  await expect(page).toHaveURL((url) => url.pathname === "/login");
-  await expect(page.getByRole("button", { name: /เข้าสู่ระบบด้วย Discord/ })).toBeVisible();
-  expect([app + "/login", app + login(team)]).toContain(page.url());
-  known("Retry drops the original team link", page.url(), app + login(team));
+  await landing(page, failed("cancelled", team), /ยังไม่ได้เข้าสู่ระบบ/, false);
+  await oauth(page, "new");
+  await landing(page, team, /สร้างทีมแล้วได้ไวท์บอร์ด/);
 });
 
 test("Elemental paid Discord cancellation offers another try", async ({ page }) => {

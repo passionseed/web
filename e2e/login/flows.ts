@@ -10,7 +10,9 @@ export const test = base.extend({
 
 export type Outcome = "new" | "returning" | "complete" | "member" | "error" | "cancel" | "unverified";
 export const login = (path: string) => "/login?next=" + encodeURIComponent(path);
-export const onboard = /ตั้งค่าสั้น ๆ|A short setup/;
+/** Where /login says why the last try did not finish. */
+export const failed = (reason: string, path = "/me") =>
+  "/login?reason=" + reason + "&next=" + encodeURIComponent(path);
 
 export async function oauth(page: Page, outcome: Outcome, label: RegExp = /Discord/) {
   await page

@@ -15,38 +15,86 @@ async function mail(page: Page, email: string) {
   return message!;
 }
 
-test("email recovery updates password then allows password sign-in", async ({ page }) => {
-  const email = randomUUID() + "@example.invalid";
-  await page.goto(site + "/login");
-  await page.locator('a[href="/forgot-password"]').click();
-  await page.locator('input[type="email"]').fill(email);
+const resetLine = /ถ้าอีเมลนี้มีบัญชี|If this email has an account/;
+
+/** Asks for a reset link for `email`, starting from /login, and returns the link that was mailed. */
+async function askForReset(page: Page, email: string) {
+  await page.goto(site + login(team));
+  await openEmail(page);
+  await page.getByRole("link", { name: "ลืมรหัสผ่าน?" }).click();
+  await page.locator("#email").fill(email);
   await page.locator('button[type="submit"]').click();
-  await expect(page.getByText(/Check your email|กรุณาตรวจสอบอีเมล/)).toBeVisible();
+  await expect(page.getByText(resetLine)).toBeVisible();
   const link = await mail(page, email);
   expect(link.startsWith(site + "/reset-password?code=")).toBe(true);
-  await page.goto(link);
-  const password = randomUUID();
-  await page.locator("#password").fill(password);
-  await page.locator("#confirmPassword").fill(password);
-  const updated = page.waitForResponse(
-    (r) => r.url().startsWith(auth + "/auth/v1/user") && r.request().method() === "PUT"
-  );
+  return link;
+}
+
+async function openEmail(page: Page) {
+  await page.getByRole("button", { name: /เคยสมัครด้วยอีเมล/ }).click();
+  await expect(page.getByLabel("รหัสผ่าน")).toBeEditable();
+}
+
+async function setPassword(page: Page, password: string) {
+  // While the page streams in, React keeps a hidden copy of the form for a moment.
+  await page.locator("#password:visible").fill(password);
+  await page.locator("#confirmPassword:visible").fill(password);
   await page.locator('button[type="submit"]').click();
-  expect((await updated).ok()).toBe(true);
-  await expect(page.getByText(/รีเซ็ตรหัสผ่านสำเร็จ|Password reset successfully/)).toBeVisible();
-  await landing(page, "/login", /เข้าสู่ระบบด้วย Google/, false);
-  known(
-    "PS-377 reset signs out without a password field",
-    String(await page.locator('input[type="password"]:visible').count()),
-    "1"
-  );
+}
+
+async function signIn(page: Page, email: string, password: string) {
+  await page.goto(site + login(team));
+  await openEmail(page);
+  await page.getByLabel("อีเมล", { exact: true }).fill(email);
+  await page.getByLabel("รหัสผ่าน").fill(password);
+  await page.getByRole("button", { name: "เข้าสู่ระบบ", exact: true }).click();
+}
+
+const teamHome = /สร้างทีมแล้วได้ไวท์บอร์ด/;
+
+test("email reset stays signed in, then the password works", async ({ page, context }) => {
+  const email = randomUUID() + "@example.invalid";
+  const password = randomUUID();
+  const link = await askForReset(page, email);
+  await page.goto(link);
+  await setPassword(page, password);
+  await landing(page, team, teamHome);
+
+  // The link is spent, and so is its permission: the next person on this phone can't reset again.
+  await page.goto(site + "/reset-password");
+  await expect(page.locator("#password")).toHaveCount(0);
+
+  await context.clearCookies();
+  await signIn(page, email, password);
+  await landing(page, team, teamHome);
+});
+
+test("a wrong password and an unknown email read the same", async ({ page }) => {
+  const email = randomUUID() + "@example.invalid";
+  await page.goto(await askForReset(page, email));
+  await setPassword(page, randomUUID());
+  await page.waitForURL(site + team);
+  await page.context().clearCookies();
+  for (const tried of [email, randomUUID() + "@example.invalid"]) {
+    await signIn(page, tried, randomUUID());
+    await expect(page.getByRole("alert").filter({ hasText: "อีเมลหรือรหัสผ่านไม่ถูก" })).toBeVisible();
+    await session(page, false);
+  }
+});
+
+test("an open session alone cannot set a new password", async ({ page }) => {
+  await existingSession(page, "returning");
+  await page.goto("/reset-password");
+  await expect(page.locator('a[href^="/forgot-password"]')).toBeVisible();
+  await expect(page.locator("#password")).toHaveCount(0);
+  const response = await page.request.post(app + "/api/auth/reset-password", { data: { password: randomUUID() } });
+  expect(response.status()).toBe(403);
 });
 
 test("expired recovery link offers a fresh reset", async ({ page }) => {
   await page.goto("/reset-password?code=expired");
-  await expect(page.locator('a[href="/forgot-password"]')).toBeVisible();
-  await page.locator('a[href="/forgot-password"]').click();
-  await landing(page, "/forgot-password", page.locator('input[type="email"]'), false);
+  await page.locator('a[href^="/forgot-password"]').click();
+  await landing(page, "/forgot-password?next=%2Fme", page.locator('input[type="email"]'), false);
 });
 
 for (const result of ["valid", "wrong", "spent"] as const) {

@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { app, site, auth } from "./local";
-import { addBoardMember, rest } from "./store";
+import { addBoardMember, rest, savedProject } from "./store";
 
 const then = "2020-01-01T00:00:00Z";
 function account(provider: string, state: string, email = randomUUID() + "@example.invalid") {
@@ -23,16 +23,24 @@ function account(provider: string, state: string, email = randomUUID() + "@examp
 }
 type Account = ReturnType<typeof account>;
 const sessions = new Map<string, Account>();
-const grants = new Map<string, { owner: Account; challenge: string | null }>();
+const grants = new Map<string, { owner: Account; challenge: string | null; method?: string }>();
+const passwords = new Map<string, string>();
 const mailbox = new Map<string, string>();
 const emails = new Map<string, Account>();
 
-function session(owner: Account) {
+/** `method` is how Supabase Auth says the session began: a reset link is "recovery". */
+function session(owner: Account, method = "oauth") {
   const exp = Math.floor(Date.now() / 1000) + 3600;
   const json = (data: object) => Buffer.from(JSON.stringify(data)).toString("base64url");
   const access_token = [
     json({ alg: "HS256" }),
-    json({ sub: owner.user.id, exp, session_id: randomUUID() }),
+    json({
+      sub: owner.user.id,
+      email: owner.user.email,
+      exp,
+      session_id: randomUUID(),
+      amr: [{ method, timestamp: Math.floor(Date.now() / 1000) }],
+    }),
     "bG9jYWw",
   ].join(".");
   sessions.set(access_token, owner);
@@ -74,6 +82,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     res.setHeader("Set-Cookie", "sb-127-auth-token=base64-" + value + "; Path=/; SameSite=Lax");
     return send({});
   }
+  if (pathname === "/saved-project") return send(savedProject(q.get("name")!) ?? null);
   if (pathname === "/mail") {
     if (method === "GET") return send(mailbox.get(q.get("email")!) ?? null);
     mailbox.set(body.to[0], body.subject.match(/\d{6}$/)?.[0] ?? body.text.split("\n\n")[1]);
@@ -83,7 +92,9 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     const code = randomUUID();
     const link = new URL(q.get("redirect_to")!);
     if (link.href !== site + "/reset-password") return fail();
-    grants.set(code, { owner: account("email", "complete", body.email), challenge: body.code_challenge });
+    const owner = emails.get(body.email) ?? account("email", "returning", body.email);
+    emails.set(body.email, owner);
+    grants.set(code, { owner, challenge: body.code_challenge, method: "recovery" });
     link.searchParams.set("code", code);
     mailbox.set(body.email, link.href);
     return send({});
@@ -131,14 +142,23 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     )
       return fail();
     grants.delete(body.auth_code);
-    return send(session(grant.owner));
+    return send(session(grant.owner, grant.method));
+  }
+  if (pathname === "/auth/v1/token" && q.get("grant_type") === "password") {
+    const owner = emails.get(body.email);
+    if (!owner || passwords.get(body.email) !== body.password)
+      return send({ code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" }, 400);
+    return send(session(owner, "password"));
   }
   if (pathname === "/auth/v1/user") {
     if (!current || (method === "PUT" && !body.password)) return fail();
+    if (method === "PUT") passwords.set(current.user.email, body.password);
     return send(current.user);
   }
   if (pathname === "/auth/v1/logout") {
-    sessions.delete(bearer);
+    if (q.get("scope") === "others") {
+      for (const [token, owner] of sessions) if (owner === current && token !== bearer) sessions.delete(token);
+    } else sessions.delete(bearer);
     return send({});
   }
   if (pathname === "/auth/v1/admin/users") {

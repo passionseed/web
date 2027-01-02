@@ -7,6 +7,17 @@ const applications = new Map<string, Row>();
 const registrations = new Map<string, Row>();
 const challenges = new Map<string, Row>();
 const members = new Map<string, Row>();
+/** What the birth date and parent ask saved, and the projects written after it. By account. */
+const birthDates = new Map<string, string>();
+const guardians = new Map<string, Row>();
+const projects = new Map<string, Row>();
+
+/** A project by its unique name, with what was on record about its owner. */
+export function savedProject(name: string) {
+  const project = projects.get(name);
+  const owner = String(project?.user_id);
+  return project && { project, birthDate: birthDates.get(owner) ?? null, guardian: guardians.get(owner) ?? null };
+}
 
 export function addBoardMember(userId: string) {
   members.set(userId, { user_id: userId, whiteboard_id: boardId, role: "editor" });
@@ -65,7 +76,13 @@ export function rest(
     case "elemental_session_links":
     case "elemental_boards":
       return [];
+    case "projects":
+      if (method === "POST") projects.set(String(body.name), body);
+      return [{ id: randomUUID(), ...body }];
+    case "tags":
+      return [];
     case "profiles":
+      if (method === "PATCH" && id && typeof body.date_of_birth === "string") birthDates.set(id, body.date_of_birth);
       return eq("id") ? [{ id: eq("id")!, tos_accepted_at: "2026-01-01", tos_version: "2025-01-24" }] : [];
     case "rpc/get_my_profile":
       return id
@@ -75,7 +92,7 @@ export function rest(
               is_onboarded: onboarded ?? false,
               full_name: "Fixture",
               username: "fixture",
-              date_of_birth: onboarded ? "1990-01-01" : null,
+              date_of_birth: onboarded ? "1990-01-01" : birthDates.get(id) ?? null,
             },
           ]
         : [];
@@ -156,7 +173,11 @@ export function rest(
       if (method === "PATCH") Object.assign(match, body);
       return [match];
     }
-    case "profile_guardian_consents":
+    case "profile_guardian_consents": {
+      if (method === "POST" && id) guardians.set(id, body);
+      const guardian = id && guardians.get(id);
+      return guardian ? [guardian] : [];
+    }
     case "onboarding_state":
     case "user_roles":
     case "hackathon_event_handins":

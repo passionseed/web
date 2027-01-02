@@ -1,13 +1,13 @@
 import { expect } from "playwright/test";
 import { app, boardId, boardToken, discord, invite, team } from "./local";
-import { existingSession, known, landing, login, oauth, onboard, test } from "./flows";
+import { existingSession, failed, landing, login, oauth, session, test } from "./flows";
 
 for (const provider of ["Google", "Discord"]) {
   const button = new RegExp("เข้าสู่ระบบด้วย " + provider);
-  test(provider + " first visit starts ordinary setup", async ({ page }) => {
+  test(provider + " first visit opens My Page", async ({ page }) => {
     await page.goto("/login");
     await oauth(page, "new", button);
-    await landing(page, "/onboard", onboard);
+    await landing(page, "/me", /เริ่มจากทำแผน/);
   });
   test(provider + " returning account opens My Page", async ({ page }) => {
     await page.goto("/login");
@@ -18,8 +18,10 @@ for (const provider of ["Google", "Discord"]) {
     test(provider + " " + result + " offers another try", async ({ page }) => {
       await page.goto("/login");
       await oauth(page, result, button);
-      const error = result === "cancel" ? "access_denied" : "server_error";
-      await landing(page, "/auth/auth-code-error?next=%2Fme&error=" + error, /Try Logging In Again/, false);
+      const [reason, words] =
+        result === "cancel" ? ["cancelled", /ยังไม่ได้เข้าสู่ระบบ/] as const : ["failed", /เข้าสู่ระบบไม่สำเร็จ/] as const;
+      await landing(page, failed(reason), words, false);
+      await expect(page.getByRole("button", { name: button })).toBeEnabled();
     });
   }
 }
@@ -48,17 +50,7 @@ for (const { path, visible, final = path } of destinations) {
           await expect(page.getByText("Test Canvas").filter({ visible: true }).first()).toBeVisible();
         await oauth(page, state);
       }
-      await page.waitForURL((url) => ["/onboard", final].includes(url.pathname));
-      if (state !== "complete" && new URL(page.url()).pathname === "/onboard") {
-        await landing(
-          page,
-          state === "signed in" ? "/onboard" : "/onboard?next=" + encodeURIComponent(path),
-          onboard
-        );
-      } else {
-        await landing(page, final, visible);
-      }
-      if (state !== "complete") known("PS-377 onboarding intercepted " + path, page.url(), app + final);
+      await landing(page, final, visible);
     });
   }
 }
@@ -96,7 +88,7 @@ test("Discord unverified email keeps team retry", async ({ page }) => {
   await oauth(page, "unverified");
   await expect(page).toHaveURL(
     app +
-      "/auth/auth-code-error?next=%2Fshift-high%2Fteam&error=server_error&error_code=provider_email_needs_verification"
+      "/auth/auth-code-error?error=server_error&error_code=provider_email_needs_verification&next=%2Fshift-high%2Fteam"
   );
   await expect(page.getByText(/บัญชี Discord นี้ยังไม่ได้ยืนยัน/)).toBeVisible();
   await page.locator('a[href^="/login?next="]').click();
@@ -109,7 +101,7 @@ test("used callback cannot sign in twice", async ({ page, context }) => {
   await expect(page).toHaveURL(app + team);
   await context.clearCookies();
   await page.goto(callback.href);
-  await landing(page, "/auth/auth-code-error?next=%2Fshift-high%2Fteam", /Try Logging In Again/, false);
+  await landing(page, failed("failed", team), /เข้าสู่ระบบไม่สำเร็จ/, false);
 });
 
 for (const browser of ["Line/14.0", "Instagram 320.0"]) {
@@ -120,13 +112,19 @@ for (const browser of ["Line/14.0", "Instagram 320.0"]) {
     });
     test("offers an external browser for login", async ({ page }) => {
       await page.goto(login(team));
-      await landing(page, login(team), /เข้าสู่ระบบด้วย Google/, false);
-      const handoff = page.getByText(/เบราว์เซอร์|Safari|Chrome|open in browser/i);
-      known(
-        "PS-377 in-app browser has no handoff",
-        (await handoff.first().isVisible()) ? "visible" : "missing",
-        "visible"
-      );
+      await landing(page, login(team), /Google ไม่ให้เข้าสู่ระบบในแอป/, false);
+      const open = page.getByRole("link", { name: "เปิดในเบราว์เซอร์" });
+      if (browser.startsWith("Line")) {
+        // A LINE that ignores the address shows the copy button instead of the same link again.
+        await open.click();
+        await expect(page).toHaveURL(app + "/login?openExternalBrowser=1&next=" + encodeURIComponent(team));
+      }
+      await expect(open).toHaveCount(0);
+      await page.getByRole("button", { name: "คัดลอกลิงก์" }).click();
+      await expect(page.getByText(/คัดลอกแล้ว|กดค้างที่ลิงก์นี้/)).toBeVisible();
+      // Discord still works in here, and the page they came for is kept.
+      await oauth(page, "new", /เข้าสู่ระบบด้วย Discord/);
+      await landing(page, team, /สร้างทีมแล้วได้ไวท์บอร์ด/);
     });
   });
 }
@@ -181,4 +179,16 @@ test("private whiteboard switches from Google to a Discord member and keeps focu
     oauth(page, "member", /ออกจากบัญชีนี้ แล้วเข้าด้วย Discord/),
   ]);
   await landing(page, "/whiteboard/" + boardId, /Test Canvas/);
+});
+
+test("a shared phone can change account, and a link alone never signs out", async ({ page }) => {
+  await existingSession(page, "returning");
+  await page.goto("/login?switch=1&next=" + encodeURIComponent(team));
+  await expect(page.getByText(/^บัญชี .+•••$/)).toBeVisible();
+  await session(page, true, app);
+  await page.getByRole("button", { name: "ใช้บัญชีอื่น" }).click();
+  await expect(page.getByRole("button", { name: /เข้าสู่ระบบด้วย Google/ })).toBeVisible();
+  await session(page, false, app);
+  await oauth(page, "new", /เข้าสู่ระบบด้วย Google/);
+  await landing(page, team, /สร้างทีมแล้วได้ไวท์บอร์ด/);
 });
