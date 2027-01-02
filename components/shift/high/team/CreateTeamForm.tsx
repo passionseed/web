@@ -37,7 +37,7 @@ export function CreateTeamForm() {
         <input className={m.input} value={project} onChange={(e) => setProject(e.target.value)} maxLength={PROJECT_MAX} />
       </label>
       <div className={s.row}>
-        <button className={m.btn} type="submit" disabled={pending || !name.trim()}>
+        <button className={`${m.btn} ${s.primary}`} type="submit" disabled={pending || !name.trim()}>
           {pending ? "กำลังสร้าง" : "สร้างทีม"}
         </button>
       </div>

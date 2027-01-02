@@ -3,10 +3,17 @@ import Link from "next/link";
 
 import m from "@/components/shift/high/map/map.module.css";
 import { ShiftHighShell } from "@/components/shift/high/map/ShiftHighShell";
+import { Rocket } from "@/components/request-for-winners/theme-test/Rocket";
+import { Crew } from "@/components/shift/high/team/Crew";
+import { Flight } from "@/components/shift/high/team/Flight";
 import { JoinTeamButton } from "@/components/shift/high/team/JoinTeamButton";
+import s from "@/components/shift/high/team/team.module.css";
+import { rocketColors } from "@/lib/shift-high/rocket";
+import { firstName } from "@/lib/shift-high/teamPage";
 import { isInviteToken } from "@/lib/shift-high/teams";
 import { getShiftHighViewer } from "@/lib/shift-high/viewer";
-import { teamByToken, teamForUser } from "@/lib/supabase/shift-high-teams";
+import { memberIds, teamByToken, teamForUser, teamShipSeed } from "@/lib/supabase/shift-high-teams";
+import { profilesById } from "@/lib/supabase/whiteboards";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
 export const metadata: Metadata = {
@@ -65,9 +72,21 @@ export default async function Page({ params }: { params: Promise<{ token: string
     );
   }
 
+  // Signed in and holding the invite link: show who they are about to join, first names only.
+  const [ids, seed] = await Promise.all([memberIds(db, team.id), teamShipSeed(db, team.id)]);
+  const people = await profilesById(ids);
+
   return (
     <ShiftHighShell tab="team" title={`เข้าทีม ${team.name}`} lead={team.project ?? "เพื่อนชวนเข้าทีม"} showMentor={viewer.isMentor}>
+      <Flight station={team.station}>
+        <Rocket className={s.rocket} design={rocketColors(seed)} idPrefix="join-rocket" />
+      </Flight>
       <JoinTeamButton token={token} />
+      <p className={s.soft} style={{ margin: "8px 0 24px" }}>
+        เข้าแล้ววาดบนบอร์ดทีมได้เลย
+      </p>
+      <h2 className={s.h}>คนในทีม</h2>
+      <Crew people={ids.map((id) => ({ id, name: firstName(people[id]?.name), avatarUrl: people[id]?.avatarUrl ?? null }))} />
     </ShiftHighShell>
   );
 }

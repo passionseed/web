@@ -6,6 +6,8 @@ import { useState, useTransition } from "react";
 import { joinTeamByInvite } from "@/app/shift-high/team/actions";
 import m from "@/components/shift/high/map/map.module.css";
 
+import s from "./team.module.css";
+
 export function JoinTeamButton({ token }: { token: string }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -14,7 +16,7 @@ export function JoinTeamButton({ token }: { token: string }) {
     <>
       <button
         type="button"
-        className={m.btn}
+        className={`${m.btn} ${s.primary}`}
         disabled={pending}
         onClick={() =>
           start(async () => {
