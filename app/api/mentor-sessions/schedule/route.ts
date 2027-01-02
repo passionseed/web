@@ -1,3 +1,4 @@
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { createClient } from "@/utils/supabase/server";
 import { shownUsername } from "@/lib/profile/shownUsername";
 import { NextResponse } from "next/server";
@@ -6,6 +7,9 @@ import { notifyMentorOnDiscord, formatDate, formatTime } from "@/lib/discord-not
 export async function POST(request: Request) {
     console.log("=== API: MENTOR SESSION SCHEDULE START ===");
     try {
+        const consent = await requireFeatureConsent("message");
+        if (!consent.ok) return consent.response;
+
         const supabase = await createClient();
 
         // Get authenticated user

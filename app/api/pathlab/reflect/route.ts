@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
     // Sliders and the next-step buttons are clicks; only written answers ask.
     const written = [
       body?.openResponse,
-      ...Object.values(body?.extraPromptResponses ?? {}),
+      body?.extraPromptResponses,
       body?.exitReflection?.openResponse,
       body?.exitReflection?.open_response,
       body?.endReflection?.surpriseResponse,

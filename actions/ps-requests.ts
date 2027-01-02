@@ -1,5 +1,6 @@
 "use server";
 
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
 import { notifyUserNewRequest, notifyUserTaskAssignment, notifyUserRequestAssignment, notifyRequesterRequestAccepted } from "@/lib/discord-notify";
@@ -53,6 +54,8 @@ export interface PSRequest {
  * Create a new request
  */
 export async function createRequest(formData: FormData) {
+    const consent = await requireFeatureConsent("message");
+    if (!consent.ok) throw new Error(consent.refusal.error);
     const supabase = await createClient();
 
     const requestData = {

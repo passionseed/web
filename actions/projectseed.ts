@@ -1,5 +1,6 @@
 "use server";
 
+import { requireFeatureConsent, type ConsentRefusal } from "@/lib/consent/requireFeatureConsent";
 import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/utils/supabase/server";
@@ -11,6 +12,9 @@ import type { PseedSlot } from "@/types/projectseed";
 export interface PseedActionResult {
   ok: boolean;
   error?: string;
+  /** Set when the person has to be asked first (lib/consent/client.ts, withConsent). */
+  code?: ConsentRefusal["code"];
+  feature?: ConsentRefusal["feature"];
 }
 
 const HUB_PATH = "/projectseed/hub";
@@ -223,6 +227,9 @@ export interface SaveProjectPickInput {
 export async function saveProjectPick(
   input: SaveProjectPickInput
 ): Promise<PseedActionResult> {
+  const consent = await requireFeatureConsent("project");
+  if (!consent.ok) return { ok: false, ...consent.refusal };
+
   const { supabase, user, participant } = await requireParticipant();
   if (!user) return fail("ต้องเข้าสู่ระบบก่อน");
   if (!participant) return fail("ยังไม่ได้เข้าร่วมรุ่นนี้");
@@ -274,6 +281,9 @@ export interface SaveProjectBriefInput {
 export async function saveProjectBrief(
   input: SaveProjectBriefInput
 ): Promise<PseedActionResult> {
+  const consent = await requireFeatureConsent("project");
+  if (!consent.ok) return { ok: false, ...consent.refusal };
+
   const { supabase, user, participant } = await requireParticipant();
   if (!user) return fail("ต้องเข้าสู่ระบบก่อน");
   if (!participant) return fail("ยังไม่ได้เข้าร่วมรุ่นนี้");

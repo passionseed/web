@@ -1,3 +1,4 @@
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -37,6 +38,8 @@ export async function POST(req: NextRequest) {
   const auth = await getAuthedUser(req);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { user, supabase } = auth;
+  const consent = await requireFeatureConsent("project", supabase);
+  if (!consent.ok) return consent.response;
 
   const { title, due_date } = await req.json();
   if (!title) return NextResponse.json({ error: "title required" }, { status: 400 });

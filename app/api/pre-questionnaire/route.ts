@@ -1,8 +1,12 @@
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 
 export async function POST(request: NextRequest) {
   try {
+    const consent = await requireFeatureConsent("reflection");
+    if (!consent.ok) return consent.response;
+
     const supabase = await createClient();
 
     // Get current user

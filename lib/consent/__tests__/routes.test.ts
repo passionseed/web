@@ -3,7 +3,20 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { conductDirectionConversation, generateDirectionProfile } from "@/app/actions/advisor-actions";
 import { saveDirectionFinderResult } from "@/app/actions/save-direction";
+import { createBuildTodo } from "@/actions/build-todos";
+import { saveProjectBrief, saveProjectPick } from "@/actions/projectseed";
+import { createRequest } from "@/actions/ps-requests";
+import { POST as buildTodo } from "@/app/api/build-todos/route";
 import { POST as enqueueDirection } from "@/app/api/direction/enqueue/route";
+import { POST as transcribe } from "@/app/api/expert-interview/transcribe/route";
+import { POST as microPathlab } from "@/app/api/maps/create-micro-pathlab/route";
+import { POST as bookMentor } from "@/app/api/mentor-sessions/schedule/route";
+import { POST as myPath } from "@/app/api/my-path/route";
+import { POST as regeneratePath } from "@/app/api/pathlab/generate/regenerate/route";
+import { POST as questionnaire } from "@/app/api/pre-questionnaire/route";
+import { POST as cloneSeedMap } from "@/app/api/seeds/clone-map/route";
+import { POST as createSeed } from "@/app/api/seeds/create/route";
+import { POST as seedCover } from "@/app/api/seeds/upload-cover-image/route";
 import { POST as roadmap } from "@/app/api/education/roadmap/generate/route";
 import { POST as mapChat } from "@/app/api/map/assessments/[assessmentId]/ai-chat/route";
 import { POST as onboardingChat } from "@/app/api/onboarding/chat/route";
@@ -41,6 +54,11 @@ jest.mock("@/utils/supabase/server", () => ({
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: mockOwner() }) }) }) }),
   }),
 }));
+jest.mock("@supabase/supabase-js", () => ({
+  createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: "user-1" } } }) } }),
+}));
+jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
+jest.mock("@/lib/ai/pathlab-generator", () => ({}));
 jest.mock("@/lib/trials/trial-token-server", () => ({
   resolveTrialAccessByToken: async () => ({ id: "trial-1", status: "trialing" }),
 }));
@@ -99,6 +117,18 @@ it.each<[string, Handler, NextRequest, never, string]>([
   ["stream upload", stream as Handler, json({}), undefined as never, "upload"],
   ["large upload", chunk as Handler, json({}, firstChunk), undefined as never, "upload"],
   ["avatar upload", avatar as Handler, json({}), undefined as never, "upload"],
+  ["creating a seed", createSeed as Handler, json({ title: "x" }), undefined as never, "project"],
+  ["copying a map into a seed", cloneSeedMap as Handler, json({}), undefined as never, "project"],
+  ["importing a micro PathLab", microPathlab as Handler, json({}), undefined as never, "project"],
+  ["seed cover upload", seedCover as Handler, json({}), undefined as never, "upload"],
+  ["voice to text", transcribe as Handler, json({}), undefined as never, "ai"],
+  ["AI rewrite of a PathLab", regeneratePath as Handler, json({}), undefined as never, "ai"],
+  ["booking a mentor", bookMentor as unknown as Handler, json({}), undefined as never, "message"],
+  ["questionnaire", questionnaire as Handler, json({}), undefined as never, "reflection"],
+  ["saving a plan", myPath as unknown as Handler, json({}), undefined as never, "north_star"],
+  ["build todo by token", buildTodo as Handler, json({ title: "x" }, { authorization: "Bearer t" }), undefined as never, "project"],
+  ["PathLab answer hidden in an object", pathReflect as Handler, json({ ...reflection, extraPromptResponses: { q: { text: "my essay" } } }), undefined as never, "reflection"],
+  ["PathLab file hidden in an object", pathAnswer as Handler, json({ progress_id: "p", assessment_id: "a", file_urls: [{ url: "https://x" }] }), undefined as never, "reflection"],
   ["payment slip", slip as Handler, json({}), params({ token: "0".repeat(32) }), "payment"],
 ])("%s answers 403 until the person was asked", async (_name, handler, request, context, feature) => {
   const response = await handler(request, context);
@@ -109,8 +139,18 @@ it.each<[string, Handler, NextRequest, never, string]>([
 it.each([
   ["enhancing a vision", () => enhanceVision("my goal"), "north_star"],
   ["drafting milestones", () => generateMilestones("my goal"), "north_star"],
+  ["picking a ProjectSeed project", () => saveProjectPick({ customTitle: "mine" }), "project"],
+  ["explaining a ProjectSeed project", () => saveProjectBrief({ whatBuild: "a", whyThis: "b", whoFor: "c" }), "project"],
 ])("%s returns the refusal, so the page can ask", async (_name, run, feature) => {
-  expect(await run()).toMatchObject({ success: false, code: "consent_required", feature });
+  expect(await run()).toMatchObject({ code: "consent_required", feature });
+});
+
+it.each([
+  ["adding a build todo", () => createBuildTodo("x"), "project"],
+  ["asking another team for help", () => createRequest(new FormData()), "message"],
+])("%s is refused", async (_name, run, feature) => {
+  await expect(run()).rejects.toThrow("ask first");
+  expect(mockRequire).toHaveBeenCalledWith(feature);
 });
 
 it.each([

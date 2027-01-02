@@ -12,6 +12,7 @@ export const CONSENT_FEATURES = [
   "project",
   "community",
   "profile",
+  "message",
   "upload",
   "payment",
 ] as const;

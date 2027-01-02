@@ -676,6 +676,8 @@ export async function updateMilestoneProgressWithJournal(
   newProgress: number,
   optionalNote?: string
 ): Promise<{ milestone: ProjectMilestone; journalEntry: MilestoneJournal }> {
+  // Moving the slider is a click; the note is writing.
+  if (optionalNote?.trim()) await requireConsentInBrowser("project");
   const supabase = createClient();
 
   const {

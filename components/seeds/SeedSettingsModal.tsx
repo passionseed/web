@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchWithConsent } from "@/lib/consent/client";
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -158,7 +159,7 @@ export function SeedSettingsModal({ seed, isOpen, onClose, onUpdate }: SeedSetti
                 formData.append("maxWidth", "800");
                 formData.append("maxHeight", "800");
 
-                const uploadResponse = await fetch("/api/seeds/upload-cover-image", {
+                const uploadResponse = await fetchWithConsent("/api/seeds/upload-cover-image", {
                     method: "POST",
                     body: formData,
                 });
