@@ -2,10 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 
 import { SubmissionList } from "@/components/map/SubmissionList";
 import { getSubmissionsForMapServer } from "@/lib/supabase/grading-server";
+import { profileFacts } from "@/lib/profile/profileFacts";
 import { createClient } from "@/utils/supabase/server";
 import { GradingTable } from "./grading-table";
 
 jest.mock("@/utils/supabase/server", () => ({ createClient: jest.fn() }));
+jest.mock("@/lib/profile/profileFacts", () => ({ profileFacts: jest.fn() }));
 jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh: jest.fn() }) }));
 jest.mock("./view-and-grade-dialog", () => ({ ViewAndGradeDialog: () => null }));
 jest.mock("./view-submission-dialog", () => ({ ViewSubmissionDialog: () => null }));
@@ -46,11 +48,13 @@ it("submission list prints rows without a username", () => {
 
 it("the server hides generated usernames before the rows reach the browser", async () => {
   const email = (name: string) => `${name}@example.com`;
-  const data = [
-    submission(1, { id: "x", username: "madeup.mail", email: email("madeup.mail"), is_onboarded: false }),
-    submission(2, { id: "x", username: "rocketfox", email: email("other.mail"), is_onboarded: false }),
-    submission(3, null),
-  ];
+  const person = (n: number, username: string, address: string) => ({
+    id: `user-${n}aaaaaa`, username, email: email(address), is_onboarded: false, avatar_url: null,
+  });
+  // The third person could not be looked up.
+  const people = [person(1, "madeup.mail", "madeup.mail"), person(2, "rocketfox", "other.mail")];
+  jest.mocked(profileFacts).mockResolvedValue({ data: people, error: null });
+  const data = [1, 2, 3].map((n) => submission(n, null));
   const query = { select: () => query, eq: () => query, order: async () => ({ data, error: null }) };
   jest.mocked(createClient).mockResolvedValue({ from: () => query } as never);
 
