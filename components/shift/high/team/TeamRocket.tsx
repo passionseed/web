@@ -30,13 +30,13 @@ export function TeamRocket({ seed: initial }: { seed: number }) {
   };
 
   return (
-    <div className={s.rocketWrap}>
+    <>
       <Rocket className={s.rocket} design={rocketColors(seed)} idPrefix="team-rocket" />
       <button type="button" className={`${m.btn} ${m.ghost} ${m.small} ${s.roll}`} onClick={roll} disabled={pending}>
         <Dices size={16} aria-hidden />
         สุ่มลายยาน
       </button>
-      {error && <p className={m.error}>{error}</p>}
-    </div>
+      {error && <p className={`${m.error} ${s.rollError}`}>{error}</p>}
+    </>
   );
 }
