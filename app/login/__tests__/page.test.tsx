@@ -26,7 +26,7 @@ jest.mock("@/lib/hackathon/elemental/onboardExempt", () => ({
 }));
 jest.mock("@/lib/supabase/whiteboards", () => ({ previewByToken: jest.fn(async () => null) }));
 jest.mock("@/components/site/SiteChrome", () => ({ SiteChrome: () => null }));
-jest.mock("@/components/shift/next/ShiftNextHero", () => ({ ShiftNextHero: () => null }));
+jest.mock("@/components/auth/LoginSky", () => ({ LoginSky: () => null }));
 jest.mock("@/components/login-form", () => ({ LoginForm: () => null }));
 let mockUserAgent = "";
 jest.mock("next/headers", () => ({ headers: async () => new Headers({ "user-agent": mockUserAgent }) }));

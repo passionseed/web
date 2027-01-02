@@ -83,15 +83,26 @@
   font-size: 1rem;
 }
 
-.providers button:disabled {
-  cursor: wait;
-  opacity: 0.6;
-}
-
 .providers svg {
   width: 1.15rem;
   height: 1.15rem;
   flex-shrink: 0;
+}
+
+/* The mark gives way to a spinner on the button that was pressed. Set by
+   React, or by EARLY_TAP (lib/auth/earlyTap.ts) before React is running. */
+.wait,
+.providers button[data-going] .mark {
+  display: none;
+}
+
+.providers button[data-going] .wait {
+  display: block;
+}
+
+.providers[aria-busy="true"] button {
+  opacity: 0.6;
+  pointer-events: none;
 }
 
 .providers button > span {

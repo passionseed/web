@@ -1,0 +1,72 @@
+/* The night behind /login (LoginSky.tsx). */
+.sky {
+  position: relative;
+  min-height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* One screen tall whatever the form does, so opening it never moves the planet. */
+.planet {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 100svh;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.planet::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 22svh;
+  background: linear-gradient(180deg, transparent, var(--site-ink));
+}
+
+/* The picture is a full screen height of the same camera: Bangkok sits at the
+   middle on phones and 70% across on wide screens, as the live planet does. */
+.still {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: auto;
+  max-width: none;
+  height: 100%;
+  translate: -50% 0;
+  transition: opacity 0.9s ease-out;
+}
+
+@media (min-aspect-ratio: 105/100) {
+  .still {
+    left: 70%;
+    translate: -70% 0;
+  }
+}
+
+.globe {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.9s ease-out;
+}
+
+.planet[data-globe="live"] .globe {
+  opacity: 1;
+}
+
+.planet[data-globe="live"] .still {
+  opacity: 0;
+}
+
+/* A tap takes the live planet away at once, so the picture is back at once. */
+.planet[data-globe="off"] .still {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .still,
+  .globe {
+    transition: none;
+  }
+}
