@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ArrowLeft, Loader2 } from "lucide-react";
 
 import styles from "@/components/site/tool.module.css";
+import { PASSWORD_COPY } from "@/lib/auth/loginCopy";
+import { loginPath } from "@/lib/auth/loginPath";
 import { useLanguage } from "@/lib/i18n/language-context";
 
 const translations = {
@@ -16,7 +18,6 @@ const translations = {
     sendLink: "Send Reset Link",
     sending: "Sending...",
     backToLogin: "Back to Login",
-    success: "Check your email for a password reset link!",
     error: "Failed to send reset email. Please try again.",
   },
   th: {
@@ -27,14 +28,14 @@ const translations = {
     sendLink: "ส่งลิงก์รีเซ็ต",
     sending: "กำลังส่ง...",
     backToLogin: "กลับไปหน้าเข้าสู่ระบบ",
-    success: "กรุณาตรวจสอบอีเมลของคุณเพื่อรับลิงก์รีเซ็ตรหัสผ่าน",
     error: "ไม่สามารถส่งอีเมลได้ กรุณาลองอีกครั้ง",
   },
 };
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ next }: { next: string }) {
   const { language } = useLanguage();
   const t = translations[language] || translations["en"];
+  const words = PASSWORD_COPY[language] ?? PASSWORD_COPY.en;
 
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
@@ -50,18 +51,16 @@ export function ForgotPasswordForm() {
       const res = await fetch("/api/auth/forgot-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, next }),
       });
-
-      const data = await res.json();
 
       if (res.ok) {
         setSuccess(true);
       } else {
-        setError(data.error || t.error);
+        setError(res.status === 429 ? words.busy : t.error);
       }
     } catch {
-      setError(t.error);
+      setError(words.offline);
     } finally {
       setLoading(false);
     }
@@ -72,9 +71,9 @@ export function ForgotPasswordForm() {
       <>
         <h1 className={styles.title}>{t.title}</h1>
         <p className={styles.lead} role="status">
-          {t.success}
+          {words.sent}
         </p>
-        <Link href="/login" className="site-button mt-8 w-full">
+        <Link href={loginPath(next)} className="site-button mt-8 w-full">
           {t.backToLogin}
         </Link>
       </>
@@ -113,7 +112,7 @@ export function ForgotPasswordForm() {
           {loading ? t.sending : t.sendLink}
         </button>
       </form>
-      <Link href="/login" className="site-link mt-4">
+      <Link href={loginPath(next)} className="site-link mt-4">
         <ArrowLeft className="h-4 w-4" aria-hidden />
         {t.backToLogin}
       </Link>
