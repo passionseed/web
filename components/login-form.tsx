@@ -5,6 +5,13 @@ import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { SiDiscord, SiGoogle } from "@icons-pack/react-simple-icons";
 
+import { EmailSignIn } from "@/components/auth/EmailSignIn";
+import { InAppNotice } from "@/components/auth/InAppNotice";
+import type { InAppBrowser } from "@/lib/auth/inAppBrowser";
+import { LOGIN_COPY, LOGIN_REASON_COPY } from "@/lib/auth/loginCopy";
+import { rememberLoginNext } from "@/lib/auth/loginNextCookie";
+import type { LoginReason } from "@/lib/auth/loginReason";
+import { safeRedirectPath } from "@/lib/security/redirects";
 import { createClient } from "@/utils/supabase/client";
 import styles from "@/components/auth/login.module.css";
 
@@ -29,18 +36,28 @@ export type LoginContext = {
   board?: { title: string; ownerName: string; memberCount: number; thumbnail: string | null };
 };
 
-export function LoginForm({ next = "/", context, primary = "google" }: {
+export function LoginForm({ next = "/", context, primary = "google", reason = null, inApp = null, triedBrowser = false, choose = false }: {
   next?: string;
   context?: LoginContext;
   /** The filled button when this browser has no last provider (Discord for hackathon links). */
   primary?: Provider;
+  /** Why the last try did not finish. */
+  reason?: LoginReason | null;
+  /** The app whose built-in browser this is; Google cannot sign in there. */
+  inApp?: InAppBrowser | null;
+  /** LINE was already asked to open the page in the phone's browser. */
+  triedBrowser?: boolean;
+  /** Came here to change account, so make the provider ask which one. */
+  choose?: boolean;
 }) {
-  const [pending, setPending] = useState<Provider | null>(null);
+  const [pending, setPending] = useState<Provider | "email" | null>(null);
   const lastProvider = useSyncExternalStore(noSubscribe, readLastProvider, () => null);
-  const filled = lastProvider ?? primary;
-  const [error, setError] = useState("");
+  // One white button per screen: in an in-app browser it is the way out.
+  const filled = inApp ? null : (lastProvider ?? primary);
+  const providers = inApp ? PROVIDERS.filter(({ id }) => id !== "google") : PROVIDERS;
+  const [error, setError] = useState<string>(reason ? LOGIN_REASON_COPY[reason] : "");
   const supabase = createClient();
-  const safeNext = next.startsWith("/") ? next : "/";
+  const safeNext = safeRedirectPath(next, "/");
 
   function getRedirectTo() {
     // Keep development cookies and the existing OAuth allowlist compatible.
@@ -61,14 +78,15 @@ export function LoginForm({ next = "/", context, primary = "google" }: {
     } catch {
       // Private mode: the hint is a nicety, sign-in still works.
     }
+    rememberLoginNext(safeNext);
     try {
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: getRedirectTo() },
+        options: { redirectTo: getRedirectTo(), ...(choose ? { queryParams: CHOOSE_ACCOUNT[provider] } : {}) },
       });
       if (authError) throw authError;
     } catch {
-      setError("เข้าสู่ระบบไม่สำเร็จ ลองอีกครั้งได้เลย");
+      setError(LOGIN_COPY.failed);
       setPending(null);
     }
   }
@@ -85,9 +103,11 @@ export function LoginForm({ next = "/", context, primary = "google" }: {
         ))}
       </h1>
       <p className={styles.description}>เพิ่งมาครั้งแรก? ใช้ปุ่มด้านล่างได้เลย</p>
+      {error && <p className={styles.error} role="alert">{error}</p>}
+      {inApp && <InAppNotice app={inApp} next={safeNext} tried={triedBrowser} />}
 
       <div className={styles.providers} aria-busy={pending !== null}>
-        {PROVIDERS.map(({ id, name, Icon }) => (
+        {providers.map(({ id, name, Icon }) => (
           <button
             key={id}
             type="button"
@@ -101,8 +121,14 @@ export function LoginForm({ next = "/", context, primary = "google" }: {
           </button>
         ))}
       </div>
-      {error && <p className={styles.error} role="alert">{error}</p>}
-      <Link href="/forgot-password" className={styles.help}>เคยสมัครด้วยอีเมล? ตั้งรหัสผ่านใหม่</Link>
+      <EmailSignIn
+        next={safeNext}
+        busy={pending !== null && pending !== "email"}
+        onPendingChange={(on) => {
+          setPending(on ? "email" : null);
+          if (on) setError("");
+        }}
+      />
       <p className={styles.terms}>
         เมื่อเข้าสู่ระบบ ถือว่าคุณยอมรับ{" "}
         <Link href="/terms">ข้อกำหนดการใช้งาน</Link> และ <Link href="/privacy">นโยบายความเป็นส่วนตัว</Link>
@@ -112,6 +138,12 @@ export function LoginForm({ next = "/", context, primary = "google" }: {
 }
 
 const TITLE = ["เข้าสู่ระบบ", "แล้วไปสร้างต่อ"];
+
+/** Google and Discord otherwise sign the last account straight back in. */
+const CHOOSE_ACCOUNT: Record<Provider, Record<string, string>> = {
+  google: { prompt: "select_account" },
+  discord: { prompt: "consent" },
+};
 
 /** Fixed order, so the buttons never swap places between visits; only the fill moves. */
 const PROVIDERS = [

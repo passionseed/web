@@ -22,10 +22,13 @@ import {
   Shield,
   LayoutDashboard,
   PenTool,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { highAnuphan } from "@/components/shift/high/fonts";
+import { loginPath } from "@/lib/auth/loginPath";
 import { useAdmin, usePassionSeedTeam } from "@/hooks/use-auth";
 
 import styles from "./app-header.module.css";
@@ -43,6 +46,7 @@ interface UserNavProps {
 export function UserNav({ user }: UserNavProps) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const supabase = createClient();
+  const pathname = usePathname();
   const { hasRole: isAdmin } = useAdmin();
   const { hasRole: isPSTeam } = usePassionSeedTeam();
 
@@ -235,6 +239,12 @@ export function UserNav({ user }: UserNavProps) {
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href={loginPath(pathname, { switch: "1" })} prefetch={false}>
+            <Users />
+            <span>Switch account</span>
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={handleSignOut}>
           <LogOut />
           <span>Log out</span>

@@ -2,10 +2,15 @@ import type { Metadata } from "next";
 import { SiteChrome } from "@/components/site/SiteChrome";
 import { ShiftNextHero } from "@/components/shift/next/ShiftNextHero";
 import styles from "@/components/auth/login.module.css";
+import { SignedInChoice } from "@/components/auth/SignedInChoice";
 import { LoginForm, type LoginContext } from "@/components/login-form";
+import { accountHint } from "@/lib/auth/accountHint";
+import { inAppBrowser } from "@/lib/auth/inAppBrowser";
+import { asLoginReason } from "@/lib/auth/loginReason";
 import { previewByToken } from "@/lib/supabase/whiteboards";
 import { isAnonymousUser } from "@/lib/supabase/auth";
 import { createClient } from "@/utils/supabase/server";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   isProfileComplete,
@@ -72,13 +77,19 @@ async function loginContext(next: string): Promise<LoginContext | undefined> {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ next?: string }>;
+  searchParams?: Promise<{ next?: string; reason?: string; switch?: string; openExternalBrowser?: string }>;
 }) {
   const params = await searchParams;
   const next = safeRedirectPath(params?.next, "/me");
+  const reason = asLoginReason(params?.reason);
+  const switching = params?.switch === "1";
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
-  if (data.user && !isAnonymousUser(data.user)) {
+  const signedIn = data.user && !isAnonymousUser(data.user) ? data.user : null;
+  // Someone who asked to change account, or whose last try failed, sees who is
+  // signed in instead of being sent on.
+  const staysHere = switching || reason !== null;
+  if (signedIn && !staysHere) {
     // A page that is open before onboarding: straight there.
     if (skipsOnboarding(next)) redirect(next);
     // Check if profile is complete before redirecting
@@ -89,7 +100,7 @@ export default async function LoginPage({
     const { data: guardianConsent } = await supabase
       .from("profile_guardian_consents")
       .select("guardian_phone, guardian_relationship, consent_confirmed_at")
-      .eq("user_id", data.user.id)
+      .eq("user_id", signedIn.id)
       .maybeSingle();
 
     if (
@@ -112,11 +123,19 @@ export default async function LoginPage({
         <ShiftNextHero focusThailand animateFocus shade={false} destination={null} look={LOGIN_GLOBE}>
           <div className={styles.scrim} aria-hidden="true" />
           <div className={styles.inner}>
-            <LoginForm
-              next={next}
-              context={await loginContext(next)}
-              primary={isHackathonPath(next) ? "discord" : "google"}
-            />
+            {signedIn ? (
+              <SignedInChoice next={next} hint={accountHint(signedIn.email)} reason={reason} />
+            ) : (
+              <LoginForm
+                next={next}
+                context={await loginContext(next)}
+                primary={isHackathonPath(next) ? "discord" : "google"}
+                reason={reason}
+                inApp={inAppBrowser((await headers()).get("user-agent"))}
+                triedBrowser={params?.openExternalBrowser === "1"}
+                choose={switching}
+              />
+            )}
           </div>
         </ShiftNextHero>
       </main>
