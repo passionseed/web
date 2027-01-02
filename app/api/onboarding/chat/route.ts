@@ -1,3 +1,4 @@
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { NextRequest, NextResponse } from "next/server";
 import { streamText } from "ai";
 import { getModel } from "@/lib/ai/modelRegistry";
@@ -60,6 +61,9 @@ const EXTRACT_GUARD_CHARS = EXTRACT_TAG.length - 1;
 
 export async function POST(request: NextRequest) {
   try {
+    const consent = await requireFeatureConsent("ai");
+    if (!consent.ok) return consent.response;
+
     const supabase = await createClient();
     const {
       data: { user },

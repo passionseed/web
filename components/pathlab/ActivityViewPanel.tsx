@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchWithConsent } from "@/lib/consent/client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -299,7 +300,7 @@ export function ActivityViewPanel({
           payload.text_answer = textAnswer;
         }
 
-        const response = await fetch("/api/pathlab/assessments/submit", {
+        const response = await fetchWithConsent("/api/pathlab/assessments/submit", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),

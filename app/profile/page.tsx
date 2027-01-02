@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchWithConsent } from "@/lib/consent/client";
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/utils/supabase/client'
@@ -220,7 +221,7 @@ export default function ProfilePage() {
       const formData = new FormData()
       formData.append('file', file)
 
-      const response = await fetch('/api/upload/avatar', {
+      const response = await fetchWithConsent('/api/upload/avatar', {
         method: 'POST',
         body: formData,
       })

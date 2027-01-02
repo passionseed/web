@@ -1,3 +1,5 @@
+import { hasWrittenText } from "@/lib/consent/writtenText";
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { submitPathAssessment } from "@/lib/supabase/pathlab-activities";
@@ -29,6 +31,12 @@ export async function POST(request: NextRequest) {
         { error: "progress_id and assessment_id are required" },
         { status: 400 }
       );
+    }
+
+    // Ticking a checklist or picking quiz answers is a click; text and files ask.
+    if (hasWrittenText([body?.text_answer, body?.image_url, ...(Array.isArray(body?.file_urls) ? body.file_urls : [])])) {
+      const consent = await requireFeatureConsent("reflection");
+      if (!consent.ok) return consent.response;
     }
 
     // The progress row is the authorization anchor: it carries the enrollment,

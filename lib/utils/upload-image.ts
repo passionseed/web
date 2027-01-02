@@ -1,3 +1,5 @@
+import { fetchWithConsent } from "@/lib/consent/client";
+
 // Shared image upload helper for the learning-material editors. Posts to the
 // existing Backblaze B2 pipeline (app/api/upload/images) and resolves with the
 // public URL. Throws with the server's error message on failure so callers can
@@ -18,7 +20,7 @@ export async function uploadImage(
   formData.append("file", file, fileName);
   formData.append("nodeId", nodeId);
 
-  const res = await fetch("/api/upload/images", {
+  const res = await fetchWithConsent("/api/upload/images", {
     method: "POST",
     body: formData,
   });

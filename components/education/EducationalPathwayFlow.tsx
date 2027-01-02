@@ -1,3 +1,4 @@
+import { fetchWithConsent } from "@/lib/consent/client";
 import { useState, useEffect } from "react";
 import {
   University,
@@ -427,7 +428,7 @@ export function EducationalPathwayFlow({
     setError(null);
 
     try {
-      const response = await fetch("/api/education/roadmap/generate", {
+      const response = await fetchWithConsent("/api/education/roadmap/generate", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

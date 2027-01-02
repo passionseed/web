@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import type { User } from '@supabase/supabase-js'
 import { NextResponse, type NextRequest } from 'next/server'
+import { hasStaffRole } from '@/lib/auth/staffRole'
 import { isAnonymousUser } from '@/lib/supabase/auth'
 import {
   isProfileComplete,
@@ -52,26 +53,6 @@ async function needsOnboard(
   if (await hasStaffRole(supabase, userId)) return false
   // A linked hackathon sign-up counts as a finished onboard.
   return !(await hasHackathonRegistration(supabase))
-}
-
-const STAFF_ROLES = ['admin', 'instructor']
-
-/** Whether the user holds a staff role. Any failure reads as "no", which keeps the onboard gate. */
-async function hasStaffRole(
-  supabase: ReturnType<typeof createServerClient>,
-  userId: string
-): Promise<boolean> {
-  try {
-    const { data, error } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', userId)
-      .in('role', STAFF_ROLES)
-      .limit(1)
-    return !error && Array.isArray(data) && data.length > 0
-  } catch {
-    return false
-  }
 }
 
 /** The path escaped so it can travel in a header; "/" if it cannot be escaped at all. */

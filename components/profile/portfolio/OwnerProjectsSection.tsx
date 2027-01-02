@@ -1,5 +1,6 @@
 "use client";
 
+import { consentGiven } from "@/lib/consent/client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Lightbulb, Pencil, Star } from "lucide-react";
@@ -119,6 +120,7 @@ function CardActions({
   };
 
   const saveImpact = async () => {
+    if (!(await consentGiven("profile"))) return;
     setSaving(true);
     try {
       const notes = { ...curation.notes };

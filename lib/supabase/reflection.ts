@@ -1,3 +1,4 @@
+import { requireConsentInBrowser } from "@/lib/consent/client";
 import { createClient } from "@/utils/supabase/client";
 import { Tag, MonthlyInsight, ReflectionTimelineNode } from "@/types/reflection";
 import { Project, ProjectFormData } from "@/types/project";
@@ -16,6 +17,7 @@ const TABLE_NAMES = {
 // --- PROJECT FUNCTIONS ---
 
 export async function createProject(data: ProjectFormData): Promise<Project> {
+  await requireConsentInBrowser("project");
   const supabase = createClient();
   const {
     data: { user },
@@ -124,6 +126,7 @@ export async function getUserTags() {
 }
 
 export async function createTag(name: string, color: string = "#6b7280") {
+  await requireConsentInBrowser("project");
   const supabase = createClient();
   const {
     data: { user },

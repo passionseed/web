@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchWithConsent } from "@/lib/consent/client";
 import { useState, useEffect, useRef } from 'react';
 import { Send, Loader2, CheckCircle, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -87,7 +88,7 @@ export function PathAIChatStudent({
 
     setIsSending(true);
     try {
-      const response = await fetch(`/api/pathlab/ai-chat/${activityId}`, {
+      const response = await fetchWithConsent(`/api/pathlab/ai-chat/${activityId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -97,7 +98,8 @@ export function PathAIChatStudent({
       });
 
       if (!response.ok) {
-        throw new Error('Failed to send message');
+        const failure = await response.json().catch(() => null);
+        throw new Error(failure?.error || 'Failed to send message');
       }
 
       const data = await response.json();
@@ -121,8 +123,9 @@ export function PathAIChatStudent({
       }
     } catch (error) {
       console.error('Send message error:', error);
-      toast.error('Failed to send message');
-      // Remove optimistic message
+      toast.error(error instanceof Error ? error.message : 'Failed to send message');
+      // Give the words back, and take the optimistic message away
+      setInput(userMessage);
       setMessages((prev) => prev.slice(0, -1));
     } finally {
       setIsSending(false);

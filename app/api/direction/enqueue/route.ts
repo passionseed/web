@@ -1,3 +1,5 @@
+import { createClient as createSupabaseClient, type SupabaseClient } from "@supabase/supabase-js";
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { AI_LIMIT_MESSAGE, allowAiCall } from "@/lib/ai/usage-limit";
@@ -24,6 +26,8 @@ export async function POST(request: Request) {
   try {
     const supabase = await createClient();
     let userId: string | null = null;
+    /** Set when the request is signed in by token: reads that person's own record. */
+    let bearer: SupabaseClient | null = null;
 
     // Primary auth path: session cookie
     const {
@@ -51,6 +55,10 @@ export async function POST(request: Request) {
 
         if (!bearerError && bearerUser) {
           userId = bearerUser.id;
+          bearer = createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+            auth: { persistSession: false, autoRefreshToken: false },
+            global: { headers: { Authorization: `Bearer ${token}` } },
+          });
         }
       }
     }
@@ -61,6 +69,8 @@ export async function POST(request: Request) {
         { status: 401 }
       );
     }
+    const consent = await requireFeatureConsent("direction_finder", bearer ?? undefined);
+    if (!consent.ok) return consent.response;
     if (!(await allowAiCall(userId, "direction-job"))) {
       return NextResponse.json({ error: AI_LIMIT_MESSAGE }, { status: 429 });
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import { consentGiven, withConsent } from "@/lib/consent/client";
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -261,7 +262,7 @@ export function CreateNorthStarDialog({
     if (!formData.visionQuestion.trim()) return;
     setIsAiLoading(true);
     try {
-      const result = await enhanceVision(formData.visionQuestion, "en");
+      const result = await withConsent(() => enhanceVision(formData.visionQuestion, "en"));
       if (result.success && result.data) {
         setAiEnhancedVision(result.data as string);
         setShowVisionComparison(true);
@@ -277,7 +278,7 @@ export function CreateNorthStarDialog({
     if (!formData.visionQuestion.trim()) return;
     setIsAiLoading(true);
     try {
-      const result = await generateMilestones(formData.visionQuestion, "en");
+      const result = await withConsent(() => generateMilestones(formData.visionQuestion, "en"));
       if (result.success && Array.isArray(result.data)) {
         const now = new Date();
         const newMilestones = result.data.map((title, i) => ({
@@ -405,6 +406,7 @@ export function CreateNorthStarDialog({
       return;
     }
 
+    if (!(await consentGiven("north_star"))) return;
     setIsSubmitting(true);
     try {
       // 1. Create North Star

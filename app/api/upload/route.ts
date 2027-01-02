@@ -1,3 +1,4 @@
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { b2 } from "@/lib/backblaze";
@@ -21,6 +22,9 @@ function validateFile(file: File): { valid: boolean; error?: string } {
 
 export async function POST(request: NextRequest) {
   try {
+    const consent = await requireFeatureConsent("upload");
+    if (!consent.ok) return consent.response;
+
     const formData = await request.formData();
     const file = formData.get("file") as File;
     const nodeId = formData.get("nodeId") as string;

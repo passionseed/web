@@ -9,7 +9,8 @@
 
 import { generateText } from "ai";
 import { getModel } from "@/lib/ai/modelRegistry";
-import { requireUser } from "@/lib/security/route-guards";
+import type { ConsentRefusal } from "@/lib/consent/requireFeatureConsent";
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { AI_LIMIT_MESSAGE, allowAiCall } from "@/lib/ai/usage-limit";
 
 
@@ -77,6 +78,9 @@ export interface EnhancementResult {
   success: boolean;
   data?: string | string[];
   error?: string;
+  /** Set when the person has to be asked first (lib/consent/client.ts, withConsent). */
+  code?: ConsentRefusal["code"];
+  feature?: ConsentRefusal["feature"];
 }
 
 /**
@@ -86,9 +90,9 @@ export async function enhanceVision(
   visionText: string,
   language: "en" | "th" = "en"
 ): Promise<EnhancementResult> {
-  const auth = await requireUser();
-  if (!auth.ok) return { success: false, error: "Authentication required" };
-  if (!(await allowAiCall(auth.value.userId, "north-star"))) {
+  const consent = await requireFeatureConsent("north_star");
+  if (!consent.ok) return { success: false, ...consent.refusal };
+  if (!(await allowAiCall(consent.userId, "north-star"))) {
     return { success: false, error: AI_LIMIT_MESSAGE };
   }
 
@@ -131,9 +135,9 @@ export async function generateMilestones(
   visionText: string,
   language: "en" | "th" = "en"
 ): Promise<EnhancementResult> {
-  const auth = await requireUser();
-  if (!auth.ok) return { success: false, error: "Authentication required" };
-  if (!(await allowAiCall(auth.value.userId, "north-star"))) {
+  const consent = await requireFeatureConsent("north_star");
+  if (!consent.ok) return { success: false, ...consent.refusal };
+  if (!(await allowAiCall(consent.userId, "north-star"))) {
     return { success: false, error: AI_LIMIT_MESSAGE };
   }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchWithConsent } from "@/lib/consent/client";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -387,7 +388,7 @@ export function PathLabExperience({
     if (!day) return;
     setSubmitting(true);
     try {
-      const response = await fetch("/api/pathlab/reflect", {
+      const response = await fetchWithConsent("/api/pathlab/reflect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -439,7 +440,7 @@ export function PathLabExperience({
     if (!day) return;
     setSubmitting(true);
     try {
-      const response = await fetch("/api/pathlab/reflect", {
+      const response = await fetchWithConsent("/api/pathlab/reflect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

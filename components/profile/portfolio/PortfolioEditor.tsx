@@ -1,5 +1,6 @@
 "use client";
 
+import { consentGiven } from "@/lib/consent/client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Edit3, Globe, Save } from "lucide-react";
@@ -34,6 +35,7 @@ export function PortfolioEditor({ identity }: { identity: PortfolioIdentity }) {
   const [links, setLinks] = useState(identity.portfolioLinks.join("\n"));
 
   const handleSave = async () => {
+    if (!(await consentGiven("profile"))) return;
     setSaving(true);
     try {
       const nextHandle = handle.trim().toLowerCase();
@@ -76,6 +78,8 @@ export function PortfolioEditor({ identity }: { identity: PortfolioIdentity }) {
   };
 
   const handlePublish = async () => {
+    // Hiding a profile never asks.
+    if (!identity.isPublic && !(await consentGiven("profile"))) return;
     setPublishing(true);
     try {
       const nextPublic = !identity.isPublic;

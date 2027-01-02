@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchWithConsent } from "@/lib/consent/client";
 import { useEffect, useRef, useState } from "react";
 import {
   BadgeCheck,
@@ -129,12 +130,17 @@ export function PayPageClient({
     try {
       const formData = new FormData();
       formData.append("slip", slipFile);
-      const response = await fetch(`/api/trials/${token}/slip`, {
+      const response = await fetchWithConsent(`/api/trials/${token}/slip`, {
         method: "POST",
         body: formData,
       });
       if (response.status === 409) {
         setStatus("paid");
+        return;
+      }
+      if (response.status === 403) {
+        const refusal = await response.json().catch(() => null);
+        setError(refusal?.error ?? "อัปโหลดสลิปไม่สำเร็จ กรุณาลองอีกครั้งครับ/ค่ะ");
         return;
       }
       if (!response.ok) throw new Error("upload failed");

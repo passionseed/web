@@ -1,3 +1,4 @@
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { NextRequest, NextResponse } from "next/server";
 import { b2 } from "@/lib/backblaze";
 import {
@@ -20,6 +21,9 @@ function validateDocumentFile(file: File): { valid: boolean; error?: string } {
 
 export async function POST(request: NextRequest) {
   try {
+    const consent = await requireFeatureConsent("upload");
+    if (!consent.ok) return consent.response;
+
     // Rate limiting check (basic)
     const userAgent = request.headers.get("user-agent") || "";
     if (userAgent.includes("bot") || userAgent.includes("crawler")) {

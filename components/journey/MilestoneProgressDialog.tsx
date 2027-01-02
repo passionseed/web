@@ -5,6 +5,7 @@
 
 "use client";
 
+import { consentGiven } from "@/lib/consent/client";
 import React, { useState, useEffect } from "react";
 import {
   Dialog,
@@ -82,6 +83,7 @@ export function MilestoneProgressDialog({
       return;
     }
 
+    if (!(await consentGiven("project"))) return;
     setIsSubmitting(true);
 
     try {

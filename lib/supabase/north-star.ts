@@ -1,3 +1,4 @@
+import { requireConsentInBrowser } from "@/lib/consent/client";
 import { createClient } from "@/utils/supabase/client";
 import {
   NorthStar,
@@ -13,6 +14,7 @@ const TABLE_NAME = "north_stars";
 export async function createNorthStar(
   data: NorthStarCreateData
 ): Promise<NorthStar> {
+  await requireConsentInBrowser("north_star");
   const supabase = createClient();
 
   const {
@@ -113,6 +115,7 @@ export async function updateNorthStar(
   id: string,
   data: NorthStarUpdateData
 ): Promise<NorthStar> {
+  await requireConsentInBrowser("north_star");
   const supabase = createClient();
 
   const { data: northStar, error } = await supabase

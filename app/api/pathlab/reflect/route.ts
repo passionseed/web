@@ -1,3 +1,5 @@
+import { hasWrittenText } from "@/lib/consent/writtenText";
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { submitPathReflection } from "@/lib/supabase/pathlab-reflections";
@@ -42,6 +44,19 @@ export async function POST(request: NextRequest) {
         { error: "energyLevel, confusionLevel, and interestLevel must be between 1 and 10" },
         { status: 400 }
       );
+    }
+
+    // Sliders and the next-step buttons are clicks; only written answers ask.
+    const written = [
+      body?.openResponse,
+      ...Object.values(body?.extraPromptResponses ?? {}),
+      body?.exitReflection?.openResponse,
+      body?.exitReflection?.open_response,
+      body?.endReflection?.surpriseResponse,
+    ];
+    if (hasWrittenText(written)) {
+      const consent = await requireFeatureConsent("reflection");
+      if (!consent.ok) return consent.response;
     }
 
     const result = await submitPathReflection({

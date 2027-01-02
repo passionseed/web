@@ -1,0 +1,39 @@
+/* One flat surface over the page (docs/ui-design-system.md): no cards inside. */
+.sheet.sheet {
+  width: calc(100vw - 2rem);
+  max-width: 27rem;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  border: 0;
+  border-radius: 20px;
+  color: var(--site-paper);
+  background: var(--site-ink-raised);
+}
+
+/* The fields sit one step lighter than the sheet, as on a card. */
+.sheet input:not([type="checkbox"]) {
+  background: var(--site-raised);
+}
+
+.actions {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.later {
+  min-height: 44px;
+  color: var(--site-muted);
+  font-size: 0.9375rem;
+  transition: color 0.18s;
+}
+
+.later:hover {
+  color: var(--site-paper);
+}
+
+.later:focus-visible {
+  border-radius: 12px;
+  outline: 2px solid var(--site-accent);
+}

@@ -1,7 +1,8 @@
 import { randomBytes } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { createServiceRoleClient } from "@/utils/supabase/server";
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
+import { createClient, createServiceRoleClient } from "@/utils/supabase/server";
 import { safeServerError } from "@/lib/security/route-guards";
 import { resolveTrialAccessByToken } from "@/lib/trials/trial-token-server";
 
@@ -28,6 +29,22 @@ function sanitizeFilename(name: string, mimeType: string): string {
   return cleaned;
 }
 
+/**
+ * The refusal for the signed-in student who owns this trial, or null. Parents
+ * pay from the link without an account, and are never asked for a birth date.
+ */
+async function ownerConsentRefusal(
+  service: ReturnType<typeof createServiceRoleClient>,
+  trialId: string
+): Promise<NextResponse | null> {
+  const { data } = await (await createClient()).auth.getUser();
+  if (!data.user) return null;
+  const { data: owner } = await service.from("trial_accesses").select("user_id").eq("id", trialId).maybeSingle();
+  if (owner?.user_id !== data.user.id) return null;
+  const consent = await requireFeatureConsent("payment");
+  return consent.ok ? null : consent.response;
+}
+
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ token: string }> }
@@ -47,6 +64,8 @@ export async function POST(
     if (trial.status === "paid") {
       return NextResponse.json({ error: "already_paid" }, { status: 409 });
     }
+    const refusal = await ownerConsentRefusal(service, trial.id);
+    if (refusal) return refusal;
 
     const formData = await request.formData().catch(() => null);
     const file = formData?.get("slip");

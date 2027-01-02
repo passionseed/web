@@ -1,3 +1,4 @@
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { NextRequest, NextResponse } from "next/server";
 import { generateObject, generateText, NoObjectGeneratedError } from "ai";
 import { AI_LIMIT_MESSAGE, allowAiCall } from "@/lib/ai/usage-limit";
@@ -404,6 +405,8 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
 
 export async function POST(request: NextRequest, { params }: RouteContext) {
   try {
+    const consent = await requireFeatureConsent("ai");
+    if (!consent.ok) return consent.response;
     const { assessmentId } = await params;
     const parsed = aiChatRequestSchema.safeParse(await request.json());
     if (!parsed.success) {

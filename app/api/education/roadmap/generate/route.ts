@@ -1,9 +1,13 @@
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { University, SimpleRoadmap, SimpleMilestone, UniversityExampleMap, AIAgent } from '@/types/education'
 
 export async function POST(request: NextRequest) {
   try {
+    const consent = await requireFeatureConsent("ai");
+    if (!consent.ok) return consent.response;
+
     const supabase = await createClient()
     
     // Verify authentication
