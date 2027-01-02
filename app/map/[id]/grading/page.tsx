@@ -40,7 +40,7 @@ export default async function GradingPage({
   const assignmentId = searchParamsResolved.assignment as string | undefined;
 
   const [submissions, map, lobbyMemberships] = await Promise.all([
-    getSubmissionsForMapServer(mapId),
+    getSubmissionsForMapServer(mapId, user.id),
     getMapWithNodesServer(mapId),
     getLobbyMembershipsForMap(mapId),
   ]);

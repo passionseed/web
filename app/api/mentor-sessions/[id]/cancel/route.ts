@@ -1,4 +1,5 @@
 import { createClient } from "@/utils/supabase/server";
+import { shownUsername } from "@/lib/profile/shownUsername";
 import { NextResponse } from "next/server";
 
 export async function POST(
@@ -63,10 +64,10 @@ export async function POST(
         console.log("Fetching student details for student_id:", session.student_id);
         const { data: student, error: studentError } = await supabase
             .from("profiles")
-            .select("full_name, username, email")
+            .select("id, full_name, username, email, is_onboarded")
             .eq("id", session.student_id)
             .single();
-        console.log("Student data:", student, "Error:", studentError);
+        if (studentError) console.error("Student lookup error:", studentError.code);
 
         console.log("Fetching mentor details for mentor_id:", session.mentor_id);
         const { data: mentor, error: mentorError } = await supabase
@@ -126,8 +127,8 @@ export async function POST(
                 const dmChannel = await discordResponse.json();
 
                 const message = `🚫 **Mentor Session Cancelled**\n\n` +
-                    `**Student:** ${student?.full_name || student?.username || "Unknown"}\n` +
-                    `**Email:** ${student?.email || "No email"}\n` +
+                    `**Student:** ${student ? student.full_name || shownUsername(student) : "Unknown"}\n` +
+                    `**Email:** Not shared\n` +
                     `**Seed:** ${(room as any)?.seed?.title || "Unknown"}\n` +
                     `**Room Code:** ${room?.join_code || "N/A"}\n` +
                     `**Originally Scheduled:** ${new Date(session.scheduled_date).toLocaleDateString()} at ${session.scheduled_time}\n\n` +

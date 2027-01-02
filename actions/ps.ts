@@ -6,6 +6,11 @@ import { revalidatePath } from "next/cache";
 import { UserRole } from "@/lib/supabase/auth-client";
 import { VinylColorScheme } from "@/utils/color-extraction";
 import { notifyUserTaskAssignment } from "@/lib/discord-notify";
+import {
+    SHOWN_USERNAME_COLUMNS,
+    shownUsername,
+    withShownUsername,
+} from "@/lib/profile/shownUsername";
 
 // Types
 export interface PSProject {
@@ -201,7 +206,7 @@ export async function getProjectMembers(projectId: string) {
     const userIds = members.map(m => m.user_id);
     const { data: profiles } = await supabase
         .from("profiles")
-        .select("id, full_name, username, avatar_url")
+        .select(`${SHOWN_USERNAME_COLUMNS}, avatar_url`)
         .in("id", userIds);
 
     // Merge profile data
@@ -209,7 +214,7 @@ export async function getProjectMembers(projectId: string) {
         const profile = profiles?.find(p => p.id === m.user_id);
         return {
             ...m,
-            user: profile || { full_name: "Unknown", username: "Unknown", avatar_url: null }
+            user: profile ? withShownUsername(profile, { showsFullName: true }) : { full_name: "Unknown", username: "Unknown", avatar_url: null }
         };
     }) as PSProjectMember[];
 }
@@ -673,7 +678,7 @@ export async function getWeeklyLeaderboard() {
     const userIds = Array.from(userMap.keys());
     const { data: profiles, error: profilesError } = await supabase
         .from("profiles")
-        .select("id, full_name, username, avatar_url")
+        .select(`${SHOWN_USERNAME_COLUMNS}, avatar_url`)
         .in("id", userIds);
 
     if (profilesError) throw profilesError;
@@ -681,7 +686,7 @@ export async function getWeeklyLeaderboard() {
     // Combine data
     const leaderboard = profiles?.map(profile => ({
         userId: profile.id,
-        name: profile.full_name || profile.username || "Unknown",
+        name: profile.full_name || shownUsername(profile),
         avatarUrl: profile.avatar_url,
         totalMinutes: userMap.get(profile.id) || 0
     })).sort((a, b) => b.totalMinutes - a.totalMinutes); // Sort descending
@@ -813,14 +818,14 @@ export async function getWeeklyFocusStats() {
 
     const { data: profiles, error: profilesError } = await supabase
         .from("profiles")
-        .select("id, full_name, username, avatar_url")
+        .select(`${SHOWN_USERNAME_COLUMNS}, avatar_url`)
         .in("id", userIds);
 
     // Build userMap with fallback
     const userMap = new Map();
     if (profiles && profiles.length > 0) {
         profiles.forEach(profile => {
-            userMap.set(profile.id, profile.full_name || profile.username || profile.id.substring(0, 8));
+            userMap.set(profile.id, profile.full_name || shownUsername(profile));
         });
     }
 

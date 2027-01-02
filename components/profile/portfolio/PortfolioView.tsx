@@ -108,7 +108,7 @@ function IdentityCard({
             alt="Profile picture"
           />
           <AvatarFallback className="bg-white/10 text-2xl text-white">
-            {identity.fullName?.charAt(0) || identity.username.charAt(0)}
+            {(identity.fullName || identity.username || "?").charAt(0)}
           </AvatarFallback>
         </Avatar>
 
@@ -116,9 +116,11 @@ function IdentityCard({
           <h1 className="font-[family-name:var(--font-libre-franklin)] text-2xl font-semibold tracking-tight text-white">
             {identity.fullName || identity.username}
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            @{identity.handle ?? identity.username}
-          </p>
+          {identity.handle || identity.username ? (
+            <p className="mt-1 text-sm text-slate-400">
+              @{identity.handle || identity.username}
+            </p>
+          ) : null}
         </div>
 
         {identity.headline ? (

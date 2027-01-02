@@ -1,4 +1,5 @@
 import { createClient } from "@/utils/supabase/client";
+import { fetchShownProfiles } from "@/lib/profile/fetchShownProfiles";
 import { SubmissionGrade, Grade } from "@/types/map";
 import { isAbortError } from "./errors";
 
@@ -64,10 +65,7 @@ export const getSubmissionsForMap = async (
       student_node_progress (
         id,
         status,
-        profiles (
-          id,
-          username
-        )
+        user_id
       ),
       node_assessments!inner (
         id,
@@ -92,11 +90,7 @@ export const getSubmissionsForMap = async (
         points_awarded,
         comments,
         graded_at,
-        graded_by,
-        profiles (
-          id,
-          username
-        )
+        graded_by
       )
     `
     )
@@ -120,7 +114,21 @@ export const getSubmissionsForMap = async (
   const safeData = (data || []).filter(
     (s) => s?.node_assessments?.map_nodes?.map_id === mapId
   );
-  return safeData;
+  const shownProfile = await fetchShownProfiles(
+    safeData.map((s) => s.student_node_progress?.user_id)
+  );
+  return safeData.map((s) => {
+    const progress = s.student_node_progress;
+    if (!progress) return s;
+    const { id, shown_username, avatar_url } = shownProfile(progress.user_id);
+    return {
+      ...s,
+      student_node_progress: {
+        ...progress,
+        profiles: { id, username: shown_username, avatar_url },
+      },
+    };
+  });
 };
 
 export const gradeSubmission = async (
