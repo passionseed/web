@@ -43,6 +43,7 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "jest",
+    "test:login": "tsx e2e/login/run.ts",
     "test:watch": "jest --watch",
     "test:db": "supabase test db",
     "test:db:race": "tsx supabase/tests/race/shift_round_race.ts",

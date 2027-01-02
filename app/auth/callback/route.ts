@@ -2,15 +2,11 @@ import { NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { trackAppRegister, assignUserToCohort } from "@/lib/supabase/funnel-tracking";
-import {
-  isProfileComplete,
-  PROFILE_COMPLETION_SELECT,
-} from "@/lib/profile-completion";
-import { skipsOnboarding } from "@/lib/onboarding/skipsOnboarding";
 import { completeShiftJoin } from "@/lib/shift/join";
 import { shiftJoinPath, tokenFromShiftJoinPath } from "@/lib/shift/joinLink";
 import { shiftDiscordAuthError } from "@/lib/shift/discordAuth";
 import { SHIFT_HIGH_DISCORD_PAGE, isShiftHighDiscordPage, shiftHighDiscordOutcome } from "@/lib/shift-high/discordLink";
+import { loginFailurePath } from "@/lib/auth/loginReason";
 import { safeRedirectPath } from "@/lib/security/redirects";
 import { createClient } from "@/utils/supabase/server";
 import { completeElementalDiscordFromAccount, completeElementalDiscordLink } from "@/lib/hackathon/elemental/discordJoin";
@@ -25,7 +21,6 @@ import {
   tokenFromElementalJoinPath,
 } from "@/lib/hackathon/elemental/discordLink";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
-import { hasHackathonRegistration } from "@/lib/hackathon/elemental/onboardExempt";
 
 type PendingCookie = {
   name: string;
@@ -111,9 +106,8 @@ export async function GET(request: Request) {
         await assignUserToCohort(userId, "organic", "oauth_signup");
       }
 
-      // SHIFT applicants skip onboarding: linking Discord right after applying
-      // is the whole signup. The provider token only exists here, so the join
-      // runs now.
+      // Linking Discord right after applying is the whole SHIFT signup. The
+      // provider token only exists here, so the join runs now.
       const shiftJoinToken = tokenFromShiftJoinPath(next);
       if (shiftJoinToken) {
         const joinError = await completeShiftJoin({
@@ -154,78 +148,9 @@ export async function GET(request: Request) {
         return redirectWithCookies(target, pendingCookies);
       }
 
-      // A page that is open before onboarding: straight there.
-      if (skipsOnboarding(next)) {
-        return redirectWithCookies(new URL(next, origin), pendingCookies);
-      }
-
-      let profileData = null;
-      let profileError = null;
-      let retryCount = 0;
-      const maxRetries = 3;
-
-      while (retryCount < maxRetries) {
-        const waitTime = 200 + retryCount * 300;
-        await new Promise((resolve) => setTimeout(resolve, waitTime));
-
-        const result = await supabase
-          .rpc("get_my_profile")
-          .select(`${PROFILE_COMPLETION_SELECT}, is_onboarded`)
-          .single();
-
-        profileData = result.data;
-        profileError = result.error;
-
-        if (!profileError) {
-          break;
-        }
-
-        if (profileError.code !== "PGRST116") {
-          break;
-        }
-
-        retryCount++;
-      }
-
-      let redirectTo = next;
-
-      if (profileError && profileError.code === "PGRST116") {
-        console.error("Profile creation trigger failed for user:", userId);
-        return redirectWithCookies(
-          new URL("/auth/auth-code-error?error=profile_creation_failed", origin),
-          pendingCookies
-        );
-      } else if (profileError) {
-        console.error("Error fetching profile:", profileError);
-        return redirectWithCookies(
-          new URL(
-            `/auth/auth-code-error?error=profile_fetch_failed&details=${encodeURIComponent(profileError.message)}`,
-            origin
-          ),
-          pendingCookies
-        );
-      }
-
-      if (profileData) {
-        const { data: guardianConsent } = await supabase
-          .from("profile_guardian_consents")
-          .select("guardian_phone, guardian_relationship, consent_confirmed_at")
-          .eq("user_id", userId)
-          .maybeSingle();
-
-        if (
-          (!isProfileComplete(profileData, guardianConsent) ||
-            !profileData.is_onboarded) &&
-          !(await hasHackathonRegistration(supabase))
-        ) {
-          // Carry the destination through onboarding, otherwise a first-time
-          // signup arriving from a join link loses where they were headed.
-          redirectTo =
-            next === "/me" ? "/onboard" : `/onboard?next=${encodeURIComponent(next)}`;
-        }
-      }
-
-      return redirectWithCookies(new URL(redirectTo, origin), pendingCookies);
+      // Logging in never asks for anything else first: a birth date and a
+      // parent's approval are asked where a feature needs them (lib/consent).
+      return redirectWithCookies(new URL(next, origin), pendingCookies);
     }
   }
 
@@ -297,12 +222,6 @@ export async function GET(request: Request) {
     return NextResponse.redirect(retry);
   }
 
-  const errorRedirect = new URL("/auth/auth-code-error", origin);
-  errorRedirect.searchParams.set("next", next);
-  for (const key of ["error", "error_code", "error_description"]) {
-    const value = searchParams.get(key);
-    if (value) errorRedirect.searchParams.set(key, value);
-  }
-
-  return NextResponse.redirect(errorRedirect);
+  // Everything else: back to the buttons, with a reason and the page they came for.
+  return NextResponse.redirect(new URL(loginFailurePath(next, searchParams), origin));
 }

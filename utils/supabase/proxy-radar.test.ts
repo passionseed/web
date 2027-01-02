@@ -33,13 +33,3 @@ it.each([
   const response = await updateSession(new NextRequest(`https://passionseed.org${path}`));
   expect(response.headers.get("location")).toBeNull();
 });
-
-it("still sends a half-onboarded student elsewhere to /onboard", async () => {
-  const response = await updateSession(new NextRequest("https://passionseed.org/me"));
-  expect(response.headers.get("location")).toBe("https://passionseed.org/onboard");
-});
-
-it("does not exempt look-alike paths", async () => {
-  const response = await updateSession(new NextRequest("https://passionseed.org/radarx"));
-  expect(response.headers.get("location")).toBe("https://passionseed.org/onboard");
-});

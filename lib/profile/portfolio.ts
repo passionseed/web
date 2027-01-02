@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { isUsernamePicked, shownUsername, type UsernameFacts } from "./shownUsername";
+
 type PortfolioTrack = "dev" | "video" | "strategy" | "design" | "other";
 type PortfolioSeeking =
   | "internship"
@@ -399,9 +401,20 @@ interface PublicPortfolioRpc {
   }>;
 }
 
+/** Loads what decides whether a username was picked. Null when it cannot. */
+export type LoadUsernameFacts = (
+  userId: string,
+) => Promise<Pick<UsernameFacts, "email" | "is_onboarded"> | null>;
+
+/**
+ * The portfolio other people see. A generated username can be the start of an
+ * email address, so /u/<generated username> answers like an address that does
+ * not exist. A handle is always typed by its owner, so it keeps working.
+ */
 export async function getPublicPortfolio(
   supabase: SupabaseClient,
   handle: string,
+  loadUsernameFacts: LoadUsernameFacts,
 ): Promise<PublicPortfolio | null> {
   const { data, error } = await supabase.rpc("get_public_portfolio", {
     p_handle: handle,
@@ -412,6 +425,16 @@ export async function getPublicPortfolio(
   }
 
   const rpc = data as PublicPortfolioRpc;
+  const facts: UsernameFacts = {
+    id: rpc.profile.user_id,
+    username: rpc.profile.username,
+    ...(await loadUsernameFacts(rpc.profile.user_id)),
+  };
+  const openedByHandle = rpc.profile.handle === handle;
+  if (!openedByHandle && !isUsernamePicked(facts)) {
+    return null;
+  }
+
   const pathlab: PathlabJourney[] = rpc.pathlab.map((journey) => ({
     enrollmentId: journey.enrollment_id,
     seedTitle: journey.seed_title,
@@ -439,7 +462,7 @@ export async function getPublicPortfolio(
     kind: "public",
     identity: {
       userId: rpc.profile.user_id,
-      username: rpc.profile.username,
+      username: shownUsername(facts),
       fullName: rpc.profile.full_name,
       avatarUrl: rpc.profile.avatar_url,
       memberSince: rpc.profile.member_since,

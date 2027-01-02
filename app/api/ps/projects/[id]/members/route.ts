@@ -1,4 +1,6 @@
+import { profileFacts } from "@/lib/profile/profileFacts";
 import { createClient } from "@/utils/supabase/server";
+import { withShownUsername } from "@/lib/profile/shownUsername";
 import { NextResponse } from "next/server";
 import { getPSAccess } from "@/actions/ps";
 
@@ -33,20 +35,23 @@ export async function GET(
         return NextResponse.json([]);
     }
 
-    const { data: profiles, error: profilesError } = await supabase
-        .from("profiles")
-        .select("id, full_name, email, username")
-        .in("id", userIds);
+    const { data: profiles, error: profilesError } = await profileFacts(userIds);
 
     if (profilesError) {
         console.error("[Members API] Error fetching profiles:", profilesError.code);
         return NextResponse.json({ error: "Failed to fetch profiles" }, { status: 500 });
     }
 
-    const result = (members ?? []).map((member) => ({
-        user_id: member.user_id,
-        profiles: profiles?.find((p) => p.id === member.user_id),
-    }));
+    const result = (members ?? []).map((member) => {
+        const profile = profiles?.find((p) => p.id === member.user_id);
+        return {
+            user_id: member.user_id,
+            profiles: profile && {
+                ...withShownUsername(profile, { showsFullName: true }),
+                email: profile.email,
+            },
+        };
+    });
 
     return NextResponse.json(result);
 }

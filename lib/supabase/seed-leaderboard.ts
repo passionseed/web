@@ -1,4 +1,5 @@
 import { createClient } from "@/utils/supabase/client";
+import { fetchShownProfiles } from "@/lib/profile/fetchShownProfiles";
 import type { LeaderboardEntry, PercentileData } from "@/types/seeds";
 
 /**
@@ -11,10 +12,13 @@ export async function getSeedRoomLeaderboard(
 ): Promise<LeaderboardEntry[]> {
     const supabase = createClient();
 
-    const { data, error } = await supabase.rpc("get_seed_room_leaderboard", {
-        p_room_id: roomId,
-        p_limit: limit,
-    });
+    // The database function also returns the raw username: leave it out.
+    const { data, error } = await supabase
+        .rpc("get_seed_room_leaderboard", {
+            p_room_id: roomId,
+            p_limit: limit,
+        })
+        .select("user_id, full_name, total_points, rank");
 
     if (error) {
         console.error("Error fetching seed room leaderboard:", {
@@ -25,7 +29,12 @@ export async function getSeedRoomLeaderboard(
         return [];
     }
 
-    return (data as LeaderboardEntry[]) || [];
+    const rows = (data ?? []) as unknown as Omit<LeaderboardEntry, "username">[];
+    const shownProfile = await fetchShownProfiles(rows.map((row) => row.user_id));
+    return rows.map((row) => ({
+        ...row,
+        username: shownProfile(row.user_id).shown_username,
+    }));
 }
 
 /**

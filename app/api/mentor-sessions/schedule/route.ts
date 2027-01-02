@@ -1,5 +1,7 @@
+import { profileFactsOf } from "@/lib/profile/profileFacts";
 import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { createClient } from "@/utils/supabase/server";
+import { shownUsername } from "@/lib/profile/shownUsername";
 import { NextResponse } from "next/server";
 import { notifyMentorOnDiscord, formatDate, formatTime } from "@/lib/discord-notify";
 
@@ -71,13 +73,8 @@ export async function POST(request: Request) {
         console.log("Mentor ID:", room.mentor_id);
 
         // Get student profile
-        const { data: studentProfile } = await supabase
-            .from("profiles")
-            .select("full_name, username")
-            .eq("id", user.id)
-            .single();
+        const studentProfile = await profileFactsOf(user.id);
 
-        console.log("Student profile:", studentProfile);
         console.log("✅ Creating session record...");
 
         // Create mentor session record
@@ -116,7 +113,9 @@ export async function POST(request: Request) {
                 const notificationResult = await notifyMentorOnDiscord(
                     mentorProfile.discord_uid,
                     {
-                        studentName: studentProfile?.full_name || studentProfile?.username || "Unknown Student",
+                        studentName: studentProfile
+                            ? studentProfile.full_name || shownUsername(studentProfile)
+                            : "Unknown Student",
                         studentEmail: "Not shared",
                         seedTitle: (room.seed as any)?.title || "Unknown Seed",
                         roomCode: room.join_code,

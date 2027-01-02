@@ -1,4 +1,5 @@
 import { createClient } from "@/utils/supabase/client";
+import { withShownUsername } from "@/lib/profile/shownUsername";
 import { ClassroomError } from "@/types/classroom";
 import type { AssignmentGroupWithProgress } from "@/types/classroom";
 
@@ -45,8 +46,7 @@ const getGroupWithProgress = async (
       profiles (
         id,
         username,
-        full_name,
-        email
+        full_name
       )
     `)
     .eq("group_id", groupId);
@@ -126,9 +126,13 @@ const getGroupWithProgress = async (
       }
     }
 
+    // Handle both array and object cases
+    const profile = member.profiles?.[0] || member.profiles;
+
     return {
       ...member,
-      profiles: member.profiles[0] || member.profiles, // Handle both array and object cases
+      // Classmates can call this, so the email stays out as well.
+      profiles: withShownUsername({ ...profile, id: member.user_id }),
       progress
     };
   }) || [];

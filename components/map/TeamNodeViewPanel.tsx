@@ -60,6 +60,7 @@ import {
   getTeamMembers,
 } from "@/lib/supabase/team-progress";
 import { getProfilesByIds, type MinimalProfile } from "@/lib/supabase/profiles";
+import { neutralName } from "@/lib/profile/shownUsername";
 
 interface TeamNodeViewPanelProps {
   selectedNode: Node<Record<string, unknown> & MapNode> | null;
@@ -75,7 +76,7 @@ interface TeamMember {
   user_id: string;
   is_leader: boolean;
   profiles: {
-    username: string;
+    username: string | null;
     full_name: string | null;
     avatar_url: string | null;
   };
@@ -86,7 +87,7 @@ interface TeamSubmissionWithGrade {
   grade: SubmissionGrade | null;
   submitterId?: string;
   submitter: {
-    username: string;
+    username: string | null;
     full_name: string | null;
   };
 }
@@ -268,8 +269,7 @@ export function TeamNodeViewPanel({
           `
           *,
           student_node_progress!inner(
-            user_id,
-            profiles:user_id(username, full_name)
+            user_id
           )
         `
         )
@@ -277,6 +277,9 @@ export function TeamNodeViewPanel({
         .in("progress_id", progressIds);
 
       if (teamSubmissions) {
+        const submitters = await getProfilesByIds(
+          teamSubmissions.map((s: any) => s.student_node_progress?.user_id)
+        );
         const submissionsWithGradesData = await Promise.all(
           teamSubmissions.map(async (submission: any) => {
             let gradeData = null;
@@ -293,7 +296,10 @@ export function TeamNodeViewPanel({
               submission,
               grade: gradeData,
               submitterId: submission?.student_node_progress?.user_id,
-              submitter: submission?.student_node_progress?.profiles,
+              submitter: submitters[submission?.student_node_progress?.user_id] ?? {
+                username: null,
+                full_name: null,
+              },
             } as TeamSubmissionWithGrade;
           })
         );
@@ -399,6 +405,11 @@ export function TeamNodeViewPanel({
     }
   };
 
+  const memberName = (userId: string) => {
+    const profile = teamMembers.find((m) => m.user_id === userId)?.profiles;
+    return profile?.username || profile?.full_name || neutralName(userId);
+  };
+
   const handleAssignMember = async () => {
     if (!assignedTo || !selectedNode) return;
 
@@ -408,10 +419,9 @@ export function TeamNodeViewPanel({
       onProgressUpdate?.();
       setAssignedTo("");
 
-      const assignedMember = teamMembers.find((m) => m.user_id === assignedTo);
       toast({
         title: "Member assigned",
-        description: `${assignedMember?.profiles.username} has been assigned to this node.`,
+        description: `${memberName(assignedTo)} has been assigned to this node.`,
       });
     } catch (error) {
       console.error("Error assigning team member:", error);
@@ -813,7 +823,7 @@ export function TeamNodeViewPanel({
               );
               if (!assignedMember) return null;
 
-              const initials = (assignedMember.profiles?.full_name || assignedMember.profiles?.username || "")
+              const initials = (assignedMember.profiles?.full_name || memberName(assignedMember.user_id))
                 .split(" ")
                 .map(s => s[0])
                 .join("")
@@ -825,7 +835,7 @@ export function TeamNodeViewPanel({
                   {assignedMember.profiles?.avatar_url ? (
                     <img
                       src={assignedMember.profiles.avatar_url}
-                      alt={assignedMember.profiles?.username || assignedMember.profiles?.full_name || "avatar"}
+                      alt={memberName(assignedMember.user_id)}
                       className="h-8 w-8 rounded-full object-cover border"
                     />
                   ) : (
@@ -836,10 +846,10 @@ export function TeamNodeViewPanel({
 
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-sm">{assignedMember.profiles?.username || assignedMember.profiles?.full_name || "Unknown"}</span>
+                      <span className="font-semibold text-sm">{memberName(assignedMember.user_id)}</span>
                       <Badge variant="secondary" className="text-xs">Assigned</Badge>
                     </div>
-                    {assignedMember.profiles?.full_name && (
+                    {assignedMember.profiles?.username && assignedMember.profiles.full_name && (
                       <div className="text-xs text-muted-foreground">{assignedMember.profiles.full_name}</div>
                     )}
                   </div>
@@ -867,7 +877,8 @@ export function TeamNodeViewPanel({
                       <div className="text-xs text-muted-foreground">
                         Submitted by{" "}
                         <span className="text-foreground font-medium">
-                          {prof?.full_name || "Unknown user"}
+                          {prof?.full_name ||
+                            neutralName(currentProgress.submitted_by)}
                         </span>{" "}
                         {prof?.username && (
                           <span className="text-muted-foreground">
@@ -928,9 +939,7 @@ export function TeamNodeViewPanel({
                         <SelectItem key={member.user_id} value={member.user_id}>
                           <div className="flex items-center gap-2">
                             <User className="h-4 w-4" />
-                            {member.profiles?.username ||
-                              member.profiles?.full_name ||
-                              "Unknown"}
+                            {memberName(member.user_id)}
                             {member.is_leader && (
                               <Crown className="h-3 w-3 text-amber-500" />
                             )}
@@ -1022,14 +1031,13 @@ export function TeamNodeViewPanel({
                             <div className="text-foreground font-medium">
                               {prof?.full_name ||
                                 item.submitter.full_name ||
-                                "Unknown user"}
+                                neutralName(item.submitterId)}
                             </div>
-                            <div className="text-xs text-muted-foreground">
-                              @
-                              {prof?.username ||
-                                item.submitter.username ||
-                                "unknown"}
-                            </div>
+                            {(prof?.username || item.submitter.username) && (
+                              <div className="text-xs text-muted-foreground">
+                                @{prof?.username || item.submitter.username}
+                              </div>
+                            )}
                           </div>
                         </div>
                         <span className="text-xs text-muted-foreground">

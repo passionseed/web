@@ -1,4 +1,5 @@
 import { createClient } from "@/utils/supabase/client";
+import { fetchShownProfiles } from "@/lib/profile/fetchShownProfiles";
 import { AssessmentGroupWithMembers, AssessmentGroupsResponse, CreateAssessmentGroupsRequest, UpdateAssessmentGroupsRequest, GroupFormationMethod, GroupSubmissionMode } from "@/types/map";
 
 type AssessmentMapNode = {
@@ -42,7 +43,18 @@ export const getAssessmentGroups = async (
       throw new Error(`Failed to get assessment groups: ${errorMessage}`);
     }
 
-    return data || [];
+    // The database function returns raw usernames, so replace them here.
+    const groups = (data || []) as AssessmentGroupWithMembers[];
+    const shownProfile = await fetchShownProfiles(
+      groups.flatMap((group) => (group.members ?? []).map((m) => m.user_id))
+    );
+    return groups.map((group) => ({
+      ...group,
+      members: (group.members ?? []).map((member) => ({
+        ...member,
+        username: shownProfile(member.user_id).shown_username,
+      })),
+    }));
   } catch (error) {
     // For permission errors or PostgreSQL exceptions, return empty array instead of throwing
     if (
@@ -344,7 +356,7 @@ export const getClassroomStudentsForAssessment = async (
     const userIds = membershipsData.map(m => m.user_id);
     const { data: profilesData, error: profilesError } = await supabase
       .from("profiles")
-      .select("id, full_name, username, email")
+      .select("id, full_name, email")
       .in("id", userIds);
 
     if (profilesError) {
@@ -359,10 +371,11 @@ export const getClassroomStudentsForAssessment = async (
 
     console.log(`✅ Found ${profilesData.length} student profiles`);
 
+    const shownProfile = await fetchShownProfiles(userIds);
     return profilesData.map((profile) => ({
       user_id: profile.id,
       full_name: profile.full_name,
-      username: profile.username,
+      username: shownProfile(profile.id).shown_username,
       email: profile.email,
     }));
 
@@ -504,7 +517,7 @@ export const getGroupMembersSubmissionStatus = async (
     const memberIds = members.map(m => m.user_id);
     const { data: profiles, error: profilesError } = await supabase
       .from("profiles")
-      .select("id, full_name, username")
+      .select("id, full_name")
       .in("id", memberIds);
 
     if (profilesError) {
@@ -530,6 +543,8 @@ export const getGroupMembersSubmissionStatus = async (
       throw new Error(`Failed to get submissions: ${submissionsError.message}`);
     }
 
+    const shownProfile = await fetchShownProfiles(memberIds);
+
     // Combine member info with submission status
     return memberIds.map(userId => {
       const profile = profiles?.find(p => p.id === userId);
@@ -540,7 +555,7 @@ export const getGroupMembersSubmissionStatus = async (
       return {
         user_id: userId,
         full_name: profile?.full_name || null,
-        username: profile?.username || null,
+        username: shownProfile(userId).shown_username,
         has_submitted: !!memberSubmission,
         submitted_at: memberSubmission?.submitted_at || null,
       };

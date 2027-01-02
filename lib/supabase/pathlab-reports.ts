@@ -1,9 +1,20 @@
+import { profileFacts, profileFactsOf } from "@/lib/profile/profileFacts";
 import { randomBytes } from "crypto";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import type { PathPerformanceSummary, PathReportData } from "@/types/pathlab";
 import { getPathEndReflection, getPathExitReflection, getPathReflections } from "./pathlab-reflections";
 import { buildPathReportTemplate } from "@/lib/pathlab/report-template";
+import {
+  visibleUsername,
+  withShownUsername,
+  type UsernameFacts,
+} from "@/lib/profile/shownUsername";
+
+/** Null when there is no name to share: the report then says "Student". */
+function reportStudentName(profile: UsernameFacts | null): string | null {
+  return profile && (profile.full_name || visibleUsername(profile));
+}
 
 function createShareToken() {
   return randomBytes(16).toString("hex");
@@ -122,13 +133,10 @@ export async function getSeedPathEnrollments(seedId: string) {
 
   let profileById: Record<string, any> = {};
   if (userIds.length > 0) {
-    const { data: profiles } = await supabase
-      .from("profiles")
-      .select("id, full_name, username, email")
-      .in("id", userIds);
+    const { data: profiles } = await profileFacts(userIds);
 
     profileById = (profiles || []).reduce((acc: Record<string, any>, profile: any) => {
-      acc[profile.id] = profile;
+      acc[profile.id] = withShownUsername(profile);
       return acc;
     }, {});
   }
@@ -164,11 +172,8 @@ export async function getSeedEnrollmentDetail(seedId: string, enrollmentId: stri
     throw new Error("Enrollment does not belong to this seed");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, full_name, username, email")
-    .eq("id", enrollment.user_id)
-    .maybeSingle();
+  const profileRow = await profileFactsOf(enrollment.user_id);
+  const profile = profileRow && withShownUsername(profileRow);
 
   const reflections = await getPathReflections(enrollmentId);
   const exitReflection = await getPathExitReflection(enrollmentId);
@@ -181,7 +186,7 @@ export async function getSeedEnrollmentDetail(seedId: string, enrollmentId: stri
 
   const reportData: PathReportData = {
     seed_title: enrollment.path.seed.title,
-    student_name: profile?.full_name || profile?.username || null,
+    student_name: reportStudentName(profileRow),
     status: enrollment.status,
     days_completed: reflections.length,
     total_days: enrollment.path.total_days,
@@ -230,11 +235,7 @@ async function buildPathReportData(enrollmentId: string): Promise<PathReportData
     throw new Error(enrollmentError?.message || "Enrollment not found");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name, username")
-    .eq("id", enrollment.user_id)
-    .maybeSingle();
+  const profile = await profileFactsOf(enrollment.user_id);
 
   const reflections = await getPathReflections(enrollmentId);
   const exitReflection = await getPathExitReflection(enrollmentId);
@@ -247,7 +248,7 @@ async function buildPathReportData(enrollmentId: string): Promise<PathReportData
 
   return {
     seed_title: enrollment.path.seed.title,
-    student_name: profile?.full_name || profile?.username || null,
+    student_name: reportStudentName(profile),
     status: enrollment.status,
     days_completed: reflections.length,
     total_days: enrollment.path.total_days,
@@ -329,7 +330,7 @@ export async function getReportByToken(shareToken: string) {
 
   const { data: profile } = await adminClient
     .from("profiles")
-    .select("id, full_name, username")
+    .select("id, full_name")
     .eq("id", userId)
     .maybeSingle();
 

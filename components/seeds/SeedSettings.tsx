@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Settings, LogOut, X, ArrowLeft, Phone, Calendar as CalendarIcon, Clock, GraduationCap, UserCheck, RotateCcw } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
+import { fetchShownProfiles } from "@/lib/profile/fetchShownProfiles";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
@@ -106,7 +107,7 @@ export function SeedSettings({ room, seed, currentUser, isAdmin = false, isInstr
                 .from("mentor_sessions")
                 .select(`
                     *,
-                    student:profiles!mentor_sessions_student_id_fkey(full_name, username)
+                    student:profiles!mentor_sessions_student_id_fkey(full_name)
                 `)
                 .eq("room_id", currentRoom.id)
                 .eq("status", "pending")
@@ -115,7 +116,18 @@ export function SeedSettings({ room, seed, currentUser, isAdmin = false, isInstr
 
             if (error) throw error;
 
-            setScheduledSessions(data || []);
+            const shownProfile = await fetchShownProfiles(
+                (data || []).map((session) => session.student_id)
+            );
+            setScheduledSessions(
+                (data || []).map((session) => ({
+                    ...session,
+                    student: {
+                        full_name: session.student?.full_name ?? null,
+                        username: shownProfile(session.student_id).shown_username,
+                    },
+                }))
+            );
 
             // Check if current user has a pending session
             const userSession = data?.find(session => session.student_id === currentUser.id);

@@ -40,6 +40,7 @@ import { ViewAndGradeDialog } from "./view-and-grade-dialog";
 import { ViewSubmissionDialog } from "./view-submission-dialog";
 import { GradeSubmissionForm } from "./grade-submission-form";
 import { SubmissionWithDetails } from "@/lib/supabase/grading";
+import { submissionStudentName } from "@/lib/profile/submissionStudentName";
 import { User, Bot } from "lucide-react";
 
 interface GradingTableProps {
@@ -133,7 +134,7 @@ export function GradingTable({
 
   // Filter submissions
   const filteredSubmissions = validSubmissions.filter((submission) => {
-    const matchesSearch = submission.student_node_progress.profiles.username
+    const matchesSearch = submissionStudentName(submission)
       .toLowerCase()
       .includes(searchTerm.toLowerCase());
 
@@ -169,8 +170,8 @@ export function GradingTable({
         case "student":
           return (
             dir *
-              a.student_node_progress.profiles.username.localeCompare(
-                b.student_node_progress.profiles.username
+              submissionStudentName(a).localeCompare(
+                submissionStudentName(b)
               ) || newestFirst(a, b)
           );
         case "room":
@@ -444,6 +445,7 @@ export function GradingTable({
                       }
                   : null;
                 const profile = submission.student_node_progress.profiles;
+                const studentName = submissionStudentName(submission);
                 const room = roomOf(submission);
 
                 return (
@@ -461,14 +463,14 @@ export function GradingTable({
                           {profile.avatar_url && (
                             <AvatarImage
                               src={profile.avatar_url}
-                              alt={profile.username}
+                              alt={studentName}
                             />
                           )}
                           <AvatarFallback className="text-[10px]">
-                            {profile.username.slice(0, 2).toUpperCase()}
+                            {studentName.slice(0, 2).toUpperCase()}
                           </AvatarFallback>
                         </Avatar>
-                        {profile.username}
+                        {studentName}
                       </div>
                     </TableCell>
                     <TableCell>

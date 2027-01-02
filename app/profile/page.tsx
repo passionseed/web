@@ -349,7 +349,7 @@ export default function ProfilePage() {
         </div>
         <div className="min-w-0">
           <h1 className={`${styles.subtitle} break-words sm:text-3xl`}>{profile.full_name || profile.username}</h1>
-          <p className="break-words text-[var(--site-secondary)]">@{profile.username}</p>
+          {profile.username && <p className="break-words text-[var(--site-secondary)]">@{profile.username}</p>}
         </div>
       </header>
 
@@ -418,9 +418,11 @@ export default function ProfilePage() {
           <button type="button" onClick={() => setIsEditing(true)} className="site-button">
             Edit profile
           </button>
-          <Link href={`/u/${profile.username}`} className="site-link">
-            Portfolio
-          </Link>
+          {profile.username && (
+            <Link href={`/u/${profile.username}`} className="site-link">
+              Portfolio
+            </Link>
+          )}
           <Link href="/me" className="site-link">
             Dashboard
           </Link>

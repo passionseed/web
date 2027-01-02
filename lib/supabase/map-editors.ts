@@ -1,4 +1,5 @@
 import { createClient } from "@/utils/supabase/client";
+import { fetchShownProfiles } from "@/lib/profile/fetchShownProfiles";
 
 export interface MapEditor {
   id: string;
@@ -12,6 +13,17 @@ export interface MapEditor {
     full_name: string | null;
     email?: string;
   };
+}
+
+async function withShownNames(editors: MapEditor[]): Promise<MapEditor[]> {
+  const shownProfile = await fetchShownProfiles(editors.map((e) => e.user_id));
+  return editors.map((editor) => ({
+    ...editor,
+    profiles: editor.profiles && {
+      ...editor.profiles,
+      username: shownProfile(editor.user_id).shown_username,
+    },
+  }));
 }
 
 /**
@@ -31,7 +43,6 @@ export async function getMapEditors(mapId: string): Promise<MapEditor[]> {
       granted_at,
       profiles:user_id (
         id,
-        username,
         full_name,
         email
       )
@@ -45,7 +56,7 @@ export async function getMapEditors(mapId: string): Promise<MapEditor[]> {
     throw new Error("Failed to fetch map editors");
   }
 
-  return data as unknown as MapEditor[];
+  return withShownNames(data as unknown as MapEditor[]);
 }
 
 /**
@@ -95,7 +106,7 @@ export async function addMapEditorByEmail(
   // Find the user by email
   const { data: targetUser, error: userError } = await supabase
     .from("profiles")
-    .select("id, username, full_name, email")
+    .select("id, full_name, email")
     .eq("email", email.toLowerCase().trim())
     .single();
 
@@ -140,7 +151,6 @@ export async function addMapEditorByEmail(
       granted_at,
       profiles:user_id (
         id,
-        username,
         full_name,
         email
       )
@@ -153,10 +163,11 @@ export async function addMapEditorByEmail(
     return { success: false, message: "Failed to add editor" };
   }
 
+  const [editor] = await withShownNames([newEditor as unknown as MapEditor]);
   return {
     success: true,
-    message: `Successfully added ${targetUser.username || targetUser.email} as an editor`,
-    editor: newEditor as unknown as MapEditor,
+    message: `Successfully added ${targetUser.full_name || editor.profiles?.username || targetUser.email} as an editor`,
+    editor,
   };
 }
 

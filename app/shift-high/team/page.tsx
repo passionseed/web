@@ -5,6 +5,8 @@ import m from "@/components/shift/high/map/map.module.css";
 import { ShiftHighShell } from "@/components/shift/high/map/ShiftHighShell";
 import { CreateTeamForm, type BoardOption } from "@/components/shift/high/team/CreateTeamForm";
 import { TeamView } from "@/components/shift/high/team/TeamView";
+import { LOGIN_COPY } from "@/lib/auth/loginCopy";
+import { loginPath } from "@/lib/auth/loginPath";
 import { getShiftHighViewer } from "@/lib/shift-high/viewer";
 import { listSubmissions, memberIds, teamForUser, teamShipSeed } from "@/lib/supabase/shift-high-teams";
 import { getViewer, listBoards, profilesById } from "@/lib/supabase/whiteboards";
@@ -47,6 +49,11 @@ export default async function Page() {
         showMentor={viewer.isMentor}
       >
         <CreateTeamForm />
+        <p className={m.nav} style={{ margin: "12px 0 0 -10px" }}>
+          <Link href={loginPath("/shift-high/team", { switch: "1" })} prefetch={false}>
+            {LOGIN_COPY.switchAccount.teamPage}
+          </Link>
+        </p>
       </ShiftHighShell>
     );
   }

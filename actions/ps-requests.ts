@@ -1,9 +1,23 @@
 "use server";
 
+import { profileFacts, profileFactsOf } from "@/lib/profile/profileFacts";
 import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
 import { notifyUserNewRequest, notifyUserTaskAssignment, notifyUserRequestAssignment, notifyRequesterRequestAccepted } from "@/lib/discord-notify";
+import {
+    shownUsername,
+    withShownUsername,
+    type UsernameFacts,
+} from "@/lib/profile/shownUsername";
+
+/** A person on a request: the team sees their email, not a generated username. */
+function staffProfile(profile: UsernameFacts | undefined) {
+    return profile && {
+        ...withShownUsername(profile, { showsFullName: true }),
+        email: profile.email,
+    };
+}
 
 // Type definitions
 export interface PSRequest {
@@ -102,7 +116,7 @@ export async function createRequest(formData: FormData) {
             const userIds = members.map(m => m.user_id);
             const { data: profiles } = await supabase
                 .from("profiles")
-                .select("id, discord_uid, full_name, username")
+                .select("id, discord_uid, full_name")
                 .in("id", userIds);
 
             // Send notifications to users with discord_uid
@@ -188,10 +202,7 @@ export async function getProjectRequests(
         ])
     );
 
-    const { data: users } = await supabase
-        .from("profiles")
-        .select("id, full_name, email, username")
-        .in("id", userIds);
+    const { data: users } = await profileFacts(userIds);
 
     // Combine the data
     const requests = data.map((request) => ({
@@ -202,9 +213,9 @@ export async function getProjectRequests(
         receiving_project: projects?.find(
             (p) => p.id === request.receiving_project_id
         ),
-        creator: users?.find((u) => u.id === request.created_by),
+        creator: staffProfile(users?.find((u) => u.id === request.created_by)),
         assigned_user: request.assigned_to
-            ? users?.find((u) => u.id === request.assigned_to)
+            ? staffProfile(users?.find((u) => u.id === request.assigned_to))
             : undefined,
     }));
 
@@ -231,13 +242,7 @@ export async function getRequestById(requestId: string) {
             .from("ps_projects")
             .select("id, name, type")
             .in("id", [data.requesting_project_id, data.receiving_project_id]),
-        supabase
-            .from("profiles")
-            .select("id, full_name, email, username")
-            .in(
-                "id",
-                [data.created_by, data.assigned_to].filter(Boolean) as string[]
-            ),
+        profileFacts([data.created_by, data.assigned_to]),
     ]);
 
     return {
@@ -248,9 +253,9 @@ export async function getRequestById(requestId: string) {
         receiving_project: projectsResult.data?.find(
             (p) => p.id === data.receiving_project_id
         ),
-        creator: usersResult.data?.find((u) => u.id === data.created_by),
+        creator: staffProfile(usersResult.data?.find((u) => u.id === data.created_by)),
         assigned_user: data.assigned_to
-            ? usersResult.data?.find((u) => u.id === data.assigned_to)
+            ? staffProfile(usersResult.data?.find((u) => u.id === data.assigned_to))
             : undefined,
     } as PSRequest;
 }
@@ -322,18 +327,14 @@ export async function acceptRequest(
                 .eq("id", requestDetails?.receiving_project_id)
                 .single();
 
-            const { data: assignedByUser } = await supabase
-                .from("profiles")
-                .select("full_name, username")
-                .eq("id", user.id)
-                .single();
+            const assignedByUser = await profileFactsOf(user.id);
 
             if (assignedUser?.discord_uid && requestDetails && project) {
                 await notifyUserRequestAssignment(assignedUser.discord_uid, {
                     requestTitle: requestDetails.title,
                     projectName: project.name,
                     dateNeeded: requestDetails.date_needed,
-                    assignedBy: assignedByUser?.username || assignedByUser?.full_name || "Someone",
+                    assignedBy: assignedByUser ? shownUsername(assignedByUser, { showsFullName: true }) : "Someone",
                 });
             }
         } catch (notifyError) {
@@ -357,7 +358,7 @@ export async function acceptRequest(
             if (requestDetails && requestDetails.created_by) {
                 const { data: creator } = await supabase
                     .from("profiles")
-                    .select("discord_uid, full_name, username")
+                    .select("discord_uid, full_name")
                     .eq("id", requestDetails.created_by)
                     .single();
 
@@ -367,17 +368,13 @@ export async function acceptRequest(
                     .eq("id", request.receiving_project_id) // The project accepting the request
                     .single();
 
-                const { data: acceptedByUser } = await supabase
-                    .from("profiles")
-                    .select("full_name, username")
-                    .eq("id", user.id)
-                    .single();
+                const acceptedByUser = await profileFactsOf(user.id);
 
                 if (creator?.discord_uid && project) {
                     await notifyRequesterRequestAccepted(creator.discord_uid, {
                         requestTitle: requestDetails.title,
                         acceptedByProject: project.name,
-                        acceptedByUser: acceptedByUser?.username || acceptedByUser?.full_name || "Someone",
+                        acceptedByUser: acceptedByUser ? shownUsername(acceptedByUser, { showsFullName: true }) : "Someone",
                         dateNeeded: requestDetails.date_needed
                     });
                     console.log("[Discord] ✅ Notification sent to requester:", creator.full_name);
@@ -535,10 +532,7 @@ export async function getCalendarRequests(
 
     const { data: users } =
         userIds.length > 0
-            ? await supabase
-                .from("profiles")
-                .select("id, full_name, email, username")
-                .in("id", userIds)
+            ? await profileFacts(userIds)
             : { data: [] };
 
     const requests = data.map((request) => ({
@@ -550,7 +544,7 @@ export async function getCalendarRequests(
             (p) => p.id === request.receiving_project_id
         ),
         assigned_user: request.assigned_to
-            ? users?.find((u) => u.id === request.assigned_to)
+            ? staffProfile(users?.find((u) => u.id === request.assigned_to))
             : undefined,
     }));
 
@@ -686,8 +680,8 @@ export async function getUserAssignedRequests(): Promise<PSRequest[]> {
         ...request,
         requesting_project: projects?.find((p) => p.id === request.requesting_project_id),
         receiving_project: projects?.find((p) => p.id === request.receiving_project_id),
-        created_by_profile: users?.find((u) => u.id === request.created_by),
-        assigned_to_profile: users?.find((u) => u.id === request.assigned_to),
+        created_by_profile: staffProfile(users?.find((u) => u.id === request.created_by)),
+        assigned_to_profile: staffProfile(users?.find((u) => u.id === request.assigned_to)),
     }));
 
     return enrichedRequests as PSRequest[];

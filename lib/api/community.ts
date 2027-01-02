@@ -1,4 +1,5 @@
 import { createClient } from "@/utils/supabase/client";
+import { fetchShownProfiles } from "@/lib/profile/fetchShownProfiles";
 import { Community, CreatePostInput, JoinCommunityInput } from "@/types/community";
 
 // Initialize Supabase client
@@ -111,7 +112,7 @@ export const listCommunityPosts = async (
     .select(
       `
       *,
-      author:profiles(id, username, full_name, avatar_url),
+      author:profiles(id, full_name, avatar_url),
       media:post_media(id, url, type),
       like_count:post_likes(count),
       comment_count:post_comments(count),
@@ -126,9 +127,18 @@ export const listCommunityPosts = async (
 
   if (error) throw error;
 
+  const shownProfile = await fetchShownProfiles(
+    data.map((post) => post.author_id)
+  );
+
   // Format the response
   const posts = data.map((post) => ({
     ...post,
+    author: {
+      ...post.author,
+      id: post.author_id,
+      username: shownProfile(post.author_id).username,
+    },
     like_count: post.like_count?.[0]?.count || 0,
     comment_count: post.comment_count?.[0]?.count || 0,
     is_liked: !!post.is_liked,

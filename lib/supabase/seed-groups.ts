@@ -1,4 +1,5 @@
 import { createClient } from "@/utils/supabase/client";
+import { fetchShownProfiles } from "@/lib/profile/fetchShownProfiles";
 import { AssessmentGroupWithMembers } from "@/types/map";
 
 /**
@@ -167,7 +168,7 @@ export async function getSeedRoomAssessmentGroup(
         members:assessment_group_members(
           user_id,
           assigned_at,
-          profiles(username, full_name)
+          profiles(full_name)
         )
       `)
             .eq('id', groupId)
@@ -182,12 +183,16 @@ export async function getSeedRoomAssessmentGroup(
             return null;
         }
 
+        const shownProfile = await fetchShownProfiles(
+            group.members.map((member: any) => member.user_id)
+        );
+
         // Transform to match AssessmentGroupWithMembers structure
         const transformedGroup = {
             ...group,
             members: group.members.map((member: any) => ({
                 user_id: member.user_id,
-                username: member.profiles?.username || null,
+                username: shownProfile(member.user_id).shown_username,
                 full_name: member.profiles?.full_name || null,
                 assigned_at: member.assigned_at,
             })),

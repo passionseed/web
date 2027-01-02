@@ -1,11 +1,16 @@
 "use server";
 
+import { profileFacts } from "@/lib/profile/profileFacts";
 import { createClient } from "@/utils/supabase/server";
 
 import { revalidatePath } from "next/cache";
 import { UserRole } from "@/lib/supabase/auth-client";
 import { VinylColorScheme } from "@/utils/color-extraction";
 import { notifyUserTaskAssignment } from "@/lib/discord-notify";
+import {
+    shownUsername,
+    withShownUsername,
+} from "@/lib/profile/shownUsername";
 
 // Types
 export interface PSProject {
@@ -199,17 +204,14 @@ export async function getProjectMembers(projectId: string) {
 
     // Fetch profiles
     const userIds = members.map(m => m.user_id);
-    const { data: profiles } = await supabase
-        .from("profiles")
-        .select("id, full_name, username, avatar_url")
-        .in("id", userIds);
+    const { data: profiles } = await profileFacts(userIds);
 
     // Merge profile data
     return members.map(m => {
         const profile = profiles?.find(p => p.id === m.user_id);
         return {
             ...m,
-            user: profile || { full_name: "Unknown", username: "Unknown", avatar_url: null }
+            user: profile ? withShownUsername(profile, { showsFullName: true }) : { full_name: "Unknown", username: "Unknown", avatar_url: null }
         };
     }) as PSProjectMember[];
 }
@@ -671,17 +673,14 @@ export async function getWeeklyLeaderboard() {
 
     // Fetch profiles
     const userIds = Array.from(userMap.keys());
-    const { data: profiles, error: profilesError } = await supabase
-        .from("profiles")
-        .select("id, full_name, username, avatar_url")
-        .in("id", userIds);
+    const { data: profiles, error: profilesError } = await profileFacts(userIds);
 
     if (profilesError) throw profilesError;
 
     // Combine data
     const leaderboard = profiles?.map(profile => ({
         userId: profile.id,
-        name: profile.full_name || profile.username || "Unknown",
+        name: profile.full_name || shownUsername(profile),
         avatarUrl: profile.avatar_url,
         totalMinutes: userMap.get(profile.id) || 0
     })).sort((a, b) => b.totalMinutes - a.totalMinutes); // Sort descending
@@ -811,16 +810,13 @@ export async function getWeeklyFocusStats() {
     // Fetch user details - use same approach as getWeeklyLeaderboard
     const userIds = Array.from(new Set(sessions.map((s) => s.user_id).filter(Boolean))) as string[];
 
-    const { data: profiles, error: profilesError } = await supabase
-        .from("profiles")
-        .select("id, full_name, username, avatar_url")
-        .in("id", userIds);
+    const { data: profiles, error: profilesError } = await profileFacts(userIds);
 
     // Build userMap with fallback
     const userMap = new Map();
     if (profiles && profiles.length > 0) {
         profiles.forEach(profile => {
-            userMap.set(profile.id, profile.full_name || profile.username || profile.id.substring(0, 8));
+            userMap.set(profile.id, profile.full_name || shownUsername(profile));
         });
     }
 

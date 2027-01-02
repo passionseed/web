@@ -25,7 +25,7 @@ export function shiftJoinPath(token: string): string {
 /**
  * Any /shift page. SHIFT applicants sign up by linking Discord right after
  * applying and never do the full PassionSeed onboard, so the proxy, the
- * auth callback and /login all let these through without an /onboard detour.
+ * auth callback and /login never send them to /onboard.
  */
 export function isShiftPath(path: string): boolean {
   return path === "/shift" || path.startsWith("/shift/") || path.startsWith("/shift?");

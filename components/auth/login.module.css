@@ -28,6 +28,13 @@
   background: linear-gradient(180deg, rgb(8 8 17 / 0) 0, rgb(8 8 17 / 0.78) 96px, rgb(8 8 17 / 0.9) 100%);
 }
 
+/* Short phones: a lower sky, so both buttons show without scrolling. */
+@media (max-width: 899px) and (max-height: 720px) {
+  .scene {
+    --horizon: 168px;
+  }
+}
+
 /* Wide screens: the copy on the left, the planet on the right, as on the
    live site. */
 @media (min-width: 900px) {
@@ -83,15 +90,26 @@
   font-size: 1rem;
 }
 
-.providers button:disabled {
-  cursor: wait;
-  opacity: 0.6;
-}
-
 .providers svg {
   width: 1.15rem;
   height: 1.15rem;
   flex-shrink: 0;
+}
+
+/* The mark gives way to a spinner on the button that was pressed. Set by
+   React, or by EARLY_TAP (lib/auth/earlyTap.ts) before React is running. */
+.wait,
+.providers button[data-going] .mark {
+  display: none;
+}
+
+.providers button[data-going] .wait {
+  display: block;
+}
+
+.providers[aria-busy="true"] button {
+  opacity: 0.6;
+  pointer-events: none;
 }
 
 .providers button > span {
@@ -122,6 +140,100 @@
   text-underline-offset: 4px;
 }
 
+/* Email accounts: one quiet line that opens its form in place. */
+.emailToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  margin-top: 1rem;
+  color: var(--site-secondary);
+  font-size: 0.9375rem;
+  text-align: left;
+  transition: color 0.18s, scale 0.18s var(--site-press);
+}
+
+.emailToggle:active {
+  scale: 0.98;
+}
+
+.emailToggle svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+  transition: rotate 0.28s var(--site-press);
+}
+
+.emailToggle[aria-expanded="true"] {
+  color: var(--star);
+}
+
+.emailToggle[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+
+.emailPanel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 0.28s var(--site-press), opacity 0.2s, visibility 0s 0.28s;
+}
+
+.emailPanel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition: grid-template-rows 0.28s var(--site-press), opacity 0.2s, visibility 0s;
+}
+
+.emailForm {
+  display: grid;
+  gap: 1rem;
+  min-height: 0;
+  overflow: hidden;
+  /* Room for the focus ring, which the clipping would cut. */
+  margin-inline: -4px;
+  padding-inline: 4px;
+}
+
+.emailForm > :first-child {
+  padding-top: 0.5rem;
+}
+
+.emailForm .help {
+  justify-self: start;
+  margin-top: -0.35rem;
+}
+
+/* Inside LINE, Instagram or Facebook: the way out to a real browser. */
+.inApp {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 1.5rem;
+  line-height: 1.7;
+}
+
+.inAppHow {
+  color: var(--site-secondary);
+  font-size: 0.9375rem;
+}
+
+@media (hover: hover) {
+  .emailToggle:hover {
+    color: var(--star);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emailToggle,
+  .emailToggle svg,
+  .emailPanel,
+  .emailPanel[data-open="true"] {
+    transition: none;
+  }
+}
+
 .terms {
   margin-top: 0.5rem;
   color: var(--mist);
@@ -129,7 +241,12 @@
   line-height: 1.8;
 }
 
+/* Words of 17 px with a full tap area, each on one line. */
 .terms a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
   color: var(--star);
   text-decoration: underline;
   text-underline-offset: 3px;

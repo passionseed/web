@@ -43,6 +43,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { createClient } from "@/utils/supabase/client";
 import { FileSubmissionViewer } from "./FileSubmissionViewer";
 import { LoadingShell } from "./LoadingShell";
+import { submissionStudentName } from "@/lib/profile/submissionStudentName";
 
 interface InstructorGradingPanelProps {
   mapId: string;
@@ -204,7 +205,7 @@ export function InstructorGradingPanel({
 
       toast({
         title: "Submission graded",
-        description: `Marked as ${grade.toUpperCase()} for ${submission.student_node_progress.profiles.username}`,
+        description: `Marked as ${grade.toUpperCase()} for ${submissionStudentName(submission)}`,
       });
 
       // Clear the per-card comment once the grade is saved, then refresh.
@@ -273,7 +274,7 @@ export function InstructorGradingPanel({
 
       toast({
         title: "Comment added",
-        description: `Comment added to ${submission.student_node_progress.profiles.username}'s submission`,
+        description: `Comment added to ${submissionStudentName(submission)}'s submission`,
       });
     } catch (error) {
       console.error("Error adding comment:", error);
@@ -346,14 +347,14 @@ export function InstructorGradingPanel({
               <Avatar className="h-10 w-10 ring-1 ring-white/10">
                 <AvatarImage src={""} />
                 <AvatarFallback className="bg-white/5 text-amber-200/80">
-                  {submission.student_node_progress.profiles.username
+                  {submissionStudentName(submission)
                     .charAt(0)
                     .toUpperCase()}
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0">
                 <h4 className="text-base font-semibold text-amber-50 flex items-center gap-2">
-                  {submission.student_node_progress.profiles.username}
+                  {submissionStudentName(submission)}
                   {isTeamSubmission && (
                     <Users className="h-4 w-4 text-blue-400" />
                   )}
@@ -447,7 +448,7 @@ export function InstructorGradingPanel({
               <div className="flex items-center gap-2">
                 <MessageCircle className="h-4 w-4 text-amber-300/60" />
                 <label className="text-sm font-medium text-amber-50">
-                  Comment for {submission.student_node_progress.profiles.username}
+                  Comment for {submissionStudentName(submission)}
                 </label>
               </div>
               <div className="flex gap-2">
