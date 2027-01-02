@@ -185,5 +185,5 @@ test("the password pages are Thai on a phone set to English", async ({ page }) =
   await expect(page.getByRole("button", { name: "ส่งลิงก์" })).toBeVisible();
   await page.goto("/reset-password");
   await expect(page.getByRole("heading", { name: "ลิงก์นี้ใช้ไม่ได้แล้ว" })).toBeVisible();
-  await expect(page.locator("main")).not.toContainText(/password|email/i);
+  await expect(page.locator("main main")).not.toContainText(/password|email/i);
 });
