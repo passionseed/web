@@ -45,9 +45,9 @@ describe("looksGenerated", () => {
     expect(looksGenerated(profile({ username: "axb+c", email }))).toBe(false);
   });
 
-  it("hides the name when the email was not loaded, but not when there is none", () => {
+  it("hides the name when there is no email to compare it with", () => {
     expect(looksGenerated(profile({ username: "rocketfox", email: undefined }))).toBe(true);
-    expect(looksGenerated(profile({ username: "rocketfox", email: null }))).toBe(false);
+    expect(looksGenerated(profile({ username: "rocketfox", email: null }))).toBe(true);
     expect(looksGenerated(profile({ username: "user_1a2b3c4d", email: null }))).toBe(true);
   });
 });

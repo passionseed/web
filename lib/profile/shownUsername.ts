@@ -13,7 +13,7 @@
 export interface UsernameFacts {
   id: string;
   username?: string | null;
-  /** undefined means "not loaded": we then cannot tell, and hide the name. */
+  /** Missing means we cannot tell, and hide the name. */
   email?: string | null;
   is_onboarded?: boolean | null;
   full_name?: string | null;
@@ -47,7 +47,8 @@ export function looksGenerated(profile: UsernameFacts): boolean {
   if (isBaseOrNumbered(name, `user_${profile.id.slice(0, 8).toLowerCase()}`)) {
     return true;
   }
-  if (profile.email === undefined) return true;
+  // Not loaded, or an account without an email: we can't tell, so hide it.
+  if (!clean(profile.email)) return true;
   const emailName = clean(profile.email).toLowerCase().split("@")[0];
   return isBaseOrNumbered(name, emailName);
 }

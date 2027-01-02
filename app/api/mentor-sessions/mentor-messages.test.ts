@@ -5,6 +5,9 @@ import { createClient } from "@/utils/supabase/server";
 import { POST as cancel } from "./[id]/cancel/route";
 import { POST as schedule } from "./schedule/route";
 
+jest.mock("@/lib/consent/requireFeatureConsent", () => ({
+  requireFeatureConsent: async () => ({ ok: true, userId: "student" }),
+}));
 jest.mock("@/utils/supabase/server", () => ({ createClient: jest.fn() }));
 jest.mock("@/lib/discord-notify", () => ({
   notifyMentorOnDiscord: jest.fn(),
