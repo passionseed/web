@@ -98,6 +98,28 @@ describe("the provider buttons", () => {
     await waitFor(() => expect(auth.signInWithOAuth.mock.calls[0][0].options.queryParams).toEqual({ prompt }));
   });
 
+  it("work as a plain form before React is running", () => {
+    render(<LoginForm next={NEXT} choose />);
+    const google = button("เข้าสู่ระบบด้วย Google") as HTMLButtonElement;
+    expect([google.type, google.name, google.value]).toEqual(["submit", "provider", "google"]);
+    expect(google.form).toHaveAttribute("method", "post");
+    expect(google.form).toHaveAttribute("action", "/auth/start");
+    expect(Object.fromEntries(new FormData(google.form!))).toEqual({ next: NEXT, choose: "1" });
+  });
+
+  it("handle the tap themselves once React runs, and recover when Back restores the page", async () => {
+    auth.signInWithOAuth.mockReturnValue(new Promise(() => {}));
+    const sent = jest.fn((event: Event) => event.preventDefault());
+    document.addEventListener("submit", sent);
+    render(<LoginForm next={NEXT} />);
+    fireEvent.click(button("เข้าสู่ระบบด้วย Discord"));
+    await waitFor(() => expect(button(/Discord/)).toBeDisabled());
+    expect(sent).not.toHaveBeenCalled();
+    document.removeEventListener("submit", sent);
+    fireEvent(window, Object.assign(new Event("pageshow"), { persisted: true }));
+    expect(button(/^เข้าสู่ระบบด้วย Discord/)).toBeEnabled();
+  });
+
   it("never send an outside next to the callback", async () => {
     auth.signInWithOAuth.mockReturnValue(new Promise(() => {}));
     render(<LoginForm next="//evil.invalid" />);

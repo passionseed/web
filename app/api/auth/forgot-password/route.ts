@@ -11,13 +11,16 @@ const STATUS = { sent: 200, busy: 429, offline: 503 } as const;
 
 /**
  * The link must open on the host that asked, because the code it carries only
- * works with a cookie from that host. Any host that is not ours falls back to
- * the configured site, so a forged Host header cannot aim the email elsewhere.
+ * works with a cookie from that host. So staging and previews get their own
+ * address. The live site keeps the configured one, which redirects to www with
+ * the code intact. Any other host gets it too, so a forged Host header cannot
+ * aim the email elsewhere.
  */
 function linkOrigin(request: NextRequest): string {
   const named = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
   const host = named.split(",")[0].trim().toLowerCase();
-  if (/^([a-z0-9-]+\.)*passionseed\.org$/.test(host)) return `https://${host}`;
+  const preview = /^([a-z0-9-]+)\.passionseed\.org$/.exec(host);
+  if (preview && preview[1] !== "www") return `https://${host}`;
   if (process.env.NODE_ENV !== "production" && /^localhost(:\d+)?$/.test(host)) return `http://${host}`;
   return process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || "https://passionseed.org";
 }

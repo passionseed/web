@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type MouseEvent } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { SiDiscord, SiGoogle } from "@icons-pack/react-simple-icons";
@@ -9,13 +9,12 @@ import { EmailSignIn } from "@/components/auth/EmailSignIn";
 import { InAppNotice } from "@/components/auth/InAppNotice";
 import type { InAppBrowser } from "@/lib/auth/inAppBrowser";
 import { LOGIN_COPY, LOGIN_REASON_COPY } from "@/lib/auth/loginCopy";
+import { CHOOSE_ACCOUNT, type Provider } from "@/lib/auth/providers";
 import { rememberLoginNext } from "@/lib/auth/loginNextCookie";
 import type { LoginReason } from "@/lib/auth/loginReason";
 import { safeRedirectPath } from "@/lib/security/redirects";
 import { createClient } from "@/utils/supabase/client";
 import styles from "@/components/auth/login.module.css";
-
-type Provider = "discord" | "google";
 
 /** The provider this browser signed in with last, so a returning student picks the same account. */
 const LAST_PROVIDER_KEY = "ps:lastProvider";
@@ -59,6 +58,13 @@ export function LoginForm({ next = "/", context, primary = "google", reason = nu
   const supabase = createClient();
   const safeNext = safeRedirectPath(next, "/");
 
+  // Coming back with the phone's Back button restores this page as it was left.
+  useEffect(() => {
+    const onShow = (event: PageTransitionEvent) => event.persisted && setPending(null);
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+
   function getRedirectTo() {
     // Keep development cookies and the existing OAuth allowlist compatible.
     const origin = window.location.origin
@@ -69,7 +75,9 @@ export function LoginForm({ next = "/", context, primary = "google", reason = nu
     return callbackUrl.toString();
   }
 
-  async function signIn(provider: Provider) {
+  async function signIn(event: MouseEvent, provider: Provider) {
+    // Before this code is running, the form itself starts the sign-in.
+    event.preventDefault();
     if (pending) return;
     setPending(provider);
     setError("");
@@ -106,21 +114,27 @@ export function LoginForm({ next = "/", context, primary = "google", reason = nu
       {error && <p className={styles.error} role="alert">{error}</p>}
       {inApp && <InAppNotice app={inApp} next={safeNext} tried={triedBrowser} />}
 
-      <div className={styles.providers} aria-busy={pending !== null}>
+      <form method="post" action="/auth/start" className={styles.providers} aria-busy={pending !== null} data-sign-in>
+        <input type="hidden" name="next" value={safeNext} />
+        {choose && <input type="hidden" name="choose" value="1" />}
         {providers.map(({ id, name, Icon }) => (
           <button
             key={id}
-            type="button"
+            type="submit"
+            name="provider"
+            value={id}
+            data-going={pending === id || undefined}
             className={id === filled ? `site-button ${styles.provider}` : `site-button-ghost ${styles.provider}`}
-            onClick={() => void signIn(id)}
+            onClick={(event) => void signIn(event, id)}
             disabled={pending !== null}
           >
-            {pending === id ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Icon aria-hidden="true" />}
+            <Loader2 className={`animate-spin ${styles.wait}`} aria-hidden="true" />
+            <Icon className={styles.mark} aria-hidden="true" />
             <span>{pending === id ? `กำลังไปที่ ${name}…` : `เข้าสู่ระบบด้วย ${name}`}</span>
             {lastProvider === id && pending === null && <span className={styles.last}>ใช้ครั้งก่อน</span>}
           </button>
         ))}
-      </div>
+      </form>
       <EmailSignIn
         next={safeNext}
         busy={pending !== null && pending !== "email"}
@@ -138,12 +152,6 @@ export function LoginForm({ next = "/", context, primary = "google", reason = nu
 }
 
 const TITLE = ["เข้าสู่ระบบ", "แล้วไปสร้างต่อ"];
-
-/** Google and Discord otherwise sign the last account straight back in. */
-const CHOOSE_ACCOUNT: Record<Provider, Record<string, string>> = {
-  google: { prompt: "select_account" },
-  discord: { prompt: "consent" },
-};
 
 /** Fixed order, so the buttons never swap places between visits; only the fill moves. */
 const PROVIDERS = [
