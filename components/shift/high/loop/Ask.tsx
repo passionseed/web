@@ -9,6 +9,8 @@ import w from "./send.module.css";
 type AskScreenProps = {
   ask: string;
   under?: string;
+  /** Shown right above the question, when the answer belongs next to it. */
+  above?: ReactNode;
   /** Where this question stands among those that must be answered. -1: it is an extra, opened from the last look. */
   place: number;
   count: number;
@@ -24,7 +26,7 @@ type AskScreenProps = {
 };
 
 /** One question on its own screen. Give it a `key`, so each question starts fresh. */
-export function AskScreen({ ask, under, place, count, home, onBack, gap, onNext, next, children }: AskScreenProps) {
+export function AskScreen({ ask, under, above, place, count, home, onBack, gap, onNext, next, children }: AskScreenProps) {
   const [tried, setTried] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
   // The page did not change, so a screen reader is told that the question did.
@@ -52,6 +54,7 @@ export function AskScreen({ ask, under, place, count, home, onBack, gap, onNext,
           <i style={{ transform: `scaleX(${(place + 1) / count})` }} />
         </div>
       )}
+      {above}
       <h1 id="ask" ref={title} tabIndex={-1} className={m.title}>
         {ask}
       </h1>
