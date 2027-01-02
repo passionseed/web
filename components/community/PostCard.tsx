@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { neutralName } from '@/lib/profile/shownUsername';
 import { CommunityPost } from '@/types/community';
 
 type PostCardProps = {
@@ -16,6 +17,8 @@ type PostCardProps = {
 };
 
 export function PostCard({ post, onLike, onComment, onShare, onDelete, isOwner = false }: PostCardProps) {
+  const authorName = post.author.full_name || post.author.username || neutralName(post.author_id);
+
   const handleLike = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -47,19 +50,21 @@ export function PostCard({ post, onLike, onComment, onShare, onDelete, isOwner =
       <div className="bg-card rounded-lg border p-4 hover:bg-accent/50 transition-colors">
         <div className="flex items-start gap-3">
           <Avatar className="h-10 w-10">
-            <AvatarImage src={post.author.avatar_url || ''} alt={post.author.username} />
+            <AvatarImage src={post.author.avatar_url || ''} alt={authorName} />
             <AvatarFallback>
-              {post.author.username?.slice(0, 2).toUpperCase()}
+              {(post.author.username || authorName).slice(0, 2).toUpperCase()}
             </AvatarFallback>
           </Avatar>
           
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between">
               <div>
-                <span className="font-medium">{post.author.full_name || post.author.username}</span>
-                <span className="text-muted-foreground text-sm ml-2">
-                  @{post.author.username}
-                </span>
+                <span className="font-medium">{authorName}</span>
+                {post.author.username && (
+                  <span className="text-muted-foreground text-sm ml-2">
+                    @{post.author.username}
+                  </span>
+                )}
               </div>
               <div className="flex items-center text-muted-foreground text-sm">
                 <span>{formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}</span>
