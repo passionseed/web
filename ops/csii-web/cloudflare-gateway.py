@@ -203,6 +203,10 @@ server {{
         proxy_buffer_size 64k;
         proxy_buffers 4 64k;
         proxy_busy_buffers_size 128k;
+        # Staging and previews copy production's pages: search engines must
+        # never index them, even if Cloudflare Access is turned off.
+        proxy_hide_header X-Robots-Tag;
+        add_header X-Robots-Tag "noindex, nofollow" always;
     }}
 }}
 """)
