@@ -1,9 +1,11 @@
 /** @jest-environment node */
 
 import { POST } from "./route";
+import { profileFacts } from "@/lib/profile/profileFacts";
 import { createClient } from "@/utils/supabase/server";
 
 jest.mock("@/utils/supabase/server", () => ({ createClient: jest.fn() }));
+jest.mock("@/lib/profile/profileFacts", () => ({ profileFacts: jest.fn() }));
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const PEER = "22222222-2222-4222-8222-222222222222";
@@ -17,14 +19,13 @@ const rows = [ME, PEER].map((id, i) => ({
   avatar_url: null,
 }));
 
-function signedInAs(user: { id: string } | null) {
-  const inFilter = jest.fn().mockResolvedValue({ data: rows, error: null });
-  const from = jest.fn(() => ({ select: () => ({ in: inFilter }) }));
+function signedInAs(user: { id: string; is_anonymous?: boolean } | null) {
+  const read = jest.mocked(profileFacts).mockReset();
+  read.mockImplementation(async (ids) => ({ data: rows.filter((row) => ids.includes(row.id)), error: null }));
   jest.mocked(createClient).mockResolvedValue({
     auth: { getUser: async () => ({ data: { user }, error: null }) },
-    from,
   } as never);
-  return from;
+  return read;
 }
 
 const post = (body: unknown) =>
@@ -47,17 +48,23 @@ it("hides a peer's generated username and sends no email, but keeps your own", a
   ]);
 });
 
+it("lets a guest look up only themselves", async () => {
+  const read = signedInAs({ id: ME, is_anonymous: true });
+  await post({ ids: [ME, PEER] });
+  expect(read).toHaveBeenCalledWith([ME]);
+});
+
 it("refuses signed-out visitors without reading profiles", async () => {
-  const from = signedInAs(null);
+  const read = signedInAs(null);
   expect((await post({ ids: [PEER] })).status).toBe(401);
-  expect(from).not.toHaveBeenCalled();
+  expect(read).not.toHaveBeenCalled();
 });
 
 it.each([[{}], [{ ids: ["not-an-id"] }], [{ ids: Array(101).fill(PEER) }]])(
   "rejects bad input %#",
   async (body) => {
-    const from = signedInAs({ id: ME });
+    const read = signedInAs({ id: ME });
     expect((await post(body)).status).toBe(400);
-    expect(from).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
   },
 );

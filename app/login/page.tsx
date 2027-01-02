@@ -6,7 +6,7 @@ import { SignedInChoice } from "@/components/auth/SignedInChoice";
 import { LoginForm, type LoginContext } from "@/components/login-form";
 import { accountHint } from "@/lib/auth/accountHint";
 import { EARLY_TAP } from "@/lib/auth/earlyTap";
-import { inAppBrowser } from "@/lib/auth/inAppBrowser";
+import { inAppBrowser, phoneKind } from "@/lib/auth/inAppBrowser";
 import { asLoginReason } from "@/lib/auth/loginReason";
 import { previewByToken } from "@/lib/supabase/whiteboards";
 import { isAnonymousUser } from "@/lib/supabase/auth";
@@ -63,6 +63,8 @@ export default async function LoginPage({
     redirect(next);
   }
 
+  const userAgent = (await headers()).get("user-agent");
+
   return (
     <SiteChrome src="login" underNav stars>
       <main className={styles.scene} lang="th">
@@ -78,7 +80,8 @@ export default async function LoginPage({
                   context={await loginContext(next)}
                   primary={isHackathonPath(next) ? "discord" : "google"}
                   reason={reason}
-                  inApp={inAppBrowser((await headers()).get("user-agent"))}
+                  inApp={inAppBrowser(userAgent)}
+                  phone={phoneKind(userAgent)}
                   triedBrowser={params?.openExternalBrowser === "1"}
                   choose={switching}
                 />

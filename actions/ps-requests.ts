@@ -1,11 +1,11 @@
 "use server";
 
+import { profileFacts, profileFactsOf } from "@/lib/profile/profileFacts";
 import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
 import { notifyUserNewRequest, notifyUserTaskAssignment, notifyUserRequestAssignment, notifyRequesterRequestAccepted } from "@/lib/discord-notify";
 import {
-    SHOWN_USERNAME_COLUMNS,
     shownUsername,
     withShownUsername,
     type UsernameFacts,
@@ -202,10 +202,7 @@ export async function getProjectRequests(
         ])
     );
 
-    const { data: users } = await supabase
-        .from("profiles")
-        .select(SHOWN_USERNAME_COLUMNS)
-        .in("id", userIds);
+    const { data: users } = await profileFacts(userIds);
 
     // Combine the data
     const requests = data.map((request) => ({
@@ -245,13 +242,7 @@ export async function getRequestById(requestId: string) {
             .from("ps_projects")
             .select("id, name, type")
             .in("id", [data.requesting_project_id, data.receiving_project_id]),
-        supabase
-            .from("profiles")
-            .select(SHOWN_USERNAME_COLUMNS)
-            .in(
-                "id",
-                [data.created_by, data.assigned_to].filter(Boolean) as string[]
-            ),
+        profileFacts([data.created_by, data.assigned_to]),
     ]);
 
     return {
@@ -336,11 +327,7 @@ export async function acceptRequest(
                 .eq("id", requestDetails?.receiving_project_id)
                 .single();
 
-            const { data: assignedByUser } = await supabase
-                .from("profiles")
-                .select(SHOWN_USERNAME_COLUMNS)
-                .eq("id", user.id)
-                .single();
+            const assignedByUser = await profileFactsOf(user.id);
 
             if (assignedUser?.discord_uid && requestDetails && project) {
                 await notifyUserRequestAssignment(assignedUser.discord_uid, {
@@ -381,11 +368,7 @@ export async function acceptRequest(
                     .eq("id", request.receiving_project_id) // The project accepting the request
                     .single();
 
-                const { data: acceptedByUser } = await supabase
-                    .from("profiles")
-                    .select(SHOWN_USERNAME_COLUMNS)
-                    .eq("id", user.id)
-                    .single();
+                const acceptedByUser = await profileFactsOf(user.id);
 
                 if (creator?.discord_uid && project) {
                     await notifyRequesterRequestAccepted(creator.discord_uid, {
@@ -549,10 +532,7 @@ export async function getCalendarRequests(
 
     const { data: users } =
         userIds.length > 0
-            ? await supabase
-                .from("profiles")
-                .select(SHOWN_USERNAME_COLUMNS)
-                .in("id", userIds)
+            ? await profileFacts(userIds)
             : { data: [] };
 
     const requests = data.map((request) => ({

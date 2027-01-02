@@ -1,3 +1,4 @@
+import { profileFactsOf } from "@/lib/profile/profileFacts";
 import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { createClient } from "@/utils/supabase/server";
 import { shownUsername } from "@/lib/profile/shownUsername";
@@ -72,11 +73,7 @@ export async function POST(request: Request) {
         console.log("Mentor ID:", room.mentor_id);
 
         // Get student profile
-        const { data: studentProfile } = await supabase
-            .from("profiles")
-            .select("id, full_name, username, email, is_onboarded")
-            .eq("id", user.id)
-            .single();
+        const studentProfile = await profileFactsOf(user.id);
 
         console.log("✅ Creating session record...");
 

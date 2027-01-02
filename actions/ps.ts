@@ -1,5 +1,6 @@
 "use server";
 
+import { profileFacts } from "@/lib/profile/profileFacts";
 import { createClient } from "@/utils/supabase/server";
 
 import { revalidatePath } from "next/cache";
@@ -7,7 +8,6 @@ import { UserRole } from "@/lib/supabase/auth-client";
 import { VinylColorScheme } from "@/utils/color-extraction";
 import { notifyUserTaskAssignment } from "@/lib/discord-notify";
 import {
-    SHOWN_USERNAME_COLUMNS,
     shownUsername,
     withShownUsername,
 } from "@/lib/profile/shownUsername";
@@ -204,10 +204,7 @@ export async function getProjectMembers(projectId: string) {
 
     // Fetch profiles
     const userIds = members.map(m => m.user_id);
-    const { data: profiles } = await supabase
-        .from("profiles")
-        .select(`${SHOWN_USERNAME_COLUMNS}, avatar_url`)
-        .in("id", userIds);
+    const { data: profiles } = await profileFacts(userIds);
 
     // Merge profile data
     return members.map(m => {
@@ -676,10 +673,7 @@ export async function getWeeklyLeaderboard() {
 
     // Fetch profiles
     const userIds = Array.from(userMap.keys());
-    const { data: profiles, error: profilesError } = await supabase
-        .from("profiles")
-        .select(`${SHOWN_USERNAME_COLUMNS}, avatar_url`)
-        .in("id", userIds);
+    const { data: profiles, error: profilesError } = await profileFacts(userIds);
 
     if (profilesError) throw profilesError;
 
@@ -816,10 +810,7 @@ export async function getWeeklyFocusStats() {
     // Fetch user details - use same approach as getWeeklyLeaderboard
     const userIds = Array.from(new Set(sessions.map((s) => s.user_id).filter(Boolean))) as string[];
 
-    const { data: profiles, error: profilesError } = await supabase
-        .from("profiles")
-        .select(`${SHOWN_USERNAME_COLUMNS}, avatar_url`)
-        .in("id", userIds);
+    const { data: profiles, error: profilesError } = await profileFacts(userIds);
 
     // Build userMap with fallback
     const userMap = new Map();

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 import { LOGIN_NEXT_COOKIE, LOGIN_NEXT_SECONDS } from "@/lib/auth/loginNextCookie";
 import { DEFAULT_NEXT, loginPath, withNext } from "@/lib/auth/loginPath";
+import { isOwnHost, requestedHost } from "@/lib/auth/ownHosts";
 import { asProvider, CHOOSE_ACCOUNT } from "@/lib/auth/providers";
 import { safeRedirectPath } from "@/lib/security/redirects";
 import { createClient } from "@/utils/supabase/server";
@@ -12,11 +13,11 @@ function seeOther(location: string): Response {
   return new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store" } });
 }
 
-/** The address the browser is on, if this form came from our own page; otherwise null. */
+/** The address the browser is on, if it is one of ours and this form came from it; otherwise null. */
 function ownOrigin(request: Request): string | null {
   const origin = request.headers.get("origin");
-  const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host"))?.split(",")[0].trim();
-  if (!origin || !host || !URL.canParse(origin)) return null;
+  const host = requestedHost(request.headers);
+  if (!origin || !isOwnHost(host) || !URL.canParse(origin)) return null;
   return new URL(origin).host === host ? origin : null;
 }
 

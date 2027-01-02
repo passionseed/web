@@ -7,7 +7,7 @@ import { SiDiscord, SiGoogle } from "@icons-pack/react-simple-icons";
 
 import { EmailSignIn } from "@/components/auth/EmailSignIn";
 import { InAppNotice } from "@/components/auth/InAppNotice";
-import type { InAppBrowser } from "@/lib/auth/inAppBrowser";
+import type { InAppBrowser, Phone } from "@/lib/auth/inAppBrowser";
 import { LOGIN_COPY, LOGIN_REASON_COPY } from "@/lib/auth/loginCopy";
 import { CHOOSE_ACCOUNT, type Provider } from "@/lib/auth/providers";
 import { rememberLoginNext } from "@/lib/auth/loginNextCookie";
@@ -35,7 +35,7 @@ export type LoginContext = {
   board?: { title: string; ownerName: string; memberCount: number; thumbnail: string | null };
 };
 
-export function LoginForm({ next = "/", context, primary = "google", reason = null, inApp = null, triedBrowser = false, choose = false }: {
+export function LoginForm({ next = "/", context, primary = "google", reason = null, inApp = null, phone = "android", triedBrowser = false, choose = false }: {
   next?: string;
   context?: LoginContext;
   /** The filled button when this browser has no last provider (Discord for hackathon links). */
@@ -44,6 +44,7 @@ export function LoginForm({ next = "/", context, primary = "google", reason = nu
   reason?: LoginReason | null;
   /** The app whose built-in browser this is; Google cannot sign in there. */
   inApp?: InAppBrowser | null;
+  phone?: Phone;
   /** LINE was already asked to open the page in the phone's browser. */
   triedBrowser?: boolean;
   /** Came here to change account, so make the provider ask which one. */
@@ -112,7 +113,7 @@ export function LoginForm({ next = "/", context, primary = "google", reason = nu
       </h1>
       <p className={styles.description}>เพิ่งมาครั้งแรก? ใช้ปุ่มด้านล่างได้เลย</p>
       {error && <p className={styles.error} role="alert">{error}</p>}
-      {inApp && <InAppNotice app={inApp} next={safeNext} tried={triedBrowser} />}
+      {inApp && <InAppNotice app={inApp} phone={phone} next={safeNext} tried={triedBrowser} />}
 
       <form method="post" action="/auth/start" className={styles.providers} aria-busy={pending !== null} data-sign-in>
         <input type="hidden" name="next" value={safeNext} />
@@ -143,10 +144,12 @@ export function LoginForm({ next = "/", context, primary = "google", reason = nu
           if (on) setError("");
         }}
       />
-      <p className={styles.terms}>
-        เมื่อเข้าสู่ระบบ ถือว่าคุณยอมรับ{" "}
-        <Link href="/terms">ข้อกำหนดการใช้งาน</Link> และ <Link href="/privacy">นโยบายความเป็นส่วนตัว</Link>
-      </p>
+      <div className={styles.terms}>
+        <p>เมื่อเข้าสู่ระบบ ถือว่าคุณยอมรับ</p>
+        <p>
+          <Link href="/terms">ข้อกำหนดการใช้งาน</Link> และ <Link href="/privacy">นโยบายความเป็นส่วนตัว</Link>
+        </p>
+      </div>
     </section>
   );
 }

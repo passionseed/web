@@ -10,7 +10,6 @@ const auth = { signInWithOAuth: jest.fn(), signInWithPassword: jest.fn(), signOu
 const mockGoTo = jest.fn();
 jest.mock("@/utils/supabase/client", () => ({ createClient: () => ({ auth }) }));
 jest.mock("@/lib/auth/goTo", () => ({ goTo: (path: string) => mockGoTo(path) }));
-jest.mock("@/lib/i18n/language-context", () => ({ useLanguage: () => ({ language: "th" }) }));
 jest.mock("@icons-pack/react-simple-icons", () => ({ SiGoogle: () => null, SiDiscord: () => null }));
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
@@ -163,7 +162,7 @@ describe("inside an app's browser", () => {
     writeText.mockResolvedValue(undefined);
     render(<LoginForm next={NEXT} inApp={app} />);
     fireEvent.click(button(LOGIN_COPY.inApp.copy));
-    expect(await screen.findByText(LOGIN_COPY.inApp.copied)).toBeInTheDocument();
+    expect(await screen.findByText(LOGIN_COPY.inApp.copied.android)).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/login?next=${NEXT_PARAM}`);
   });
 
@@ -213,8 +212,8 @@ describe("the password pages", () => {
     answer(200, { ok: true });
     render(<ForgotPasswordForm next={NEXT} />);
     fireEvent.change(screen.getByLabelText("อีเมล"), { target: { value: "somchart@example.com" } });
-    await act(async () => void fireEvent.click(button("ส่งลิงก์รีเซ็ต")));
-    expect(screen.getByRole("status")).toHaveTextContent(PASSWORD_COPY.th.sent);
+    await act(async () => void fireEvent.click(button(PASSWORD_COPY.send)));
+    expect(screen.getByRole("status")).toHaveTextContent(PASSWORD_COPY.sent);
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ email: "somchart@example.com", next: NEXT });
     expect(screen.getByRole("link")).toHaveAttribute("href", `/login?next=${NEXT_PARAM}`);
   });
@@ -222,14 +221,14 @@ describe("the password pages", () => {
   function fill(password: string, again = password) {
     render(<ResetPasswordForm account={{ hint: "so•••" }} next={NEXT} />);
     fireEvent.change(screen.getByLabelText("รหัสผ่านใหม่"), { target: { value: password } });
-    fireEvent.change(screen.getByLabelText("ยืนยันรหัสผ่าน"), { target: { value: again } });
-    return act(async () => void fireEvent.click(button("รีเซ็ตรหัสผ่าน")));
+    fireEvent.change(screen.getByLabelText(PASSWORD_COPY.confirm), { target: { value: again } });
+    return act(async () => void fireEvent.click(button(PASSWORD_COPY.save)));
   }
 
   it("offer a new link, with next, and no form when the link is dead", () => {
     render(<ResetPasswordForm account={null} next={NEXT} />);
-    expect(screen.getByRole("heading")).toHaveTextContent(PASSWORD_COPY.th.deadTitle);
-    expect(screen.getByRole("link", { name: PASSWORD_COPY.th.askAgain })).toHaveAttribute("href", `/forgot-password?next=${NEXT_PARAM}`);
+    expect(screen.getByRole("heading")).toHaveTextContent(PASSWORD_COPY.deadTitle);
+    expect(screen.getByRole("link", { name: PASSWORD_COPY.askAgain })).toHaveAttribute("href", `/forgot-password?next=${NEXT_PARAM}`);
     expect(document.querySelector("input")).toBeNull();
   });
 
@@ -241,19 +240,19 @@ describe("the password pages", () => {
 
   it("check the two passwords match before asking", async () => {
     await fill("long-enough-1", "long-enough-2");
-    expect(screen.getByRole("alert")).toHaveTextContent("รหัสผ่านไม่ตรงกัน");
+    expect(screen.getByRole("alert")).toHaveTextContent(PASSWORD_COPY.mismatch);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it.each(["weak", "same", "busy", "offline"] as const)("explain %s", async (error) => {
     answer(422, { error });
     await fill("long-enough-1");
-    expect(screen.getByRole("alert")).toHaveTextContent(PASSWORD_COPY.th[error]);
+    expect(screen.getByRole("alert")).toHaveTextContent(PASSWORD_COPY[error]);
   });
 
   it("swap the form for a new link when the server refuses the session", async () => {
     answer(403, { error: "link" });
     await fill("long-enough-1");
-    expect(screen.getByRole("link", { name: PASSWORD_COPY.th.askAgain })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: PASSWORD_COPY.askAgain })).toBeInTheDocument();
   });
 });

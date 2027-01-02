@@ -1,4 +1,10 @@
 export type InAppBrowser = "line" | "instagram" | "messenger" | "facebook";
+export type Phone = "android" | "ios";
+
+/** Anything that doesn't say it is an Apple device gets the Android words. */
+export function phoneKind(userAgent: string | null | undefined): Phone {
+  return /\b(?:iPhone|iPad|iPod)\b/.test(userAgent ?? "") ? "ios" : "android";
+}
 
 /**
  * The chat or social app whose built-in browser is asking, or null for a real

@@ -192,3 +192,42 @@ test("a shared phone can change account, and a link alone never signs out", asyn
   await oauth(page, "new", /เข้าสู่ระบบด้วย Google/);
   await landing(page, team, /สร้างทีมแล้วได้ไวท์บอร์ด/);
 });
+
+test("a login that points at itself ends on My Page", async ({ page }) => {
+  await existingSession(page, "returning");
+  await page.goto(login("/login"));
+  await landing(page, "/me", /เริ่มจากทำแผน/);
+});
+
+for (const [name, address] of [
+  ["the plain page", login(team)],
+  ["a cancelled login", failed("cancelled", team)],
+] as const) {
+  test("both buttons show on a small phone · " + name, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto(address);
+    for (const provider of ["Google", "Discord"]) {
+      await expect(page.getByRole("button", { name: "เข้าสู่ระบบด้วย " + provider })).toBeInViewport({ ratio: 1 });
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    for (const link of ["ข้อกำหนดการใช้งาน", "นโยบายความเป็นส่วนตัว"]) {
+      const box = await page.locator("main").getByRole("link", { name: link }).boundingBox();
+      expect(box!.height, link).toBeGreaterThanOrEqual(44);
+    }
+  });
+}
+
+for (const [phone, agent, menu, browser] of [
+  ["Android", "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36 Instagram 320.0 Android", /⋮.*Chrome/, "เอาไปวางใน Chrome"],
+  ["iPhone", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Instagram 320.0", /⋯ มุมบน/, "Safari หรือ Chrome"],
+] as const) {
+  test.describe("Instagram on " + phone, () => {
+    test.use({ userAgent: agent, permissions: ["clipboard-write"] });
+    test("shows that phone's own way out", async ({ page }) => {
+      await page.goto(login(team));
+      await expect(page.getByText(menu)).toBeVisible();
+      await page.getByRole("button", { name: "คัดลอกลิงก์" }).click();
+      await expect(page.getByText(browser)).toBeVisible();
+    });
+  });
+}

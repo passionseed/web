@@ -15,7 +15,7 @@ async function mail(page: Page, email: string) {
   return message!;
 }
 
-const resetLine = /ถ้าอีเมลนี้มีบัญชี|If this email has an account/;
+const resetLine = /ถ้าอีเมลนี้มีบัญชี/;
 
 /** Asks for a reset link for `email`, starting from /login, and returns the link that was mailed. */
 async function askForReset(page: Page, email: string) {
@@ -176,4 +176,14 @@ test("existing Apple session can open SHIFT High without onboarding", async ({ p
   await existingSession(page, "returning", "apple");
   await page.goto(team);
   await landing(page, team, /สร้างทีมแล้วได้ไวท์บอร์ด/);
+});
+
+test("the password pages are Thai on a phone set to English", async ({ page }) => {
+  expect(await page.evaluate(() => navigator.language)).toMatch(/^en/);
+  await page.goto("/forgot-password");
+  await expect(page.getByRole("heading", { name: "ลืมรหัสผ่าน" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "ส่งลิงก์" })).toBeVisible();
+  await page.goto("/reset-password");
+  await expect(page.getByRole("heading", { name: "ลิงก์นี้ใช้ไม่ได้แล้ว" })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/password|email/i);
 });

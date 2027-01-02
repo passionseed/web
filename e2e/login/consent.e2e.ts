@@ -6,7 +6,7 @@ import { existingSession, test } from "./flows";
 // The birth date and parent ask (docs/features/consent.md). Logging in and
 // reading never ask; the first write does, once, and then carries on.
 
-const title = "ขอวันเกิดก่อนนะ";
+const title = "ขอเช็กอายุก่อนนะ";
 
 /** A birth date `years` and a bit ago, whatever day the tests run. */
 function born(years: number) {
@@ -73,7 +73,7 @@ test("someone under 19 adds a parent first", async ({ page }) => {
   const name = await writeProject(page);
   await ask(page).getByLabel(/วันเกิด/).and(page.locator("input")).fill(born(16));
   await answer(page);
-  await expect(page.getByText("กรุณายืนยันการอนุญาตจากผู้ปกครอง")).toBeVisible();
+  await expect(page.getByText("ติ๊กยืนยันว่าผู้ปกครองอนุญาตแล้วก่อนนะ")).toBeVisible();
   expect(await saved(page, name)).toBeNull();
   await ask(page).getByLabel(/ความสัมพันธ์/).fill("แม่");
   await ask(page).getByLabel(/เบอร์โทรศัพท์/).fill("0800000000");
@@ -81,6 +81,39 @@ test("someone under 19 adds a parent first", async ({ page }) => {
   await answer(page);
   await expect(page).toHaveURL(app + "/me/reflection");
   expect(await saved(page, name)).toMatchObject({ birthDate: born(16), guardian: { guardian_relationship: "แม่" } });
+});
+
+test("someone on record as 16 can't become 25", async ({ page }) => {
+  await existingSession(page, "returning");
+  const post = (path: string, data: object) => page.request.post(app + path, { data });
+  const parent = { guardian_phone: "0800000000", guardian_relationship: "แม่", guardian_approved: true };
+  const onboard = (date_of_birth: string) =>
+    post("/api/onboarding/complete", { username: "fixture", date_of_birth, education_level: "high_school", preferred_language: "th", interests: [], ...parent });
+  expect((await post("/api/consent", { dateOfBirth: born(16), guardian: { phone: "0800000000", relationship: "แม่", approved: true } })).status()).toBe(200);
+  expect((await onboard(born(25))).status()).toBe(409);
+  // The ask itself keeps the first answer too.
+  await post("/api/consent", { dateOfBirth: born(25) });
+  const name = await writeProject(page);
+  await expect(page).toHaveURL(app + "/me/reflection");
+  expect(await saved(page, name)).toMatchObject({ birthDate: born(16) });
+
+  // The profile page saves everything else, and no birth date.
+  await page.goto("/profile");
+  await page.getByRole("button", { name: /Edit/ }).first().click();
+  const sent = page.waitForRequest((r) => r.method() === "PATCH" && r.url().includes("/rest/v1/profiles"));
+  await page.getByRole("button", { name: "Save Changes" }).click();
+  expect((await sent).postDataJSON()).not.toHaveProperty("date_of_birth");
+  await expect(page.getByText("Profile updated successfully")).toBeVisible();
+});
+
+test("the ask says why, and what the phone number is for", async ({ page }) => {
+  await existingSession(page, "returning");
+  await writeProject(page);
+  await expect(ask(page).getByText(/ไม่เกิน 18 ปี ต้องให้ผู้ปกครองอนุญาตก่อน/)).toBeVisible();
+  await ask(page).getByLabel(/วันเกิด/).and(page.locator("input")).fill(born(1));
+  await expect(ask(page).getByText(/สลับปี พ.ศ. กับ ค.ศ./)).toBeVisible();
+  await ask(page).getByLabel(/วันเกิด/).and(page.locator("input")).fill(born(16));
+  await expect(ask(page).getByText(/เฉพาะเรื่องความปลอดภัย/)).toBeVisible();
 });
 
 test("someone with a birth date on record is never asked", async ({ page }) => {

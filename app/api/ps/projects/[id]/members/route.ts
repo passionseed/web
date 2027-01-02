@@ -1,5 +1,6 @@
+import { profileFacts } from "@/lib/profile/profileFacts";
 import { createClient } from "@/utils/supabase/server";
-import { SHOWN_USERNAME_COLUMNS, withShownUsername } from "@/lib/profile/shownUsername";
+import { withShownUsername } from "@/lib/profile/shownUsername";
 import { NextResponse } from "next/server";
 import { getPSAccess } from "@/actions/ps";
 
@@ -34,10 +35,7 @@ export async function GET(
         return NextResponse.json([]);
     }
 
-    const { data: profiles, error: profilesError } = await supabase
-        .from("profiles")
-        .select(SHOWN_USERNAME_COLUMNS)
-        .in("id", userIds);
+    const { data: profiles, error: profilesError } = await profileFacts(userIds);
 
     if (profilesError) {
         console.error("[Members API] Error fetching profiles:", profilesError.code);

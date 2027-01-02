@@ -28,6 +28,13 @@
   background: linear-gradient(180deg, rgb(8 8 17 / 0) 0, rgb(8 8 17 / 0.78) 96px, rgb(8 8 17 / 0.9) 100%);
 }
 
+/* Short phones: a lower sky, so both buttons show without scrolling. */
+@media (max-width: 899px) and (max-height: 720px) {
+  .scene {
+    --horizon: 168px;
+  }
+}
+
 /* Wide screens: the copy on the left, the planet on the right, as on the
    live site. */
 @media (min-width: 900px) {
@@ -140,7 +147,7 @@
   gap: 0.35rem;
   min-height: 44px;
   margin-top: 1rem;
-  color: var(--mist);
+  color: var(--site-secondary);
   font-size: 0.9375rem;
   text-align: left;
   transition: color 0.18s, scale 0.18s var(--site-press);
@@ -208,7 +215,7 @@
 }
 
 .inAppHow {
-  color: var(--mist);
+  color: var(--site-secondary);
   font-size: 0.9375rem;
 }
 
@@ -234,7 +241,12 @@
   line-height: 1.8;
 }
 
+/* Words of 17 px with a full tap area, each on one line. */
 .terms a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
   color: var(--star);
   text-decoration: underline;
   text-underline-offset: 3px;

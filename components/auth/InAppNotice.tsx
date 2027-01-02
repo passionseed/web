@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import type { InAppBrowser } from "@/lib/auth/inAppBrowser";
+import type { InAppBrowser, Phone } from "@/lib/auth/inAppBrowser";
 import { IN_APP_NAMES, LOGIN_COPY } from "@/lib/auth/loginCopy";
 import { loginPath } from "@/lib/auth/loginPath";
 import form from "@/components/site/tool.module.css";
@@ -17,7 +17,13 @@ const COPY = LOGIN_COPY.inApp;
  * an automatic redirect, and once tried (`tried`) the copy button takes over,
  * so a LINE that ignores it cannot loop.
  */
-export function InAppNotice({ app, next, tried }: { app: InAppBrowser; next: string; tried: boolean }) {
+export function InAppNotice({ app, phone, next, tried }: {
+  app: InAppBrowser;
+  /** The menu sits elsewhere, and the browser has another name, on each. */
+  phone: Phone;
+  next: string;
+  tried: boolean;
+}) {
   const [copy, setCopy] = useState<{ state: "copied" | "failed"; address: string } | null>(null);
 
   async function copyAddress() {
@@ -40,12 +46,12 @@ export function InAppNotice({ app, next, tried }: { app: InAppBrowser; next: str
         </a>
       ) : (
         <>
-          <p className={styles.inAppHow}>{COPY.how}</p>
+          <p className={styles.inAppHow}>{COPY.how[phone]}</p>
           <button type="button" className="site-button w-full" onClick={() => void copyAddress()}>
             {COPY.copy}
           </button>
           <p role="status" className={copy ? styles.inAppHow : undefined}>
-            {copy && (copy.state === "copied" ? COPY.copied : COPY.copyFailed)}
+            {copy && (copy.state === "copied" ? COPY.copied[phone] : COPY.copyFailed)}
           </p>
           {copy?.state === "failed" && (
             <input

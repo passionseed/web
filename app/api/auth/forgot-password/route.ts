@@ -2,6 +2,7 @@ import { after, NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
 
 import { DEFAULT_NEXT } from "@/lib/auth/loginPath";
+import { requestedHost } from "@/lib/auth/ownHosts";
 import { RESET_NEXT_COOKIE } from "@/lib/auth/recoveryProof";
 import { resetRequestOutcome } from "@/lib/auth/requestPasswordReset";
 import { safeRedirectPath } from "@/lib/security/redirects";
@@ -17,8 +18,7 @@ const STATUS = { sent: 200, busy: 429, offline: 503 } as const;
  * aim the email elsewhere.
  */
 function linkOrigin(request: NextRequest): string {
-  const named = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
-  const host = named.split(",")[0].trim().toLowerCase();
+  const host = requestedHost(request.headers);
   const preview = /^([a-z0-9-]+)\.passionseed\.org$/.exec(host);
   if (preview && preview[1] !== "www") return `https://${host}`;
   if (process.env.NODE_ENV !== "production" && /^localhost(:\d+)?$/.test(host)) return `http://${host}`;

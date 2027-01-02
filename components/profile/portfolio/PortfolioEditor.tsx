@@ -45,6 +45,10 @@ export function PortfolioEditor({ identity }: { identity: PortfolioIdentity }) {
         );
         return;
       }
+      if (!nextHandle && identity.isPublic) {
+        toast.error("A public portfolio needs a handle. Make it private first to remove it.");
+        return;
+      }
 
       const { error } = await supabase.from("public_profiles").upsert({
         user_id: identity.userId,
@@ -78,6 +82,12 @@ export function PortfolioEditor({ identity }: { identity: PortfolioIdentity }) {
   };
 
   const handlePublish = async () => {
+    // The handle is the public address, so it comes before publishing.
+    if (!identity.isPublic && !identity.handle) {
+      setIsEditing(true);
+      toast.error("Pick a handle first. It becomes your public link.");
+      return;
+    }
     // Hiding a profile never asks.
     if (!identity.isPublic && !(await consentGiven("profile"))) return;
     setPublishing(true);

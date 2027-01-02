@@ -1,3 +1,4 @@
+import { profileFacts, profileFactsOf } from "@/lib/profile/profileFacts";
 import { randomBytes } from "crypto";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
@@ -5,7 +6,6 @@ import type { PathPerformanceSummary, PathReportData } from "@/types/pathlab";
 import { getPathEndReflection, getPathExitReflection, getPathReflections } from "./pathlab-reflections";
 import { buildPathReportTemplate } from "@/lib/pathlab/report-template";
 import {
-  SHOWN_USERNAME_COLUMNS,
   visibleUsername,
   withShownUsername,
   type UsernameFacts,
@@ -133,10 +133,7 @@ export async function getSeedPathEnrollments(seedId: string) {
 
   let profileById: Record<string, any> = {};
   if (userIds.length > 0) {
-    const { data: profiles } = await supabase
-      .from("profiles")
-      .select(SHOWN_USERNAME_COLUMNS)
-      .in("id", userIds);
+    const { data: profiles } = await profileFacts(userIds);
 
     profileById = (profiles || []).reduce((acc: Record<string, any>, profile: any) => {
       acc[profile.id] = withShownUsername(profile);
@@ -175,11 +172,7 @@ export async function getSeedEnrollmentDetail(seedId: string, enrollmentId: stri
     throw new Error("Enrollment does not belong to this seed");
   }
 
-  const { data: profileRow } = await supabase
-    .from("profiles")
-    .select(SHOWN_USERNAME_COLUMNS)
-    .eq("id", enrollment.user_id)
-    .maybeSingle();
+  const profileRow = await profileFactsOf(enrollment.user_id);
   const profile = profileRow && withShownUsername(profileRow);
 
   const reflections = await getPathReflections(enrollmentId);
@@ -242,11 +235,7 @@ async function buildPathReportData(enrollmentId: string): Promise<PathReportData
     throw new Error(enrollmentError?.message || "Enrollment not found");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select(SHOWN_USERNAME_COLUMNS)
-    .eq("id", enrollment.user_id)
-    .maybeSingle();
+  const profile = await profileFactsOf(enrollment.user_id);
 
   const reflections = await getPathReflections(enrollmentId);
   const exitReflection = await getPathExitReflection(enrollmentId);

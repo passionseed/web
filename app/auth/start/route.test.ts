@@ -28,6 +28,11 @@ it.each(["google", "discord"])("sends a tap on %s on to Supabase, coming back to
   expect(mockSet).toHaveBeenCalledWith("ps_login_next", "/map/1?tab=2", expect.anything());
 });
 
+it("comes back to the preview it was tapped on", async () => {
+  await tap({ provider: "google", next: "/me" }, { host: "0.0.0.0:3000", "x-forwarded-host": "pr-846.passionseed.org", origin: "https://pr-846.passionseed.org" });
+  expect(mockSignIn.mock.calls[0][0].options.redirectTo).toBe("https://pr-846.passionseed.org/auth/callback?next=%2Fme");
+});
+
 it("asks which account after a switch", async () => {
   await tap({ provider: "google", next: "/me", choose: "1" });
   expect(mockSignIn.mock.calls[0][0].options.queryParams).toEqual({ prompt: "select_account" });
@@ -43,6 +48,8 @@ it.each([
   ["no provider", {}, {}],
   ["another site's form", { provider: "google" }, { origin: "https://evil.invalid" }],
   ["a hidden origin", { provider: "google" }, { origin: "null" }],
+  ["a forged host and origin that agree", { provider: "google" }, { "x-forwarded-host": "evil.invalid", origin: "https://evil.invalid" }],
+  ["a look-alike host", { provider: "google" }, { host: "passionseed.org.evil.invalid", origin: "https://passionseed.org.evil.invalid" }],
   ["a host that disagrees", { provider: "google" }, { "x-forwarded-host": "evil.invalid" }],
 ])("returns %s to /login with a reason", async (_, fields, headers) => {
   const response = await tap({ ...fields, next: "/map/1" }, headers);

@@ -9,6 +9,9 @@ jest.mock("@/lib/consent/requireFeatureConsent", () => ({
   requireFeatureConsent: async () => ({ ok: true, userId: "student" }),
 }));
 jest.mock("@/utils/supabase/server", () => ({ createClient: jest.fn() }));
+jest.mock("@/lib/profile/profileFacts", () => ({
+  profileFactsOf: async (id: string) => (id === STUDENT ? student : null),
+}));
 jest.mock("@/lib/discord-notify", () => ({
   notifyMentorOnDiscord: jest.fn(),
   formatDate: (d: string) => d,

@@ -83,7 +83,9 @@ export function rest(
       return [];
     case "profiles":
       if (method === "PATCH" && id && typeof body.date_of_birth === "string") birthDates.set(id, body.date_of_birth);
-      return eq("id") ? [{ id: eq("id")!, tos_accepted_at: "2026-01-01", tos_version: "2025-01-24" }] : [];
+      return eq("id")
+        ? [{ id: eq("id")!, tos_accepted_at: "2026-01-01", tos_version: "2025-01-24", date_of_birth: birthDates.get(eq("id")!) ?? null }]
+        : [];
     case "rpc/get_my_profile":
       return id
         ? [

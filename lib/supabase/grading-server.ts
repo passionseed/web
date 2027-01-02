@@ -1,5 +1,6 @@
+import { profileFacts } from "@/lib/profile/profileFacts";
 import { createClient } from "@/utils/supabase/server";
-import { withShownUsername } from "@/lib/profile/shownUsername";
+import { withShownUsername, type UsernameFacts } from "@/lib/profile/shownUsername";
 import { SubmissionWithDetails } from "./grading";
 
 export const getSubmissionsForMapServer = async (
@@ -16,13 +17,7 @@ export const getSubmissionsForMapServer = async (
       student_node_progress (
         id,
         status,
-        user_id,
-        profiles (
-          id,
-          username,
-          email,
-          is_onboarded
-        )
+        user_id
       ),
       node_assessments (
         id,
@@ -58,10 +53,12 @@ export const getSubmissionsForMapServer = async (
     (s) => s?.node_assessments?.map_nodes?.map_id === mapId
   );
   // Hide generated usernames here, before the rows are sent to the browser.
+  const { data: people } = await profileFacts(safeData.map((s) => s.student_node_progress?.user_id));
   return safeData.map((s) => {
     const progress = s.student_node_progress;
     if (!progress) return s;
-    const profile = { ...progress.profiles, id: progress.user_id };
+    const { id, username, email, is_onboarded } = people.find((p) => p.id === progress.user_id) ?? { id: progress.user_id };
+    const profile: UsernameFacts = { id, username, email, is_onboarded };
     return {
       ...s,
       student_node_progress: {

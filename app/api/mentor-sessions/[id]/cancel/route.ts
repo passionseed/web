@@ -1,3 +1,4 @@
+import { profileFactsOf } from "@/lib/profile/profileFacts";
 import { createClient } from "@/utils/supabase/server";
 import { shownUsername } from "@/lib/profile/shownUsername";
 import { NextResponse } from "next/server";
@@ -62,12 +63,7 @@ export async function POST(
         console.log("Room data:", room, "Error:", roomError);
 
         console.log("Fetching student details for student_id:", session.student_id);
-        const { data: student, error: studentError } = await supabase
-            .from("profiles")
-            .select("id, full_name, username, email, is_onboarded")
-            .eq("id", session.student_id)
-            .single();
-        if (studentError) console.error("Student lookup error:", studentError.code);
+        const student = await profileFactsOf(session.student_id);
 
         console.log("Fetching mentor details for mentor_id:", session.mentor_id);
         const { data: mentor, error: mentorError } = await supabase

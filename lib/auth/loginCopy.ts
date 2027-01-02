@@ -25,17 +25,23 @@ export const LOGIN_COPY = {
   inApp: {
     googleBlocked: (app: string) => `Google ไม่ให้เข้าสู่ระบบในแอป ${app} ต้องเปิดหน้านี้ในเบราว์เซอร์`,
     open: "เปิดในเบราว์เซอร์",
-    how: "แตะ ⋯ มุมบน แล้วเลือกเปิดในเบราว์เซอร์ หรือคัดลอกลิงก์ไปเปิดเอง",
+    how: {
+      android: "แตะ ⋮ มุมจอ แล้วเลือกเปิดใน Chrome หรือเบราว์เซอร์ หรือคัดลอกลิงก์ไปเปิดเอง",
+      ios: "แตะ ⋯ มุมบน แล้วเลือกเปิดในเบราว์เซอร์ หรือคัดลอกลิงก์ไปเปิดเอง",
+    },
     copy: "คัดลอกลิงก์",
-    copied: "คัดลอกแล้ว เอาไปวางใน Safari หรือ Chrome",
+    copied: {
+      android: "คัดลอกแล้ว เอาไปวางใน Chrome",
+      ios: "คัดลอกแล้ว เอาไปวางใน Safari หรือ Chrome",
+    },
     copyFailed: "คัดลอกไม่ได้ กดค้างที่ลิงก์นี้แล้วคัดลอกเอง",
     address: "ลิงก์ของหน้านี้",
   },
 
   switchAccount: {
-    title: ["มีบัญชี", "เข้าอยู่แล้ว"],
+    title: ["มีบัญชี", "เข้าสู่ระบบอยู่"],
     who: (hint: string) => `บัญชี ${hint}`,
-    whoUnknown: "เครื่องนี้มีคนเข้าสู่ระบบค้างไว้",
+    whoUnknown: "เครื่องนี้มีบัญชีที่เข้าสู่ระบบอยู่",
     stay: "ใช้บัญชีนี้ต่อ",
     other: "ใช้บัญชีอื่น",
     pending: "กำลังออกจากบัญชีนี้…",
@@ -55,7 +61,7 @@ export const LOGIN_REASON_COPY: Record<LoginReason, string> = {
 /** A Google or Discord account that already belongs to another account here. */
 export const LINKED_ELSEWHERE = {
   title: "บัญชีนี้ผูกกับอีกบัญชีแล้ว",
-  lead: "Google หรือ Discord นี้เคยใช้สมัครไว้ก่อนแล้ว เข้าด้วยบัญชีนั้นได้เลย",
+  lead: "Google หรือ Discord นี้เคยใช้สมัครไว้แล้ว เข้าด้วยบัญชีนั้นได้เลย",
   button: "เข้าด้วยบัญชีนั้น",
   english:
     "This Google or Discord account already belongs to another account here. Sign in with it directly. To move it to the account you use now, ask us in Discord.",
@@ -68,30 +74,34 @@ export const IN_APP_NAMES: Record<InAppBrowser, string> = {
   messenger: "Messenger",
 };
 
-/** The forgot and reset pages follow the site's language switch, so both languages live here. */
+/** The forgot and reset pages. Thai, like /login, whatever language the phone is set to. */
 export const PASSWORD_COPY = {
-  th: {
-    sent: "ถ้าอีเมลนี้มีบัญชี ลิงก์ตั้งรหัสผ่านจะไปถึงในไม่กี่นาที เปิดลิงก์ในเบราว์เซอร์นี้นะ",
-    account: (hint: string) => `บัญชี ${hint}`,
-    saved: "ตั้งรหัสผ่านใหม่แล้ว กำลังพาไปต่อ…",
-    deadTitle: "ลิงก์นี้ใช้ไม่ได้แล้ว",
-    dead: "ลิงก์อาจหมดอายุ ถูกใช้ไปแล้ว หรือเปิดคนละเบราว์เซอร์กับตอนที่ขอ",
-    askAgain: "ขอลิงก์ใหม่",
-    weak: "รหัสผ่านนี้เดาง่ายไป ลองยาวขึ้นหรือผสมตัวเลข",
-    same: "รหัสผ่านนี้เหมือนของเดิม ตั้งอันใหม่",
-    busy: LOGIN_COPY.email.busy,
-    offline: LOGIN_COPY.email.offline,
-  },
-  en: {
-    sent: "If this email has an account, a reset link will arrive in a few minutes. Open it in this same browser.",
-    account: (hint: string) => `Account ${hint}`,
-    saved: "New password saved. Taking you on…",
-    deadTitle: "This link no longer works",
-    dead: "It may have expired, been used already, or been opened in a different browser from the one you asked in.",
-    askAgain: "Get a new link",
-    weak: "That password is too easy to guess. Try a longer one, or add numbers.",
-    same: "That is your current password. Choose a new one.",
-    busy: "Too many tries. Wait a moment, then try again.",
-    offline: "Could not connect. Check your internet and try again.",
-  },
+  forgotTitle: "ลืมรหัสผ่าน",
+  forgotLead: "ใส่อีเมลที่ใช้สมัคร เราจะส่งลิงก์ตั้งรหัสผ่านใหม่ให้",
+  email: "อีเมล",
+  send: "ส่งลิงก์",
+  sending: "กำลังส่ง…",
+  sendFailed: "ส่งอีเมลไม่สำเร็จ ลองใหม่อีกครั้งนะ",
+  back: "กลับไปหน้าเข้าสู่ระบบ",
+  /** The same line whether the email exists or not. */
+  sent: "ถ้าอีเมลนี้มีบัญชี เราจะส่งลิงก์ไปให้ในไม่กี่นาที เปิดลิงก์ในเบราว์เซอร์นี้นะ",
+
+  resetTitle: "ตั้งรหัสผ่านใหม่",
+  resetLead: "ตั้งเสร็จแล้วเข้าใช้ต่อได้เลย",
+  newPassword: "รหัสผ่านใหม่",
+  confirm: "ใส่รหัสผ่านใหม่อีกครั้ง",
+  save: "บันทึกรหัสผ่านใหม่",
+  saving: "กำลังบันทึก…",
+  saveFailed: "ตั้งรหัสผ่านไม่สำเร็จ ลองใหม่อีกครั้งนะ",
+  mismatch: "รหัสผ่านสองช่องไม่ตรงกัน",
+  short: "รหัสผ่านต้องมีอย่างน้อย 6 ตัว",
+  account: (hint: string) => `บัญชี ${hint}`,
+  saved: "ตั้งรหัสผ่านใหม่แล้ว กำลังพาไปต่อ…",
+  deadTitle: "ลิงก์นี้ใช้ไม่ได้แล้ว",
+  dead: "ลิงก์อาจหมดอายุ ถูกใช้ไปแล้ว หรือเปิดคนละเบราว์เซอร์กับตอนที่ขอ",
+  askAgain: "ขอลิงก์ใหม่",
+  weak: "รหัสผ่านนี้เดาง่ายไป ลองยาวขึ้นหรือผสมตัวเลข",
+  same: "รหัสผ่านนี้เหมือนของเดิม ตั้งอันใหม่นะ",
+  busy: LOGIN_COPY.email.busy,
+  offline: LOGIN_COPY.email.offline,
 } as const;
