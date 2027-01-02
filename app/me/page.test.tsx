@@ -107,7 +107,7 @@ test("ม.6 sees the dates with their sources and the warning that faculties clo
   factsAre({ tcasYear: 70 });
   const { unmount } = render(await PortalPage());
   expect(screen.getByRole("link", { name: "สจล." })).toHaveAttribute("href", expect.stringContaining("reg.kmitl.ac.th"));
-  expect(screen.getByText(/แต่ละคณะอาจปิดก่อนนั้น/)).toBeInTheDocument();
+  expect(screen.getByText(/แต่ละคณะอาจปิดก่อน/)).toBeInTheDocument();
   expect(screen.getByRole("link", { name: /mytcas\.com/ })).toHaveAttribute("href", "https://www.mytcas.com/");
   expect(screen.queryByText(/SHIFT\[4\]/)).not.toBeInTheDocument();
   unmount();
@@ -115,7 +115,7 @@ test("ม.6 sees the dates with their sources and the warning that faculties clo
   jest.setSystemTime(new Date("2027-02-16T00:00:00+07:00"));
   render(await PortalPage());
   expect(screen.queryByText("วันรับสมัครรอบ 1 Portfolio")).not.toBeInTheDocument();
-  expect(screen.queryByText(/แต่ละคณะอาจปิดก่อนนั้น/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/แต่ละคณะอาจปิดก่อน/)).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /mytcas\.com/ })).not.toBeInTheDocument();
 });
 

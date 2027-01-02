@@ -46,7 +46,7 @@ test("a failed save says so; they can try again or carry on", async () => {
   save.mockResolvedValue({ ok: false });
   const advance = setup();
   await tap(/ม\.6/);
-  expect(screen.getByRole("alert")).toHaveTextContent("บันทึกไม่ได้");
+  expect(screen.getByRole("alert")).toHaveTextContent("ยังบันทึกชั้นที่เลือกไม่ได้");
   await tap(/ลองอีกครั้ง/);
   expect(save).toHaveBeenCalledTimes(2);
   await tap(/ไปต่อก่อน/);

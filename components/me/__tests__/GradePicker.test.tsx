@@ -27,7 +27,7 @@ test("a failed save says so and tries the same grade again", async () => {
   save.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ ok: true });
   render(<GradePicker grade={null} answered={false} />);
   await tap("ม.6");
-  expect(screen.getByRole("alert")).toHaveTextContent("บันทึกไม่ได้");
+  expect(screen.getByRole("alert")).toHaveTextContent("ยังบันทึกชั้นที่เลือกไม่ได้");
   await tap("ลองอีกครั้ง");
   expect(save.mock.calls).toEqual([["m6"], ["m6"]]);
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();

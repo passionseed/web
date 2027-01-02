@@ -82,7 +82,7 @@ const SIGNED_IN: Record<string, Flow> = {
     await grade(page, "ม.5").click();
     await heading(page, M5);
     assert.equal(account.user.user_metadata.tcas_year, 71);
-    await page.getByText("฿199 · มากับเพื่อน คนละ ฿149 · 50 ที่นั่ง").waitFor();
+    await page.getByText("฿199 · มากับเพื่อน คนละ ฿149 · รับ 50 คน").waitFor();
     await page.getByRole("link", { name: "สมัคร SHIFT[4]" }).click();
     await page.waitForURL("**/shift/apply?round=4&utm_source=me-home");
     await page.getByRole("heading", { level: 1, name: /SHIFT\[4\]/ }).waitFor();
@@ -111,7 +111,7 @@ const SIGNED_IN: Record<string, Flow> = {
     assert.equal(account.user.user_metadata.tcas_year, 70);
     await page.waitForFunction(() => document.activeElement?.textContent?.includes("เปลี่ยนชั้น"));
     await page.getByText("SHIFT[4] จบ 14 ม.ค. โปรเจกต์ที่ทำเสร็จใส่ในพอร์ตได้ ถ้าคณะที่จะยื่นยังเปิดรับอยู่").waitFor();
-    await page.getByText("เปิด 10–15 ก.พ.").waitFor();
+    await page.getByText("ยังไม่เปิด · 10–15 ก.พ.").waitFor();
     assert.match((await page.getByRole("link", { name: "สจล." }).getAttribute("href"))!, /^https:\/\/www\.reg\.kmitl\.ac\.th\//);
     for (const target of await page.locator("main [role=group] button, main section a, main button").all()) {
       const box = await target.boundingBox();
@@ -133,7 +133,7 @@ const SIGNED_IN: Record<string, Flow> = {
     failing.add(account);
     await page.goto(`${APP}/me`);
     await grade(page, "ม.6").click();
-    await page.getByRole("alert").getByText("บันทึกไม่ได้").waitFor();
+    await page.getByRole("alert").getByText("ยังบันทึกชั้นที่เลือกไม่ได้").waitFor();
     await shoot(page, "save-failed");
     assert.equal(account.user.user_metadata.tcas_year, undefined);
     await heading(page, "ตอนนี้อยู่ชั้นไหน");
@@ -151,7 +151,7 @@ const onboarding: Flow = async (page, account) => {
   await page.waitForURL("**/onboard");
   await heading(page, "ตอนนี้อยู่ชั้นไหน");
   await grade(page, "ม.4").click();
-  await page.getByRole("alert").getByText("บันทึกไม่ได้").waitFor();
+  await page.getByRole("alert").getByText("ยังบันทึกชั้นที่เลือกไม่ได้").waitFor();
   await shoot(page, "onboarding-failed");
   failing.delete(account);
   await page.getByRole("button", { name: "ลองอีกครั้ง" }).click();
@@ -183,6 +183,10 @@ async function demo(page: Page) {
     const offered = await page.getByRole("link", { name: "สมัคร SHIFT[4]" }).count();
     const expected = ["no-grade", "m4", "m5", "m6", "other-grade", "nobody", "finished", "plan", "error"].includes(key) ? 1 : 0;
     assert.equal(offered, expected, `${key}: offers of SHIFT[4]`);
+    if (key === "signup-closed") {
+      const titles = await page.locator("main[lang=th] h2").allInnerTexts();
+      assert.equal(titles[0], "วันรับสมัครรอบ 1 Portfolio", "with no round open, the dates come before careers");
+    }
     await shoot(page, key);
   }
   await page.goto(`${APP}/me/demo?case=no-grade`);

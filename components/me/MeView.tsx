@@ -58,9 +58,11 @@ export function MeView({ view, plan, radars, email, gradeLinks, children }: Prop
         {lead === "unknown" && <Unknown />}
         {noProgram && timeLeft}
         {offer && <ShiftOffer offer={offer} />}
+        {/* With no round to join, the dates belong right under the time left, before careers. */}
+        {noProgram && !offer && windows}
         {planLeads && plan && <Plan plan={plan} leads />}
         {planLeads && !plan && (start ? <StartRadar radar={start} /> : <MakePlan />)}
-        {noProgram && windows}
+        {noProgram && offer && windows}
 
         {incomplete && lead !== "unknown" && <p className={s.note}>บางอย่างเปิดไม่ได้ตอนนี้ ลองโหลดหน้านี้ใหม่อีกครั้ง</p>}
         {mentor && <MentorBlocks home={mentor} leads={lead === "mentor"} />}

@@ -41,7 +41,7 @@ test("a national date shows through its last day and is gone the next", () => {
   expect(names(timeLeft(70, at("2027-01-20", "23:59")).dates)[0]).toBe("สมัครสอบ A-Level");
   expect(names(timeLeft(70, at("2027-01-21", "00:00")).dates)[0]).toBe("สอบ TGAT/TPAT2-5");
   // Round 2 has no national closing day, so only its first day counts.
-  expect(names(timeLeft(70, at("2027-03-13")).dates)).toEqual(["สอบ A-Level", "รอบ 2 Quota เปิดรับ"]);
+  expect(names(timeLeft(70, at("2027-03-13")).dates)).toEqual(["สอบ A-Level", "รอบ 2 Quota ทยอยเปิดรับ"]);
   expect(names(timeLeft(70, at("2027-03-14")).dates)).toEqual(["สอบ A-Level", "สมัครรอบ 3 Admission"]);
 });
 
@@ -66,9 +66,9 @@ describe("university windows, round 1", () => {
 
   test("Khon Kaen shows the day it opens in January, and never reads as open before it", () => {
     const kku = (day: string) => timeLeft(70, at(day)).windows.find((w) => w.what === KKU)!;
-    expect(kku("2027-01-05").when).toBe("เปิด 10–15 ก.พ.");
-    expect(kku("2027-02-09").when).toBe("เปิด 10–15 ก.พ.");
-    expect(JSON.stringify(kku("2027-01-05"))).not.toMatch(/ยัง|ถึง/);
+    expect(kku("2027-01-05").when).toBe("ยังไม่เปิด · 10–15 ก.พ.");
+    expect(kku("2027-02-09").when).toBe("ยังไม่เปิด · 10–15 ก.พ.");
+    expect(JSON.stringify(kku("2027-01-05"))).not.toMatch(/ยังเปิด|ยังรับ|ถึง/);
     expect(kku("2027-02-10").when).toBe("ถึง 15 ก.พ.");
   });
 
@@ -78,7 +78,7 @@ describe("university windows, round 1", () => {
 
   test("the structure works for any university (made-up one)", () => {
     const made: UniversityWindow = { university: "ม.สมมติ", start: "2030-01-30", end: "2030-02-02", note: "n", source: "https://example.com", checked: "2030-01-01" };
-    expect(windowRow(made, "2030-01-29")).toEqual({ what: "ม.สมมติ", when: "เปิด 30 ม.ค.–2 ก.พ.", note: "n", href: "https://example.com" });
+    expect(windowRow(made, "2030-01-29")).toEqual({ what: "ม.สมมติ", when: "ยังไม่เปิด · 30 ม.ค.–2 ก.พ.", note: "n", href: "https://example.com" });
     expect(stillAhead([made], "2030-02-02")).toHaveLength(1);
     expect(stillAhead([made], "2030-02-03")).toHaveLength(0);
     expect(stillAhead(undefined, "2030-02-03")).toEqual([]);

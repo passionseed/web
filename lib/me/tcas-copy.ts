@@ -13,7 +13,7 @@ export const GRADE_COPY = {
   change: "เปลี่ยนชั้น",
   saving: "กำลังบันทึก",
   saved: "บันทึกแล้ว",
-  failed: "บันทึกไม่ได้ ชั้นที่เลือกยังไม่ถูกเก็บ",
+  failed: "ยังบันทึกชั้นที่เลือกไม่ได้",
   retry: "ลองอีกครั้ง",
   skip: "ไปต่อก่อน",
 } as const;
@@ -22,20 +22,20 @@ export const TIME_COPY = {
   m4: (year: number) => ({ title: "ยังมีเวลาประมาณ 2 ปี", text: `รอบของคุณคือ TCAS${year} ตอนนี้ลองได้หลายอย่าง ยังไม่ต้องรีบเลือกคณะ` }),
   m5: (year: number) => ({ title: "รอบพอร์ตของคุณเปิดปีการศึกษาหน้า", text: `ก่อนถึง TCAS${year} ยังมีเวลาทำโปรเจกต์ที่อยากเล่าในพอร์ต` }),
   /** ม.6 while some universities still take, or will take, portfolios. */
-  closing: (year: number) => ({ title: "รอบพอร์ตกำลังทยอยปิด", text: `วันถัดไปของ TCAS${year}` }),
+  closing: (year: number) => ({ title: "รอบพอร์ตกำลังทยอยปิด", text: `กำหนดการ TCAS${year} ที่ใกล้ถึง` }),
   /** ม.6 after that, while the national calendar goes on. */
-  next: (year: number) => ({ title: "ยังมีรอบถัดไป", text: `วันถัดไปของ TCAS${year}` }),
+  next: (year: number) => ({ title: "ยังมีรอบถัดไป", text: `กำหนดการ TCAS${year} ที่ใกล้ถึง` }),
   /** ม.6 in a year whose calendar we haven't read yet. */
-  noDates: (year: number) => ({ title: "ปีนี้ถึงรอบของคุณแล้ว", text: `วันของแต่ละรอบใน TCAS${year} ดูได้ที่ mytcas.com` }),
+  noDates: (year: number) => ({ title: "ปีนี้ถึงรอบของคุณแล้ว", text: `กำหนดการแต่ละรอบของ TCAS${year} ดูได้ที่ mytcas.com` }),
   /** Tops the page for someone we have no countdown for. */
   none: "เริ่มจากตรงนี้ได้เลย",
 } as const;
 
 export const WINDOWS_COPY = {
   title: "วันรับสมัครรอบ 1 Portfolio",
-  opens: (range: string) => `เปิด ${range}`,
+  opens: (range: string) => `ยังไม่เปิด · ${range}`,
   until: (day: string) => `ถึง ${day}`,
-  caveat: "วันที่ข้างบนทั้งหมดเป็นของมหาวิทยาลัยโดยรวม แต่ละคณะอาจปิดก่อนนั้น เช็กหลักสูตรที่จะยื่นอีกที",
+  caveat: "วันที่ข้างบนเป็นภาพรวมของมหาวิทยาลัย แต่ละคณะอาจปิดก่อน เช็กกับหลักสูตรที่จะยื่นอีกที",
   rest: "มหาวิทยาลัยอื่นๆ ดูที่ mytcas.com",
 } as const;
 
@@ -44,7 +44,7 @@ export const OFFER_COPY = {
   title: (name: string, days: number) => [`${name} `, "ทำโปรเจกต์จริง", `ให้เสร็จใน ${days} วัน`],
   when: (dates: string, time: string) => [`${dates} `, `ทุกคืน ${time} น. บน Discord`],
   pair: (price: string) => `มากับเพื่อน คนละ ${price}`,
-  seats: (seats: number) => `${seats} ที่นั่ง`,
+  seats: (seats: number) => `รับ ${seats} คน`,
   forM6: (name: string, ends: string) => `${name} จบ ${ends} โปรเจกต์ที่ทำเสร็จใส่ในพอร์ตได้ ถ้าคณะที่จะยื่นยังเปิดรับอยู่`,
   apply: (name: string) => `สมัคร ${name}`,
   details: "ดูว่าแต่ละวันทำอะไร",

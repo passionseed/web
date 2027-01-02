@@ -23,7 +23,7 @@ test("every fact is the round's own, and both links carry where they came from",
   expect(offer.when.join("")).toContain(c.sessionTime);
   expect(offer.price).toContain(`฿${c.priceBaht}`);
   expect(offer.price).toContain(`฿${pairPriceBaht(c)}`);
-  expect(offer.price).toContain(`${c.seats} ที่นั่ง`);
+  expect(offer.price).toContain(`รับ ${c.seats} คน`);
   expect(offer.apply.href).toBe("/shift/apply?round=4&utm_source=me-home");
   expect(offer.details.href).toBe("/shift/4?utm_source=me-home");
 });

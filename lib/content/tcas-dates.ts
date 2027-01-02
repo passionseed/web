@@ -39,7 +39,7 @@ export const TCAS_DATES: Record<number, TcasDate[]> = {
     { what: "ประกาศผลรอบ 1 Portfolio", start: "2027-03-10", end: "2027-03-10", source: MYTCAS, checked: CHECKED },
     { what: "สอบ A-Level", start: "2027-03-13", end: "2027-03-15", source: "https://assets.mytcas.com/70/TCAS70-A-Level.jpg", checked: CHECKED },
     // Each university sets its own window after this day.
-    { what: "รอบ 2 Quota เปิดรับ", start: "2027-03-13", end: null, source: MYTCAS, checked: CHECKED },
+    { what: "รอบ 2 Quota ทยอยเปิดรับ", start: "2027-03-13", end: null, source: MYTCAS, checked: CHECKED },
     { what: "สมัครรอบ 3 Admission", start: "2027-05-07", end: "2027-05-11", source: MYTCAS, checked: CHECKED },
     { what: "รอบ 4 Direct Admission", start: "2027-05-29", end: "2027-06-15", source: MYTCAS, checked: CHECKED },
   ],
@@ -52,7 +52,7 @@ export const ROUND_1_WINDOWS: Record<number, UniversityWindow[]> = {
       university: "สจล.",
       start: "2027-01-04",
       end: "2027-01-28",
-      note: "วิศวะปิด 16:30 น. คณะอื่นไม่เท่ากัน",
+      note: "วิศวะปิด 16:30 น. คณะอื่นปิดเวลาต่างกัน",
       source: "https://www.reg.kmitl.ac.th/TCAS_old/news/files/2570_1_news1_4695_2026_11_09-09-37-15_3952a.pdf",
       checked: CHECKED,
     },
