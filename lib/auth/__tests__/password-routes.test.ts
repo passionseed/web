@@ -72,7 +72,8 @@ describe("asking for a reset link", () => {
   });
 
   it.each([
-    ["passionseed.org", "https://passionseed.org"],
+    ["passionseed.org", SITE],
+    ["www.passionseed.org", SITE],
     ["pr-12.passionseed.org", "https://pr-12.passionseed.org"],
     ["evil.invalid", SITE],
     ["evil.invalid/x.passionseed.org", SITE],
