@@ -1,3 +1,4 @@
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { NextRequest, NextResponse } from "next/server";
 import { ALLOWED_UPLOAD_TYPES, MAX_FILE_SIZE, validateFile } from "@/lib/constants/upload";
 import { b2 } from "@/lib/backblaze";
@@ -6,6 +7,9 @@ import { safeServerError } from "@/lib/security/route-guards";
 
 export async function POST(request: NextRequest) {
   try {
+    const consent = await requireFeatureConsent("upload");
+    if (!consent.ok) return consent.response;
+
     const body = await request.json();
     const { nodeId, fileName, fileType, fileSize, uploadType } = body;
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { consentGiven } from "@/lib/consent/client";
 import {
   DirectionFinderResult,
   AssessmentAnswers,
@@ -190,6 +191,7 @@ export function DirectionResultsView({
   };
 
   const handleSave = async () => {
+    if (!(await consentGiven("direction_finder"))) return;
     setIsSaving(true);
     try {
       // 1. Save to DB first

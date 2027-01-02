@@ -1,10 +1,12 @@
+import { picksOnly } from "@/lib/consent/picks";
 import { createClient } from "@/utils/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { view_type, event_type, payload = {}, session_id } = body;
+    // Page events only: anything that could be typed text is left out.
+    const { view_type, event_type, payload = {}, session_id } = picksOnly(body);
 
     if (!view_type || !event_type || !session_id) {
       return NextResponse.json(

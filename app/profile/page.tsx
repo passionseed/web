@@ -1,10 +1,10 @@
 'use client'
 
+import { fetchWithConsent } from "@/lib/consent/client";
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/utils/supabase/client'
 import { isAbortError } from '@/lib/supabase/errors'
-import { dateOfBirthProblem, normalizeDateOfBirth } from '@/lib/profile-completion'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { ToolPage } from '@/components/site/ToolPage'
 import styles from '@/components/site/tool.module.css'
@@ -95,7 +95,6 @@ export default function ProfilePage() {
 
   const [fullName, setFullName] = useState('')
   const [username, setUsername] = useState('')
-  const [dateOfBirth, setDateOfBirth] = useState('')
   const [discordId, setDiscordId] = useState('')
   const [educationLevel, setEducationLevel] = useState<'high_school' | 'university' | 'unaffiliated'>('high_school')
 
@@ -130,7 +129,6 @@ export default function ProfilePage() {
       setProfile(newProfile)
       setFullName(newProfile.full_name || '')
       setUsername(newProfile.username || '')
-      setDateOfBirth(newProfile.date_of_birth || '')
       setDiscordId(newProfile.discord_uid || '')
       setEducationLevel(newProfile.education_level || 'high_school')
       toast.success('Profile created successfully')
@@ -194,7 +192,6 @@ export default function ProfilePage() {
       setProfile(nextProfile)
       setFullName(nextProfile.full_name || '')
       setUsername(nextProfile.username || '')
-      setDateOfBirth(nextProfile.date_of_birth || '')
       setDiscordId(nextProfile.discord_uid || '')
       setEducationLevel(nextProfile.education_level || 'high_school')
 
@@ -220,7 +217,7 @@ export default function ProfilePage() {
       const formData = new FormData()
       formData.append('file', file)
 
-      const response = await fetch('/api/upload/avatar', {
+      const response = await fetchWithConsent('/api/upload/avatar', {
         method: 'POST',
         body: formData,
       })
@@ -248,13 +245,6 @@ export default function ProfilePage() {
       return
     }
 
-    // Thai students often type the Buddhist Era year; store it as Gregorian.
-    const nextDateOfBirth = dateOfBirth ? normalizeDateOfBirth(dateOfBirth) : null
-    if (nextDateOfBirth && dateOfBirthProblem(nextDateOfBirth)) {
-      toast.error('Please check your date of birth. The year looks wrong.')
-      return
-    }
-
     setSaving(true)
     try {
       const nextUpdatedAt = new Date().toISOString()
@@ -264,7 +254,6 @@ export default function ProfilePage() {
         .update({
           full_name: fullName || null,
           username,
-          date_of_birth: nextDateOfBirth,
           discord_uid: discordId || null,
           education_level: educationLevel,
           updated_at: nextUpdatedAt,
@@ -281,7 +270,6 @@ export default function ProfilePage() {
               ...current,
               full_name: fullName || null,
               username,
-              date_of_birth: nextDateOfBirth,
               discord_uid: discordId || null,
               education_level: educationLevel,
               updated_at: nextUpdatedAt,
@@ -306,7 +294,6 @@ export default function ProfilePage() {
 
     setFullName(profile.full_name || '')
     setUsername(profile.username || '')
-    setDateOfBirth(profile.date_of_birth || '')
     setDiscordId(profile.discord_uid || '')
     setEducationLevel(profile.education_level || 'high_school')
     setIsEditing(false)

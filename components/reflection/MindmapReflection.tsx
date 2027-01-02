@@ -1,5 +1,6 @@
 "use client";
 
+import { requireConsentInBrowser } from "@/lib/consent/client";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -264,6 +265,9 @@ export function MindmapReflection({ onSave, onTopicsChange, initialUsername = ""
         hasNotes: !!t.notes
       })));
       console.log(`[${operationId}] Topics to save - full objects:`, topicsToSave);
+
+      // Asked before the old topics are deleted, so "later" changes nothing.
+      if (topicsToSave.length > 0) await requireConsentInBrowser("reflection");
 
       // Delete existing general topics and replace with current ones
       console.log(`[${operationId}] Deleting existing topics...`);

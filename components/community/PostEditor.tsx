@@ -2,6 +2,7 @@ import { useState, useRef, ChangeEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import Icons from "@/components/icons";
+import { ConsentDeclinedError } from "@/lib/consent/client";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -51,6 +52,8 @@ export function PostEditor({
         fileInputRef.current.value = "";
       }
     } catch (error) {
+      // "Later" on the birth date ask: the post stays in the box.
+      if (error instanceof ConsentDeclinedError) return;
       console.error("Error submitting post:", error);
       toast({
         title: "Error",

@@ -1,3 +1,4 @@
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { ALLOWED_UPLOAD_TYPES, MAX_FILE_SIZE, validateFile } from "@/lib/constants/upload";
@@ -87,6 +88,8 @@ export async function POST(request: NextRequest) {
           !["submission", "map-content"].includes(uploadType)) {
         return NextResponse.json({ error: validation.error || "Invalid file metadata" }, { status: 400 });
       }
+      const consent = await requireFeatureConsent("upload");
+      if (!consent.ok) return consent.response;
       const access = await requireUploadAccess(nodeId);
       if (!access.ok || access.userId !== user.id) {
         return NextResponse.json({ error: access.ok ? "Access denied" : access.error }, { status: access.ok ? 403 : access.status });

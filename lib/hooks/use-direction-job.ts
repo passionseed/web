@@ -1,3 +1,4 @@
+import { fetchWithConsent } from "@/lib/consent/client";
 import { useState, useEffect, useCallback } from 'react';
 import { DirectionFinderResult, AssessmentAnswers } from '@/types/direction-finder';
 
@@ -113,7 +114,7 @@ export function useDirectionJob(): UseDirectionJobResult {
       setIsLoading(true);
       setError(null);
 
-      const response = await fetch('/api/direction/enqueue', {
+      const response = await fetchWithConsent('/api/direction/enqueue', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ answers, history, language, modelName }),

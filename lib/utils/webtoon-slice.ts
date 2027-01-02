@@ -1,3 +1,4 @@
+import { fetchWithConsent } from "@/lib/consent/client";
 import type { WebtoonPanel, WebtoonBody } from "@/types/map";
 
 // A webtoon is one very long vertical image. Two hard limits make uploading it
@@ -137,7 +138,7 @@ async function uploadPanel(
   formData.append("file", blob, name);
   formData.append("nodeId", nodeId);
 
-  const res = await fetch("/api/upload/images", {
+  const res = await fetchWithConsent("/api/upload/images", {
     method: "POST",
     body: formData,
     signal,

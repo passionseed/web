@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchWithConsent } from "@/lib/consent/client";
 import { useEffect, useRef, useState } from "react";
 import { Bot, CheckCircle2, Loader2, RotateCcw, Send, Sparkles } from "lucide-react";
 import {
@@ -117,7 +118,7 @@ export function AIChatAssessment({
     setMessages((current) => [...current, { role: "user", content: message }]);
     setIsSending(true);
     try {
-      const response = await fetch(
+      const response = await fetchWithConsent(
         `/api/map/assessments/${assessmentId}/ai-chat`,
         {
           method: "POST",

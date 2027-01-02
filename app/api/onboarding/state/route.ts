@@ -1,3 +1,5 @@
+import { requireFeatureConsent } from '@/lib/consent/requireFeatureConsent';
+import { picksOnly } from '@/lib/consent/picks';
 import { NextRequest, NextResponse } from 'next/server';
 
 import type { CollectedData, OnboardingStep } from '@/types/onboarding';
@@ -41,12 +43,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid collected_data' }, { status: 400 });
   }
 
+  // This saves by itself while someone fills in the form, before they have given
+  // a birth date. Until then it keeps what they picked, never what they typed.
+  const consent = await requireFeatureConsent('profile');
+
   const admin = createAdminClient();
   const { error } = await admin.from('onboarding_state').upsert(
     {
       user_id: user.id,
       current_step: step,
-      collected_data: collectedData,
+      collected_data: consent.ok ? collectedData : picksOnly(collectedData),
       updated_at: new Date().toISOString(),
     },
     { onConflict: 'user_id' },

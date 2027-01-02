@@ -1,6 +1,7 @@
 "use server";
 
 import { createHash } from "crypto";
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { createClient } from "@/utils/supabase/server";
 import { requireUser } from "@/lib/security/route-guards";
 import { createAdminClient } from "@/utils/supabase/admin";
@@ -16,6 +17,9 @@ export async function saveDirectionFinderResult(
   isCached?: boolean,
   originalResultId?: string
 ) {
+  const consent = await requireFeatureConsent("direction_finder");
+  if (!consent.ok) throw new Error(consent.refusal.error);
+
   const supabase = await createClient();
   const {
     data: { user },

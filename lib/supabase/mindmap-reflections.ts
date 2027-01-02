@@ -1,3 +1,4 @@
+import { requireConsentInBrowser } from "@/lib/consent/client";
 import { createClient } from "@/utils/supabase/client";
 
 interface MindmapTopic {
@@ -21,6 +22,7 @@ export interface MindmapReflectionData {
 }
 
 export async function saveMindmapReflection(data: MindmapReflectionData) {
+  await requireConsentInBrowser("reflection");
   const supabase = createClient();
   
   // Get current user

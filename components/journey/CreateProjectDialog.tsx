@@ -5,6 +5,7 @@
 
 "use client";
 
+import { consentGiven } from "@/lib/consent/client";
 import React, { useState, useEffect } from "react";
 import {
   Dialog,
@@ -110,6 +111,7 @@ export function CreateProjectDialog({
       return;
     }
 
+    if (!(await consentGiven(formData.isNorthStar ? "north_star" : "project"))) return;
     setIsSubmitting(true);
 
     try {

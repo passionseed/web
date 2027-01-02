@@ -1,5 +1,6 @@
 "use server";
 
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
 
@@ -26,6 +27,8 @@ export async function createBuildTodo(
   title: string,
   due_date?: string
 ): Promise<BuildTodo> {
+  const consent = await requireFeatureConsent("project");
+  if (!consent.ok) throw new Error(consent.refusal.error);
   const supabase = await createClient();
   const {
     data: { user },
@@ -50,6 +53,11 @@ export async function updateBuildTodo(
   id: string,
   patch: Partial<Pick<BuildTodo, "title" | "is_done" | "due_date">>
 ): Promise<void> {
+  // Ticking off or moving a todo is a click; its title is writing.
+  if (patch.title !== undefined) {
+    const consent = await requireFeatureConsent("project");
+    if (!consent.ok) throw new Error(consent.refusal.error);
+  }
   const supabase = await createClient();
   const { error } = await supabase
     .from("build_todos")

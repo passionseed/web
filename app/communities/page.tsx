@@ -1,5 +1,6 @@
 "use client";
 
+import { ConsentDeclinedError, consentGiven } from "@/lib/consent/client";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client"; // Import Supabase client
@@ -174,6 +175,8 @@ export default function CommunityPage() {
 
   const handleCreatePost = async (content: string, mediaIds?: string[]) => {
     if (!community) return;
+
+    if (!(await consentGiven("community"))) throw new ConsentDeclinedError();
 
     try {
       setIsPosting(true);

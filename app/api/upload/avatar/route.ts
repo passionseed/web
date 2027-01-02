@@ -1,3 +1,4 @@
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { b2 } from "@/lib/backblaze";
@@ -45,6 +46,9 @@ function validateImageFile(file: File): { valid: boolean; error?: string } {
 
 export async function POST(request: NextRequest) {
   try {
+    const consent = await requireFeatureConsent("upload");
+    if (!consent.ok) return consent.response;
+
     // Authentication
     const supabase = await createClient();
     const {

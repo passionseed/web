@@ -27,6 +27,7 @@ import ServiceWorkerCleanup from "@/components/service-worker-cleanup";
 import ErrorBoundary from "@/components/error-boundary";
 import { DevHealthCheck } from "@/components/dev-health-check";
 import { TOSAcceptanceModal } from "@/components/TOSAcceptanceModal";
+import { ConsentHost } from "@/components/consent/ConsentHost";
 import { LanguageProvider } from "@/lib/i18n/language-context";
 import { pageLanguage } from "@/lib/i18n/page-language";
 import { CANONICAL_ORIGIN } from "@/lib/seo/canonical-origin";
@@ -273,6 +274,7 @@ export default async function RootLayout({
                 <SonnerToaster />
                 <DevHealthCheck />
                 <TOSAcceptanceModal />
+                <ConsentHost />
                 {/* ServiceWorker temporarily disabled to fix localhost errors */}
                 {/* <ServiceWorkerRegistration /> */}
                 {/* Removes stale service workers left over from when it was enabled */}

@@ -1,3 +1,4 @@
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { NextRequest, NextResponse } from 'next/server';
 import { generateObject, generateText } from 'ai';
 import { z } from 'zod';
@@ -36,6 +37,9 @@ export async function POST(
   { params }: { params: Promise<{ activityId: string }> }
 ) {
   try {
+    const consent = await requireFeatureConsent("ai");
+    if (!consent.ok) return consent.response;
+
     const { activityId } = await params;
     const supabase = await createClient();
 

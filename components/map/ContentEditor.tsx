@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchWithConsent } from "@/lib/consent/client";
 import { useState, useCallback, useMemo, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -571,7 +572,7 @@ const ContentForm = ({
             formData.append("file", file, fileName);
             formData.append("nodeId", nodeId);
 
-            const res = await fetch("/api/upload/images", {
+            const res = await fetchWithConsent("/api/upload/images", {
               method: "POST",
               body: formData,
             });

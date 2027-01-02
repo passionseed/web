@@ -1,5 +1,6 @@
 "use client";
 
+import { consentGiven } from "@/lib/consent/client";
 import { useState, useEffect, useMemo } from "react";
 import { Node } from "@xyflow/react";
 import { useToast } from "@/components/ui/use-toast";
@@ -424,6 +425,7 @@ export function TeamNodeViewPanel({
 
   const handleRequestHelp = async () => {
     if (!helpMessage.trim() || !selectedNode) return;
+    if (!(await consentGiven("message"))) return;
 
     try {
       await requestHelpForTeamNode(teamId, selectedNode.id, helpMessage);
@@ -550,6 +552,10 @@ export function TeamNodeViewPanel({
           checklist_completion: checklistData,
         };
       }
+
+      // Ticking a checklist or picking quiz answers is a click; text and files ask.
+      const isClicksOnly = ["quiz", "checklist"].includes(assessment.assessment_type);
+      if (!isClicksOnly && !(await consentGiven("reflection"))) return;
 
       await createAssessmentSubmission(submissionData);
 

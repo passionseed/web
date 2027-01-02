@@ -1,3 +1,4 @@
+import { isPick } from "@/lib/consent/picks";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 
@@ -228,6 +229,9 @@ export async function PUT(
         { error: "enrollment_id and status are required" },
         { status: 400 }
       );
+    }
+    if (![enrollment_id, status, completed_at].every(isPick)) {
+      return NextResponse.json({ error: "Invalid progress" }, { status: 400 });
     }
 
     console.log("🎯 [Progress API] Updating assignment status:", {

@@ -1,5 +1,6 @@
 "use client";
 
+import { consentGiven } from "@/lib/consent/client";
 import { useState } from "react";
 import {
     Dialog,
@@ -38,6 +39,7 @@ export function RejectRequestDialog({
             toast.error("Please provide a reason for rejection");
             return;
         }
+        if (!(await consentGiven("message"))) return;
 
         setLoading(true);
         try {

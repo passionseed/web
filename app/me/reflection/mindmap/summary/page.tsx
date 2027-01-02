@@ -1,5 +1,6 @@
 "use client";
 
+import { consentGiven } from "@/lib/consent/client";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -122,6 +123,7 @@ export default function MindmapSummaryPage() {
       return;
     }
 
+    if (!(await consentGiven("reflection"))) return;
     setIsSaving(true);
 
     try {

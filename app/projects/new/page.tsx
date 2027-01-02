@@ -1,5 +1,6 @@
 "use client";
 
+import { consentGiven } from "@/lib/consent/client";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -90,6 +91,7 @@ export default function NewProjectPage() {
         return;
     }
 
+    if (!(await consentGiven("project"))) return;
     setIsSubmitting(true);
     try {
       await createProject(formData);

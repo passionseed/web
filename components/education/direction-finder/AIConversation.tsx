@@ -1,3 +1,4 @@
+import { consentGiven } from "@/lib/consent/client";
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import {
@@ -126,6 +127,7 @@ export function AIConversation({
 
   const saveEdit = async (id: string) => {
     if (!editValue.trim()) return;
+    if (!(await consentGiven("direction_finder"))) return;
 
     const msgIndex = messages.findIndex((m) => m.id === id);
     if (msgIndex === -1) return;
@@ -238,7 +240,8 @@ export function AIConversation({
   // Initial greeting if no history
 
   // Handle intro start
-  const handleStartChat = () => {
+  const handleStartChat = async () => {
+    if (!(await consentGiven("direction_finder"))) return;
     console.log("🚀 [Chat] Starting conversation...", {
       hasHistory: !!(history && history.length > 0),
       hasStarted: hasStartedRef.current,
@@ -357,6 +360,7 @@ export function AIConversation({
 
   const handleSend = async (text: string) => {
     if (!text.trim()) return;
+    if (!(await consentGiven("direction_finder"))) return;
 
     const userMsg: Message = {
       id: Date.now().toString(),

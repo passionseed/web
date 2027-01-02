@@ -1,5 +1,6 @@
 "use client";
 
+import { consentGiven } from "@/lib/consent/client";
 import {
   useState,
   useEffect,
@@ -927,6 +928,10 @@ export function NodeViewPanel({
         });
         return;
       }
+
+      // Ticking a checklist or picking quiz answers is a click; text and files ask.
+      const isClicksOnly = ["quiz", "checklist"].includes(assessment.assessment_type);
+      if (!isClicksOnly && !(await consentGiven("reflection"))) return;
 
       await createAssessmentSubmission(submissionData);
 

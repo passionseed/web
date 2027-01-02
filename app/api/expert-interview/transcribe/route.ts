@@ -1,3 +1,4 @@
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { NextRequest, NextResponse } from "next/server";
 import Groq from "groq-sdk";
 import { createClient } from "@/utils/supabase/server";
@@ -49,6 +50,9 @@ function extractNamesAndTerms(messages: ChatMessage[]): string {
  * - language: "en" | "th"
  */
 export async function POST(request: NextRequest) {
+  const consent = await requireFeatureConsent("ai");
+  if (!consent.ok) return consent.response;
+
   if (!process.env.GROQ_API_KEY) {
     return NextResponse.json(
       { error: "Groq API key not configured" },

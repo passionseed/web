@@ -3,14 +3,23 @@
 import { useState } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 
+import { birthDateIsFixed } from "@/lib/consent/birthDate";
+import { CONSENT_COPY } from "@/lib/consent/copy";
 import { Wordmark } from "@/components/brand/Wordmark";
+import {
+  BirthDateField,
+  DOB_PROBLEM_COPY,
+  EMPTY_GUARDIAN,
+  GuardianFields,
+  guardianErrors,
+  type GuardianErrors,
+} from "@/components/consent/ConsentFields";
 import styles from "@/components/site/tool.module.css";
 import { PhaseShell } from "../components/phase-shell";
 import {
   dateOfBirthProblem,
   normalizeDateOfBirth,
   requiresGuardianConsent,
-  type DateOfBirthProblem,
 } from "@/lib/profile-completion";
 import type { CollectedData, OnboardingStep } from "@/types/onboarding";
 
@@ -44,19 +53,6 @@ const EDUCATION_COPY = {
   },
 } as const;
 
-const DOB_PROBLEM_COPY: Record<"en" | "th", Record<DateOfBirthProblem, string>> = {
-  en: {
-    invalid: "Please enter a valid date of birth.",
-    too_young: "That date looks too recent. Please check the year of your birth.",
-    too_old: "That date looks too far back. Please check the year of your birth.",
-  },
-  th: {
-    invalid: "กรุณาใส่วันเกิดให้ถูกต้อง",
-    too_young: "วันเกิดนี้ดูใหม่เกินไป ลองเช็กปีเกิดอีกครั้งนะ",
-    too_old: "วันเกิดนี้ดูเก่าเกินไป ลองเช็กปีเกิดอีกครั้งนะ",
-  },
-};
-
 export function AccountPhase({
   data,
   isAnonymous,
@@ -76,9 +72,8 @@ export function AccountPhase({
   >(prefill?.education_level || "high_school");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [guardianPhone, setGuardianPhone] = useState("");
-  const [guardianRelationship, setGuardianRelationship] = useState("");
-  const [guardianApproved, setGuardianApproved] = useState(false);
+  const [guardian, setGuardian] = useState(EMPTY_GUARDIAN);
+  const [guardianMissing, setGuardianMissing] = useState<GuardianErrors>({});
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
@@ -102,13 +97,13 @@ export function AccountPhase({
     if (!fullName.trim()) {
       errors.fullName = isEn
         ? "Please enter your full name."
-        : "กรุณากรอกชื่อ-นามสกุล";
+        : "ใส่ชื่อ-นามสกุลก่อนนะ";
     }
 
     if (!username.trim()) {
       errors.username = isEn
         ? "Please choose a username."
-        : "กรุณาตั้งชื่อผู้ใช้";
+        : "ตั้งชื่อผู้ใช้ก่อนนะ";
     } else if (username.trim().length < 3) {
       errors.username = isEn
         ? "Username must be at least 3 characters."
@@ -118,7 +113,7 @@ export function AccountPhase({
     if (!dob) {
       errors.dob = isEn
         ? "Please select your date of birth."
-        : "กรุณาใส่วันเกิดของคุณ";
+        : "ใส่วันเกิดก่อนนะ";
     } else if (dobProblem) {
       errors.dob = DOB_PROBLEM_COPY[isEn ? "en" : "th"][dobProblem];
     }
@@ -127,7 +122,7 @@ export function AccountPhase({
       if (!email.trim() || !email.includes("@")) {
         errors.email = isEn
           ? "Please enter a valid email address."
-          : "กรุณากรอกอีเมลที่ถูกต้อง";
+          : "เช็กอีเมลอีกครั้งนะ";
       }
       if (!password || password.length < 8) {
         errors.password = isEn
@@ -136,30 +131,15 @@ export function AccountPhase({
       }
     }
 
-    if (needsGuardian) {
-      if (!guardianRelationship.trim()) {
-        errors.guardianRelationship = isEn
-          ? "Please enter relationship (e.g. Mom, Dad)."
-          : "กรุณาระบุความสัมพันธ์ (เช่น แม่, พ่อ)";
-      }
-      if (!guardianPhone.trim()) {
-        errors.guardianPhone = isEn
-          ? "Please enter guardian phone number."
-          : "กรุณากรอกเบอร์โทรผู้ปกครอง";
-      }
-      if (!guardianApproved) {
-        errors.guardianApproved = isEn
-          ? "Parent or guardian approval is required."
-          : "กรุณายืนยันการอนุญาตจากผู้ปกครอง";
-      }
-    }
+    const missing = needsGuardian ? guardianErrors(guardian, isEn ? "en" : "th") : {};
+    setGuardianMissing(missing);
 
     setFieldErrors(errors);
-    if (Object.keys(errors).length > 0) {
+    if (Object.keys(errors).length > 0 || Object.keys(missing).length > 0) {
       setError(
         isEn
           ? "Please fill in all required fields."
-          : "กรุณากรอกข้อมูลที่จำเป็นให้ครบถ้วน"
+          : "ใส่ข้อมูลให้ครบก่อนนะ"
       );
       return false;
     }
@@ -200,8 +180,8 @@ export function AccountPhase({
     }
 
     if (needsGuardian) {
-      body.guardian_phone = guardianPhone.trim();
-      body.guardian_relationship = guardianRelationship.trim();
+      body.guardian_phone = guardian.phone.trim();
+      body.guardian_relationship = guardian.relationship.trim();
       body.guardian_approved = true;
     }
 
@@ -214,17 +194,20 @@ export function AccountPhase({
 
       const json = (await response.json().catch(() => null)) as {
         error?: string;
+        code?: string;
         ok?: boolean;
       } | null;
 
       if (!response.ok) {
         if (response.status === 401) {
           setError(isEn ? "Wrong password." : "รหัสผ่านไม่ถูกต้อง");
+        } else if (json?.code === "birth_date_on_record") {
+          setError(json.error ?? "");
         } else if (response.status === 409) {
           setError(
             isEn
               ? "This username is already taken. Please try another."
-              : "ชื่อผู้ใช้นี้ถูกใช้งานแล้ว กรุณาเลือกชื่ออื่น"
+              : "ชื่อผู้ใช้นี้มีคนใช้แล้ว ลองชื่ออื่นนะ"
           );
           setFieldErrors((prev) => ({
             ...prev,
@@ -233,7 +216,7 @@ export function AccountPhase({
         } else {
           setError(
             json?.error ||
-              (isEn ? "Something went wrong. Please try again." : "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง")
+              (isEn ? "Something went wrong. Please try again." : "บันทึกไม่สำเร็จ ลองใหม่อีกครั้งนะ")
           );
         }
         return;
@@ -246,7 +229,7 @@ export function AccountPhase({
       setError(
         isEn
           ? "Network error. Please check your connection and try again."
-          : "เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่อีกครั้ง"
+          : "เชื่อมต่อไม่ได้ ลองใหม่อีกครั้งนะ"
       );
     } finally {
       setLoading(false);
@@ -407,24 +390,18 @@ export function AccountPhase({
           )}
         </div>
 
-        <div className="space-y-1">
-          <label className={styles.label}>
-            {isEn ? "Date of Birth" : "วันเกิด"} <span className="text-[#ff9d9d]">*</span>
-          </label>
-          <input
-            type="date"
-            value={dob}
-            onChange={(event) => {
-              setDob(event.target.value);
-              if (fieldErrors.dob) {
-                setFieldErrors((prev) => ({ ...prev, dob: "" }));
-              }
-            }}
-            aria-invalid={Boolean(dobError)}
-                className={styles.input}
-          />
-          {dobError && <p className={styles.error}>{dobError}</p>}
-        </div>
+        <BirthDateField
+          locked={birthDateIsFixed(prefill?.date_of_birth) ? CONSENT_COPY.birthDateOnRecord : undefined}
+          value={dob}
+          onChange={(value) => {
+            setDob(value);
+            if (fieldErrors.dob) {
+              setFieldErrors((prev) => ({ ...prev, dob: "" }));
+            }
+          }}
+          error={dobError || undefined}
+          language={isEn ? "en" : "th"}
+        />
 
         <div>
           <label className={styles.label}>
@@ -448,94 +425,15 @@ export function AccountPhase({
         </div>
 
         {needsGuardian ? (
-          <fieldset className={`${styles.form} border-t border-[var(--site-hair)] pt-6`}>
-            <div>
-              <h2 className={styles.subtitle}>
-                {isEn ? "Parent or guardian consent" : "ข้อมูลและคำยินยอมจากผู้ปกครอง"}
-              </h2>
-              <p className={styles.quiet}>
-                {isEn
-                  ? "Required because you are 18 or under."
-                  : "จำเป็นต้องระบุเนื่องจากอายุไม่เกิน 18 ปี"}
-              </p>
-            </div>
-            <div className="space-y-1">
-              <input
-                placeholder={
-                  isEn ? "Relationship (Mom, Dad…)" : "ความสัมพันธ์ (แม่, พ่อ…)"
-                }
-                value={guardianRelationship}
-                onChange={(event) => {
-                  setGuardianRelationship(event.target.value);
-                  if (fieldErrors.guardianRelationship) {
-                    setFieldErrors((prev) => ({
-                      ...prev,
-                      guardianRelationship: "",
-                    }));
-                  }
-                }}
-                maxLength={60}
-                aria-invalid={Boolean(fieldErrors.guardianRelationship)}
-                className={styles.input}
-              />
-              {fieldErrors.guardianRelationship && (
-                <p className={styles.error}>
-                  {fieldErrors.guardianRelationship}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1">
-              <input
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder={isEn ? "Phone number" : "เบอร์โทรศัพท์ผู้ปกครอง"}
-                value={guardianPhone}
-                onChange={(event) => {
-                  setGuardianPhone(event.target.value);
-                  if (fieldErrors.guardianPhone) {
-                    setFieldErrors((prev) => ({ ...prev, guardianPhone: "" }));
-                  }
-                }}
-                aria-invalid={Boolean(fieldErrors.guardianPhone)}
-                className={styles.input}
-              />
-              {fieldErrors.guardianPhone && (
-                <p className={styles.error}>
-                  {fieldErrors.guardianPhone}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1 pt-1">
-              <label className={styles.check}>
-                <input
-                  type="checkbox"
-                  checked={guardianApproved}
-                  onChange={(event) => {
-                    setGuardianApproved(event.target.checked);
-                    if (fieldErrors.guardianApproved) {
-                      setFieldErrors((prev) => ({
-                        ...prev,
-                        guardianApproved: "",
-                      }));
-                    }
-                  }}
-                />
-                <span>
-                  {isEn
-                    ? "My parent or guardian approves my use of PassionSeed and may be contacted at this number."
-                    : "ผู้ปกครองอนุญาตให้ใช้ PassionSeed และยินยอมให้ติดต่อที่เบอร์นี้"}
-                </span>
-              </label>
-              {fieldErrors.guardianApproved && (
-                <p className={styles.error}>
-                  {fieldErrors.guardianApproved}
-                </p>
-              )}
-            </div>
-          </fieldset>
+          <GuardianFields
+            value={guardian}
+            onChange={(next) => {
+              setGuardian(next);
+              setGuardianMissing({});
+            }}
+            errors={guardianMissing}
+            language={isEn ? "en" : "th"}
+          />
         ) : null}
       </form>
     </PhaseShell>

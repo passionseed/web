@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchWithConsent } from "@/lib/consent/client";
 import { useCallback, useRef, useState } from "react";
 import { Mic, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -104,7 +105,7 @@ export function HoldToTalk({
       formData.append("chatHistory", JSON.stringify(chatHistory));
       formData.append("language", language || "en");
 
-      const response = await fetch("/api/expert-interview/transcribe", {
+      const response = await fetchWithConsent("/api/expert-interview/transcribe", {
         method: "POST",
         body: formData,
       });

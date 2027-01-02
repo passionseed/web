@@ -1,3 +1,4 @@
+import { requireConsentInBrowser } from "@/lib/consent/client";
 import { createClient } from "@/utils/supabase/client";
 import { JourneyProject, ProjectMilestone, ProjectPath, MilestoneJournal, ProjectReflection, ProjectCreateData, MilestoneCreateData, ProjectWithMilestones, MilestoneWithJournals, MilestoneWithPaths, DailyActivitySummary, } from "@/types/journey";
 
@@ -25,6 +26,7 @@ const TABLES = {
 export async function createJourneyProject(
   data: ProjectCreateData
 ): Promise<JourneyProject> {
+  await requireConsentInBrowser("project");
   const supabase = createClient();
 
   const {
@@ -200,6 +202,7 @@ export async function updateProject(
   projectId: string,
   data: Partial<JourneyProject>
 ): Promise<JourneyProject> {
+  await requireConsentInBrowser("project");
   const supabase = createClient();
 
   const {
@@ -341,6 +344,7 @@ export async function updateProjectDetails(
     icon?: string;
   }
 ): Promise<JourneyProject> {
+  await requireConsentInBrowser("project");
   const supabase = createClient();
 
   const {
@@ -378,6 +382,7 @@ export async function createMilestone(
   projectId: string,
   data: MilestoneCreateData
 ): Promise<ProjectMilestone> {
+  await requireConsentInBrowser("project");
   const supabase = createClient();
 
   const {
@@ -536,6 +541,7 @@ export async function updateMilestone(
   milestoneId: string,
   data: Partial<ProjectMilestone>
 ): Promise<ProjectMilestone> {
+  await requireConsentInBrowser("project");
   const supabase = createClient();
 
   const {
@@ -614,6 +620,7 @@ export async function updateMilestoneProgress(
   progress: number,
   journal: string
 ): Promise<{ milestone: ProjectMilestone; journalEntry: MilestoneJournal }> {
+  await requireConsentInBrowser("project");
   const supabase = createClient();
 
   const {
@@ -669,6 +676,8 @@ export async function updateMilestoneProgressWithJournal(
   newProgress: number,
   optionalNote?: string
 ): Promise<{ milestone: ProjectMilestone; journalEntry: MilestoneJournal }> {
+  // Moving the slider is a click; the note is writing.
+  if (optionalNote?.trim()) await requireConsentInBrowser("project");
   const supabase = createClient();
 
   const {
@@ -793,6 +802,7 @@ export async function addMilestoneJournal(
   content: string,
   progress: number
 ): Promise<MilestoneJournal> {
+  await requireConsentInBrowser("project");
   const supabase = createClient();
 
   const {

@@ -1,5 +1,6 @@
 "use client";
 
+import { consentGiven } from "@/lib/consent/client";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { Button } from "./button";
 import { Input } from "./input";
@@ -452,6 +453,9 @@ export function FileUpload({
       const uploadId = `${file.name}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
       // Create abort controller for this upload
+      // Asked before the file is read: uploads send progress or chunks, which can't be repeated whole.
+      if (!(await consentGiven("upload"))) return;
+
       const abortController = new AbortController();
       abortControllersRef.current.set(uploadId, abortController);
 

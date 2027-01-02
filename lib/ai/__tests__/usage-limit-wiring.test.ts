@@ -8,7 +8,7 @@ import { join } from "path";
  * per-user hourly cap right after it identifies the caller.
  */
 const ENTRY_POINTS: Array<[file: string, feature: string, calls: number]> = [
-  ["app/actions/advisor-actions.ts", "direction-finder", 7],
+  ["app/actions/advisor-actions.ts", "direction-finder", 1],
   ["app/api/onboarding/chat/route.ts", "onboarding-chat", 1],
   ["app/api/pathlab/ai-chat/[activityId]/route.ts", "pathlab-chat", 1],
   ["app/api/map/assessments/[assessmentId]/ai-chat/route.ts", "assessment-chat", 1],
@@ -32,4 +32,12 @@ test("the pathlab chat only caps the POST that calls the model, not the history 
   );
   const get = source.slice(source.indexOf("export async function GET"));
   expect(get).not.toContain("allowAiCall");
+});
+
+it("every advisor action goes through the one helper that checks the cap", () => {
+  const source = readFileSync(join(process.cwd(), "app/actions/advisor-actions.ts"), "utf8");
+  const actions = source.match(/^export async function /gm) ?? [];
+  const checks = source.match(/^    await requireAdvisor\(\);$/gm) ?? [];
+  expect(actions).toHaveLength(7);
+  expect(checks).toHaveLength(actions.length);
 });

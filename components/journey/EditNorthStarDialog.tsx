@@ -5,6 +5,7 @@
 
 "use client";
 
+import { consentGiven } from "@/lib/consent/client";
 import { useState, useEffect } from "react";
 import { Loader2, Star } from "lucide-react";
 import { toast } from "sonner";
@@ -106,6 +107,7 @@ export function EditNorthStarDialog({
       return;
     }
 
+    if (!(await consentGiven("north_star"))) return;
     setIsSubmitting(true);
 
     try {

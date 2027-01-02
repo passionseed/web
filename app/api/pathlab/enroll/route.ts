@@ -1,3 +1,4 @@
+import { requireFeatureConsent } from "@/lib/consent/requireFeatureConsent";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import {
@@ -24,14 +25,21 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
     const seedId = body?.seedId as string | undefined;
-    const whyJoined = (body?.whyJoined as string | undefined)?.trim();
     const restart = body?.restart === true;
+    // Starting over is a click, so it keeps no note of its own.
+    const whyJoined = restart || typeof body?.whyJoined !== "string" ? "" : body.whyJoined.trim();
 
     console.log("📋 Request body:", { seedId, restart });
 
     if (!seedId) {
       console.error("❌ Missing seedId");
       return NextResponse.json({ error: "seedId is required" }, { status: 400 });
+    }
+
+    // Joining is a click; the "why I joined" note is writing.
+    if (whyJoined) {
+      const consent = await requireFeatureConsent("reflection");
+      if (!consent.ok) return consent.response;
     }
 
     const { data: seed, error: seedError } = await supabase
