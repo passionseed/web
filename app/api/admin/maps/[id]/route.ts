@@ -1,3 +1,4 @@
+import { profileEmails } from "@/lib/supabase/profile-contacts";
 import { NextResponse } from "next/server";
 import { deleteMap } from "@/lib/supabase/maps";
 import { requireAdmin, safeServerError } from "@/lib/security/route-guards";
@@ -20,8 +21,7 @@ export async function GET(
         *,
         profiles!creator_id (
           username,
-          full_name,
-          email
+          full_name
         ),
         map_nodes (
           id,
@@ -39,6 +39,10 @@ export async function GET(
         { error: error?.code === "PGRST116" ? "Map not found" : "Failed to fetch map" },
         { status: error?.code === "PGRST116" ? 404 : 500 }
       );
+    }
+
+    if (map.profiles) {
+      map.profiles.email = (await profileEmails([map.creator_id])).get(map.creator_id) ?? null;
     }
 
     const nodes = map.map_nodes || [];

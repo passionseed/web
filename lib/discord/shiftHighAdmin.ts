@@ -20,25 +20,7 @@ function config(): GuildConfig | null {
   return botToken && guildId ? { botToken, guildId } : null;
 }
 
-export type GuildPerson = { id: string; username: string; displayName: string | null; nick: string | null };
 export type GuildRole = { id: string; name: string };
-
-type MemberBody = { nick?: string | null; user?: { id: string; username: string; global_name?: string | null } };
-
-/** Members of the server whose username or nickname starts with `query`. Up to 8. */
-export async function searchGuildMembers(query: string): Promise<{ ok: true; people: GuildPerson[] } | { ok: false; message: string }> {
-  const c = config();
-  if (!c) return { ok: false, message: "ยังไม่ได้ตั้งค่าบอท Discord" };
-  const res = await guildFetch(c, `/members/search?query=${encodeURIComponent(query)}&limit=8`, { method: "GET" }, REASON);
-  if (!res.ok) return { ok: false, message: await describeFailure(res) };
-  const body = (await res.json()) as MemberBody[];
-  return {
-    ok: true,
-    people: body
-      .filter((m) => m.user)
-      .map((m) => ({ id: m.user!.id, username: m.user!.username, displayName: m.user!.global_name ?? null, nick: m.nick ?? null })),
-  };
-}
 
 /** Whether this Discord user is in the server. */
 export async function isGuildMember(discordId: string): Promise<boolean | null> {

@@ -1,3 +1,4 @@
+import { discordForMessage } from "@/lib/supabase/profile-contacts";
 import { createClient } from "@/utils/supabase/server";
 import { NextResponse } from "next/server";
 
@@ -51,11 +52,15 @@ export async function POST(
             );
         }
 
+        if (session.status === "cancelled") {
+            return NextResponse.json({ error: "This session is already cancelled" }, { status: 409 });
+        }
+
         // Get additional details for notification
         console.log("Fetching room details for room_id:", session.room_id);
         const { data: room, error: roomError } = await supabase
             .from("seed_rooms")
-            .select("id, join_code, seed:seeds(id, title)")
+            .select("id, join_code, mentor_id, seed:seeds(id, title)")
             .eq("id", session.room_id)
             .single();
         console.log("Room data:", room, "Error:", roomError);
@@ -63,19 +68,13 @@ export async function POST(
         console.log("Fetching student details for student_id:", session.student_id);
         const { data: student, error: studentError } = await supabase
             .from("profiles")
-            .select("full_name, username, email")
+            .select("full_name, username")
             .eq("id", session.student_id)
             .single();
         console.log("Student data:", student, "Error:", studentError);
 
-        console.log("Fetching mentor details for mentor_id:", session.mentor_id);
-        const { data: mentor, error: mentorError } = await supabase
-            .from("profiles")
-            .select("discord_uid, full_name")
-            .eq("id", session.mentor_id)
-            .single();
-        console.log("Mentor data:", mentor, "Error:", mentorError);
-        console.log("Mentor Discord UID:", mentor?.discord_uid);
+        // The room's mentor, as when booking.
+        const mentorDiscord = await discordForMessage(room?.mentor_id);
 
         console.log("✅ Updating session status to cancelled...");
 
@@ -101,7 +100,7 @@ export async function POST(
         // Send Discord notification to mentor
         let discordNotificationSent = false;
 
-        if (mentor?.discord_uid) {
+        if (mentorDiscord) {
             console.log("📨 Sending Discord notification to mentor...");
 
             try {
@@ -114,7 +113,7 @@ export async function POST(
                             "Content-Type": "application/json",
                         },
                         body: JSON.stringify({
-                            recipient_id: mentor.discord_uid,
+                            recipient_id: mentorDiscord,
                         }),
                     }
                 );
@@ -127,7 +126,7 @@ export async function POST(
 
                 const message = `🚫 **Mentor Session Cancelled**\n\n` +
                     `**Student:** ${student?.full_name || student?.username || "Unknown"}\n` +
-                    `**Email:** ${student?.email || "No email"}\n` +
+                    `**Email:** ${user.email || "No email"}\n` +
                     `**Seed:** ${(room as any)?.seed?.title || "Unknown"}\n` +
                     `**Room Code:** ${room?.join_code || "N/A"}\n` +
                     `**Originally Scheduled:** ${new Date(session.scheduled_date).toLocaleDateString()} at ${session.scheduled_time}\n\n` +

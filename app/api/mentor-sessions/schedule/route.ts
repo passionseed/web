@@ -1,3 +1,4 @@
+import { discordForMessage } from "@/lib/supabase/profile-contacts";
 import { createClient } from "@/utils/supabase/server";
 import { NextResponse } from "next/server";
 import { notifyMentorOnDiscord, formatDate, formatTime } from "@/lib/discord-notify";
@@ -102,15 +103,11 @@ export async function POST(request: Request) {
         // Send Discord notification if mentor has Discord UID
         let discordNotificationSent = false;
         if (room.mentor_id) {
-            const { data: mentorProfile } = await supabase
-                .from("profiles")
-                .select("discord_uid, full_name")
-                .eq("id", room.mentor_id)
-                .single();
+            const mentorDiscord = await discordForMessage(room.mentor_id);
 
-            if (mentorProfile?.discord_uid) {
+            if (mentorDiscord) {
                 const notificationResult = await notifyMentorOnDiscord(
-                    mentorProfile.discord_uid,
+                    mentorDiscord,
                     {
                         studentName: studentProfile?.full_name || studentProfile?.username || "Unknown Student",
                         studentEmail: "Not shared",

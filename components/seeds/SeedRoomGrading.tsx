@@ -71,9 +71,11 @@ interface GradebookMatrix {
 interface SeedRoomGradingProps {
   roomId: string;
   mapId: string;
+  /** By user id, when this person may see them. */
+  emails?: Record<string, string>;
 }
 
-export function SeedRoomGrading({ roomId, mapId }: SeedRoomGradingProps) {
+export function SeedRoomGrading({ roomId, mapId, emails = {} }: SeedRoomGradingProps) {
   const [students, setStudents] = useState<Student[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [assessmentNodes, setAssessmentNodes] = useState<AssessmentNode[]>([]);
@@ -143,7 +145,7 @@ export function SeedRoomGrading({ roomId, mapId }: SeedRoomGradingProps) {
       // Get profiles
       const { data: profiles, error: profilesError } = await supabase
         .from("profiles")
-        .select("id, full_name, email, avatar_url")
+        .select("id, full_name, avatar_url")
         .in("id", userIds);
 
       if (profilesError) throw profilesError;
@@ -225,7 +227,7 @@ export function SeedRoomGrading({ roomId, mapId }: SeedRoomGradingProps) {
           id: sub.id,
           student_id: userId,
           student_name: profile?.full_name || "Unknown",
-          student_email: profile?.email || "",
+          student_email: emails[userId] || "",
           node_title: sub.student_node_progress?.map_nodes?.title || "Unknown Node",
           assessment_id: sub.assessment_id,
           assessment_type: sub.node_assessments?.assessment_type || "unknown",
@@ -267,7 +269,7 @@ export function SeedRoomGrading({ roomId, mapId }: SeedRoomGradingProps) {
         return {
           user_id: profile.id,
           full_name: profile.full_name || "Unknown",
-          email: profile.email || "",
+          email: emails[profile.id] || "",
           avatar_url: profile.avatar_url,
           total_submissions: studentSubmissions.length,
           graded_submissions: studentSubmissions.filter(s => s.status === "graded").length,

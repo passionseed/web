@@ -124,7 +124,7 @@ export async function getSeedPathEnrollments(seedId: string) {
   if (userIds.length > 0) {
     const { data: profiles } = await supabase
       .from("profiles")
-      .select("id, full_name, username, email")
+      .select("id, full_name, username")
       .in("id", userIds);
 
     profileById = (profiles || []).reduce((acc: Record<string, any>, profile: any) => {
@@ -166,7 +166,7 @@ export async function getSeedEnrollmentDetail(seedId: string, enrollmentId: stri
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, full_name, username, email")
+    .select("id, full_name, username")
     .eq("id", enrollment.user_id)
     .maybeSingle();
 

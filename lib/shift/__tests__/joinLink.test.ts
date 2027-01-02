@@ -1,5 +1,6 @@
 import {
   isShiftJoinToken,
+  isShiftHighPath,
   isShiftPath,
   newShiftJoinToken,
   shiftJoinPath,
@@ -44,4 +45,15 @@ describe("isShiftPath", () => {
       expect(isShiftPath(path)).toBe(false);
     }
   });
+});
+
+it.each([
+  ["/shift-high", true],
+  ["/shift-high/team/join/abc", true],
+  ["/shift-high?x=1", true],
+  ["/shift-higher", false],
+  ["/shift", false],
+  ["/whiteboard", false],
+])("isShiftHighPath(%s) is %s", (path, expected) => {
+  expect(isShiftHighPath(path)).toBe(expected);
 });

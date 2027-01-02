@@ -1,5 +1,6 @@
 "use server";
 
+import { discordForMessage } from "@/lib/supabase/profile-contacts";
 import { createClient } from "@/utils/supabase/server";
 
 import { revalidatePath } from "next/cache";
@@ -322,11 +323,7 @@ export async function createTask(formData: FormData) {
                 .eq("id", projectId)
                 .single();
 
-            const { data: assignedUser } = await supabase
-                .from("profiles")
-                .select("discord_uid, full_name")
-                .eq("id", assignedTo)
-                .single();
+            const assigneeDiscord = await discordForMessage(assignedTo);
 
             const { data: assignedByUser } = await supabase
                 .from("profiles")
@@ -336,18 +333,18 @@ export async function createTask(formData: FormData) {
 
             console.log("[Discord] Task:", goal);
             console.log("[Discord] Project:", project?.name);
-            console.log("[Discord] Assigned user discord_uid:", assignedUser?.discord_uid || "NOT SET");
+            console.log("[Discord] Assigned user has a Discord login:", Boolean(assigneeDiscord));
 
-            if (assignedUser?.discord_uid && project) {
+            if (assigneeDiscord && project) {
                 console.log("[Discord] 📤 Sending new task assignment notification...");
-                await notifyUserTaskAssignment(assignedUser.discord_uid, {
+                await notifyUserTaskAssignment(assigneeDiscord, {
                     taskTitle: goal,
                     projectName: project.name,
                     dueDate: formData.get("scheduledDate") as string || undefined,
                     assignedBy: assignedByUser?.full_name || "Someone",
                 });
             } else {
-                console.log("[Discord] ⚠️ Skipping notification - missing data or discord_uid");
+                console.log("[Discord] ⚠️ Skipping notification - missing data or no Discord login");
             }
         } catch (notifyError) {
             console.error("[Discord] ❌ Failed to send Discord notification for new task assignment:", notifyError);
@@ -407,11 +404,7 @@ export async function updateTask(formData: FormData) {
                 .eq("id", projectId)
                 .single();
 
-            const { data: assignedUser } = await supabase
-                .from("profiles")
-                .select("discord_uid")
-                .eq("id", assignedTo)
-                .single();
+            const assigneeDiscord = await discordForMessage(assignedTo);
 
             const { data: assignedByUser } = await supabase
                 .from("profiles")
@@ -420,10 +413,10 @@ export async function updateTask(formData: FormData) {
                 .single();
 
             console.log("[Discord] Task:", task?.goal);
-            console.log("[Discord] Assigned user discord_uid:", assignedUser?.discord_uid || "NOT SET");
-            if (assignedUser?.discord_uid && task && project) {
+            console.log("[Discord] Assigned user has a Discord login:", Boolean(assigneeDiscord));
+            if (assigneeDiscord && task && project) {
                 console.log("[Discord] 📤 Sending task assignment notification...");
-                await notifyUserTaskAssignment(assignedUser.discord_uid, {
+                await notifyUserTaskAssignment(assigneeDiscord, {
                     taskTitle: task.goal,
                     projectName: project.name,
                     dueDate: task.due_date || undefined,

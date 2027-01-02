@@ -31,6 +31,11 @@ export function isShiftPath(path: string): boolean {
   return path === "/shift" || path.startsWith("/shift/") || path.startsWith("/shift?");
 }
 
+/** SHIFT High and everything under it. */
+export function isShiftHighPath(path: string): boolean {
+  return /^\/shift-high(?:[/?]|$)/.test(path);
+}
+
 /** The token when `path` is exactly a join link, else null. */
 export function tokenFromShiftJoinPath(path: string): string | null {
   if (!path.startsWith(SHIFT_JOIN_PREFIX)) return null;

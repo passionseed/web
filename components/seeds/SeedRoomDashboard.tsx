@@ -362,7 +362,13 @@ export function SeedRoomDashboard({
           </TabsContent>
 
           <TabsContent value="grading" className="space-y-4">
-            <SeedRoomGrading roomId={room.id} mapId={seed.map_id} />
+            <SeedRoomGrading
+              roomId={room.id}
+              mapId={seed.map_id}
+              emails={Object.fromEntries(
+                initialMembers.map((member: any) => [member.user_id, member.profiles?.email ?? ""])
+              )}
+            />
           </TabsContent>
 
           <TabsContent value="overview" className="space-y-4">

@@ -1,3 +1,4 @@
+import { profileEmails } from "@/lib/supabase/profile-contacts";
 import { createClient } from "@/utils/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import {
@@ -189,9 +190,10 @@ export default async function AdminRadarPage({
     intentUserIds.length > 0
       ? await supabase
           .from("profiles")
-          .select("id, email, full_name, username")
+          .select("id, full_name, username")
           .in("id", intentUserIds)
       : { data: [], error: null };
+  const emails = await profileEmails(intentUserIds);
 
   const totalViews =
     totals?.total_views ??
@@ -553,7 +555,7 @@ export default async function AdminRadarPage({
                               {profile?.full_name || profile?.username || "Unknown"}
                             </div>
                             <div className="text-xs text-muted-foreground">
-                              {profile?.email || intent.user_id}
+                              {emails.get(intent.user_id) || intent.user_id}
                             </div>
                           </div>
                         ) : (

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
 import { extractDiscordIdentity } from "@/lib/projectseed/discord";
 import { PSEED_ACTIVE_COHORT_SLUG } from "@/lib/projectseed/hub";
@@ -122,7 +123,7 @@ export async function syncDiscordLink(): Promise<PseedActionResult> {
 
   // profiles.discord_id is the pre-existing, app-wide field. Keeping it in step
   // means anything outside ProjectSeed that already reads it keeps working.
-  await supabase
+  await createAdminClient()
     .from("profiles")
     .update({ discord_id: identity.userId })
     .eq("id", user.id);
@@ -160,7 +161,7 @@ export async function unlinkDiscord(): Promise<PseedActionResult> {
     return fail("ยกเลิกการเชื่อมบัญชีไม่สำเร็จ");
   }
 
-  await supabase.from("profiles").update({ discord_id: null }).eq("id", user.id);
+  await createAdminClient().from("profiles").update({ discord_id: null }).eq("id", user.id);
 
   revalidatePath(HUB_PATH);
   return { ok: true };

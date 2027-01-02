@@ -63,7 +63,6 @@ interface Student {
   user_id: string;
   full_name: string | null;
   username: string | null;
-  email: string;
 }
 
 interface GroupData {
@@ -847,7 +846,7 @@ export function GroupManagementModal({
                             className="flex items-center justify-between p-2 bg-yellow-50 border border-yellow-200 rounded"
                           >
                             <span className="text-sm text-yellow-800">
-                              {student.full_name || student.username || student.email}
+                              {student.full_name || student.username || "Unknown"}
                             </span>
                             <div className="flex gap-1">
                               {groups.length <= 7 ? (
@@ -952,9 +951,9 @@ export function GroupManagementModal({
                             <span className="font-medium">
                               {student.full_name || student.username || "Unknown"}
                             </span>
-                            <span className="text-sm text-muted-foreground ml-2">
-                              ({student.email})
-                            </span>
+                            {student.full_name && student.username && (
+                              <span className="text-sm text-muted-foreground ml-2">({student.username})</span>
+                            )}
                           </div>
                           {isAssigned && assignedGroup && (
                             <Badge variant="default">

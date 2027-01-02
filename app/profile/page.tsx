@@ -21,7 +21,6 @@ interface UserProfile {
   username: string
   avatar_url: string | null
   date_of_birth: string | null
-  discord_uid: string | null
   education_level: 'high_school' | 'university' | 'unaffiliated' | null
   created_at: string | null
   updated_at: string | null
@@ -96,7 +95,6 @@ export default function ProfilePage() {
   const [fullName, setFullName] = useState('')
   const [username, setUsername] = useState('')
   const [dateOfBirth, setDateOfBirth] = useState('')
-  const [discordId, setDiscordId] = useState('')
   const [educationLevel, setEducationLevel] = useState<'high_school' | 'university' | 'unaffiliated'>('high_school')
 
   useEffect(() => {
@@ -131,7 +129,6 @@ export default function ProfilePage() {
       setFullName(newProfile.full_name || '')
       setUsername(newProfile.username || '')
       setDateOfBirth(newProfile.date_of_birth || '')
-      setDiscordId(newProfile.discord_uid || '')
       setEducationLevel(newProfile.education_level || 'high_school')
       toast.success('Profile created successfully')
       return newProfile as UserProfile
@@ -195,7 +192,6 @@ export default function ProfilePage() {
       setFullName(nextProfile.full_name || '')
       setUsername(nextProfile.username || '')
       setDateOfBirth(nextProfile.date_of_birth || '')
-      setDiscordId(nextProfile.discord_uid || '')
       setEducationLevel(nextProfile.education_level || 'high_school')
 
       await fetchDashboard()
@@ -265,7 +261,6 @@ export default function ProfilePage() {
           full_name: fullName || null,
           username,
           date_of_birth: nextDateOfBirth,
-          discord_uid: discordId || null,
           education_level: educationLevel,
           updated_at: nextUpdatedAt,
         })
@@ -282,7 +277,6 @@ export default function ProfilePage() {
               full_name: fullName || null,
               username,
               date_of_birth: nextDateOfBirth,
-              discord_uid: discordId || null,
               education_level: educationLevel,
               updated_at: nextUpdatedAt,
             }
@@ -307,7 +301,6 @@ export default function ProfilePage() {
     setFullName(profile.full_name || '')
     setUsername(profile.username || '')
     setDateOfBirth(profile.date_of_birth || '')
-    setDiscordId(profile.discord_uid || '')
     setEducationLevel(profile.education_level || 'high_school')
     setIsEditing(false)
   }
@@ -405,16 +398,6 @@ export default function ProfilePage() {
                 <option value="university">University</option>
                 <option value="unaffiliated">Unaffiliated</option>
               </select>
-            </div>
-            <div>
-              <label htmlFor="discord" className={styles.label}>Discord User ID</label>
-              <input
-                id="discord"
-                value={discordId}
-                onChange={(e) => setDiscordId(e.target.value)}
-                placeholder="e.g. username#0000"
-                className={styles.input}
-              />
             </div>
           </div>
           <div className={`${styles.actions} mt-6`}>

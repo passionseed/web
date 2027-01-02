@@ -5,18 +5,11 @@ import { requireAdmin } from "@/lib/admin/requireAdmin";
 import { isGuildMember, shiftHighRoles } from "@/lib/discord/shiftHighAdmin";
 import { DEFAULT_ADMIN_USERS_QUERY, listAdminUsers, userDisplayName } from "@/lib/supabase/admin-users";
 import { countUnpaid, enrollmentsFor } from "@/lib/supabase/shift-high-enrollments";
+import { loginAccounts } from "@/lib/supabase/profile-contacts";
 import { listTeams, teamForUser } from "@/lib/supabase/shift-high-teams";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
 export const dynamic = "force-dynamic";
-
-/** The Discord account on a login: the Discord sign-in, else the id saved on the profile. */
-async function discordOf(db: ReturnType<typeof createServiceRoleClient>, userId: string, saved: string | null) {
-  const { data } = await db.auth.admin.getUserById(userId);
-  const identity = data?.user?.identities?.find((i) => i.provider === "discord");
-  const fromLogin = (identity?.identity_data?.provider_id as string | undefined) ?? identity?.id ?? null;
-  return { id: fromLogin ?? (saved && /^\d{15,22}$/.test(saved) ? saved : null), fromLogin: Boolean(fromLogin) };
-}
 
 /**
  * SHIFT High students for orientation (PS-343): find a student by the email they signed up with
@@ -34,23 +27,25 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
     shiftHighRoles().catch(() => ({ cohort: null, teams: [] })),
   ]);
   const users = found?.users ?? [];
-  const [statuses, unpaid] = await Promise.all([
+  const [logins, statuses, unpaid] = await Promise.all([
+    loginAccounts(users.map((u) => u.id)),
     enrollmentsFor(db, users.map((u) => u.id)).catch(() => new Map()),
     countUnpaid(db).catch(() => null),
   ]);
   const rows: StudentRowData[] = await Promise.all(
     users.map(async (u) => {
-      const [discord, team] = await Promise.all([
-        discordOf(db, u.id, u.discord_uid).catch(() => ({ id: null, fromLogin: false })),
+      const login = logins.get(u.id) ?? { email: null, discordId: null };
+      const [inServer, team] = await Promise.all([
+        login.discordId ? isGuildMember(login.discordId).catch(() => null) : null,
         teamForUser(db, u.id).catch(() => null),
       ]);
-      const inServer = discord.id ? await isGuildMember(discord.id).catch(() => null) : null;
       return {
         id: u.id,
-        email: u.email,
+        email: login.email,
+        otherEmail: u.email && u.email.toLowerCase() !== login.email?.toLowerCase() ? u.email : null,
         name: userDisplayName(u),
-        discordId: discord.id,
-        discordFromLogin: discord.fromLogin,
+        hasDiscord: Boolean(login.discordId),
+        savedDiscord: !login.discordId && Boolean(u.discord_uid),
         inServer,
         team: team ? { id: team.id, name: team.name } : null,
         status: statuses.get(u.id) ?? null,

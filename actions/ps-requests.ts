@@ -1,5 +1,6 @@
 "use server";
 
+import { discordForMessage, loginAccounts } from "@/lib/supabase/profile-contacts";
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
 import { notifyUserNewRequest, notifyUserTaskAssignment, notifyUserRequestAssignment, notifyRequesterRequestAccepted } from "@/lib/discord-notify";
@@ -31,8 +32,8 @@ export interface PSRequest {
     // Joined fields
     requesting_project?: { id: string; name: string; type: string };
     receiving_project?: { id: string; name: string; type: string };
-    assigned_user?: { id: string; full_name: string; email: string; username: string };
-    creator?: { id: string; full_name: string; email: string; username: string };
+    assigned_user?: { id: string; full_name: string; username: string };
+    creator?: { id: string; full_name: string; username: string };
 }
 
 /**
@@ -97,19 +98,15 @@ export async function createRequest(formData: FormData) {
         if (members && members.length > 0 && receivingProject && requestingProject) {
             // Fetch profiles for all members
             const userIds = members.map(m => m.user_id);
-            const { data: profiles } = await supabase
-                .from("profiles")
-                .select("id, discord_uid, full_name, username")
-                .in("id", userIds);
+            const accounts = await loginAccounts(userIds);
 
-            // Send notifications to users with discord_uid
+            // Send notifications to members who signed in with Discord
             for (const member of members) {
                 try {
-                    const profile = profiles?.find(p => p.id === member.user_id);
-                    const discordUid = profile?.discord_uid;
+                    const discordUid = accounts.get(member.user_id)?.discordId;
 
                     if (discordUid) {
-                        console.log(`[Discord] 📥 Sending ${requestData.priority} priority notification to ${profile?.full_name}`);
+                        console.log(`[Discord] 📥 Sending ${requestData.priority} priority notification`);
                         await notifyUserNewRequest(discordUid, {
                             requestTitle: requestData.title,
                             description: requestData.description,
@@ -187,7 +184,7 @@ export async function getProjectRequests(
 
     const { data: users } = await supabase
         .from("profiles")
-        .select("id, full_name, email, username")
+        .select("id, full_name, username")
         .in("id", userIds);
 
     // Combine the data
@@ -230,7 +227,7 @@ export async function getRequestById(requestId: string) {
             .in("id", [data.requesting_project_id, data.receiving_project_id]),
         supabase
             .from("profiles")
-            .select("id, full_name, email, username")
+            .select("id, full_name, username")
             .in(
                 "id",
                 [data.created_by, data.assigned_to].filter(Boolean) as string[]
@@ -301,11 +298,7 @@ export async function acceptRequest(
     if (assignedTo) {
         console.log("[Discord] 📌 Starting request assignment notification for assignedTo:", assignedTo);
         try {
-            const { data: assignedUser } = await supabase
-                .from("profiles")
-                .select("discord_uid, full_name")
-                .eq("id", assignedTo)
-                .single();
+            const assigneeDiscord = await discordForMessage(assignedTo);
 
             const { data: requestDetails } = await supabase
                 .from("ps_requests")
@@ -325,8 +318,8 @@ export async function acceptRequest(
                 .eq("id", user.id)
                 .single();
 
-            if (assignedUser?.discord_uid && requestDetails && project) {
-                await notifyUserRequestAssignment(assignedUser.discord_uid, {
+            if (assigneeDiscord && requestDetails && project) {
+                await notifyUserRequestAssignment(assigneeDiscord, {
                     requestTitle: requestDetails.title,
                     projectName: project.name,
                     dateNeeded: requestDetails.date_needed,
@@ -352,11 +345,7 @@ export async function acceptRequest(
                 .single();
 
             if (requestDetails && requestDetails.created_by) {
-                const { data: creator } = await supabase
-                    .from("profiles")
-                    .select("discord_uid, full_name, username")
-                    .eq("id", requestDetails.created_by)
-                    .single();
+                const creatorDiscord = await discordForMessage(requestDetails.created_by);
 
                 const { data: project } = await supabase
                     .from("ps_projects")
@@ -370,16 +359,16 @@ export async function acceptRequest(
                     .eq("id", user.id)
                     .single();
 
-                if (creator?.discord_uid && project) {
-                    await notifyRequesterRequestAccepted(creator.discord_uid, {
+                if (creatorDiscord && project) {
+                    await notifyRequesterRequestAccepted(creatorDiscord, {
                         requestTitle: requestDetails.title,
                         acceptedByProject: project.name,
                         acceptedByUser: acceptedByUser?.username || acceptedByUser?.full_name || "Someone",
                         dateNeeded: requestDetails.date_needed
                     });
-                    console.log("[Discord] ✅ Notification sent to requester:", creator.full_name);
+                    console.log("[Discord] ✅ Notification sent to requester");
                 } else {
-                    console.log("[Discord] ⚠️ Skipping requester notification - missing data or discord_uid");
+                    console.log("[Discord] ⚠️ Skipping requester notification - missing data or no Discord login");
                 }
             } else {
                 console.log("[Discord] ⚠️ Could not find request details or creator");
@@ -532,7 +521,7 @@ export async function getCalendarRequests(
         userIds.length > 0
             ? await supabase
                 .from("profiles")
-                .select("id, full_name, email, username")
+                .select("id, full_name, username")
                 .in("id", userIds)
             : { data: [] };
 
@@ -673,7 +662,7 @@ export async function getUserAssignedRequests(): Promise<PSRequest[]> {
 
     const { data: users } = await supabase
         .from("profiles")
-        .select("id, full_name, email")
+        .select("id, full_name, username")
         .in("id", userIds);
 
     // Enrich requests with project and user data

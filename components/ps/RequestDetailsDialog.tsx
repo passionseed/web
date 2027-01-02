@@ -192,7 +192,7 @@ export function RequestDetailsDialog({
                                 <div>
                                     <div className="text-sm font-medium">Requested By</div>
                                     <div className="text-sm text-muted-foreground">
-                                        {request.creator?.username || request.creator?.full_name || request.creator?.email}
+                                        {request.creator?.username || request.creator?.full_name || "Unknown"}
                                     </div>
                                 </div>
                             </div>

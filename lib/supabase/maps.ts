@@ -752,11 +752,11 @@ export const createMap = async (
   // Step 2: Verify user profile exists in profiles table
   console.log("👤 Step 2: Verifying user profile...");
   console.log(
-    "🔍 DEBUG: Selecting correct columns: id, email, full_name, username"
+    "🔍 DEBUG: Selecting correct columns: id, full_name, username"
   );
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("id, email, full_name, username")
+    .select("id, full_name, username")
     .eq("id", user.id)
     .single();
 
@@ -785,7 +785,6 @@ export const createMap = async (
 
   console.log("✅ Profile verified successfully:", {
     id: profile.id,
-    email: profile.email,
     full_name: profile.full_name,
     username: profile.username,
   });
@@ -2724,7 +2723,6 @@ export const getAllPersonalJourneyMapsAdmin = async (): Promise<LearningMap[]> =
       *,
       profiles!learning_maps_creator_id_fkey (
         id,
-        email,
         full_name,
         username
       )
