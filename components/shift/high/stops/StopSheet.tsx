@@ -92,7 +92,7 @@ function Minds({ stop, work }: { stop: number; work: Work }) {
 }
 
 /** The two checks as boxes the team ticks for itself. Sending work never ticks them. Kept while the sheet is open only: this page saves nothing. */
-function TwoChecks({ stop }: { stop: Stop }) {
+export function TwoChecks({ stop }: { stop: Stop }) {
   const [done, setDone] = useState(() => stop.checks.map(() => false));
   const toggle = (i: number) => setDone(done.map((on, k) => (k === i ? !on : on)));
   return (

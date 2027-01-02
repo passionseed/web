@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 
 import { NoBoardAccess } from "@/components/whiteboard/NoBoardAccess";
 import { WhiteboardRoom } from "@/components/whiteboard/WhiteboardRoom";
+import { STOPS } from "@/lib/content/shift-high/stops";
+import { stopTrialOn, TRIAL_STOP } from "@/lib/shift-high/stopTrial";
 import { ELEMENT_ID } from "@/lib/shift-island/canvas-link";
 import { boardTeamFor } from "@/lib/supabase/shift-high-teams";
 import { getViewer, openBoard } from "@/lib/supabase/whiteboards";
@@ -53,6 +55,7 @@ export default async function WhiteboardPage({
       templateId={typeof template === "string" ? template : null}
       focusId={focusId}
       team={team}
+      stop={team && stopTrialOn() ? { n: TRIAL_STOP, question: STOPS[TRIAL_STOP - 1].question, back: "/shift-high/stop-trial" } : null}
     />
   );
 }
