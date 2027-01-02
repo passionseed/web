@@ -94,7 +94,7 @@ export function ConsentDialog({ feature, needs, onSettled }: {
             <BirthDateField value={birthDate} onChange={setBirthDate} error={birthDateError} language="th" />
           )}
           {asksGuardian && (
-            <GuardianFields value={guardian} onChange={setGuardian} errors={tried ? missing : {}} language="th" />
+            <GuardianFields value={guardian} onChange={setGuardian} errors={tried ? missing : {}} language="th" sayWhy={!needs.birthDate} />
           )}
           {error && (
             <p role="alert" className={tool.error}>
