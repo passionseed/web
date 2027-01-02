@@ -6,54 +6,12 @@ import {
   isProfileComplete,
   PROFILE_COMPLETION_SELECT,
 } from '@/lib/profile-completion'
-import { isShiftPath } from '@/lib/shift/joinLink'
+import { skipsOnboarding } from '@/lib/onboarding/skipsOnboarding'
+import { routingPathname } from '@/lib/routing/routing-path'
 import { hasHackathonRegistration } from '@/lib/hackathon/elemental/onboardExempt'
 import { isPublicRoute } from './public-routes'
 
-function shouldSkipOnboardGate(pathname: string): boolean {
-  return (
-    pathname === '/onboard' ||
-    pathname.startsWith('/onboard/') ||
-    pathname.startsWith('/auth/') ||
-    // SHIFT applicants never do the full onboard, so no /shift page may
-    // bounce them (or a friend applying on the same phone) to /onboard. This
-    // also covers the school proposal forwarded to teachers and parents who
-    // may hold a half-finished account.
-    isShiftPath(pathname) ||
-    // Career Radar is public, and its links carry utm tags the page reads in
-    // the browser: a bounce to /onboard would drop them. /r/ short links
-    // return early in proxy.ts; they are listed here too as a second guard.
-    pathname === '/radar' ||
-    pathname.startsWith('/radar/') ||
-    pathname.startsWith('/r/') ||
-    pathname.startsWith('/api/') ||
-    pathname.startsWith('/_next/') ||
-    // Hackathon participants come in through their sign-up page and Discord,
-    // not the PassionSeed onboard. This also covers main's isHackathonPath
-    // (lib/hackathon/elemental/discordLink.ts), with a dot-segment guard.
-    isBoardOrHackathonPath(pathname)
-  )
-}
-
-/**
- * Whiteboards and hackathon pages, including share and join links. Students
- * arrive here from a Discord or chat link, often with a fresh account and no
- * profile row; a bounce to /onboard drops the link they came for. Pages under
- * these prefixes check access themselves (board membership, hackathon
- * session), so the onboard gate only got in the way. This also stops the
- * bounce for SHIFT students opening a whiteboard, and for SHIFT High alumni
- * (who signed up through SHIFT and never onboarded) opening a team invite link
- * or the map: /shift-high pages check sign-in themselves (PS-343).
- *
- * Matches the decoded routing path (see routingPathname) and refuses dot
- * segments, so an escaped look-alike such as /whiteboard/%2e%2e/dashboard
- * still meets the gate. /hackathon-old is a different prefix and stays gated.
- */
-function isBoardOrHackathonPath(pathname: string): boolean {
-  const path = routingPathname(pathname)
-  if (!/^\/(?:whiteboard|hackathon|shift-high)(?:\/|$)/.test(path)) return false
-  return !path.split('/').some((segment) => segment === '.' || segment === '..')
-}
+export { routingPathname }
 
 function copySessionCookies(
   from: NextResponse,
@@ -114,41 +72,6 @@ async function hasStaffRole(
   } catch {
     return false
   }
-}
-
-/** decodeURIComponent that keeps any escape it cannot decode, instead of throwing. */
-function decodeLeniently(path: string): string {
-  try {
-    return decodeURIComponent(path)
-  } catch {
-    // One bad escape (e.g. "%zz") must not hide the rest of the path.
-    return path.replace(/%[0-9a-f]{2}/gi, (escape) => {
-      try {
-        return decodeURIComponent(escape)
-      } catch {
-        return escape
-      }
-    })
-  }
-}
-
-/**
- * The path as Next's router matches it. Next decodes percent-escapes before
- * it picks a route, so /%61dmin/users and /admin%2Fusers both render
- * app/admin/users, while request.nextUrl.pathname keeps the escapes. Route
- * checks that guard something (the admin gate, the admin no-store rule) must
- * use this. Decoding repeats (at most three passes) and repeated slashes
- * collapse: either can only make a path look more like a guarded one, so the
- * checks fail closed.
- */
-export function routingPathname(pathname: string): string {
-  let path = pathname
-  for (let pass = 0; pass < 3; pass += 1) {
-    const decoded = decodeLeniently(path)
-    if (decoded === path) break
-    path = decoded
-  }
-  return path.replace(/\/{2,}/g, '/')
 }
 
 /** The path escaped so it can travel in a header; "/" if it cannot be escaped at all. */
@@ -311,7 +234,7 @@ export async function updateSession(request: NextRequest) {
   if (
     user &&
     !isAnonymousUser(user) &&
-    !shouldSkipOnboardGate(pathname) &&
+    !skipsOnboarding(pathname) &&
     request.cookies.get(ONBOARDED_COOKIE)?.value !== user.id
   ) {
     if (await needsOnboard(supabase, user.id)) {
