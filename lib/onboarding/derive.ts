@@ -2,8 +2,19 @@ import type {
   CollectedData,
   ConversionPriority,
   NextAction,
+  Stage,
   UserType,
 } from '@/types/onboarding';
+import { type Grade, SCHOOL_YEAR_STARTS } from '@/lib/tcas/year';
+
+/**
+ * Onboarding asks the grade, not the stage (PS-378), and the rest still runs on the stage:
+ * ม.6 is applying all year, and deciding from January until the school year ends.
+ */
+export function stageFromGrade(grade: Grade, today: string): Stage {
+  if (grade === 'm6') return today.slice(5) < SCHOOL_YEAR_STARTS ? 'urgent' : 'applying_soon';
+  return grade === 'm5' ? 'choosing' : 'exploring';
+}
 
 interface DeriveInputs {
   stage: CollectedData['stage'];

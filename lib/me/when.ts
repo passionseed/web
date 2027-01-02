@@ -13,6 +13,14 @@ export function ago(iso: string, now: Date): string {
   return days < 14 ? `${days} วันก่อน` : formatThaiDate(day, false);
 }
 
+/** "14–20 ม.ค.", "30 ม.ค.–1 ก.พ.", "13 ก.พ." for one day, "13 มี.ค. เป็นต้นไป" when no last day is set. */
+export function dateRange(start: string, end: string | null): string {
+  if (end === null) return `${formatThaiDate(start, false)} เป็นต้นไป`;
+  if (start === end) return formatThaiDate(end, false);
+  const from = start.slice(0, 7) === end.slice(0, 7) ? String(Number(start.slice(8))) : formatThaiDate(start, false);
+  return `${from}–${formatThaiDate(end, false)}`;
+}
+
 /** "จ. 4 ม.ค. 19:00 น.": SHIFT High's next session, or null when none is left or known. */
 export function nextHighSession(now: Date): string | null {
   const days = buildCalendar()?.flatMap((week) => week.days) ?? [];

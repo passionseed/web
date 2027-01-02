@@ -29,8 +29,8 @@ function getDirectionCopy(data: CollectedData, isEn: boolean): string {
 function getSituationCopy(data: CollectedData, isEn: boolean): string {
   if (data.stage === "urgent") {
     return isEn
-      ? "Time is tight. Decisions are coming soon."
-      : "เวลากระชั้น คุณใกล้ต้องตัดสินใจแล้ว";
+      ? "Your decisions are coming up soon."
+      : "คุณใกล้ถึงช่วงที่ต้องตัดสินใจแล้ว";
   }
   if (data.stage === "applying_soon") {
     return isEn

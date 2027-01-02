@@ -15,6 +15,7 @@ jest.mock("next/navigation", () => ({
   }),
 }));
 jest.mock("@/app/shift-high/team/actions", () => ({}));
+jest.mock("@/app/me/actions", () => ({ saveGrade: jest.fn() }));
 jest.mock("next/font/google", () => new Proxy({}, { get: () => () => ({ variable: "font" }) }));
 
 const getUser = jest.fn();
@@ -46,7 +47,13 @@ const TEAM: TeamFacts = {
 
 const factsAre = (facts: object) => (loadMeFacts as jest.Mock).mockResolvedValue({ ...NO_FACTS, ...facts });
 
+// The page reads the clock: SHIFT[4] takes sign-ups on the first day and no longer on the second.
+const SIGNUP_OPEN = new Date("2027-01-05T12:00:00+07:00");
+const SIGNUP_CLOSED = new Date("2027-01-12T12:00:00+07:00");
+afterEach(() => jest.useRealTimers());
+
 beforeEach(() => {
+  jest.useFakeTimers({ now: SIGNUP_CLOSED });
   getUser.mockResolvedValue({ data: { user: { id: "user-a", email: "a@example.com" } } });
   factsAre({ high: TEAM });
   (loadFeaturedRadars as jest.Mock).mockResolvedValue([cyber]);
@@ -69,15 +76,47 @@ test("a student sees the team, this week's one thing and the board to do it on",
   expect(screen.queryByText("ของของคุณ")).not.toBeInTheDocument();
 });
 
-test("with no program: one career to start with, the others below, and which account this is", async () => {
+test("after sign-up closes, with no program: one career to start with, the others below, and which account this is", async () => {
   factsAre({});
   (loadFeaturedRadars as jest.Mock).mockResolvedValue([cyber, { ...cyber, slug: "b", nameTh: "อาชีพสอง", href: "/radar/b" }]);
   render(await PortalPage());
 
-  expect(screen.getByRole("heading", { level: 1, name: cyber.nameTh })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 2, name: cyber.nameTh })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "เล่นด่านแรก" })).toHaveAttribute("href", cyber.href);
   expect(screen.getByRole("link", { name: /อาชีพสอง/ })).toHaveAttribute("href", "/radar/b");
   expect(screen.getByText(/a@example\.com/)).toBeInTheDocument();
+});
+
+test("while a round is open, with no program: the grade, then SHIFT, then careers", async () => {
+  jest.setSystemTime(SIGNUP_OPEN);
+  factsAre({});
+  render(await PortalPage());
+
+  expect(screen.getByRole("heading", { level: 1, name: "ตอนนี้อยู่ชั้นไหน" })).toBeInTheDocument();
+  expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual([
+    "ตอนนี้อยู่ชั้นไหน",
+    "SHIFT[4] ทำโปรเจกต์จริงให้เสร็จใน 4 วัน",
+    "ลองอาชีพที่สนใจ ฟรี",
+    "อย่างอื่นที่ใช้ได้เลย",
+  ]);
+  expect(screen.getByRole("link", { name: "สมัคร SHIFT[4]" })).toHaveAttribute("href", "/shift/apply?round=4&utm_source=me-home");
+  expect(screen.getAllByRole("link", { name: /SHIFT High/ })).toHaveLength(1);
+});
+
+test("ม.6 sees the dates with their sources and the warning that faculties close earlier, until the last one closes", async () => {
+  factsAre({ tcasYear: 70 });
+  const { unmount } = render(await PortalPage());
+  expect(screen.getByRole("link", { name: "สจล." })).toHaveAttribute("href", expect.stringContaining("reg.kmitl.ac.th"));
+  expect(screen.getByText(/แต่ละคณะอาจปิดก่อน/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /mytcas\.com/ })).toHaveAttribute("href", "https://www.mytcas.com/");
+  expect(screen.queryByText(/SHIFT\[4\]/)).not.toBeInTheDocument();
+  unmount();
+
+  jest.setSystemTime(new Date("2027-02-16T00:00:00+07:00"));
+  render(await PortalPage());
+  expect(screen.queryByText("วันรับสมัครรอบ 1 Portfolio")).not.toBeInTheDocument();
+  expect(screen.queryByText(/แต่ละคณะอาจปิดก่อน/)).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /mytcas\.com/ })).not.toBeInTheDocument();
 });
 
 test("with no program and no career to show, making a plan leads", async () => {

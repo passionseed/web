@@ -408,8 +408,8 @@ export function getEffectiveCohort(round?: number | string | null): ShiftCohort 
 }
 
 /** Cohorts open for application today in Bangkok. */
-export function getOpenCohorts(): ShiftCohort[] {
-  return SHIFT_COHORTS.filter((c) => cohortStatus(c) === "open");
+export function getOpenCohorts(today: string = bangkokToday()): ShiftCohort[] {
+  return SHIFT_COHORTS.filter((c) => cohortStatus(c, today) === "open");
 }
 
 /** Cohorts available for browsing (open or upcoming, not completed). */

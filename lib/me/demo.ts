@@ -2,6 +2,7 @@ import type { MyPathSummary } from "@/components/my-path/MyPathSummaryCard";
 import { buildMissionPlan } from "@/lib/my-path/mission-plan";
 import type { FeaturedRadar } from "@/lib/radar/featured";
 import type { Submission, Team } from "@/lib/shift-high/teams";
+import type { Grade } from "@/lib/tcas/year";
 
 import type { TeamFacts } from "./high";
 import type { MentorFacts } from "./mentor";
@@ -16,6 +17,10 @@ export const DEMO_STOP = "#demo-note";
 const TODAY = "2026-12-22T12:00:00+07:00";
 /** A week into the round, so there is something to say. */
 const IN_ROUND = "2027-01-12T17:00:00+07:00";
+
+/** While SHIFT[4] takes sign-ups, and the day after it stops. */
+const SIGNUP_OPEN = "2027-01-05T17:00:00+07:00";
+const SIGNUP_CLOSED = "2027-01-12T17:00:00+07:00";
 
 const PEOPLE: Person[] = ["เอ", "บี", "ซี"].map((name) => ({ id: name, name, avatarUrl: null }));
 
@@ -153,9 +158,28 @@ export const ME_DEMO_CASES = {
   elemental: { label: "ระหว่างแฮกกาธอน", facts: { elemental: true }, now: "2026-12-08T12:00:00+07:00" },
   "hackathon-mentor": { label: "mentor แฮกกาธอน", facts: { hackathonMentor: true } },
   error: { label: "เปิดข้อมูลไม่ได้", facts: { incomplete: true } },
+  "no-grade": { label: "ยังไม่รู้ชั้น", now: SIGNUP_OPEN },
+  m4: { label: "ม.4", facts: { tcasYear: 72 }, now: SIGNUP_OPEN },
+  m5: { label: "ม.5", facts: { tcasYear: 71 }, now: SIGNUP_OPEN },
+  m6: { label: "ม.6", facts: { tcasYear: 70 }, now: SIGNUP_OPEN },
+  "other-grade": { label: "ชั้นอื่นๆ", facts: { tcasYear: "other" }, now: SIGNUP_OPEN },
+  "shift-january": {
+    label: "อยู่ใน SHIFT มกราแล้ว",
+    facts: { shift: [{ cohort: "SHIFT[4]", joinToken: "demo", confirmed: true }], tcasYear: 70 },
+    now: SIGNUP_OPEN,
+  },
+  "signup-closed": { label: "ม.6 หลังปิดรับ SHIFT", facts: { tcasYear: 70 }, now: SIGNUP_CLOSED },
 } satisfies Record<string, DemoCase>;
 
 export type MeDemoKey = keyof typeof ME_DEMO_CASES;
+
+/** Where each grade leads on the demo page, which never saves one. */
+export const DEMO_GRADES: Record<Grade, string> = {
+  m4: "/me/demo?case=m4",
+  m5: "/me/demo?case=m5",
+  m6: "/me/demo?case=m6",
+  other: "/me/demo?case=other-grade",
+};
 
 export type MeDemo = { view: MeView; plan: MyPathSummary | null; radars: FeaturedRadar[] };
 

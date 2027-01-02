@@ -128,6 +128,17 @@ test("SHIFT seats come from applications and from the alumni page", async () => 
   ]);
 });
 
+test("the TCAS year is their own answer, else the SHIFT application's", async () => {
+  const applied = [{ cohort: "SHIFT[3]", status: "new", paid_at: null, join_token: null, grade: "m5", created_at: "2026-11-01T10:00:00+07:00" }];
+  (createServiceRoleClient as jest.Mock).mockReturnValue(client({ shift_applications: { data: applied } }));
+  expect((await load()).tcasYear).toBe(71);
+  const chosen = { ...user, user_metadata: { tcas_year: 72 } } as unknown as User;
+  expect((await loadMeFacts(chosen, client({}), NOW)).tcasYear).toBe(72);
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  expect((await loadMeFacts(chosen, client({}), NOW)).tcasYear).toBe(72);
+  expect((await load()).tcasYear).toBeNull();
+});
+
 describe("what a hackathon student keeps", () => {
   const handIn = { id: "h", project_name: "P", problem_th: "why", description: "d", cover_image_url: null, prototype_url: "https://p.example/", is_published: true };
   beforeEach(() => (homePayTokenFor as jest.Mock).mockResolvedValue("token"));

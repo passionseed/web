@@ -16,6 +16,7 @@ import { getAlumniMember } from "@/lib/supabase/shift-alumni-members";
 import { enrollmentsFor } from "@/lib/supabase/shift-high-enrollments";
 import { listSubmissions, teamForUser, teamShipSeed } from "@/lib/supabase/shift-high-teams";
 import { listBoards, profilesById } from "@/lib/supabase/whiteboards";
+import { type AppliedGrade, knownTcasYear, savedTcasYear } from "@/lib/tcas/year";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
 import type { TeamFacts } from "./high";
@@ -57,7 +58,9 @@ export async function loadMeFacts(user: User, session: SupabaseClient, now: Date
   };
 
   const rolesRead = attempt("roles", () => rolesOf(session, user.id), []);
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return { ...NO_FACTS, roles: await rolesRead, incomplete: true };
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return { ...NO_FACTS, roles: await rolesRead, tcasYear: savedTcasYear(user.user_metadata), incomplete: true };
+  }
 
   const db = createServiceRoleClient();
   const mentorRead = rolesRead.then((roles) => (roles.some(isMentorRole) ? attempt("review queue", () => mentorFacts(db), null) : null));
@@ -67,7 +70,7 @@ export async function loadMeFacts(user: User, session: SupabaseClient, now: Date
     mentorRead,
     attempt("shift high team", () => teamForUser(db, user.id), null),
     attempt("shift high enrolment", async () => (await enrollmentsFor(db, [user.id])).get(user.id) ?? null, null),
-    attempt("shift applications", () => applicationSeats(db, user.id), []),
+    attempt("shift applications", () => applicationsOf(db, user.id), []),
     attempt("shift alumni", () => alumniSeat(user.id), []),
     elementalRead,
     attempt("hackathon mentor", () => isHackathonMentor(db, user.id), false),
@@ -83,7 +86,8 @@ export async function loadMeFacts(user: User, session: SupabaseClient, now: Date
     highEnrolled: enrollment !== null,
     contestWinner: enrollment === "free_contest",
     discord: high || enrollment !== null || mentor ? ROUND_DISCORD_INVITE : null,
-    shift: [...applications, ...alumni],
+    shift: [...applications.map(({ seat }) => seat), ...alumni],
+    tcasYear: knownTcasYear(user.user_metadata, applications.map(({ applied }) => applied)),
     elemental: payToken !== null,
     hackathonMentor,
     mentor,
@@ -175,18 +179,21 @@ async function mentorFacts(db: SupabaseClient): Promise<MentorFacts> {
   };
 }
 
-/** SHIFT applications linked to the account, except declined ones. */
-async function applicationSeats(db: SupabaseClient, userId: string): Promise<ShiftSeat[]> {
+/** SHIFT applications linked to the account, except declined ones: the seat, and the grade they gave. */
+async function applicationsOf(db: SupabaseClient, userId: string): Promise<{ seat: ShiftSeat; applied: AppliedGrade }[]> {
   const { data, error } = await db
     .from("shift_applications")
-    .select("cohort, status, paid_at, join_token")
+    .select("cohort, status, paid_at, join_token, grade, created_at")
     .eq("user_id", userId)
     .neq("status", "declined");
   if (error) throw error;
   return (data ?? []).map((row) => ({
-    cohort: row.cohort as string,
-    joinToken: (row.join_token as string | null) ?? null,
-    confirmed: row.status === "accepted" || Boolean(row.paid_at),
+    seat: {
+      cohort: row.cohort as string,
+      joinToken: (row.join_token as string | null) ?? null,
+      confirmed: row.status === "accepted" || Boolean(row.paid_at),
+    },
+    applied: { grade: row.grade, createdAt: row.created_at as string },
   }));
 }
 

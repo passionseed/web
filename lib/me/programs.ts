@@ -13,9 +13,12 @@ import { stationByN } from "@/lib/content/shift-high";
 import { demoDayOver } from "@/lib/hackathon/elemental/home-phase";
 import { isMentorRole } from "@/lib/shift-high/progress";
 import { shiftJoinPath } from "@/lib/shift/joinLink";
+import type { TcasYear } from "@/lib/tcas/year";
 
 import { highFromTeam, stationHelp, type TeamFacts } from "./high";
 import { type MentorFacts, mentorFromTeams } from "./mentor";
+import { type ShiftOffer, shiftOffer } from "./offer";
+import { type TimeLeft, timeLeft } from "./time";
 import { type Help, type HighHome, type MeLink, type MentorHome, NO_THINGS, type Things } from "./types";
 import { nextHighSession } from "./when";
 
@@ -47,6 +50,8 @@ export type MeFacts = {
   /** Teams and answers, for mentors only. Null when unread. */
   mentor: MentorFacts | null;
   things: Things;
+  /** From their own answer or a SHIFT application. Null when neither says. */
+  tcasYear: TcasYear | null;
   /** At least one lookup failed, so "no program" can't be trusted. */
   incomplete: boolean;
 };
@@ -62,6 +67,7 @@ export const NO_FACTS: MeFacts = {
   hackathonMentor: false,
   mentor: null,
   things: NO_THINGS,
+  tcasYear: null,
   incomplete: false,
 };
 
@@ -86,6 +92,10 @@ export type MeView = {
   things: Things;
   past: MePast[];
   incomplete: boolean;
+  /** Time before TCAS, or the question that tells us. Null for mentors and staff. */
+  time: TimeLeft | null;
+  /** The SHIFT round to sign up for. Null when none is open, or when their own program leads. */
+  offer: ShiftOffer | null;
 };
 
 const ELEMENTAL_HOME = "/hackathon/elemental/home";
@@ -186,7 +196,7 @@ function mentorHome(facts: MeFacts, session: string | null, now: Date): MentorHo
 }
 
 /** Their own team first, then a round running now, then mentoring, then making a team, then what they keep. */
-function leadOf(view: Omit<MeView, "lead">, live: number): MeView["lead"] {
+function leadOf(view: Omit<MeView, "lead" | "offer">, live: number): MeView["lead"] {
   if (view.high) return "high";
   if (live > 0) return "card";
   if (view.mentor) return "mentor";
@@ -202,7 +212,7 @@ export function meView(facts: MeFacts, now: Date): MeView {
   const live = liveCards(facts, seats, now);
   const isMentor = facts.roles.some(isMentorRole);
   const first = stationByN(1);
-  const view: Omit<MeView, "lead"> = {
+  const view: Omit<MeView, "lead" | "offer"> = {
     high: facts.high && highFromTeam(facts.high, session, now),
     mentor: isMentor ? mentorHome(facts, session, now) : null,
     noTeam:
@@ -213,8 +223,12 @@ export function meView(facts: MeFacts, now: Date): MeView {
     things: facts.things,
     past: pastPrograms(facts, seats, now),
     incomplete: facts.incomplete,
+    time: isMentor || facts.hackathonMentor ? null : timeLeft(facts.tcasYear, now),
   };
-  return { ...view, lead: leadOf(view, live.length) };
+  const lead = leadOf(view, live.length);
+  // Someone who already did a SHIFT round isn't sold another one.
+  const invites = lead === "explore" || lead === "unknown" || (lead === "finished" && !view.past.some((p) => getShiftCohortByName(p.key)));
+  return { ...view, lead, offer: invites ? shiftOffer(facts.tcasYear, now) : null };
 }
 
 /** How SHIFT High is named to someone who came through a contest. */

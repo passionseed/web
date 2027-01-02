@@ -12,9 +12,9 @@ export function StartRadar({ radar }: { radar: FeaturedRadar }) {
         <span className={s.bigEmoji} aria-hidden="true">
           {radar.emoji ?? "🧭"}
         </span>
-        <h1 id="me-heading" className={s.title}>
+        <h2 id="me-heading" className={s.title}>
           {radar.nameTh}
-        </h1>
+        </h2>
       </div>
       {radar.taglineTh && <p className={s.lead}>{radar.taglineTh}</p>}
       <p className={s.text}>{radar.playable ? "มีด่านให้เล่น ลองทำงานจริงของอาชีพนี้ได้เลย" : "ดูว่างานจริงในแต่ละวันหน้าตาเป็นยังไง"}</p>
