@@ -46,6 +46,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Buttons may only send what they offer, so nothing typed hides in them.
+    const offered: Array<[unknown, readonly unknown[]]> = [
+      [decision, ["continue_now", "continue_tomorrow", "pause", "quit", "final_reflection"]],
+      [body?.exitReflection?.reasonCategory, [undefined, "boring", "confusing", "stressful", "not_me"]],
+      [body?.exitReflection?.interestChange, [undefined, "more", "less", "same"]],
+      [body?.endReflection?.wouldExploreDeeper, [undefined, "yes", "maybe", "no"]],
+    ];
+    const numbers = [body?.timeSpentMinutes, body?.endReflection?.overallInterest, body?.endReflection?.fitLevel];
+    if (
+      offered.some(([value, options]) => !options.includes(value)) ||
+      numbers.some((value) => value != null && typeof value !== "number")
+    ) {
+      return NextResponse.json({ error: "Unknown answer" }, { status: 400 });
+    }
+
     // Sliders and the next-step buttons are clicks; only written answers ask.
     const written = [
       body?.openResponse,

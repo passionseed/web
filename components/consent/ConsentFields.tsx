@@ -17,13 +17,13 @@ export type GuardianErrors = Partial<Record<keyof GuardianDraft, string>>;
 export const DOB_PROBLEM_COPY: Record<ConsentLanguage, Record<DateOfBirthProblem, string>> = {
   en: {
     invalid: "Please enter a valid date of birth.",
-    too_young: "That date looks too recent. Please check the year of your birth.",
-    too_old: "That date looks too far back. Please check the year of your birth.",
+    too_young: "That year doesn't look right. Did you mix up the Thai (พ.ศ.) and Western (ค.ศ.) year?",
+    too_old: "That year doesn't look right. Did you mix up the Thai (พ.ศ.) and Western (ค.ศ.) year?",
   },
   th: {
-    invalid: "กรุณาใส่วันเกิดให้ถูกต้อง",
-    too_young: "วันเกิดนี้ดูใหม่เกินไป ลองเช็กปีเกิดอีกครั้งนะ",
-    too_old: "วันเกิดนี้ดูเก่าเกินไป ลองเช็กปีเกิดอีกครั้งนะ",
+    invalid: "ใส่วันเกิดให้ครบก่อนนะ",
+    too_young: "ปีเกิดดูไม่น่าใช่ ลองเช็กว่าสลับปี พ.ศ. กับ ค.ศ. หรือเปล่า",
+    too_old: "ปีเกิดดูไม่น่าใช่ ลองเช็กว่าสลับปี พ.ศ. กับ ค.ศ. หรือเปล่า",
   },
 };
 
@@ -31,7 +31,8 @@ const COPY = {
   en: {
     birthDate: "Date of Birth",
     guardianTitle: ["Parent or guardian ", "consent"],
-    guardianWhy: "Required because you are 18 or under.",
+    guardianWhy: "You are 18 or under, so a parent or guardian needs to say yes first.",
+    phoneUse: "We only contact them about your safety or your account.",
     relationship: "Relationship (Mom, Dad…)",
     phone: "Phone number",
     approved: "My parent or guardian approves my use of PassionSeed and may be contacted at this number.",
@@ -44,15 +45,17 @@ const COPY = {
   th: {
     birthDate: "วันเกิด",
     /** The last part never breaks: browsers split ผู้ปกครอง in the middle. */
-    guardianTitle: ["ข้อมูลและคำยินยอม", "จากผู้ปกครอง"],
-    guardianWhy: "จำเป็นต้องระบุเนื่องจากอายุไม่เกิน 18 ปี",
+    guardianTitle: ["การอนุญาต", "จากผู้ปกครอง"],
+    guardianWhy: "อายุไม่เกิน 18 ปี ต้องให้ผู้ปกครองอนุญาตก่อน",
+    /** A PROMISE the founder has not confirmed yet (PS-377). */
+    phoneUse: "เราจะติดต่อผู้ปกครองเฉพาะเรื่องความปลอดภัยของคุณ หรือเรื่องบัญชีเท่านั้น",
     relationship: "ความสัมพันธ์ (แม่, พ่อ…)",
     phone: "เบอร์โทรศัพท์ผู้ปกครอง",
-    approved: "ผู้ปกครองอนุญาตให้ใช้ PassionSeed และยินยอมให้ติดต่อที่เบอร์นี้",
+    approved: "ผู้ปกครองอนุญาตให้ใช้ PassionSeed และยอมให้ทีมงานติดต่อที่เบอร์นี้",
     errors: {
-      relationship: "กรุณาระบุความสัมพันธ์ (เช่น แม่, พ่อ)",
-      phone: "กรุณากรอกเบอร์โทรผู้ปกครอง",
-      approved: "กรุณายืนยันการอนุญาตจากผู้ปกครอง",
+      relationship: "ใส่ความสัมพันธ์ก่อนนะ เช่น แม่ พ่อ",
+      phone: "ใส่เบอร์โทรผู้ปกครองก่อนนะ",
+      approved: "ติ๊กยืนยันว่าผู้ปกครองอนุญาตแล้วก่อนนะ",
     },
   },
 } as const;
@@ -75,8 +78,10 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   ) : null;
 }
 
-export function BirthDateField({ value, onChange, error, language }: {
+export function BirthDateField({ value, onChange, error, language, locked }: {
   value: string;
+  /** Said under a birth date that can't be changed here. */
+  locked?: string;
   onChange: (value: string) => void;
   error?: string;
   language: ConsentLanguage;
@@ -93,10 +98,12 @@ export function BirthDateField({ value, onChange, error, language }: {
         autoComplete="bday"
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        disabled={Boolean(locked)}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
         className={styles.input}
       />
+      {locked && <p className={styles.quiet}>{locked}</p>}
       <FieldError id={`${id}-error`} message={error} />
     </div>
   );
@@ -149,6 +156,7 @@ export function GuardianFields({ value, onChange, errors, language }: {
           className={styles.input}
           {...described("phone")}
         />
+        <p className={styles.quiet}>{copy.phoneUse}</p>
         <FieldError id={`${id}-phone-error`} message={errors.phone} />
       </div>
       <div className="space-y-1 pt-1">

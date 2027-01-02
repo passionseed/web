@@ -2,9 +2,11 @@ import type { ConsentFeature } from "./features";
 
 /** DRAFT Thai: Big reads every line here before it goes live (PS-377). */
 export const CONSENT_COPY = {
-  title: "ขอวันเกิดก่อนนะ",
-  titleGuardian: "ขอข้อมูลผู้ปกครองก่อนนะ",
-  /** Why we ask now, in the words of what the person was doing. */
+  title: "ขอเช็กอายุก่อนนะ",
+  titleGuardian: "ให้ผู้ปกครองอนุญาตก่อนนะ",
+  /** Why we ask at all. */
+  why: "คนอายุไม่เกิน 18 ปี ต้องให้ผู้ปกครองอนุญาตก่อน เราเลยขอวันเกิด",
+  /** What happens next, in the words of what the person was doing. */
   before: {
     ai: "ถามครั้งเดียว แล้วคุยกับ AI ต่อได้เลย",
     north_star: "ถามครั้งเดียว แล้วบันทึกต่อได้เลย",
@@ -26,6 +28,8 @@ export const CONSENT_COPY = {
     consent_required: "ยังไม่ได้ส่ง สิ่งที่พิมพ์ไว้ยังอยู่",
     consent_unavailable: "ตอนนี้ยังส่งไม่ได้ ลองใหม่อีกครั้งนะ",
   },
+  /** Someone 18 or under can't change a saved birth date themselves. */
+  birthDateOnRecord: "วันเกิดนี้บันทึกไว้แล้ว ถ้าไม่ถูก บอกทีมงานได้เลย",
   saveErrors: {
     invalid_birth_date: "เช็กวันเกิดอีกครั้งนะ",
     invalid_guardian: "ใส่ข้อมูลผู้ปกครองให้ครบก่อนนะ",

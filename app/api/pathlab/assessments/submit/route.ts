@@ -33,7 +33,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Ticking a checklist or picking quiz answers is a click; text and files ask.
+    // Text and files ask. Quiz and checklist answers are clicks, and only the
+    // options the activity offers are saved (lib/pathlab/picked-answers.ts).
     if (hasWrittenText([body?.text_answer, body?.image_url, body?.file_urls])) {
       const consent = await requireFeatureConsent("reflection");
       if (!consent.ok) return consent.response;

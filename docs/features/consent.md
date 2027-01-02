@@ -49,3 +49,18 @@ map), and `seed_rooms` and `seed_room_members` (opening a room).
 The expert interview, talent forms, TechSeed sign-up, app beta registration and
 payment links take answers from people who are not signed in, so there is no
 record to check. The community calendar follows the whiteboards.
+
+## Clicks can't carry words
+
+Routes that save a click or progress never ask, so they only store ids, codes,
+dates and numbers (`lib/consent/picks.ts`). Quiz and checklist answers are kept
+only when the activity really offers them (`lib/pathlab/picked-answers.ts`).
+`clicks.test.ts` sends typed words to each of these routes and checks that none
+are saved. A new one has to be added to `lib/consent/clickRoutes.fixtures.ts`.
+
+## Changing a birth date
+
+A birth date that says 18 or under isn't changed by the person themselves,
+because the parent's approval rests on it. Our team fixes real mistakes. Only
+`lib/consent/record.ts` and `/api/onboarding/complete` save birth dates, and
+both follow `lib/consent/birthDate.ts`.

@@ -1,5 +1,6 @@
 "use client";
 
+import { withConsent } from "@/lib/consent/client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
@@ -32,7 +33,7 @@ export function JoinCohortForm({
     setError(null);
 
     startTransition(async () => {
-      const result = await joinCohort(code, displayName);
+      const result = await withConsent(() => joinCohort(code, displayName));
       if (result.ok) {
         router.refresh();
       } else {

@@ -4,6 +4,7 @@
 // Separated from maps/nodes system
 // =====================================================
 
+import { pickedAnswers } from "@/lib/pathlab/picked-answers";
 import { createClient } from "@/utils/supabase/server";
 import { applyPointsPossible, scoreQuizSubmission } from "@/lib/pathlab/scoring";
 import type { PathActivity, PathContent, PathAssessment, PathQuizQuestion, FullPathActivity, CreatePathActivityInput, UpdatePathActivityInput, CreatePathContentInput, UpdatePathContentInput, CreatePathAssessmentInput, UpdatePathAssessmentInput, PathActivityProgress, PathAssessmentSubmission, SubmitPathAssessmentInput } from "@/types/pathlab";
@@ -503,7 +504,7 @@ export async function submitPathAssessment(
 
   const { data: assessment, error: assessmentError } = await supabase
     .from("path_assessments")
-    .select("id, assessment_type, points_possible")
+    .select("id, assessment_type, points_possible, metadata")
     .eq("id", input.assessment_id)
     .single();
 
@@ -523,15 +524,18 @@ export async function submitPathAssessment(
     scored_at: null,
   };
 
+  let picked = pickedAnswers(assessment, [], input);
+
   if (assessment.assessment_type === "quiz") {
     const { data: questions, error: questionsError } = await supabase
       .from("path_quiz_questions")
-      .select("id, correct_option")
+      .select("id, correct_option, options")
       .eq("assessment_id", input.assessment_id);
 
     if (questionsError) throw questionsError;
 
-    const result = scoreQuizSubmission(questions || [], input.quiz_answers);
+    picked = pickedAnswers(assessment, questions || [], input);
+    const result = scoreQuizSubmission(questions || [], picked.quiz_answers ?? undefined);
     const { score, max } = applyPointsPossible(result, assessment.points_possible);
 
     scoring = {
@@ -560,8 +564,7 @@ export async function submitPathAssessment(
         text_answer: input.text_answer || null,
         file_urls: input.file_urls || null,
         image_url: input.image_url || null,
-        quiz_answers: input.quiz_answers || null,
-        metadata: input.metadata || {},
+        ...picked,
         submitted_at: new Date().toISOString(),
         attempt_count: (existing?.attempt_count ?? 0) + 1,
         ...scoring,

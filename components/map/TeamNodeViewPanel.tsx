@@ -435,6 +435,7 @@ export function TeamNodeViewPanel({
 
   const handleRequestHelp = async () => {
     if (!helpMessage.trim() || !selectedNode) return;
+    if (!(await consentGiven("message"))) return;
 
     try {
       await requestHelpForTeamNode(teamId, selectedNode.id, helpMessage);

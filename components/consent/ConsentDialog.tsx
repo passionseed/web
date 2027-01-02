@@ -79,7 +79,15 @@ export function ConsentDialog({ feature, needs, onSettled }: {
           <DialogTitle className={tool.subtitle}>
             {needs.birthDate ? CONSENT_COPY.title : CONSENT_COPY.titleGuardian}
           </DialogTitle>
-          <DialogDescription className={tool.quiet}>{CONSENT_COPY.before[feature]}</DialogDescription>
+          <DialogDescription className={tool.quiet}>
+            {needs.birthDate && (
+              <>
+                {CONSENT_COPY.why}
+                <br />
+              </>
+            )}
+            {CONSENT_COPY.before[feature]}
+          </DialogDescription>
         </div>
         <form noValidate onSubmit={(event) => void submit(event)} className={tool.form}>
           {needs.birthDate && (

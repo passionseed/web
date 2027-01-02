@@ -35,13 +35,27 @@ it("adds the parent part for someone 18 or under, and waits for all of it", asyn
   expect(screen.getByRole("heading", { name: /จากผู้ปกครอง/ })).toBeInTheDocument();
   submit();
   expect(fetchMock).not.toHaveBeenCalled();
-  expect(screen.getByText("กรุณายืนยันการอนุญาตจากผู้ปกครอง")).toBeInTheDocument();
+  expect(screen.getByText("ติ๊กยืนยันว่าผู้ปกครองอนุญาตแล้วก่อนนะ")).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText(/ความสัมพันธ์/), { target: { value: "แม่" } });
   fireEvent.change(screen.getByLabelText(/เบอร์โทรศัพท์/), { target: { value: "0800000000" } });
   fireEvent.click(screen.getByRole("checkbox"));
   submit();
   await waitFor(() => expect(onSettled).toHaveBeenCalledWith(true));
   expect(sent().guardian).toEqual({ relationship: "แม่", phone: "0800000000", approved: true });
+});
+
+it("says why it asks, and what the phone number is for", () => {
+  open();
+  expect(screen.getByText(/ไม่เกิน 18 ปี ต้องให้ผู้ปกครองอนุญาตก่อน/)).toBeInTheDocument();
+  typeBirthDate(bornYearsAgo(16));
+  expect(screen.getByText(/เฉพาะเรื่องความปลอดภัย/)).toBeInTheDocument();
+  expect(screen.getByText(/ยอมให้ทีมงานติดต่อที่เบอร์นี้/)).toBeInTheDocument();
+});
+
+it("points at the Thai and Western year when the year looks wrong", () => {
+  open();
+  typeBirthDate(bornYearsAgo(1));
+  expect(screen.getByText(/สลับปี พ.ศ. กับ ค.ศ./)).toBeInTheDocument();
 });
 
 it("asks only for the parent when the birth date is known", () => {

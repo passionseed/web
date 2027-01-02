@@ -1,3 +1,4 @@
+import { picksOnly } from "@/lib/consent/picks";
 import { buildDirectionHypothesis, selectNextStep } from "./recommendations";
 import { planningRegistry } from "./registry";
 import {
@@ -139,7 +140,7 @@ export async function recordAnonymousMyPathEvent(
     p_session_id: value.sessionId,
     p_event_type: value.eventType,
     p_career_slug: value.careerSlug ?? null,
-    p_metadata: value.metadata,
+    p_metadata: picksOnly(value.metadata),
   });
   if (error?.code === "54000") {
     return { status: 429, body: { error: "rate_limited" } };
